@@ -1,6 +1,16 @@
 {
   "schema": "templarity.invalid-fixture-manifest.v1",
   "mutation_format": "RFC 6901 JSON Pointer with add, remove, replace, append, or swap operations applied to the named valid fixture in memory",
+  "context_resolution": {
+    "result_base_manifest": "fixtures/t0.2/fixture-manifest.json",
+    "result_base_collection_pointer": "/valid_fixtures",
+    "result_base_lookup_field": "path",
+    "result_base_lookup_value_field": "base",
+    "inherited_context_fields": [
+      "originating_request",
+      "outer_call"
+    ]
+  },
   "cases": [
     {
       "id": "malformed-utf8",

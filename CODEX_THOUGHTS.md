@@ -319,3 +319,52 @@ The updated contract-manifest identity is
 There is still no implementation, build system, Debug build, or registered
 CTest suite, so no build or CTest invocation applies to this documentation and
 data-contract-only follow-up.
+
+## 2026-08-02 — PR #3 correlation-context freeze follow-up
+
+### Request
+
+Make the valid-result fixture pairings and their typed outer calls
+machine-readable, make result-based invalid cases resolve that same context,
+and correct the remaining processor-identity omissions in Phase T2 and the
+Section 19.10 T0 summary before merge.
+
+### Actions and intent
+
+- Added `originating_request` and an `outer_call` containing the exact
+  compatibility profile and fallback policy to every valid render-result entry
+  in the fixture manifest.
+- Added a machine-readable invalid-case context-resolution rule that looks up
+  each result `base` by path in the valid fixture collection and inherits its
+  `originating_request` and `outer_call`. This avoids duplicating context across
+  individual invalid cases while making all 22 result-based cases resolvable.
+- Updated Phase T2 native authorization to include processor identity or null,
+  and updated the Section 19.10 T0 summary to record processor identity and
+  request/result correlation. No investigation finding or other design
+  decision changed.
+- Regenerated the affected fixture and contract manifest byte counts and
+  SHA-256 identities. `doc/PROJECT_PLAN.md` remains the sole architecture and
+  roadmap authority; the intentionally absent `doc/ARCHITECTURE.md` and
+  `doc/ROADMAP.md` therefore required no new files.
+
+### Problems and resolution
+
+The first local schema-validation invocation did not preload the referenced
+tokenization schema and attempted to resolve its canonical URI through the
+network; resolution failed and the invocation was not counted as a pass. The
+check was rerun with all four committed schemas registered locally, requiring
+no network retrieval, and completed successfully. A later strict-JSON sweep
+initially included the deliberately duplicate-key raw rejection fixture; the
+completed sweep excluded the `invalid-json` corpus from positive JSON parsing
+while still authenticating every raw fixture through its manifest.
+
+### Verification
+
+The offline check validated all four schemas and all 12 positive fixtures,
+resolved all five result contexts and all 22 result-based invalid-case bases,
+and verified every fixture and contract manifest byte count and SHA-256 link.
+The invalid-case inventory remains 62 cases. `git diff --check` passed. This is
+a documentation and fixture-metadata-only follow-up, and the repository still
+has no implementation, build system, Debug build, or registered CTest suite,
+so no build or CTest invocation applies. The updated contract-manifest identity
+is `c269266c078336d87636b7e6bb7af0784c0a8bf5c7d69fe0fdcb787fb0a4b485`.

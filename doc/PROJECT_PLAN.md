@@ -1201,7 +1201,8 @@ Integration fixtures compare:
   text-only model families;
 - keep model constants in immutable registry parameters;
 - authorize native dispatch by verified raw identity, input-normalizer
-  identity, and renderer-derived required capabilities;
+  identity, processor identity or null, and renderer-derived required
+  capabilities;
 - add exact differential conformance.
 
 ### Phase T3: Optional Python worker
@@ -1851,9 +1852,9 @@ counts.
   tokenizer/processor selection. T0.2 froze logical structured content,
   source-qualified reasoning, tools, media annotations, ordered objects,
   explicit date, capability names/derivation, authenticated normalizer
-  identity, bounds, and ownership. T0.3 still must map errors/status, fallback
-  states, capabilities, lifetime, and limits into the C ABI and worker
-  handshake/IPC contracts.
+  and processor identities, request/result correlation, bounds, and ownership.
+  T0.3 still must map errors/status, fallback states, capabilities, lifetime,
+  and limits into the C ABI and worker handshake/IPC contracts.
 - **T1:** make acquisition tooling require immutable revision/path/byte count/
   raw hash/license; record HTTP access failures; add AST-surface reports;
   generate fixtures for errors, undefined values, JSON ordering, time, and

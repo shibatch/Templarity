@@ -20,8 +20,8 @@
     {"path":"contracts/t0.2/normalizers.json","bytes":1896,"sha256":"018456a49336a522cabca28cef915f03657a498c2f6409a2b1c03f2addb4ef14","role":"authenticated normalizer identity index and processor-identity correlation policy"},
     {"path":"contracts/t0.2/normalizers/none-v1.json","bytes":745,"sha256":"cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f","role":"no-normalization semantic contract"},
     {"path":"contracts/t0.2/normalizers/processor-openai-image-url-v1.json","bytes":1233,"sha256":"c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f","role":"processor-equivalent render-input normalization semantic contract"},
-    {"path":"fixtures/t0.2/fixture-manifest.json","bytes":7894,"sha256":"9f3f2d4896f7b76e0f5b8635c3bcc681eecc909ebd7df708a329943c390f0c0b","role":"positive and negative fixture inventory"},
-    {"path":"fixtures/t0.2/invalid-cases.json","bytes":25179,"sha256":"0ba7e5290192307dcddcd77a81a6f833f4f9e949cef75135aa94728356ea1d71","role":"schema and semantic invalid-case definitions"}
+    {"path":"fixtures/t0.2/fixture-manifest.json","bytes":9486,"sha256":"d048f1f523bc9780d616f048c2edc4a869edef925ac0e05bae52ff3fe28a9f57","role":"positive, negative, and request/result correlation-context fixture inventory"},
+    {"path":"fixtures/t0.2/invalid-cases.json","bytes":25508,"sha256":"d621bc4771aae27253532724e042d566687cad67af787b0ba51480ea5be525b0","role":"schema and semantic invalid-case definitions"}
   ],
   "qualification": {
     "validator": "python-jsonschema",
