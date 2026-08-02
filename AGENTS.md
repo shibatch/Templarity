@@ -1,0 +1,132 @@
+# Templarity Agent Instructions
+
+These instructions apply to the entire repository.
+
+## Project status
+
+Templarity is currently in its design phase. The repository contains the
+design contract in `doc/CHAT_TEMPLATE_RENDERER.md`; it does not yet contain a
+production implementation, build system, or registered test suite. Do not
+assume an implementation language, dependency, package layout, or CI platform
+until the corresponding design decision has been made and recorded.
+
+## Authoritative documentation
+
+`doc/CHAT_TEMPLATE_RENDERER.md` is the current source of truth for:
+
+- the renderer's responsibility and host boundary;
+- compatibility profiles, template identity, and fail-closed dispatch;
+- structured request, result, tokenization, and fallback contracts;
+- the provisional C API;
+- implementation phases and unresolved decisions; and
+- the supportability audit and its evidence.
+
+Before changing a contract or adding implementation, inspect every affected
+section of that document. Update all sections that express the changed rule,
+including examples, API snippets, development phases, retained decisions, and
+open decisions. Do not leave a normative rule only in the supportability audit.
+
+Keep `CODEX_THOUGHTS.md` as a concise chronological work log. For each task,
+record the user request, material actions, unexpected problems, their
+resolution, and verification performed. Do not use it as a second design
+specification or roadmap.
+
+`doc/ARCHITECTURE.md` and `doc/ROADMAP.md` do not currently exist. Do not copy
+Vulformer versions into this repository. If the project later splits current
+implementation status or the roadmap out of the design document, create
+Templarity-specific files and update this section in the same change.
+
+## Architectural boundaries
+
+Preserve these current decisions unless the user explicitly requests a design
+change:
+
+- Templarity is independent of Vulformer and must not depend on Vulformer
+  source or types.
+- The stable production boundary returns rendered UTF-8 and a host-tokenization
+  contract. Tokenization, model execution, KV state, and inference remain host
+  responsibilities.
+- The renderer never opens media, builds media tensors, or expands dynamic
+  media soft tokens.
+- Native formatter dispatch is fail-closed and is authorized by authenticated
+  template identity, render-input normalizer identity, requested capabilities,
+  compatibility profile, and registry semantics.
+- Python is an optional external reference/fallback worker, never an embedded
+  mandatory runtime or a runtime-installed dependency.
+- Library-owned formatters without authenticated template source are outside
+  the initial API. Do not disguise them as Jinja fallback requests.
+- Fallback readiness is scoped to the complete requirements tuple of
+  compatibility profile, render-input normalizer identity, and required
+  capability bits.
+
+Treat templates, messages, tools, metadata, registry artifacts, and worker
+responses as untrusted input. Preserve bounded inputs and outputs, checked
+arithmetic, deterministic behavior, structured errors, and fail-closed
+identity/capability checks in all future implementation work.
+
+## Evidence and conformance
+
+Changes to compatibility claims or registry eligibility require reproducible
+official evidence. Prefer immutable upstream revisions and record source path,
+byte count, digest, license/provenance, and reference-environment identity as
+applicable. Do not use community mirrors to fill gaps in gated official
+sources. Do not infer formatter equivalence from architecture names, visible
+syntax, or a shared raw hash without the required output and error fixtures.
+
+Keep these conformance levels distinct:
+
+- exact rendered UTF-8 and structured error parity;
+- media annotation and processor-contract parity; and
+- final host token-ID parity.
+
+Do not download model weights or access gated artifacts unless the user has
+placed them in scope and the required credentials are already available. Never
+print, commit, or persist authentication tokens.
+
+## Editing and implementation discipline
+
+- Make the smallest change that fully resolves the request.
+- Preserve unrelated user changes and inspect `git status` before editing.
+- Use English for repository documentation, code comments, commit messages,
+  pull-request titles, and pull-request descriptions.
+- Keep the public C ABI versioned and size-tagged. Define ownership, lifetime,
+  thread-safety, and unknown-field/unknown-bit behavior for new API surface.
+- Do not add a general-purpose Jinja implementation when a bounded verified
+  formatter is sufficient.
+- Do not add runtime installation, model-directed execution, filesystem access,
+  network access, or environment access to the worker path.
+- When adding or moving production files, create or update a concise source map
+  that identifies module ownership and direct tests. Do not copy Vulformer's
+  source map.
+
+## Verification
+
+Match verification to the repository state and the change:
+
+- Documentation-only changes: review all affected contract sections, validate
+  fenced JSON/C examples when applicable, check Markdown structure, and run
+  `git diff --check`. No build or CTest run is required when no executable
+  inputs or build system exist.
+- Source, build, generated-artifact, or CI changes: run the smallest relevant
+  build and focused tests first, then the complete locally available suite.
+  Record exact commands and outcomes in `CODEX_THOUGHTS.md`.
+- Once the repository provides canonical build/test wrapper scripts, use them
+  rather than inventing parallel commands in this file. Every test invocation
+  must fail when it selects zero tests.
+- Do not report tests, CI, external checks, or platform coverage as passing
+  unless they were actually run and inspected.
+
+Before a pull request, inspect the final diff for consistency with the design
+boundary and confirm that `CODEX_THOUGHTS.md` describes the completed
+verification. Documentation-only changes do not justify creating placeholder
+source files or build infrastructure solely to run a test.
+
+## Git and pull requests
+
+- Use a focused branch and keep commits reviewable.
+- Do not rewrite published history or use destructive Git commands unless the
+  user explicitly requests it.
+- A pull request must explain the user-visible or contract-level change, list
+  verification actually performed, and identify unresolved decisions without
+  presenting them as implemented behavior.
+- GitHub communication must be in English.
