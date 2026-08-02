@@ -5,14 +5,14 @@ These instructions apply to the entire repository.
 ## Project status
 
 Templarity is currently in its design phase. The repository contains the
-design contract in `doc/CHAT_TEMPLATE_RENDERER.md`; it does not yet contain a
+design contract in `doc/PROJECT_PLAN.md`; it does not yet contain a
 production implementation, build system, or registered test suite. Do not
 assume an implementation language, dependency, package layout, or CI platform
 until the corresponding design decision has been made and recorded.
 
 ## Authoritative documentation
 
-`doc/CHAT_TEMPLATE_RENDERER.md` is the current source of truth for:
+`doc/PROJECT_PLAN.md` is the current source of truth for:
 
 - the renderer's responsibility and host boundary;
 - compatibility profiles, template identity, and fail-closed dispatch;

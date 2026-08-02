@@ -1,0 +1,148 @@
+{
+  "schema": "templarity.t0.1-qualification-environment-lock.v1",
+  "scope": "qualification-only; not a runtime registry schema",
+  "platform_specific": true,
+  "qualification_platform": {
+    "operating_system": "Ubuntu 26.04 (resolute)",
+    "kernel": "Linux 7.0.0-28-generic",
+    "architecture": "x86_64",
+    "libc": "glibc 2.43",
+    "python_abi": "cpython-314-x86_64-linux-gnu"
+  },
+  "python": {
+    "implementation": "CPython",
+    "version": "3.14.4",
+    "build": "3.14.4 (main, Jun 18 2026, 14:25:02) [GCC 15.2.0]",
+    "executable_sha256": "b8d8288faefdd300201f43fcf00f6f539a27218eeed3a3dff5ab10b9c4c99700",
+    "artifact_repository": "Ubuntu resolute-updates/security package archives",
+    "ubuntu_packages": [
+      {
+        "name": "libpython3.14-minimal",
+        "version": "3.14.4-1ubuntu0.1",
+        "architecture": "amd64",
+        "artifact_sha256": "3a6fe241827ac271f013b4f2cdac145cbf349a5916b0628435208b5a9d592bb6"
+      },
+      {
+        "name": "libpython3.14-stdlib",
+        "version": "3.14.4-1ubuntu0.1",
+        "architecture": "amd64",
+        "artifact_sha256": "f56c773a0068a19e2151c665833eff5b875ee7ed9ad76466bfad9766744b1148"
+      },
+      {
+        "name": "python3.14",
+        "version": "3.14.4-1ubuntu0.1",
+        "architecture": "amd64",
+        "artifact_sha256": "41cf2a45b370ebef33e5bda8259330b50aaa958e6f287f993b651e62318b9e12"
+      },
+      {
+        "name": "python3.14-minimal",
+        "version": "3.14.4-1ubuntu0.1",
+        "architecture": "amd64",
+        "artifact_sha256": "4807f725f316eab5718eadbb2892ceebbf32db6024b73f1d2750c1d7e17a461e"
+      },
+      {
+        "name": "python3.14-venv",
+        "version": "3.14.4-1ubuntu0.1",
+        "architecture": "amd64",
+        "artifact_sha256": "a7e6e2caac2ef6abfc3887064cbd4a3f65941303dee5853e6dc7171d102d1f4a"
+      }
+    ]
+  },
+  "transformers": {
+    "repository": "https://github.com/huggingface/transformers.git",
+    "commit": "b3a36037d3feb22e3f0174b3dd4248fcc0f0f722",
+    "tree": "28cbc41359c860a1e1727958ca5037d2abf3a01b",
+    "installed_distribution_version": "5.15.0.dev0",
+    "qualification_wheel": {
+      "filename": "transformers-5.15.0.dev0-py3-none-any.whl",
+      "sha256": "eb33fa92c16035b369f1d3aac34f997ece88802bb26d06483dcf8bad94691dc0",
+      "installed_record_sha256": "4033834218de3376a492448946ac5dbf84160459a5dba808892b7f6c20dac6a6",
+      "identity_role": "qualification artifact only; source commit and tree are authoritative",
+      "byte_reproducibility_claimed": false
+    }
+  },
+  "transformers_build_toolchain": {
+    "network_used_during_build": false,
+    "artifact_repository": "https://pypi.org/simple",
+    "source_checkout_commit_verified_before_build": true,
+    "source_checkout_tree_verified_before_build": true,
+    "distributions": [
+      {
+        "name": "packaging",
+        "version": "26.2",
+        "wheel_sha256": "5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e"
+      },
+      {
+        "name": "setuptools",
+        "version": "80.9.0",
+        "wheel_sha256": "062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922"
+      },
+      {
+        "name": "wheel",
+        "version": "0.45.1",
+        "wheel_sha256": "708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"
+      }
+    ],
+    "command_semantics": "CPython 3.14.4 setup.py bdist_wheel with an explicit dist directory",
+    "byte_reproducibility_claimed": false
+  },
+  "runtime_artifact_lock": {
+    "path": "qualification-requirements-linux-x86_64-cpython-3.14.txt",
+    "sha256": "dba30c4fac7f5d3f9aaf7be4d0edb624ff4be131e0cb890dd4766a351db65fe4",
+    "artifact_repository": "https://pypi.org/simple",
+    "installer_contract": "pip --require-hashes using only compatible artifacts named by the lock"
+  },
+  "runtime_distributions": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3",
+    "PyYAML": "6.0.3",
+    "Pygments": "2.20.0",
+    "annotated-doc": "0.0.5",
+    "anyio": "4.14.2",
+    "certifi": "2026.7.22",
+    "click": "8.4.2",
+    "filelock": "3.32.2",
+    "fsspec": "2026.7.0",
+    "h11": "0.16.0",
+    "hf-xet": "1.5.2",
+    "httpcore": "1.0.9",
+    "httpx": "0.28.1",
+    "huggingface_hub": "1.26.0",
+    "idna": "3.18",
+    "markdown-it-py": "4.2.0",
+    "mdurl": "0.1.2",
+    "numpy": "2.5.1",
+    "packaging": "26.2",
+    "regex": "2026.7.19",
+    "rich": "15.0.0",
+    "safetensors": "0.8.0",
+    "shellingham": "1.5.4",
+    "tokenizers": "0.22.2",
+    "tqdm": "4.70.0",
+    "transformers": "5.15.0.dev0",
+    "typer": "0.27.0",
+    "typing_extensions": "4.16.0"
+  },
+  "semantic_profile_distributions": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3",
+    "packaging": "26.2",
+    "transformers": "5.15.0.dev0 at the exact source commit"
+  },
+  "deliberately_absent_optional_distributions": [
+    "Pillow",
+    "torch"
+  ],
+  "evidence_run": {
+    "clean_environment_count": 2,
+    "pip_installed_in_runtime_environments": false,
+    "network_used_during_runtime_install": false,
+    "locale": "C",
+    "timezone": "UTC",
+    "python_hash_seeds": [
+      "1",
+      "987654"
+    ],
+    "identical_probe_result_sha256": "9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0"
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "manifest_schema": "templarity.t0.1-qualification-profile.v1",
+  "manifest_schema_status": "T0.1 qualification-only; not the runtime registry schema",
+  "profile_id": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "profile_status": "frozen",
+  "qualified_at_utc_date": "2026-08-02",
+  "source_authority": {
+    "repository": "https://github.com/huggingface/transformers.git",
+    "commit": "b3a36037d3feb22e3f0174b3dd4248fcc0f0f722",
+    "tree": "28cbc41359c860a1e1727958ca5037d2abf3a01b",
+    "declared_distribution_version": "5.15.0.dev0",
+    "license": "Apache-2.0",
+    "source_files": [
+      {
+        "path": "src/transformers/utils/chat_template_utils.py",
+        "utf8_bytes": 26143,
+        "sha256": "3125114cf05646e7bc526ec30a6838da15bc9aa4591e42527e1012eaca3d276d"
+      },
+      {
+        "path": "src/transformers/tokenization_utils_base.py",
+        "utf8_bytes": 182540,
+        "sha256": "97341112deb0fddb89aeba99289f30f75bdc126530e43e2544a673d0df826df3"
+      },
+      {
+        "path": "src/transformers/processing_utils.py",
+        "utf8_bytes": 118640,
+        "sha256": "77386cb128481c3bc5bd330f6a6687d69822e9eacb8072d2f3c3fc930f426483"
+      },
+      {
+        "path": "src/transformers/utils/import_utils.py",
+        "utf8_bytes": 120482,
+        "sha256": "e318738bfb300c41a34b687ce59243737fd3dd7c285549b61fd4a5c7bcb177f9"
+      },
+      {
+        "path": "src/transformers/__init__.py",
+        "utf8_bytes": 41741,
+        "sha256": "ef4501a91ea73c54e6cf7957ce4bd466b332c0458e8eb45dec5178e652300e3f"
+      },
+      {
+        "path": "src/transformers/dependency_versions_table.py",
+        "utf8_bytes": 3142,
+        "sha256": "d66078bb8ae54ddcad853a8659355f7760a4478ebd98c89093f0a39b810ef23a"
+      },
+      {
+        "path": "setup.py",
+        "utf8_bytes": 12999,
+        "sha256": "9fcd7544d873564e80e07a62a1521e57107a86ef8136b61565c322cb89b540ea"
+      },
+      {
+        "path": "pyproject.toml",
+        "utf8_bytes": 6238,
+        "sha256": "664853c1634a81a724b796beb78c93ec35bea93347d74ded440425df630c02e4"
+      },
+      {
+        "path": "LICENSE",
+        "utf8_bytes": 11418,
+        "sha256": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049"
+      }
+    ]
+  },
+  "semantic_identity": {
+    "python": {
+      "implementation": "CPython",
+      "version": "3.14.4",
+      "language_range_declared_by_transformers": ">=3.10.0 through 3.14"
+    },
+    "jinja2": "3.1.6",
+    "markupsafe": "3.0.3",
+    "packaging": "26.2",
+    "transformers_source_commit": "b3a36037d3feb22e3f0174b3dd4248fcc0f0f722"
+  },
+  "reference_environment": {
+    "identity": "sha256:676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49",
+    "environment_lock": "environment-lock.json",
+    "artifact_requirements": "qualification-requirements-linux-x86_64-cpython-3.14.txt",
+    "qualification_platform": "Ubuntu 26.04, Linux x86_64, glibc 2.43, CPython 3.14 ABI",
+    "platform_specific": true,
+    "byte_reproducible_environment_claimed": false
+  },
+  "jinja_environment": {
+    "class": "jinja2.sandbox.ImmutableSandboxedEnvironment",
+    "undefined_class": "jinja2.runtime.Undefined",
+    "trim_blocks": true,
+    "lstrip_blocks": true,
+    "extensions": [
+      "jinja2.ext.LoopControlExtension",
+      "transformers.utils.chat_template_utils.AssistantTracker"
+    ],
+    "globals": [
+      "cycler",
+      "dict",
+      "joiner",
+      "lipsum",
+      "namespace",
+      "raise_exception",
+      "range",
+      "strftime_now"
+    ],
+    "filters": [
+      "abs",
+      "attr",
+      "batch",
+      "capitalize",
+      "center",
+      "count",
+      "d",
+      "default",
+      "dictsort",
+      "e",
+      "escape",
+      "filesizeformat",
+      "first",
+      "float",
+      "forceescape",
+      "format",
+      "groupby",
+      "indent",
+      "int",
+      "items",
+      "join",
+      "last",
+      "length",
+      "list",
+      "lower",
+      "map",
+      "max",
+      "min",
+      "pprint",
+      "random",
+      "reject",
+      "rejectattr",
+      "replace",
+      "reverse",
+      "round",
+      "safe",
+      "select",
+      "selectattr",
+      "slice",
+      "sort",
+      "string",
+      "striptags",
+      "sum",
+      "title",
+      "tojson",
+      "trim",
+      "truncate",
+      "unique",
+      "upper",
+      "urlencode",
+      "urlize",
+      "wordcount",
+      "wordwrap",
+      "xmlattr"
+    ],
+    "tests": [
+      "!=",
+      "<",
+      "<=",
+      "==",
+      ">",
+      ">=",
+      "boolean",
+      "callable",
+      "defined",
+      "divisibleby",
+      "eq",
+      "equalto",
+      "escaped",
+      "even",
+      "false",
+      "filter",
+      "float",
+      "ge",
+      "greaterthan",
+      "gt",
+      "in",
+      "integer",
+      "iterable",
+      "le",
+      "lessthan",
+      "lower",
+      "lt",
+      "mapping",
+      "ne",
+      "none",
+      "number",
+      "odd",
+      "sameas",
+      "sequence",
+      "string",
+      "test",
+      "true",
+      "undefined",
+      "upper"
+    ],
+    "transformers_overrides": {
+      "tojson": "json.dumps(x, ensure_ascii=False by default, indent=None, separators=None, sort_keys=False)",
+      "raise_exception": "raises jinja2.exceptions.TemplateError",
+      "strftime_now": "datetime.now().strftime(format) using the process local clock",
+      "generation": "tracks rendered Python string character offsets"
+    },
+    "sandbox_attribute_contract": {
+      "public_attributes": "allowed unless Jinja classifies the attribute as an internal Python attribute",
+      "private_attributes": "rejected when the name starts with underscore",
+      "callables": "allowed unless marked unsafe_callable or alters_data",
+      "known_mutable_methods": "mutating methods on MutableSet, MutableMapping, MutableSequence, and deque are rejected"
+    }
+  },
+  "wrapper_semantics": {
+    "tokenizer_template_selection": "explicit map key; otherwise tools is not null selects tool_use; otherwise default; a non-key explicit string is treated as template source",
+    "processor_template_selection": "explicit map key; otherwise default only; tools does not implicitly select tool_use; a non-key explicit string is treated as template source",
+    "callable_tools_in_reference": "Python functions and methods are converted to JSON schema from type hints and Google-style docstrings",
+    "callable_tools_in_templarity_production": "rejected; production accepts data-only JSON schemas",
+    "documents": "when present, every element must be a dict; title/text keys are recommended but not enforced by this wrapper",
+    "add_generation_prompt": "passed unchanged to the selected template",
+    "continue_final_message": "deep-copies messages, marks content or a named final field, uses the last text block for structured content, requires the field name to occur in the template, and removes the marker plus rendered suffix",
+    "mutually_exclusive_options": "continue_final_message and add_generation_prompt raise ValueError when combined",
+    "tokenizer_tokenization": "when requested, rendered text is tokenized with add_special_tokens=False",
+    "processor_tokenize_false_normalization": "mutates OpenAI image_url blocks into type=image,url=<value> blocks before Jinja without loading media"
+  },
+  "normalizer_qualification": {
+    "tokenizer_owned_rendering": "no processor-side input normalization",
+    "processor_owned_rendering": "OpenAI image_url to Hugging Face image block normalization is observable at tokenize=false",
+    "identity_format_status": "normalizer identity names remain a T0.2 decision; the behavior distinction is frozen here"
+  },
+  "deterministic_input_requirements": {
+    "locale": "qualification probes freeze LC_ALL=C; templates depending on locale are rejected until explicitly profiled",
+    "timezone": "qualification probes freeze TZ=UTC; strftime_now remains rejected because it uses the runtime clock",
+    "current_date": "an explicit bounded request field can be deterministic only when the template consumes that field; equivalence to strftime_now is not claimed",
+    "json_object_order": "Python insertion order is observable unless tojson(sort_keys=True) or an equivalent explicit ordering rule is used",
+    "python_hash_seed": "irrelevant for qualified ordered mappings; two probes used distinct explicit seeds and matched",
+    "filesystem_paths": "rejected as template-visible implicit inputs",
+    "environment_variables": "rejected as template-visible implicit inputs",
+    "package_discovery": "frozen by the complete qualification lock and recorded absence of Pillow and torch"
+  },
+  "unsupported_or_unresolved_behavior": [
+    "templates that exercise strftime_now are rejected until explicit-date equivalence is separately qualified",
+    "locale-dependent formatting outside explicitly supplied bounded data is rejected",
+    "Pillow- or torch-specific callable-tool schema types were not qualified and executable callables are rejected by the production request contract",
+    "this profile does not establish behavior on platforms other than the recorded Linux x86_64 qualification platform",
+    "the generated Transformers wheel is not claimed to be byte-reproducible"
+  ],
+  "evidence": {
+    "qualification_document": "../../doc/REFERENCE_PROFILE_QUALIFICATION.md",
+    "qualification_evidence_manifest": {
+      "path": "../../qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/evidence-manifest.json",
+      "bytes": 2582,
+      "sha256": "0289437fac9b7c01acadd995943ed6d0e44d464e0508336661af893be133af3b"
+    },
+    "official_source_url": "https://github.com/huggingface/transformers/tree/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722",
+    "clean_environment_count": 2,
+    "probe_result_sha256": "9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0",
+    "source_file_hashes_match_project_plan_audit": true,
+    "model_weights_downloaded": false,
+    "model_inference_performed": false
+  }
+}
