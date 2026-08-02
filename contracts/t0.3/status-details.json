@@ -1,0 +1,48 @@
+{
+  "schema": "templarity.status-detail-map.v1",
+  "status_type": "int32_t",
+  "detail_type": "int32_t",
+  "diagnostic_contract": {"stable_prose":false,"utf8":true,"truncate_at_code_point_boundary":true,"append_ellipsis":false,"default_maximum_bytes":4096,"hard_maximum_bytes":65536,"forbidden_content":["python_traceback","worker_stdout","environment_value","credential","host_path"]},
+  "emergency_out_of_memory": {"status":"OutOfMemory","detail":"OutOfMemory","out_error":"null","allocation_free":true},
+  "statuses": [
+    {"name":"Ok","value":0,"classification":"success","details":["None"]},
+    {"name":"InvalidArgument","value":1,"classification":"caller","details":["NullPointer","StructTooSmall","UnsupportedAbiVersion","UnknownEnum","ReservedNonzero","InvalidStringView","UnknownCapabilityBits","InvalidLimitConfiguration"]},
+    {"name":"InvalidUtf8","value":2,"classification":"caller","details":["InvalidUtf8"]},
+    {"name":"InvalidRequest","value":3,"classification":"caller","details":["JsonSyntax","JsonDuplicateKey","JsonLexicalNumber","JsonNumberRange","RequestSchema","RequestSemantic"]},
+    {"name":"ResourceLimit","value":4,"classification":"caller_or_resource","detail_range":[1000,1046]},
+    {"name":"UnsupportedProfile","value":5,"classification":"expected_support","details":["UnsupportedProfile"]},
+    {"name":"UnsupportedTemplate","value":6,"classification":"expected_support","details":["UnsupportedTemplate","TemplateUnsupportedSyntax"]},
+    {"name":"UnsupportedNormalizer","value":7,"classification":"expected_support","details":["UnsupportedNormalizer"]},
+    {"name":"UnsupportedProcessor","value":8,"classification":"expected_support","details":["UnsupportedProcessor"]},
+    {"name":"UnsupportedCapability","value":9,"classification":"expected_support","details":["UnsupportedCapabilities"]},
+    {"name":"MissingTemplate","value":10,"classification":"caller","details":["TemplateMissingDefault","TemplateMissingNamed"]},
+    {"name":"AmbiguousTemplate","value":11,"classification":"caller","details":["TemplateAmbiguous"]},
+    {"name":"MissingVariable","value":12,"classification":"template","details":["TemplateMissingVariable"]},
+    {"name":"NativeFormatterFailure","value":13,"classification":"internal_backend","details":["NativeInvariant"]},
+    {"name":"FallbackDisabled","value":14,"classification":"expected_policy","details":["FallbackDisabled"]},
+    {"name":"FallbackUnavailable","value":15,"classification":"expected_operational","details":["WorkerNotConfigured","WorkerNotInstalled","WorkerStartFailed","WorkerHandshakeFailed","WorkerIncompatibleProtocol","WorkerLost"]},
+    {"name":"TemplateFailure","value":16,"classification":"template","details":["None"]},
+    {"name":"WorkerFailure","value":17,"classification":"worker","details":["WorkerStartFailed","WorkerHandshakeFailed","WorkerIncompatibleProtocol","WorkerLost","WorkerInvalidResponse","WorkerTimeout","WorkerGeneralFailure"]},
+    {"name":"IncompatibleRegistry","value":18,"classification":"configuration","details":["RegistrySource","RegistryDigest","RegistrySemantics"]},
+    {"name":"QueueSaturated","value":19,"classification":"resource","details":["WorkerQueueSaturated","RenderConcurrencySaturated"]},
+    {"name":"RendererClosed","value":20,"classification":"lifecycle","details":["RendererClosing","RendererClosed"]},
+    {"name":"ConformanceMismatch","value":21,"classification":"development","details":["CompareResultMismatch","CompareErrorMismatch"]},
+    {"name":"OutOfMemory","value":22,"classification":"resource","details":["OutOfMemory"]},
+    {"name":"InternalFailure","value":23,"classification":"internal","details":["InternalInvariant"]}
+  ],
+  "details": [
+    {"name":"None","value":0},{"name":"NullPointer","value":1},{"name":"StructTooSmall","value":2},{"name":"UnsupportedAbiVersion","value":3},{"name":"UnknownEnum","value":4},{"name":"ReservedNonzero","value":5},{"name":"InvalidStringView","value":6},{"name":"UnknownCapabilityBits","value":7},{"name":"InvalidLimitConfiguration","value":8},
+    {"name":"InvalidUtf8","value":19},{"name":"JsonSyntax","value":20},{"name":"JsonDuplicateKey","value":21},{"name":"JsonLexicalNumber","value":22},{"name":"JsonNumberRange","value":23},{"name":"RequestSchema","value":24},{"name":"RequestSemantic","value":25},
+    {"name":"TemplateMissingDefault","value":40},{"name":"TemplateMissingNamed","value":41},{"name":"TemplateAmbiguous","value":42},{"name":"TemplateUnsupportedSyntax","value":43},{"name":"TemplateMissingVariable","value":44},{"name":"NativeInvariant","value":45},
+    {"name":"UnsupportedProfile","value":60},{"name":"UnsupportedTemplate","value":61},{"name":"UnsupportedNormalizer","value":62},{"name":"UnsupportedProcessor","value":63},{"name":"UnsupportedCapabilities","value":64},
+    {"name":"FallbackDisabled","value":80},{"name":"WorkerNotConfigured","value":81},{"name":"WorkerNotInstalled","value":82},{"name":"WorkerStartFailed","value":83},{"name":"WorkerHandshakeFailed","value":84},{"name":"WorkerIncompatibleProtocol","value":85},{"name":"WorkerLost","value":86},{"name":"WorkerInvalidResponse","value":87},{"name":"WorkerTimeout","value":88},{"name":"WorkerGeneralFailure","value":89},{"name":"WorkerQueueSaturated","value":90},{"name":"RenderConcurrencySaturated","value":91},
+    {"name":"RendererClosing","value":100},{"name":"RendererClosed","value":101},{"name":"RegistrySource","value":110},{"name":"RegistryDigest","value":111},{"name":"RegistrySemantics","value":112},{"name":"CompareResultMismatch","value":120},{"name":"CompareErrorMismatch","value":121},{"name":"OutOfMemory","value":130},{"name":"InternalInvariant","value":140}
+  ],
+  "error_context": {
+    "default": {"has_fallback_requirements":false,"fallback_state":"Unknown"},
+    "requirements_scoped_statuses": ["FallbackDisabled","FallbackUnavailable","UnsupportedProfile","UnsupportedNormalizer","UnsupportedProcessor","UnsupportedCapability"],
+    "worker_failure": {"requirements_scoped_operation":{"has_fallback_requirements":true,"fallback_state":"observed exact-tuple state"},"close":{"has_fallback_requirements":false,"fallback_state":"Unknown"}},
+    "registry_semantic_identity": "Available for a validated registry, Unknown when validation did not complete, NotApplicable when the operation does not use a registry"
+  },
+  "output_atomicity": {"entry":"primary output is required and set null before validation; optional non-null out_error is set null","success":"primary handle non-null and out_error null","failure_with_out_error":"primary handle null and owned out_error non-null except emergency OOM","failure_without_out_error":"primary handle null, original status, no error allocation","getter_failure":"out structure required prefix is zeroed and no borrowed view is published"}
+}

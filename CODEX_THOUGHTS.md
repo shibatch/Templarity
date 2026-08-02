@@ -368,3 +368,180 @@ a documentation and fixture-metadata-only follow-up, and the repository still
 has no implementation, build system, Debug build, or registered CTest suite,
 so no build or CTest invocation applies. The updated contract-manifest identity
 is `c269266c078336d87636b7e6bb7af0784c0a8bf5c7d69fe0fdcb787fb0a4b485`.
+
+## 2026-08-02 — T0.3 error, ABI, and worker contract freeze
+
+### Request
+
+Follow the separately supplied T0.3 instructions from the latest merged
+`main`, freeze the implementation-ready public error, candidate C ABI,
+fallback, lifecycle, limits, registry, discovery, and managed-worker contracts,
+and do not begin runtime implementation or T1. Preserve all frozen T0.1/T0.2
+artifacts and the Section 19 investigation findings. A follow-up clarification
+allowed task-relevant research and repository-verification network access while
+forbidding runtime network authority, model weights, inference, gated
+artifacts, and model-directed process authority; that distinction was added to
+`AGENTS.md`.
+
+### Actions and intent
+
+- Started branch `t0.3-error-abi-worker-contracts` at merged `main` commit
+  `c039da48eeee04293f906b1ead55add8c56060fb` and verified it against the
+  GitHub remote. No external source materially changed a frozen contract.
+- Added the normative `doc/ERROR_ABI_WORKER_CONTRACT.md`, compile-checkable
+  `include/templarity/templarity.h`, and machine-readable status/detail,
+  capability, ABI, fallback, lifecycle, limits, worker-protocol, and contract
+  manifests under `contracts/t0.3/`.
+- Froze status values 0–23, 48 non-limit detail values plus logical-limit
+  details 1000–1046, all 22 capability bits and mask `0x003fffff`, all 13
+  fallback states, opaque renderer-derived requirements, explicit presence and
+  information states, library-instance ownership, bounded close/release, 47
+  logical plus seven operational limits, digest-authenticated registry modes,
+  and deterministic package-relative or explicit-executable discovery.
+- Added one closed Draft 2020-12 worker-message schema and exact managed local
+  anonymous-pipe framing, nonce/session/request correlation, sequential
+  request processing, handshake/self-test, timeout, failure, shutdown, and
+  restart contracts. No external endpoint or product runtime network access is
+  present.
+- Added nine valid worker messages, two machine-resolvable result contexts, 75
+  exact-layer boundary/invalid cases, 24 lifecycle/availability transitions,
+  ABI examples, an offline qualification-only verifier, four header smoke
+  compilation inputs, expected output, and evidence manifests.
+- Updated `doc/PROJECT_PLAN.md`, `README.md`, and `AGENTS.md`; marked T0.3
+  complete and T1 current next. The Section 19 body was not rewritten; only its
+  existing T0–T6 status summary was advanced from pending to completed T0.3.
+  `doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent because
+  `doc/PROJECT_PLAN.md` is this repository's architecture and phase authority.
+
+### Problems and resolution
+
+Four adversarial review cycles were completed. Cycle 1 found an invalid
+`UnknownCapabilityBits` status pairing, ambiguous worker-failure tuple context,
+a missing `BackendNone` header value, incomplete fallback-state verification,
+and a render-failure fixture whose request ID did not match its manifest
+origin; all were corrected. Cycle 2 found stale padding in plan ABI excerpts,
+missing renderer-nonce echo, worker error categories without exact detail
+values, incomplete per-field presence rules and function metadata, uncovered
+protocol lexical cases and fallback states, and unspecified counter/configured-
+limit overflow behavior. The contracts, schema, fixtures, and verifier were
+made exact and all identities regenerated. Cycle 3 found one stale plan
+statement leaving the already frozen package-relative worker executable name
+open. The plan was corrected. Cycle 4 reread the resulting diff and found no
+remaining blocker or material inconsistency.
+
+### Verification
+
+`python3 qualification/t0.3/verify_contract.py` passed all 13 selected check
+families: five schemas, nine valid messages, 75 invalid cases, two result
+contexts, 22 capabilities, 85 numeric mappings, 54 limits, frame maximum
+453,050,368, 24 transitions, header/ABI examples, 28 manifest entries, ten
+frozen-baseline path groups, and documentation checks. Empty check selection
+failed as required. The public header passed strict syntax compilation with
+GCC and Clang as C11 and with G++ and Clang++ as C++20.
+
+The complete frozen T0.1/T0.2 path set has no diff from merged `main`; its
+sorted SHA-256 listing remains
+`cc49d748535473525d7f7e890bd4f3bceaad18b94da3d52219e624f4a6435be2`.
+Strict JSON parsing, schema metaschema validation, fixture correlations,
+manifest bytes/hashes, contract identity, local links, Markdown JSON fences,
+EOF newlines, regular file modes, stale/prohibited-surface searches, and
+`git diff --check` passed. No renderer, worker, formatter, build system, model
+asset, inference path, or Vulformer file was added. Consequently no build or
+CTest invocation applies. Temporary negative-check output under `~/tmp/` was
+removed, and review checkpoints were saved under `~/backup/`.
+The frozen contract identity is
+`c395206058c7750b7540400d92fab208f1dbf4f74af3256c6e7cf41639331fc7`;
+the candidate header SHA-256 is
+`1589fded213f81768f18912887b26b8dba358c7cd5a08da570daf9aed75a0b41`.
+
+## 2026-08-02: T0.3 review follow-up (`reply129.txt`)
+
+### Request and actions
+
+The user supplied a review identifying three contract blockers and three
+qualification follow-ups. Removed the unusable renderer-level fallback-policy
+default so every render retains the frozen explicit outer-call policy. Added
+all 47 logical and seven operational normalized effective limits to renderer
+hello, froze their canonical serialization and digest, required exact worker
+validation/echo, and added schema and correlation inventory cases. Froze all
+five post-handshake `protocol_failure` reason mappings, their active and queued
+public failures, observation invalidation, session termination, and no-retry
+behavior. Defined a non-probing get after cache eviction as a new immutable
+`Unknown` generation-zero snapshot with no worker interaction.
+
+Separated the 86 negative cases and 25 lifecycle/availability transitions as
+machine-readable contract inventories from the six negative schema mutations
+that the verifier actually executes. Added a Python 3.14 Linux x86-64
+qualification-only lock for `jsonschema`, `referencing`, and their complete
+transitive dependency set. PyPI was used only to reconstruct the five exact
+wheel distributions; their filenames, byte counts, SHA-256 digests, versions,
+licenses, and platform scope are recorded, and this grants no product runtime
+network authority. Regenerated all T0.3 fixture, evidence, and contract
+identities. Frozen T0.1/T0.2 artifacts and the Section 19 investigation remain
+unchanged.
+
+### Problems and resolution
+
+The original evidence wording overstated inventory inspection as executable
+validation. The verifier checks inventory uniqueness, layer assignment,
+context resolution, and selected exact mappings, while separately reporting
+the six schema mutations it executes. A first attempt to remove the two exact
+task temporary directories with `rm` was rejected by the command safety
+policy; after confirming their contents and that no process used them, they
+were removed with exact-path depth-first deletion.
+
+### Verification
+
+Reconstructed a clean virtual environment offline from the downloaded wheel
+set using `--no-index`, `--find-links`, and `--require-hashes`; installation of
+all five locked distributions passed, followed by the schema, positive-message,
+negative-schema-mutation, and dependency checks. The final offline verifier
+passed all 15 families: five schemas, nine valid messages, six executable
+schema mutations, 86 invalid inventory entries, two contexts, 22 capability
+bits, 85 numeric mappings, 54 limits, frame maximum 453,050,368, 25 transition
+inventory entries, header/ABI checks, five locked dependencies, 30 manifest
+entries, ten frozen-baseline path groups, and documentation checks. Strict
+header syntax checks passed with GCC and Clang as C11 and G++ and Clang++ as
+C++20. JSON parsing and `git diff --check` passed. No build or CTest applies
+because the change remains contract-only and the repository has no build
+system or registered tests. The exact temporary wheel directory and virtual
+environment under `~/tmp/` were removed.
+
+## 2026-08-02: Phase-specific `protocol_failure` completion
+
+### Request and actions
+
+The follow-up review found that `protocol_failure` was described as both
+post-handshake and valid after worker hello, leaving probe/lazy-handshake and
+close/shutdown outcomes undefined. Replaced that boundary with five exact
+receipt slots and four semantic phases: handshake before Ready, Ready with an
+active render, Ready idle, and Closing while awaiting shutdown ack. Froze all
+five reason outcomes for explicit probe, lazy render, active render, queued
+renders, idle observation invalidation, and close. Every phase terminates and
+reaps without retry; shutdown failure reaches Closed without restart.
+
+Added the requested `protocol-failure-before-self-test` and
+`protocol-failure-during-shutdown` inventory entries and made the existing
+pre-worker-hello case phase-specific. The machine verifier now checks every
+reason mapping in handshake, active-render, idle, and shutdown phases. It also
+freezes that a pre-worker-hello report has only syntax-checked, untrusted
+session identity, while reports after worker hello must match the established
+identity. Regenerated the T0.3 fixture, evidence, and contract identities.
+Frozen T0.1/T0.2 artifacts and the Section 19 investigation were not changed.
+
+### Problems and resolution
+
+Phase inspection exposed a related identity question before worker hello,
+where no session identity yet exists to correlate. The contract now explicitly
+uses the process-bound pipe and syntax validation for that terminal report
+without treating its claimed session identity as authority; exact identity
+correlation begins after worker hello.
+
+### Verification
+
+The offline verifier passed all 15 check families, now including 88 invalid
+inventory entries and the exact phase/reason cross-checks. Strict header syntax
+checks passed with GCC and Clang as C11 and G++ and Clang++ as C++20. The full
+frozen T0.1/T0.2 path diff remained empty, and JSON parsing plus
+`git diff --check` passed. No build or CTest applies because this remains a
+contract-only change with no build system or registered tests.

@@ -1,0 +1,25 @@
+{
+  "schema": "templarity.lifecycle-contract.v1",
+  "renderer_states": [{"name":"Open","value":0},{"name":"Closing","value":1},{"name":"Closed","value":2}],
+  "transitions": [
+    {"id":"create-success","start":"none","event":"create","result":"Open","status":"Ok","worker_interaction":"none"},
+    {"id":"create-failure","start":"none","event":"create_failure","result":"none","status":"mapped_failure","worker_interaction":"none"},
+    {"id":"open-native-render","start":"Open","event":"admit_native_render","result":"Open","status":"Ok_or_mapped_render_failure","worker_interaction":"none"},
+    {"id":"open-worker-render","start":"Open","event":"admit_worker_render","result":"Open","status":"Ok_or_mapped_worker_failure","worker_interaction":"lazy_start_or_current_session"},
+    {"id":"open-probe","start":"Open","event":"probe","result":"Open","status":"Ok_or_mapped_probe_failure","worker_interaction":"start_or_contact"},
+    {"id":"open-get","start":"Open","event":"non_probing_get","result":"Open","status":"Ok","worker_interaction":"none"},
+    {"id":"close-begins","start":"Open","event":"close","result":"Closing","status":"pending","worker_interaction":"drain_then_shutdown"},
+    {"id":"close-race-new-call","start":"Closing","event":"new_render_probe_or_requirements","result":"Closing","status":"RendererClosed/RendererClosing","worker_interaction":"none"},
+    {"id":"close-admitted-call","start":"Closing","event":"already_admitted_operation_completes","result":"Closing","status":"operation_status","worker_interaction":"existing_only"},
+    {"id":"close-complete","start":"Closing","event":"drain_and_shutdown_complete","result":"Closed","status":"Ok","worker_interaction":"shutdown_request_ack"},
+    {"id":"close-timeout","start":"Closing","event":"shutdown_timeout","result":"Closed","status":"WorkerFailure/WorkerTimeout","worker_interaction":"force_terminate"},
+    {"id":"close-worker-loss","start":"Closing","event":"worker_loss","result":"Closed","status":"WorkerFailure/WorkerLost","worker_interaction":"reap_no_restart"},
+    {"id":"close-repeat-closing","start":"Closing","event":"close","result":"Closed","status":"first_close_status","worker_interaction":"join_existing_close"},
+    {"id":"close-repeat-closed","start":"Closed","event":"close","result":"Closed","status":"Ok","worker_interaction":"none"},
+    {"id":"closed-call","start":"Closed","event":"render_probe_or_requirements","result":"Closed","status":"RendererClosed/RendererClosed","worker_interaction":"none"},
+    {"id":"closed-get","start":"Closed","event":"non_probing_get","result":"Closed","status":"Ok","worker_interaction":"none"},
+    {"id":"release-open","start":"Open","event":"release","result":"destroyed","status":"implicit_close_status","worker_interaction":"drain_then_shutdown"},
+    {"id":"release-closed","start":"Closed","event":"release","result":"destroyed","status":"Ok","worker_interaction":"none"}
+  ],
+  "rules": {"close_idempotent":true,"new_admission_linearization":"state check and admission counter increment are atomic","release_concurrency":"release must not race any call or getter using the renderer; violation is caller error with undefined memory-safety consequences","release_consumes_handle":true,"release_invokes_close":true,"release_error_object":false,"no_inference_cancellation_or_streaming":true}
+}

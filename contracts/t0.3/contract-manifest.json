@@ -1,0 +1,25 @@
+{
+  "schema":"templarity.t0.3-contract-manifest.v1",
+  "release":"T0.3",
+  "status":"frozen",
+  "base_commit":"c039da48eeee04293f906b1ead55add8c56060fb",
+  "json_schema_dialect":"https://json-schema.org/draft/2020-12/schema",
+  "contract_identity":"sha256:b9468529e190867baf3057cbcdfb433e16cd53cf9191d8086d7b3041ff8d36eb",
+  "identity_rule":"SHA-256 over each artifact line in listed order as UTF-8 path, NUL, lowercase sha256, LF",
+  "artifacts":[
+    {"path":"doc/ERROR_ABI_WORKER_CONTRACT.md","bytes":26532,"sha256":"6a7ab1a7aae3baa19d89bc9a641e386127a245dac5cb91b0df80989ab7a90fd9","role":"normative T0.3 prose contract"},
+    {"path":"include/templarity/templarity.h","bytes":19262,"sha256":"a33409df468a54e0f3071564764b6aa2989eb2ebd310e2298f6cc40b6d9ce0b7","role":"compile-checkable candidate C ABI v1"},
+    {"path":"schemas/templarity.worker-message.v1.schema.json","bytes":12618,"sha256":"02349f02bd55924165033db8039e10d9f39f6ed839baaf3883e44fe2a3e08f5d","role":"closed worker message schema"},
+    {"path":"contracts/t0.3/abi.json","bytes":7971,"sha256":"5f6c66d677a5567fc02ae2ac89a9702e60b8a127b8e1a1b02d65a023c9421ec8","role":"ABI ownership, structure, presence, registry, discovery, and function metadata"},
+    {"path":"contracts/t0.3/capability-bits.json","bytes":3196,"sha256":"d6bb654cb6424fbb278ab0034fa0757eb114d249d2948e97a91dfb986a91d405","role":"exact 22-bit mapping"},
+    {"path":"contracts/t0.3/fallback-states.json","bytes":3742,"sha256":"f05be8e5e63e67bdbfff8591df94afd1fd1dbc2cfc60588fdd7c2227d7565aec","role":"exact tuple-specific fallback observations"},
+    {"path":"contracts/t0.3/lifecycle-transitions.json","bytes":3340,"sha256":"e4889c1aae56e22556c6e659e84cf7e0479627f139ac43a1d7db2874647a686e","role":"renderer close and release state machine"},
+    {"path":"contracts/t0.3/limits.json","bytes":11397,"sha256":"93f248db4ab35da305cc94b9ec6a4dded410115cecf2b99af4fb0741fc739f03","role":"47 logical and 7 operational limit mappings"},
+    {"path":"contracts/t0.3/status-details.json","bytes":6789,"sha256":"81b91f5cd55043881a074e9d95493f3f7dd396e696566d0b8ddbd6e7120908ef","role":"exact public status and detail map"},
+    {"path":"contracts/t0.3/worker-protocol.json","bytes":7660,"sha256":"35fb28c2654418bb4b00df58024318187a968a01097b009f9b649675cdb65521","role":"managed-pipe framing, handshake, sequencing, timeout, and restart contract"},
+    {"path":"fixtures/t0.3/fixture-manifest.json","bytes":3319,"sha256":"e6ed53e67c48dfcf7a3dac6932ea1046ca46a8221f88c83edbdf7c870d289ed5","role":"valid, invalid, context, ABI, and transition fixture inventory"},
+    {"path":"qualification/t0.3/evidence-manifest.json","bytes":2989,"sha256":"69a1e186e993287c2768a474de47bbf2b2c58b300d54fd312be6ab06d1bca506","role":"offline qualification evidence, hashed dependency reconstruction, and frozen-baseline proof"}
+  ],
+  "qualification":{"checks":15,"schemas":5,"valid_worker_messages":9,"executable_schema_mutations":6,"invalid_case_inventory":88,"result_contexts":2,"transition_inventory":25,"qualification_dependencies":5,"header_compilers":4,"result":"pass"},
+  "phase_boundary":{"t0_3":"complete contract only","t1":"current next task","runtime_implementation":false,"worker_implementation":false,"build_system":false}
+}

@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "capabilities": 22,
+    "contexts": 2,
+    "dependencies": 5,
+    "documentation": 2,
+    "executable_schema_mutations": 6,
+    "framing": 453050368,
+    "frozen_baseline": 10,
+    "header": 6,
+    "invalid_case_inventory": 88,
+    "limits": 54,
+    "manifests": 30,
+    "numeric_maps": 85,
+    "schemas": 5,
+    "transition_inventory": 25,
+    "valid_messages": 9
+  },
+  "result": "pass",
+  "schema": "templarity.t0.3-qualification-output.v1",
+  "selected_count": 15
+}

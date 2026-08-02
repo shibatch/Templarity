@@ -1,0 +1,33 @@
+{
+  "schema": "templarity.capability-bits.v1",
+  "source_vocabulary": "contracts/t0.2/capabilities.json",
+  "representation": "uint64_t",
+  "all_known_bits_mask_hex": "0x00000000003fffff",
+  "zero_is_valid": true,
+  "reserved_bits": {"first": 22, "last": 63, "policy": "reject"},
+  "authorization_policy": "Templarity derives the mask from immutable validated request bytes; callers cannot provide or modify it",
+  "capabilities": [
+    {"name":"StringContent","bit":0,"value_hex":"0x0000000000000001","c_constant":"TEMPLARITY_CAPABILITY_STRING_CONTENT"},
+    {"name":"NullContent","bit":1,"value_hex":"0x0000000000000002","c_constant":"TEMPLARITY_CAPABILITY_NULL_CONTENT"},
+    {"name":"StructuredContent","bit":2,"value_hex":"0x0000000000000004","c_constant":"TEMPLARITY_CAPABILITY_STRUCTURED_CONTENT"},
+    {"name":"System","bit":3,"value_hex":"0x0000000000000008","c_constant":"TEMPLARITY_CAPABILITY_SYSTEM"},
+    {"name":"Developer","bit":4,"value_hex":"0x0000000000000010","c_constant":"TEMPLARITY_CAPABILITY_DEVELOPER"},
+    {"name":"GenerationPrompt","bit":5,"value_hex":"0x0000000000000020","c_constant":"TEMPLARITY_CAPABILITY_GENERATION_PROMPT"},
+    {"name":"ContinueFinalMessage","bit":6,"value_hex":"0x0000000000000040","c_constant":"TEMPLARITY_CAPABILITY_CONTINUE_FINAL_MESSAGE"},
+    {"name":"ThinkingInput","bit":7,"value_hex":"0x0000000000000080","c_constant":"TEMPLARITY_CAPABILITY_THINKING_INPUT"},
+    {"name":"ThinkingOption","bit":8,"value_hex":"0x0000000000000100","c_constant":"TEMPLARITY_CAPABILITY_THINKING_OPTION"},
+    {"name":"ReasoningEffort","bit":9,"value_hex":"0x0000000000000200","c_constant":"TEMPLARITY_CAPABILITY_REASONING_EFFORT"},
+    {"name":"ModelIdentity","bit":10,"value_hex":"0x0000000000000400","c_constant":"TEMPLARITY_CAPABILITY_MODEL_IDENTITY"},
+    {"name":"ToolDefinitions","bit":11,"value_hex":"0x0000000000000800","c_constant":"TEMPLARITY_CAPABILITY_TOOL_DEFINITIONS"},
+    {"name":"ToolCalls","bit":12,"value_hex":"0x0000000000001000","c_constant":"TEMPLARITY_CAPABILITY_TOOL_CALLS"},
+    {"name":"ToolResults","bit":13,"value_hex":"0x0000000000002000","c_constant":"TEMPLARITY_CAPABILITY_TOOL_RESULTS"},
+    {"name":"Documents","bit":14,"value_hex":"0x0000000000004000","c_constant":"TEMPLARITY_CAPABILITY_DOCUMENTS"},
+    {"name":"ImagePlaceholder","bit":15,"value_hex":"0x0000000000008000","c_constant":"TEMPLARITY_CAPABILITY_IMAGE_PLACEHOLDER"},
+    {"name":"VideoPlaceholder","bit":16,"value_hex":"0x0000000000010000","c_constant":"TEMPLARITY_CAPABILITY_VIDEO_PLACEHOLDER"},
+    {"name":"AudioPlaceholder","bit":17,"value_hex":"0x0000000000020000","c_constant":"TEMPLARITY_CAPABILITY_AUDIO_PLACEHOLDER"},
+    {"name":"EnvironmentDate","bit":18,"value_hex":"0x0000000000040000","c_constant":"TEMPLARITY_CAPABILITY_ENVIRONMENT_DATE"},
+    {"name":"OrderedObjectObservation","bit":19,"value_hex":"0x0000000000080000","c_constant":"TEMPLARITY_CAPABILITY_ORDERED_OBJECT_OBSERVATION"},
+    {"name":"ResponseContract","bit":20,"value_hex":"0x0000000000100000","c_constant":"TEMPLARITY_CAPABILITY_RESPONSE_CONTRACT"},
+    {"name":"BuiltInTools","bit":21,"value_hex":"0x0000000000200000","c_constant":"TEMPLARITY_CAPABILITY_BUILT_IN_TOOLS"}
+  ]
+}

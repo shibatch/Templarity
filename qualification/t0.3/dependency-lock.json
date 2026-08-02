@@ -1,0 +1,17 @@
+{
+  "schema":"templarity.t0.3-qualification-dependency-lock.v1",
+  "scope":"qualification-only Python 3.14 Linux x86-64 environment; not a Templarity runtime dependency",
+  "requirements":"qualification/t0.3/requirements.txt",
+  "index":"https://pypi.org/simple",
+  "resolved_at_utc":"2026-08-02",
+  "install":"python3 -m pip install --require-hashes -r qualification/t0.3/requirements.txt",
+  "distributions":[
+    {"project":"attrs","version":"25.4.0","filename":"attrs-25.4.0-py3-none-any.whl","bytes":67615,"sha256":"adcf7e2a1fb3b36ac48d97835bb6d8ade15b8dcce26aba8bf1d14847b57a3373"},
+    {"project":"rpds-py","version":"0.27.1","filename":"rpds_py-0.27.1-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl","bytes":387688,"sha256":"12ed005216a51b1d6e2b02a7bd31885fe317e45897de81d86dcce7d74618ffff"},
+    {"project":"referencing","version":"0.36.2","filename":"referencing-0.36.2-py3-none-any.whl","bytes":26775,"sha256":"e8699adbbf8b5c7de96d8ffa0eb5c158b3beafce084968e2ea8bb08c6794dcd0"},
+    {"project":"jsonschema-specifications","version":"2023.12.1","filename":"jsonschema_specifications-2023.12.1-py3-none-any.whl","bytes":18482,"sha256":"87e4fdf3a94858b8a2ba2778d9ba57d8a9cafca7c7489c46ba0d30a8bc6a9c3c"},
+    {"project":"jsonschema","version":"4.19.2","filename":"jsonschema-4.19.2-py3-none-any.whl","bytes":83639,"sha256":"eee9e502c788e89cb166d4d37f43084e3b64ab405c795c03d343a4dbc2c810fc"}
+  ],
+  "licenses":{"attrs":"MIT","rpds-py":"MIT","referencing":"MIT","jsonschema-specifications":"MIT","jsonschema":"MIT"},
+  "runtime_network_authority":false
+}

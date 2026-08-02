@@ -1,0 +1,27 @@
+{
+  "schema":"templarity.t0.3-abi-examples.v1",
+  "presence":[
+    {"name":"absent","presence":0,"data":null,"size":0,"meaning":"logical member absent"},
+    {"name":"null","presence":1,"data":null,"size":0,"meaning":"logical member explicit null"},
+    {"name":"empty","presence":2,"data":null,"size":0,"meaning":"present empty UTF-8"},
+    {"name":"value","presence":2,"data":"x","size":1,"meaning":"present non-empty UTF-8"}
+  ],
+  "information":[
+    {"name":"not_applicable","state":0,"data":null,"size":0},
+    {"name":"unknown","state":1,"data":null,"size":0},
+    {"name":"available","state":2,"data":"session:11111111111111111111111111111111","size":40}
+  ],
+  "structure_sizes":[
+    {"case":"too_small","size_relation":"v1_size_minus_1","accepted":false,"status":"InvalidArgument","detail":"StructTooSmall"},
+    {"case":"exact","size_relation":"v1_size","accepted":true},
+    {"case":"larger_zero","size_relation":"v1_size_plus_8","extension":"all_zero","accepted":true},
+    {"case":"larger_nonzero","size_relation":"v1_size_plus_8","extension":"nonzero","accepted":false,"status":"InvalidArgument","detail":"ReservedNonzero"}
+  ],
+  "output_atomicity":[
+    {"case":"success","primary":"owned_nonnull","out_error":"null"},
+    {"case":"ordinary_failure","primary":"null","out_error":"owned_nonnull"},
+    {"case":"failure_without_error_output","primary":"null","out_error":"not_requested","status":"original_status"},
+    {"case":"emergency_oom","primary":"null","out_error":"null","status":"OutOfMemory","detail":"OutOfMemory"}
+  ],
+  "ownership":["renderer","render_result","error","fallback_requirements","fallback_snapshot"]
+}

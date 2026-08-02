@@ -17,9 +17,14 @@ until the corresponding design decision has been made and recorded.
 - the renderer's responsibility and host boundary;
 - compatibility profiles, template identity, and fail-closed dispatch;
 - structured request, result, tokenization, and fallback contracts;
-- the provisional C API;
+- the candidate C ABI v1 and managed-worker protocol;
 - implementation phases and unresolved decisions; and
 - the supportability audit and its evidence.
+
+`doc/REQUEST_RESULT_CONTRACT.md` is the frozen normative T0.2 logical
+contract. `doc/ERROR_ABI_WORKER_CONTRACT.md` is the frozen normative T0.3
+error, candidate ABI, lifecycle, limits, fallback, and managed-worker
+contract. Do not duplicate or weaken either contract in implementation notes.
 
 Before changing a contract or adding implementation, inspect every affected
 section of that document. Update all sections that express the changed rule,
@@ -83,6 +88,20 @@ Keep these conformance levels distinct:
 Do not download model weights or access gated artifacts unless the user has
 placed them in scope and the required credentials are already available. Never
 print, commit, or persist authentication tokens.
+
+## Network access
+
+Network access is permitted for task-relevant primary documentation,
+dependency reconstruction, repository verification, and standards research.
+Record every external source that materially affects a frozen contract, using
+an immutable identity where one is available.
+
+Do not download model weights, run inference, access gated artifacts, copy
+model templates into this repository, or add runtime network access to
+Templarity or its worker. The initial worker protocol uses only a
+renderer-managed local process over inherited anonymous pipes. Model metadata
+must not select an endpoint, executable, command, argument, environment value,
+or network resource.
 
 ## Editing and implementation discipline
 

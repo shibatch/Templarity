@@ -1,0 +1,24 @@
+{
+  "schema":"templarity.t0.3-fixture-manifest.v1",
+  "valid_worker_messages":[
+    {"path":"fixtures/t0.3/valid/renderer-hello.json","bytes":1939,"sha256":"a7b62591ff0069f27fa9025184f959b0df97ba96e7b7aaed17caafd271abf1d1","message":"renderer_hello"},
+    {"path":"fixtures/t0.3/valid/worker-hello.json","bytes":1069,"sha256":"a0281a2e97b5612a84ccbce4604cd2f4ed3dacb02d1726c4ff31d1ae3c22daed","message":"worker_hello"},
+    {"path":"fixtures/t0.3/valid/self-test-result.json","bytes":252,"sha256":"6b740906c18ef387c04493ac0b5ee79a3fe4b48140c190a6a33e3660e5d4ae3e","message":"self_test_result"},
+    {"path":"fixtures/t0.3/valid/render-request.json","bytes":1118,"sha256":"34cdd925c6572f245b85179e5eeab9e0ed6d7238be001f7d7bc6da3ea79065ee","message":"render_request"},
+    {"path":"fixtures/t0.3/valid/render-success.json","bytes":1220,"sha256":"39a9cdc1bb120002f3cc60ca513ed36811930d9b2874bdde9c00665a4e167fea","message":"render_success"},
+    {"path":"fixtures/t0.3/valid/render-failure.json","bytes":212,"sha256":"2a0fd2c6e1ae6a09b7e9adecf152e065f4901d60e68da76d7eb60e4feb27fc89","message":"render_failure"},
+    {"path":"fixtures/t0.3/valid/shutdown-request.json","bytes":114,"sha256":"2928a3eb7d7dd607003c539c867f8b20392d87972205d789b2b648168032df6d","message":"shutdown_request"},
+    {"path":"fixtures/t0.3/valid/shutdown-ack.json","bytes":110,"sha256":"8a3dd4807e2a1f9a11ec45e8262cf98faa72eb3262e5524e345a7edbb155c22c","message":"shutdown_ack"},
+    {"path":"fixtures/t0.3/valid/protocol-failure.json","bytes":142,"sha256":"a311e2538a5571f7ab5a3e8d10d45fd5346f02e82103a630230450f1266a7dcb","message":"protocol_failure"}
+  ],
+  "result_contexts":[
+    {"result_message":"fixtures/t0.3/valid/render-success.json","originating_request_message":"fixtures/t0.3/valid/render-request.json","outer_call":{"compatibility_profile":"hf-transformers-b3a36037-cpython314-jinja316-v1","fallback_policy":"AllowPython"}},
+    {"result_message":"fixtures/t0.3/valid/render-failure.json","originating_request_message":"fixtures/t0.3/valid/render-request.json","outer_call":{"compatibility_profile":"hf-transformers-b3a36037-cpython314-jinja316-v1","fallback_policy":"AllowPython"}}
+  ],
+  "artifacts":[
+    {"path":"fixtures/t0.3/abi-examples.json","bytes":1645,"sha256":"29f1970d3043c6e94255bd1661510d62855df9154db5939229f5b508a91af688","role":"ABI size, presence, output, and ownership examples"},
+    {"path":"fixtures/t0.3/invalid-cases.json","bytes":16584,"sha256":"cb6985409abfca1f9301c11606ed3cae0136a8710cc9fac67f9eee4c0e08e00a","role":"88 machine-readable exact-layer negative and boundary contract inventory entries"},
+    {"path":"fixtures/t0.3/state-transitions.json","bytes":5088,"sha256":"b4d3f487077e7e9dad0b3a46bcd99af2ab17269754aa69200cf028bdbe4cd06b","role":"25 machine-readable lifecycle and worker observation contract inventory entries"}
+  ],
+  "validation_contract":{"executable":"five metaschemas, nine valid worker messages, and six selected negative schema mutations","inventory":"invalid cases and transitions are structurally and semantically cross-checked but not executed against production code","zero_case_policy":"fail if no known qualification check is selected","valid_count":9,"executable_negative_count":6,"invalid_inventory_count":88,"result_context_count":2,"transition_inventory_count":25}
+}

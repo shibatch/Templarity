@@ -1,0 +1,23 @@
+{
+  "schema": "templarity.fallback-state-contract.v1",
+  "key_fields": ["compatibility_profile","render_input_normalizer_identity","processor_identity","required_capability_bits"],
+  "key_contract": {"string_comparison":"exact decoded UTF-8 bytes","processor_null":"templarity_optional_string with presence Null and {NULL,0} value","capabilities":"exact uint64 mask derived by Templarity","hashing":"implementation-private; equality never depends on hash alone","field_wise_inference":false},
+  "states": [
+    {"name":"Unknown","value":0,"meaning":"this exact tuple has never been observed and non-probing lookup performs no worker interaction"},
+    {"name":"Disabled","value":1,"meaning":"renderer worker mode is disabled"},
+    {"name":"NotConfigured","value":2,"meaning":"explicit-executable mode selected with no executable value"},
+    {"name":"NotInstalled","value":3,"meaning":"configured or deterministic package-relative executable is absent or not executable"},
+    {"name":"StartFailed","value":4,"meaning":"exact executable could not start"},
+    {"name":"HandshakeFailed","value":5,"meaning":"bounded handshake or self-test did not complete successfully"},
+    {"name":"IncompatibleProtocol","value":6,"meaning":"magic, protocol version, reference identity, or accepted limits are incompatible"},
+    {"name":"UnsupportedProfile","value":7,"meaning":"handshaken worker does not advertise the exact profile"},
+    {"name":"UnsupportedNormalizer","value":8,"meaning":"profile is supported but no exact tuple has the normalizer"},
+    {"name":"UnsupportedProcessor","value":9,"meaning":"profile and normalizer are supported but no exact tuple has the processor value or null"},
+    {"name":"UnsupportedCapabilities","value":10,"meaning":"profile, normalizer, and processor match but no exact tuple supports every derived bit"},
+    {"name":"Ready","value":11,"meaning":"the current live session passed handshake and self-test and advertises the exact tuple"},
+    {"name":"WorkerLost","value":12,"meaning":"the session supporting this tuple was lost; this remains the current observation during restart until replaced"}
+  ],
+  "classification_precedence": ["Disabled","NotConfigured","NotInstalled","StartFailed","HandshakeFailed","IncompatibleProtocol","UnsupportedProfile","UnsupportedNormalizer","UnsupportedProcessor","UnsupportedCapabilities","Ready"],
+  "observation_contract": {"immutable_snapshot":true,"generation":"checked renderer-monotonic uint64 starting at 1; publication after UINT64_MAX fails InternalFailure/InternalInvariant without changing the current observation","worker_session_identity":"Available only after a worker hello; Unknown before hello; retained historically in snapshots","no_retained_observation":"Unknown generation 0 for either never-observed or evicted exact tuple; non-probing get performs no worker interaction","ready_invalidation":"loss atomically replaces every Ready observation for that session with WorkerLost at a new generation","restart_observation":"WorkerLost until a new session publishes a replacement observation","cache":"separate bounded entry for every exact tuple; no profile-only entry","eviction":"least-recently-observed non-Ready entry first, then oldest Ready; existing snapshots remain immutable; subsequent non-probing get returns Unknown generation 0","staleness":"snapshot generation/session may differ from current state and never promises liveness"},
+  "restart_contract": {"automatic_retry_failed_request":false,"affected_in_flight":"fail WorkerFailure/WorkerLost","affected_queued":"fail WorkerFailure/WorkerLost without sending","subsequent_explicit_probe_or_render":"may start exactly one new deterministic session","new_session_identity_required":true}
+}
