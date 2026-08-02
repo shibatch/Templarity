@@ -804,3 +804,107 @@ The applicable 14 frozen T0.3 check families passed. Draft 2020-12 metaschema
 validation passed for both T1.1 schemas; both admission records and the complete
 tree evidence validated, while empty and partial tree evidence were rejected.
 No task-owned T1.1 scratch directory remained under `~/tmp/` after the runs.
+
+## 2026-08-02: T1.1 v2 model-card admission-policy revision
+
+The user requested the focused T1.1 admission-policy revision from
+`~/templarity_t1.1r.txt`, explicitly excluding resumed T1.2 capture. I started
+from merged `main` at `92821753427e3e159aa8a6f7a05526b894e69e4e`, confirmed
+that it contains `09b0350`, and created
+`t1.1r-model-card-license-policy`. I read the existing policy, schemas,
+qualification, frozen environment, project plan, reference-tooling document,
+and installed parser source before changing the contract.
+
+The revised v2 contract keeps Apache-2.0 as the sole allowlisted license and
+adds a closed discriminator between exact in-tree license evidence and exact
+immutable official-model-card metadata. The latter binds the repository URL,
+commit, tree, exact `README.md` bytes and hash, public/ungated access, an
+explicit human authority classification, and human exact-file coverage,
+conflict, and per-file review. Complete-tree validation refuses the model-card
+route when any documented root license candidate exists. The record also
+binds the retained standard Apache-2.0 text and redistribution-obligation
+record. Historical v1 contract files remain byte-identical and auditable; the
+current validator and manifest use a distinct v2 schema, semantic version, and
+aggregate identity.
+
+The local parser path authenticates `huggingface_hub` 1.26.0, PyYAML 6.0.3,
+and the exact installed `repocard.py` and `repocard_data.py` bytes. It applies
+a bounded duplicate-key guard through the pinned SafeLoader, then invokes the
+official `ModelCard` constructor on strict-UTF-8 local README bytes. Original
+README bytes remain authoritative; no serialization, Hub lookup, UI label, or
+mutable API response is evidence. Admission installs the same socket audit
+guard as the runner. No dependency was added.
+
+I migrated the two existing synthetic in-tree records to v2 and added a third
+project-owned model-card positive with `license: apache-2.0` and no
+`license_link`. The 84-case negative inventory now executes repository/revision
+misbinding, missing and malformed README evidence, duplicate and invalid
+metadata, authority failures, root-license precedence, human review failures,
+NOTICE inconsistency, v1/v2 confusion, no-network enforcement, new exact-fit
+and one-over bounds, and existing publication/runner failures. No real Mistral
+source, admission record, tokenizer bundle, model weight, oracle fixture, or
+inference result was retained.
+
+For the required stopped-attempt record, I rechecked only Git commit metadata
+and the three 2,103-byte immutable tokenizer containers. The temporary
+metadata-only checkouts and files were created below `~/tmp/` and moved to the
+desktop trash immediately after use. The project plan records the three full
+commit/tree pairs, common container and decoded-template hashes, root-license
+and NOTICE absence, immutable model-card declarations, and the fact that T1.2
+created no retained artifact or prior PR. T1.2 remains the current next task;
+Section 19's technical classes, candidate ordering, formatter findings, and raw
+identities were not changed.
+
+### Problems and resolution
+
+The first generated model-card record used abbreviated hashes from working
+notes; exact local byte checks rejected it. I recomputed the full fixture
+hashes and provenance identity before qualification. One migrated record was
+also briefly malformed during a one-line mechanical rewrite; strict JSON
+inspection caught it before validation, and I replaced it with canonical
+structured JSON. A first negative tree test exposed that locally retained tree
+evidence should authenticate the upstream inventory without requiring the
+evidence JSON itself to appear upstream; I removed that incorrect self-path
+requirement while preserving exact source, license, README, and NOTICE checks.
+The first documentation-hygiene pass found one generated `__pycache__` from an
+earlier command; I removed exactly that cache and reran with bytecode disabled.
+The retained CPython environments intentionally contain no `pip` module, so
+the required dependency checks used system pip's `--python` targeting mode and
+reported no broken requirements in either environment.
+
+No Debug build or CTest invocation applies: this revision changes only Python
+development tooling, JSON contracts/schemas/fixtures, and documentation, and
+the task explicitly excludes a native implementation or build-system change.
+The externally supplied Vulformer-oriented instruction names
+`doc/ARCHITECTURE.md`, `doc/ROADMAP.md`, and `doc/CODEMAP.md`; none exists in
+this Templarity repository. I inspected the authoritative Templarity boundary
+and next-task material in `doc/PROJECT_PLAN.md` instead and kept T1.2 current.
+
+### Verification and review
+
+The complete revised T1.1 suite passed in both retained CPython 3.14
+environments with three positive records, 84 actually executed negative cases,
+both hash seeds, exact contract/manifest identities, 73 frozen files, and
+documentation checks. Both targeted environments passed `pip check` via
+`python3 -m pip --python`. Both T0.1 verifiers passed all 31 required checks
+with normalized SHA-256
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+Applicable T0.3 schema, manifest, and frozen-baseline checks passed. Draft
+2020-12 metaschema validation and all three v2 record validations passed under
+the system `jsonschema` implementation. Strict JSON, Python syntax, Markdown
+fences, local links, EOF newlines, generated-artifact hygiene,
+`git diff --check`, and a direct no-diff proof for frozen T0.1-T0.3 artifacts
+also passed.
+
+The first adversarial review found three material gaps: the validator returned
+the preflight YAML mapping instead of the official parser's normalized mapping;
+the old-as-revised negative changed only a version label rather than exercising
+a structurally old record; and the new metadata nesting/node limits lacked
+exact-fit and one-over tests. I corrected all three and reran the affected
+qualification. The second review found two stable-failure gaps: a missing
+parser distribution could escape as `PackageNotFoundError`, and recursive YAML
+could escape as `RecursionError`. Both now map to stable `ContractError`
+results, and recursive metadata is an executed negative. The subsequent
+complete diff re-review found no remaining blocker or material concern. Two
+review/fix/re-review cycles were required; no finding was intentionally
+deferred.

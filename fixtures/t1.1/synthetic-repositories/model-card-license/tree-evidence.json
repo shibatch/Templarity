@@ -1,0 +1,8 @@
+{
+  "schema":"templarity.repository-tree-evidence.v1",
+  "repository_url":"https://fixtures.templarity.dev/synthetic-model-card-license",
+  "revision":"3333333333333333333333333333333333333333",
+  "tree_identity":"cccccccccccccccccccccccccccccccccccccccc",
+  "inventory_scope":"complete_recursive_tree",
+  "paths":["README.md","tokenizer_config.json","tree-evidence.json"]
+}

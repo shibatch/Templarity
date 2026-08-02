@@ -1,0 +1,17 @@
+{
+  "schema":"templarity.t1.1-model-card-parser.v2",
+  "semantic_version":2,
+  "scope":"development-only parsing of authenticated local immutable README bytes; no Hub lookup, serialization authority, or runtime network authority",
+  "library":{"distribution":"huggingface_hub","version":"1.26.0","entry_point":"huggingface_hub.ModelCard(content, ignore_metadata_errors=False)"},
+  "yaml_dependency":{"distribution":"PyYAML","version":"6.0.3","use":"SafeLoader duplicate-key ambiguity guard before the official ModelCard parser"},
+  "installed_source_files":[
+    {"path":"huggingface_hub/repocard.py","bytes":35602,"sha256":"eeeee188a8cdb8f60ec1add73ce3d49d83e9bafe1bbb26b858ce3b9157b19256"},
+    {"path":"huggingface_hub/repocard_data.py","bytes":34308,"sha256":"7fcdf83144971aaad5702d36ebaf2bdc00ab3f328a38083be72dda07f8579b55"}
+  ],
+  "authoritative_input":"exact retained README.md bytes after bounded strict UTF-8 decoding; parsed or serialized YAML bytes are never authority",
+  "metadata_rules":{"required_license_type":"string","approved_license":"apache-2.0","license_name":"must be absent for the approved standard license","license_link":"may be absent for the approved standard license and is rejected when present","duplicate_mapping_keys":"rejected before ModelCard construction","ignore_metadata_errors":false},
+  "primary_documentation":[
+    "https://huggingface.co/docs/hub/model-cards#model-card-metadata",
+    "https://huggingface.co/docs/huggingface_hub/en/package_reference/cards#huggingface_hub.ModelCardData"
+  ]
+}

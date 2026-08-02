@@ -83,7 +83,12 @@ syntax, or a shared raw hash without the required output and error fixtures.
 Apply the template-license gate in `doc/PROJECT_PLAN.md`, Section 7.4 before
 retaining model-specific source or generating fixtures. The initial allowlist
 is Apache-2.0 and requires proof that the exact file at the immutable revision
-is covered, plus attribution and `NOTICE` handling. Do not add native code,
+is covered, plus attribution and `NOTICE` handling. Evidence may be an exact
+in-tree license file or exact immutable publisher-authored `README.md`
+model-card metadata under the v2 authority, complete-tree, root-license, and
+human-review requirements in Section 7.4. An unauthenticated, mutable,
+mirrored, copied, or unreviewed license label never establishes coverage. Do
+not add native code,
 registry entries, raw identities, copied or reconstructed fixed strings, or
 oracle fixtures for gated, custom-license, non-allowlisted, or ambiguous
 sources. Llama 3.x and Gemma 3 are explicitly excluded; do not research their

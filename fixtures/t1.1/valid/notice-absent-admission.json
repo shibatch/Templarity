@@ -1,1 +1,90 @@
-{"access":{"classification":"public_ungated","gated":false,"public":true},"admission_contract_identity":"sha256:a3b0f37f05d8df41cd36833c4c790247bd29e1a8a85d9ef5f3b97f3b14cb3f6c","admission_decision":{"decision":"admitted","legal_judgment_source":"explicit human record; never inferred by tooling from a repository label","policy_judgment":"Project-owned synthetic source explicitly admitted for T1.1 qualification only."},"copyright_and_attribution":{"attribution_decision":"retain","attribution_text":"Retain the synthetic fixture copyright and Apache-2.0 statement with redistributed fixture evidence.","copyright_notices":["Copyright 2026 Templarity contributors"]},"evidence_recording":{"mechanical_scope":"local exact-byte, path, access, allowlist, and record-consistency checks only","recorded_by":"templarity-admission-tool-v1"},"license":{"coverage_basis":"The file-level statement explicitly names the chat_template string in tokenizer_config.json at the recorded immutable synthetic revision.","evidence_bytes":386,"evidence_path":"LICENSE.fixture","evidence_sha256":"sha256:ce8a38383e3a44505c88cc210892ea4fd013489acf74c6c995f29ce235710309","spdx_identifier":"Apache-2.0"},"notice":{"basis":"The recorded immutable synthetic tree inventory contains neither checked NOTICE path.","checked_notice_paths":["NOTICE","NOTICE.txt","NOTICE.md"],"notice_candidate_rule":"repository_root_standard_notice_v1","status":"authenticated_absence","tree_evidence_bytes":679,"tree_evidence_path":"tree-evidence.json","tree_evidence_sha256":"sha256:a9f8a39c9439bd4d2e5923f4b76f584f4f78832ff4862e9f94111b4ac0eb1100"},"official_repository":{"revision":"2222222222222222222222222222222222222222","revision_kind":"git_commit","source_path":"tokenizer_config.json","tree_identity":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","url":"https://fixtures.templarity.dev/synthetic-notice-absent"},"provenance_record_identity":"sha256:69426262280b3b647160798897dd346ab31b610acf0d33fed50a3f165dc985b1","reference_profile_identity":"hf-transformers-b3a36037-cpython314-jinja316-v1","schema":"templarity.template-source-admission.v1","semantic_version":1,"serialization":{"canonicalization":"UTF-8 JSON, lexicographically sorted keys, minimal separators, literal Unicode","final_newline":true,"identity_payload":"canonical complete record excluding provenance_record_identity, without trailing newline"},"source":{"container_bytes":223,"container_decoding":"strict_utf8_json_no_bom","container_sha256":"sha256:7f55061d909fc5ecff10d375d565299f0db6f6f1a3cee85b89965ba9100eb93c","decoded_utf8_bytes":49,"member_selector":{"kind":"top_level_member","name":"chat_template"},"sha256":"sha256:06d37ce18cf1a6e667462b1c97eaac5967a092f121c2ce9e25739e20f78a89a7","storage_form":"json_string_member"}}
+{
+  "access": {
+    "classification": "public_ungated",
+    "gated": false,
+    "public": true
+  },
+  "admission_contract_identity": "sha256:2d8796d21fcff6d94aeacdef7b4cfefd0129e79dc23ac5d83e5302e532d4bbe0",
+  "admission_decision": {
+    "decision": "admitted",
+    "legal_judgment_source": "explicit human record; never inferred mechanically from repository metadata",
+    "policy_judgment": "Project-owned synthetic source explicitly admitted for T1.1 qualification only."
+  },
+  "copyright_and_attribution": {
+    "attribution_decision": "retain",
+    "attribution_text": "Retain the synthetic fixture copyright and Apache-2.0 statement with redistributed fixture evidence.",
+    "copyright_notices": [
+      "Copyright 2026 Templarity contributors"
+    ]
+  },
+  "evidence_recording": {
+    "mechanical_scope": "local exact-byte, path, parser, access, allowlist, authority-record, human-decision, and record-consistency checks only",
+    "recorded_by": "templarity-admission-tool-v2"
+  },
+  "license": {
+    "coverage_basis": "The file-level statement explicitly names the chat_template string in tokenizer_config.json at the recorded immutable synthetic revision.",
+    "evidence_bytes": 386,
+    "evidence_kind": "in_tree_license_file",
+    "evidence_path": "LICENSE.fixture",
+    "evidence_sha256": "sha256:ce8a38383e3a44505c88cc210892ea4fd013489acf74c6c995f29ce235710309",
+    "spdx_identifier": "Apache-2.0"
+  },
+  "license_review": {
+    "basis": "The exact synthetic source, repository tree, license statement, and per-file terms were reviewed.",
+    "conflicting_terms_decision": "reviewed_no_conflict",
+    "exact_file_coverage_decision": "approved",
+    "per_file_terms_decision": "reviewed_no_conflict",
+    "reviewed_by": "Templarity synthetic fixture reviewer"
+  },
+  "notice": {
+    "basis": "The recorded immutable synthetic tree inventory contains neither checked NOTICE path.",
+    "checked_notice_paths": [
+      "NOTICE",
+      "NOTICE.txt",
+      "NOTICE.md"
+    ],
+    "notice_candidate_rule": "repository_root_standard_notice_v1",
+    "status": "authenticated_absence"
+  },
+  "official_repository": {
+    "revision": "2222222222222222222222222222222222222222",
+    "revision_kind": "git_commit",
+    "source_path": "tokenizer_config.json",
+    "tree_identity": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "url": "https://fixtures.templarity.dev/synthetic-notice-absent"
+  },
+  "provenance_record_identity": "sha256:9cc8f67813436a15d5ea539fb91ce461edddd91740b638ca238d6e34851b10e6",
+  "redistribution_obligations_identity": "sha256:6af1ef4e8b542e8cd6cccb57c91d813b32354824e6dd190d77177bda4cbe4b0f",
+  "reference_profile_identity": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "repository_authority": {
+    "classification": "official_publisher_repository",
+    "decision_basis": "Project-owned synthetic repository authority is explicit and immutable for qualification.",
+    "repository_url": "https://fixtures.templarity.dev/synthetic-notice-absent",
+    "reviewed_by": "Templarity synthetic fixture reviewer",
+    "revision": "2222222222222222222222222222222222222222"
+  },
+  "repository_tree": {
+    "evidence_bytes": 679,
+    "evidence_path": "tree-evidence.json",
+    "evidence_sha256": "sha256:a9f8a39c9439bd4d2e5923f4b76f584f4f78832ff4862e9f94111b4ac0eb1100"
+  },
+  "schema": "templarity.template-source-admission.v2",
+  "semantic_version": 2,
+  "serialization": {
+    "canonicalization": "UTF-8 JSON, lexicographically sorted keys, minimal separators, literal Unicode",
+    "final_newline": true,
+    "identity_payload": "canonical complete record excluding provenance_record_identity, without trailing newline"
+  },
+  "source": {
+    "container_bytes": 223,
+    "container_decoding": "strict_utf8_json_no_bom",
+    "container_sha256": "sha256:7f55061d909fc5ecff10d375d565299f0db6f6f1a3cee85b89965ba9100eb93c",
+    "decoded_utf8_bytes": 49,
+    "member_selector": {
+      "kind": "top_level_member",
+      "name": "chat_template"
+    },
+    "sha256": "sha256:06d37ce18cf1a6e667462b1c97eaac5967a092f121c2ce9e25739e20f78a89a7",
+    "storage_form": "json_string_member"
+  }
+}

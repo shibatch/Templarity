@@ -1,0 +1,24 @@
+{
+  "schema":"templarity.template-source-admission-policy.v2",
+  "semantic_version":2,
+  "scope":"development and publication admission only; not a runtime registry",
+  "allowed_spdx_licenses":["Apache-2.0"],
+  "license_evidence_kinds":["in_tree_license_file","immutable_official_model_card_metadata"],
+  "repository_authority_classifications":["official_publisher_repository","community_mirror_fork_repack","unknown_authority"],
+  "model_card_required_authority":"official_publisher_repository",
+  "model_card_path":"README.md",
+  "model_card_declared_license":"apache-2.0",
+  "root_license_candidates":["LICENSE","LICENSE.txt","LICENSE.md","COPYING","COPYING.txt","COPYING.md"],
+  "notice_candidate_rules":{"repository_root_standard_notice_v1":["NOTICE","NOTICE.txt","NOTICE.md"]},
+  "excluded_repository_patterns":[
+    "^https://huggingface\\.co/meta-llama/Llama-3(?:[.-]|$)",
+    "^https://huggingface\\.co/google/gemma-3(?:[.-]|$)",
+    "^https://fixtures\\.templarity\\.dev/policy-excluded-family-a$"
+  ],
+  "qualification_only_exclusion":"https://fixtures.templarity.dev/policy-excluded-family-a",
+  "license_declaration_rule":"an authenticated immutable publisher-authored model card may establish a repository-level declaration; mutable, mirrored, copied, unauthenticated, or unreviewed labels never establish exact-file coverage",
+  "root_license_rule":"model-card metadata cannot be selected when any root license candidate exists; authenticate and use the in-tree route or reject a conflict",
+  "human_judgment_rule":"mechanical checks authenticate bytes and recorded consistency; humans remain responsible for repository authority, exact-source coverage, conflicting terms, per-file notices, attribution, and redistribution obligations",
+  "decision_rule":"mechanical checks never infer legal eligibility from organization names, UI tags, API responses, base-model metadata, or copied card bytes",
+  "failure_rule":"missing, mutable, malformed, ambiguous, inconsistent, non-allowlisted, gated, custom-licensed, restricted, mirrored, unknown-authority, or policy-excluded evidence is rejected before publication"
+}

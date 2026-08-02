@@ -1,12 +1,12 @@
 {
   "checks": {
-    "admission_positive": 2,
-    "contracts": 4,
+    "admission_positive": 3,
+    "contracts": 6,
     "documentation": 5,
     "environment_link": 4,
     "frozen_baseline": 73,
-    "manifests": 30,
-    "negative_cases": 51,
+    "manifests": 46,
+    "negative_cases": 84,
     "reproducibility": 3,
     "runner_positive": 4
   },

@@ -370,9 +370,20 @@ and license eligibility. A template or formatter variant may enter the
 verified registry only when the exact source file at an immutable official
 revision is confirmed to be redistributable under a project-approved
 permissive open-source license. The initial allowlist contains Apache-2.0 only.
-Adding another license requires an explicit project-policy change; similarity
-to an allowlisted template, a model-card label, or a repository-wide license
-that does not clearly cover the exact file is not sufficient.
+Adding another license requires an explicit project-policy change. Eligibility
+may be established by either an authenticated in-tree license file or exact
+`README.md` bytes from the same immutable official publisher repository whose
+parsed model-card metadata declares `license: apache-2.0`. The latter is a
+repository-level declaration, not a mutable model-page label: the retained
+record must bind publisher authority, repository URL, revision, tree, README
+bytes and digest, and explicit human review of exact-source coverage,
+conflicting terms, and per-file notices. An unauthenticated, mutable, mirrored,
+copied, or unreviewed label is never sufficient.
+
+The model-card route is unavailable when the complete tree contains any of the
+root candidates `LICENSE`, `LICENSE.txt`, `LICENSE.md`, `COPYING`,
+`COPYING.txt`, or `COPYING.md`. Such a file must be authenticated through the
+in-tree route, or the candidate must be rejected when evidence conflicts.
 
 Before model-specific implementation or fixture capture, the retained
 eligibility record must identify:
@@ -380,6 +391,8 @@ eligibility record must identify:
 - the official repository, immutable revision, and exact source path;
 - the exact source byte count and SHA-256 identity;
 - the license evidence that covers that file and revision;
+- the human-reviewed repository authority, exact-file coverage, conflict, and
+  per-file-terms decisions when model-card metadata supplies the declaration;
 - required attribution, copyright, and `NOTICE` handling, including a recorded
   absence when the upstream revision contains no applicable notice; and
 - the oracle and reference-environment provenance used for conformance.
@@ -1185,9 +1198,12 @@ semantics may participate in a chat-specific model key.
 Before formatter conformance begins, verify that the registry candidate's
 official revision and exact path resolve to the recorded bytes, that the
 recorded license evidence covers that file, and that attribution and `NOTICE`
-handling match Section 7.4. Publication validation must reject missing or
-mismatched evidence, a license outside the allowlist, gated/custom-license
-material, and every policy-excluded family.
+handling match Section 7.4. When model-card metadata supplied the repository
+declaration, also verify exact immutable README evidence, official publisher
+authority, root-license absence, and the human coverage/conflict/per-file
+reviews. Publication validation must reject missing or mismatched evidence, a
+license outside the allowlist, gated/custom-license material, and every
+policy-excluded family.
 
 For every registry entry, compare exact rendered bytes and error categories
 for:
@@ -1327,8 +1343,11 @@ Integration fixtures compare:
 Planning estimate: four focused implementation sessions.
 
 1. **Complete (T1.1):** build the pinned offline reference runner and
-   license/provenance admission checks; reject retention or fixture capture
-   unless the exact source file is eligible under Section 7.4. The retained
+   versioned license/provenance admission checks; reject retention or fixture
+   capture unless the exact source file is eligible under Section 7.4. The v2
+   contract admits Apache-2.0 evidence through an authenticated in-tree file or
+   qualifying immutable official model-card metadata, with explicit human
+   authority, coverage, conflict, and per-file review. The retained
    qualification uses only project-owned synthetic sources and adds no model
    support claim or runtime requirement.
 2. **Current next task (T1.2):** capture deterministic rendered-byte,
@@ -1565,6 +1584,28 @@ map. The license is repository provenance, not a conclusion about whether a
 template is separately copyrightable or an eligibility record under Section
 7.4. Each candidate still requires exact file-level coverage and obligation
 verification before Templarity retains source bytes or derived artifacts.
+
+The first T1.2 attempt stopped at the v1 admission gate before fixture capture.
+The public, ungated official repositories and immutable commit/tree pairs were
+`mistralai/Mistral-7B-Instruct-v0.1` at
+`ec5deb64f2c6e6fa90c1abf74a91d5c93a9669ca` /
+`c76145aab07b7d7d48c0629ce91a0d9417272212`,
+`mistralai/Mistral-7B-Instruct-v0.2` at
+`63a8b081895390a26e140280378bc85ec8bce07a` /
+`017a4d34ac79aabb5bd83822de4f9d8934c33c99`, and
+`mistralai/Mixtral-8x7B-Instruct-v0.1` at
+`eba92302a2861cdc0098cc54bc9f17cb2c47eb61` /
+`ede5dcb5374426065937f21ec484831d45c03a89`. Their containers were equal
+(2,103 bytes, SHA-256
+`475361439e5c012de9dffdedc416a66a50f1a29f7aa80b375ba014fb13d6bb8a`),
+as were the decoded templates (1,058 bytes, raw SHA-256
+`796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596`).
+Each complete tree lacked a root `LICENSE` and root `NOTICE` candidate, while
+the exact immutable model card declared `license: apache-2.0`. No source or
+derived fixture, model weight, tokenizer bundle, inference result, admission
+record, commit, or pull request was retained from that stopped attempt. These
+facts do not admit the candidates; T1.2 may resume only by creating and
+validating v2 records after this revised policy is qualified.
 
 | Exact official repository and observable variant | Immutable revision and source | Storage / owner | UTF-8 bytes | Renderer raw SHA-256 | License | Class |
 |---|---|---|---:|---|---|:---:|
@@ -2058,7 +2099,9 @@ or distribution decision.
   T0.3 froze errors/status, fallback states, capability bits, lifetime, limits,
   the candidate C ABI, and the managed-worker handshake/IPC contracts.
 - **T1:** gate acquisition and fixture capture on the Section 7.4 allowlist;
-  record immutable revision/path/byte count/raw hash/license and notice
+  use the versioned in-tree or qualifying immutable model-card evidence route;
+  record publisher authority, immutable revision/tree/path/byte count/raw hash,
+  human coverage/conflict/per-file decisions, license, attribution, and notice
   obligations; add AST-surface reports; generate fixtures for errors, undefined
   values, JSON ordering, time, and render-only processor normalization. Label
   hash-sharing sets as candidate structural groups until oracle proof exists.

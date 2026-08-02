@@ -27,7 +27,13 @@ from common import (  # noqa: E402
     sha256_bytes,
     strict_json_bytes,
 )
-from admit_source import publish_record, validate_record  # noqa: E402
+from admit_source import (  # noqa: E402
+    check_model_card_metadata_shape,
+    parse_model_card,
+    publish_record,
+    require_record_version,
+    validate_record,
+)
 
 
 BASE_COMMIT = "2cd67ab91cd1e783a9ae1ee64d9250c07fb42c0a"
@@ -69,11 +75,13 @@ def file_identity(relative: str) -> tuple[int, str]:
 
 
 def check_contracts(_state: dict[str, Any]) -> int:
-    bounds = load("contracts/t1.1/development-bounds.json")
-    policy = load("contracts/t1.1/admission-policy.json")
-    schema = load("schemas/templarity.template-source-admission.v1.schema.json")
+    bounds = load("contracts/t1.1/development-bounds-v2.json")
+    policy = load("contracts/t1.1/admission-policy-v2.json")
+    parser = load("contracts/t1.1/model-card-parser-v2.json")
+    redistribution = load("contracts/t1.1/apache-2.0-redistribution-v2.json")
+    schema = load("schemas/templarity.template-source-admission.v2.schema.json")
     tree_schema = load("schemas/templarity.repository-tree-evidence.v1.schema.json")
-    if bounds["schema"] != "templarity.t1.1-development-bounds.v1":
+    if bounds["schema"] != "templarity.t1.1-development-bounds.v2":
         raise AssertionError("development bounds identity mismatch")
     if policy["allowed_spdx_licenses"] != ["Apache-2.0"]:
         raise AssertionError("initial license allowlist mismatch")
@@ -85,6 +93,13 @@ def check_contracts(_state: dict[str, Any]) -> int:
         raise AssertionError("admission schema is not closed Draft 2020-12")
     if set(schema["required"]) != set(schema["properties"]):
         raise AssertionError("admission schema top-level fields are not fully required")
+    if parser["library"] != {
+        "distribution":"huggingface_hub", "version":"1.26.0",
+        "entry_point":"huggingface_hub.ModelCard(content, ignore_metadata_errors=False)",
+    }:
+        raise AssertionError("model-card parser identity mismatch")
+    if redistribution["spdx_identifier"] != "Apache-2.0":
+        raise AssertionError("redistribution evidence mismatch")
     if (
         tree_schema.get("additionalProperties") is not False
         or tree_schema["properties"]["schema"].get("const") != "templarity.repository-tree-evidence.v1"
@@ -92,13 +107,14 @@ def check_contracts(_state: dict[str, Any]) -> int:
         or tree_schema["properties"]["paths"].get("minItems") != 1
     ):
         raise AssertionError("repository tree evidence schema mismatch")
-    return 4
+    return 6
 
 
 def positive_records() -> list[tuple[str, str]]:
     return [
         ("fixtures/t1.1/valid/notice-present-admission.json", "fixtures/t1.1/synthetic-repositories/notice-present"),
         ("fixtures/t1.1/valid/notice-absent-admission.json", "fixtures/t1.1/synthetic-repositories/notice-absent"),
+        ("fixtures/t1.1/valid/model-card-license-admission.json", "fixtures/t1.1/synthetic-repositories/model-card-license"),
     ]
 
 
@@ -152,7 +168,7 @@ def check_runner_positive(state: dict[str, Any]) -> int:
     if any(output != expected for output in outputs):
         raise AssertionError("reference runner normalized output mismatch")
 
-    bounds = load("contracts/t1.1/development-bounds.json")["runner"]
+    bounds = load("contracts/t1.1/development-bounds-v2.json")["runner"]
     exact_root = state["scratch"] / "exact-output"
     (exact_root / "templates").mkdir(parents=True)
     (exact_root / "templates/exact.jinja").write_text("{% for i in range(count) %}x{% endfor %}", encoding="utf-8")
@@ -173,7 +189,12 @@ def check_runner_positive(state: dict[str, Any]) -> int:
     return 4
 
 
-def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[str, Any]) -> tuple[dict[str, Any], Path]:
+def admission_mutation(
+    identifier: str,
+    present: dict[str, Any],
+    absent: dict[str, Any],
+    model_card: dict[str, Any],
+) -> tuple[dict[str, Any], Path]:
     absent_cases = {
         "inconsistent-notice-absence", "container-byte-count-mismatch",
         "container-digest-mismatch", "container-duplicate-member",
@@ -182,11 +203,28 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
         "tree-source-path-omitted", "tree-license-path-omitted",
         "notice-candidate-rule-mismatch",
     }
-    record = deepcopy(absent if identifier in absent_cases else present)
+    model_card_cases = {
+        "mutable-model-card-reference", "readme-another-repository",
+        "readme-another-revision", "readme-another-tree", "missing-readme",
+        "readme-byte-count-mismatch", "readme-digest-mismatch",
+        "community-mirror-authority", "unknown-authority",
+        "copied-official-metadata", "missing-coverage-decision",
+        "missing-conflicting-terms-review", "custom-use-restriction",
+        "per-file-contrary-notice", "root-license-present-ignored",
+        "root-license-contradicts-metadata", "model-card-spdx-mismatch",
+        "model-card-network-operation", "old-version-as-revised",
+        "revised-version-as-old",
+    }
+    record = deepcopy(
+        model_card if identifier in model_card_cases else
+        absent if identifier in absent_cases else present
+    )
     root = ROOT / (
+        "fixtures/t1.1/synthetic-repositories/model-card-license"
+        if identifier in model_card_cases else
         "fixtures/t1.1/synthetic-repositories/notice-absent"
-        if identifier in absent_cases
-        else "fixtures/t1.1/synthetic-repositories/notice-present"
+        if identifier in absent_cases else
+        "fixtures/t1.1/synthetic-repositories/notice-present"
     )
     if identifier == "missing-license-evidence": record["license"]["evidence_path"] = "MISSING.fixture"
     elif identifier == "mutable-revision": record["official_repository"]["revision"] = "main"
@@ -210,6 +248,7 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
         record["source"]["container_bytes"] = count
         record["source"]["container_sha256"] = identity
     elif identifier == "license-digest-mismatch": record["license"]["evidence_sha256"] = "sha256:" + "0" * 64
+    elif identifier == "notice-evidence-mismatch": record["notice"]["sha256"] = "sha256:" + "0" * 64
     elif identifier == "license-outside-allowlist": record["license"]["spdx_identifier"] = "MIT"
     elif identifier == "gated-access": record["access"] = {"classification":"gated", "public":False, "gated":True}
     elif identifier == "custom-license": record["license"]["spdx_identifier"] = "LicenseRef-Custom"
@@ -226,9 +265,9 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
             "tree-license-path-omitted": ("invalid-tree/license-path-omitted.json", 337, "sha256:88d3c480324de0997593798cc5fc939c22b6e4dce23e7fcdf742200d1fcbea68"),
         }
         path, count, identity = details[identifier]
-        record["notice"]["tree_evidence_path"] = path
-        record["notice"]["tree_evidence_bytes"] = count
-        record["notice"]["tree_evidence_sha256"] = identity
+        record["repository_tree"]["evidence_path"] = path
+        record["repository_tree"]["evidence_bytes"] = count
+        record["repository_tree"]["evidence_sha256"] = identity
     elif identifier == "notice-candidate-rule-mismatch":
         record["notice"]["notice_candidate_rule"] = "unrelated_notice_names_v1"
     elif identifier == "unknown-record-field": record["unknown"] = True
@@ -237,8 +276,191 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
     elif identifier == "serialization-numeric-boolean": record["serialization"]["final_newline"] = 1
     elif identifier == "admission-contract-identity-mismatch": record["admission_contract_identity"] = "sha256:" + "0" * 64
     elif identifier == "policy-excluded-neutral-repository": record["official_repository"]["url"] = "https://fixtures.templarity.dev/policy-excluded-family-a"
+    elif identifier == "mutable-model-card-reference": record["license"]["revision"] = "main"
+    elif identifier == "readme-another-repository": record["license"]["repository_url"] = "https://fixtures.templarity.dev/another-repository"
+    elif identifier == "readme-another-revision": record["license"]["revision"] = "4" * 40
+    elif identifier == "readme-another-tree": record["license"]["tree_identity"] = "d" * 40
+    elif identifier == "missing-readme": record["license"]["model_card_path"] = "MISSING.md"
+    elif identifier == "readme-byte-count-mismatch": record["license"]["model_card_bytes"] += 1
+    elif identifier == "readme-digest-mismatch": record["license"]["model_card_sha256"] = "sha256:" + "0" * 64
+    elif identifier == "community-mirror-authority": record["repository_authority"]["classification"] = "community_mirror_fork_repack"
+    elif identifier == "unknown-authority": record["repository_authority"]["classification"] = "unknown_authority"
+    elif identifier == "copied-official-metadata":
+        record["official_repository"]["url"] = "https://fixtures.templarity.dev/copied-repository"
+        record["repository_authority"]["repository_url"] = record["official_repository"]["url"]
+    elif identifier == "missing-coverage-decision": record["license_review"]["exact_file_coverage_decision"] = "not_approved"
+    elif identifier in {"missing-conflicting-terms-review", "custom-use-restriction"}: record["license_review"]["conflicting_terms_decision"] = "not_reviewed" if identifier.startswith("missing") else "conflict_found"
+    elif identifier == "per-file-contrary-notice": record["license_review"]["per_file_terms_decision"] = "conflict_found"
+    elif identifier in {"root-license-present-ignored", "root-license-contradicts-metadata"}: pass
+    elif identifier == "model-card-spdx-mismatch": record["license"]["spdx_identifier"] = "MIT"
+    elif identifier == "old-version-as-revised":
+        for field in (
+            "repository_authority", "repository_tree", "license_review",
+            "redistribution_obligations_identity",
+        ):
+            del record[field]
+        del record["license"]["evidence_kind"]
+    elif identifier in {"revised-version-as-old", "model-card-network-operation"}: pass
     else: raise AssertionError(f"unimplemented admission mutation: {identifier}")
     return record, root
+
+
+def refresh_tree_record(record: dict[str, Any], root: Path, paths: list[str]) -> None:
+    repository = record["official_repository"]
+    tree = {
+        "schema":"templarity.repository-tree-evidence.v1",
+        "repository_url":repository["url"],
+        "revision":repository["revision"],
+        "tree_identity":repository["tree_identity"],
+        "inventory_scope":"complete_recursive_tree",
+        "paths":paths,
+    }
+    data = canonical_json_bytes(tree, newline=True)
+    (root / "tree-evidence.json").write_bytes(data)
+    record["repository_tree"] = {
+        "evidence_path":"tree-evidence.json",
+        "evidence_bytes":len(data),
+        "evidence_sha256":sha256_bytes(data),
+    }
+
+
+def refresh_model_card_identity(record: dict[str, Any], root: Path) -> None:
+    data = (root / "README.md").read_bytes()
+    record["license"]["model_card_bytes"] = len(data)
+    record["license"]["model_card_sha256"] = sha256_bytes(data)
+
+
+def refresh_provenance_identity(record: dict[str, Any]) -> None:
+    payload = {key: value for key, value in record.items() if key != "provenance_record_identity"}
+    record["provenance_record_identity"] = sha256_bytes(canonical_json_bytes(payload, newline=False))
+
+
+def check_model_card_cases(
+    state: dict[str, Any],
+    model_card: dict[str, Any],
+    by_id: dict[str, dict[str, str]],
+) -> set[str]:
+    executed: set[str] = set()
+    source = ROOT / "fixtures/t1.1/synthetic-repositories/model-card-license"
+    file_cases = {
+        "malformed-model-card-metadata":"malformed.md",
+        "missing-model-card-license":"missing-license.md",
+        "non-string-model-card-license":"non-string-license.md",
+        "other-model-card-license":"other-license.md",
+        "non-allowlisted-model-card-license":"non-allowlisted-license.md",
+        "conflicting-license-name":"conflicting-license-name.md",
+        "conflicting-license-link":"conflicting-license-link.md",
+        "duplicate-model-card-license":"duplicate-license.md",
+    }
+    for identifier, fixture_name in file_cases.items():
+        root = state["scratch"] / identifier
+        shutil.copytree(source, root)
+        (root / "README.md").write_bytes(
+            (ROOT / "fixtures/t1.1/invalid-model-cards" / fixture_name).read_bytes()
+        )
+        record = deepcopy(model_card)
+        refresh_model_card_identity(record, root)
+        try:
+            validate_record(record, root)
+        except ContractError as error:
+            if str(error) != by_id[identifier]["expected"]:
+                raise AssertionError(f"wrong model-card rejection for {identifier}: {error}") from error
+        else:
+            raise AssertionError(f"model-card mutation passed: {identifier}")
+        executed.add(identifier)
+
+    recursive = b"---\nlicense: apache-2.0\nvalue: " + b"[" * 2000 + b"0" + b"]" * 2000 + b"\n---\n"
+    try:
+        parse_model_card(recursive, load("contracts/t1.1/development-bounds-v2.json")["admission"])
+    except ContractError as error:
+        if str(error) != by_id["recursive-model-card-metadata"]["expected"]:
+            raise AssertionError(f"wrong recursive metadata rejection: {error}") from error
+    else:
+        raise AssertionError("recursive model-card metadata passed")
+    executed.add("recursive-model-card-metadata")
+
+    missing_root = state["scratch"] / "missing-readme"
+    shutil.copytree(source, missing_root)
+    (missing_root / "README.md").unlink()
+    record = deepcopy(model_card)
+    try:
+        validate_record(record, missing_root)
+    except ContractError as error:
+        if str(error) != by_id["missing-readme"]["expected"]:
+            raise AssertionError(f"wrong missing README rejection: {error}") from error
+    else:
+        raise AssertionError("missing README passed")
+    executed.add("missing-readme")
+
+    for identifier in ("root-license-present-ignored", "root-license-contradicts-metadata"):
+        root = state["scratch"] / identifier
+        shutil.copytree(source, root)
+        license_bytes = (
+            b"Apache License 2.0 synthetic root evidence\n" if identifier.endswith("ignored")
+            else b"Contradictory synthetic proprietary terms\n"
+        )
+        (root / "LICENSE").write_bytes(license_bytes)
+        record = deepcopy(model_card)
+        refresh_tree_record(record, root, ["LICENSE", "README.md", "tokenizer_config.json", "tree-evidence.json"])
+        try:
+            validate_record(record, root)
+        except ContractError as error:
+            if str(error) != by_id[identifier]["expected"]:
+                raise AssertionError(f"wrong root-license rejection for {identifier}: {error}") from error
+        else:
+            raise AssertionError(f"root-license mutation passed: {identifier}")
+        executed.add(identifier)
+
+    bounds = load("contracts/t1.1/development-bounds-v2.json")["admission"]
+    exact_nesting: Any = None
+    for _ in range(bounds["model_card_metadata_nesting"] - 1):
+        exact_nesting = [exact_nesting]
+    check_model_card_metadata_shape(exact_nesting, bounds)
+    over_nesting = [exact_nesting]
+    try:
+        check_model_card_metadata_shape(over_nesting, bounds)
+    except ContractError as error:
+        if str(error) != by_id["model-card-metadata-nesting-one-over"]["expected"]:
+            raise AssertionError(f"wrong metadata nesting rejection: {error}") from error
+    else:
+        raise AssertionError("model-card metadata nesting one-over passed")
+    executed.add("model-card-metadata-nesting-one-over")
+
+    exact_nodes = [None] * (bounds["model_card_metadata_nodes"] - 1)
+    check_model_card_metadata_shape(exact_nodes, bounds)
+    try:
+        check_model_card_metadata_shape(exact_nodes + [None], bounds)
+    except ContractError as error:
+        if str(error) != by_id["model-card-metadata-nodes-one-over"]["expected"]:
+            raise AssertionError(f"wrong metadata node rejection: {error}") from error
+    else:
+        raise AssertionError("model-card metadata node one-over passed")
+    executed.add("model-card-metadata-nodes-one-over")
+
+    prefix = b"---\nlicense: apache-2.0\n---\n"
+    exact_root = state["scratch"] / "model-card-exact-fit"
+    shutil.copytree(source, exact_root)
+    exact_readme = prefix + b"x" * (bounds["model_card_utf8_bytes"] - len(prefix))
+    (exact_root / "README.md").write_bytes(exact_readme)
+    exact_record = deepcopy(model_card)
+    refresh_model_card_identity(exact_record, exact_root)
+    refresh_provenance_identity(exact_record)
+    validate_record(exact_record, exact_root)
+
+    over_root = state["scratch"] / "model-card-one-over"
+    shutil.copytree(source, over_root)
+    (over_root / "README.md").write_bytes(exact_readme + b"x")
+    over_record = deepcopy(model_card)
+    refresh_model_card_identity(over_record, over_root)
+    try:
+        validate_record(over_record, over_root)
+    except ContractError as error:
+        if str(error) != by_id["model-card-one-over"]["expected"]:
+            raise AssertionError(f"wrong model-card one-over rejection: {error}") from error
+    else:
+        raise AssertionError("model-card one-over bound passed")
+    executed.add("model-card-one-over")
+    return executed
 
 
 def check_negative_cases(state: dict[str, Any]) -> int:
@@ -248,6 +470,7 @@ def check_negative_cases(state: dict[str, Any]) -> int:
         raise AssertionError("duplicate negative case identifier")
     present = load("fixtures/t1.1/valid/notice-present-admission.json")
     absent = load("fixtures/t1.1/valid/notice-absent-admission.json")
+    model_card = load("fixtures/t1.1/valid/model-card-license-admission.json")
     admission_ids = {
         "missing-license-evidence", "mutable-revision", "malformed-revision", "absolute-source-path",
         "source-path-traversal", "noncanonical-source-path", "source-byte-count-mismatch", "source-digest-mismatch",
@@ -257,16 +480,25 @@ def check_negative_cases(state: dict[str, Any]) -> int:
         "tree-source-path-omitted", "tree-license-path-omitted",
         "notice-candidate-rule-mismatch",
         "license-digest-mismatch", "license-outside-allowlist", "gated-access", "custom-license",
+        "notice-evidence-mismatch",
         "ambiguous-license", "missing-coverage-basis", "missing-attribution-decision",
         "missing-notice-decision", "inconsistent-notice-absence", "unknown-record-field",
         "semantic-version-boolean", "access-numeric-booleans", "serialization-numeric-boolean",
         "admission-contract-identity-mismatch",
         "policy-excluded-neutral-repository",
+        "mutable-model-card-reference", "readme-another-repository",
+        "readme-another-revision", "readme-another-tree",
+        "readme-byte-count-mismatch", "readme-digest-mismatch",
+        "community-mirror-authority", "unknown-authority",
+        "copied-official-metadata", "missing-coverage-decision",
+        "missing-conflicting-terms-review", "custom-use-restriction",
+        "per-file-contrary-notice", "model-card-spdx-mismatch",
+        "old-version-as-revised",
     }
     executed: set[str] = set()
     by_id = {case["id"]: case for case in inventory}
     for identifier in admission_ids:
-        record, root = admission_mutation(identifier, present, absent)
+        record, root = admission_mutation(identifier, present, absent, model_card)
         try:
             validate_record(record, root)
         except ContractError as error:
@@ -275,6 +507,17 @@ def check_negative_cases(state: dict[str, Any]) -> int:
         else:
             raise AssertionError(f"admission mutation passed: {identifier}")
         executed.add(identifier)
+
+    executed.update(check_model_card_cases(state, model_card, by_id))
+
+    try:
+        require_record_version(model_card, 1)
+    except ContractError as error:
+        if str(error) != by_id["revised-version-as-old"]["expected"]:
+            raise AssertionError(f"wrong old-contract rejection: {error}") from error
+    else:
+        raise AssertionError("revised record passed the old contract version gate")
+    executed.add("revised-version-as-old")
 
     cli_cases = {
         "invalid-repository-url-cli": (deepcopy(present), ROOT / "fixtures/t1.1/synthetic-repositories/notice-present"),
@@ -317,7 +560,7 @@ def check_negative_cases(state: dict[str, Any]) -> int:
             raise AssertionError(f"strict JSON case passed: {identifier}")
         executed.add(identifier)
 
-    bounds = load("contracts/t1.1/development-bounds.json")["admission"]
+    bounds = load("contracts/t1.1/development-bounds-v2.json")["admission"]
     deep_json = ("[" * 10000 + "0" + "]" * 10000).encode()
     try:
         strict_json_bytes(
@@ -358,7 +601,7 @@ def check_negative_cases(state: dict[str, Any]) -> int:
     require_runner_failure(result, by_id["integer-out-of-range"]["expected"])
     executed.add("integer-out-of-range")
 
-    bounds = load("contracts/t1.1/development-bounds.json")["runner"]
+    bounds = load("contracts/t1.1/development-bounds-v2.json")["runner"]
     oversized_input = state["scratch"] / "input-one-over.json"
     oversized_input.write_bytes(b" " * (bounds["input_json_bytes"] + 1))
     result = execute_runner(oversized_input, runner_source, "1")
@@ -386,6 +629,15 @@ def check_negative_cases(state: dict[str, Any]) -> int:
     if network.returncode != 0 or b"network operation rejected" not in network.stdout:
         raise AssertionError("runner network operation was not rejected")
     executed.add("runner-network-operation")
+
+    admission_network = subprocess.run(
+        [sys.executable, str(ROOT / "tools/t1_1/admit_source.py"), "--self-test-network-guard"],
+        cwd=ROOT, env=runner_environment("1"), stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, timeout=10, check=False,
+    )
+    if admission_network.returncode != 0 or b"network operation rejected" not in admission_network.stdout:
+        raise AssertionError("admission network operation was not rejected")
+    executed.add("model-card-network-operation")
 
     publication_prefix = "templarity-t1.1-publication-"
     scratch_parent = Path.home() / "tmp"

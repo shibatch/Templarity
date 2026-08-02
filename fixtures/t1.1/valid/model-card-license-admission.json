@@ -1,0 +1,94 @@
+{
+  "access": {
+    "classification": "public_ungated",
+    "gated": false,
+    "public": true
+  },
+  "admission_contract_identity": "sha256:2d8796d21fcff6d94aeacdef7b4cfefd0129e79dc23ac5d83e5302e532d4bbe0",
+  "admission_decision": {
+    "decision": "admitted",
+    "legal_judgment_source": "explicit human record; never inferred mechanically from repository metadata",
+    "policy_judgment": "Project-owned synthetic model-card source explicitly admitted for T1.1 qualification only."
+  },
+  "copyright_and_attribution": {
+    "attribution_decision": "retain",
+    "attribution_text": "Retain the synthetic fixture copyright and Apache-2.0 attribution.",
+    "copyright_notices": [
+      "Copyright 2026 Templarity contributors"
+    ]
+  },
+  "evidence_recording": {
+    "mechanical_scope": "local exact-byte, path, parser, access, allowlist, authority-record, human-decision, and record-consistency checks only",
+    "recorded_by": "templarity-admission-tool-v2"
+  },
+  "license": {
+    "coverage_basis": "The immutable official README.md metadata applies to tokenizer_config.json, with exact-file coverage and per-file terms explicitly reviewed.",
+    "declared_license": "apache-2.0",
+    "evidence_kind": "immutable_official_model_card_metadata",
+    "model_card_bytes": 186,
+    "model_card_path": "README.md",
+    "model_card_sha256": "sha256:76d895654b41d7454cd1af48bf7684b9877646591f4c5120a1d64d78c8b57e09",
+    "repository_url": "https://fixtures.templarity.dev/synthetic-model-card-license",
+    "revision": "3333333333333333333333333333333333333333",
+    "spdx_identifier": "Apache-2.0",
+    "tree_identity": "cccccccccccccccccccccccccccccccccccccccc"
+  },
+  "license_review": {
+    "basis": "The exact synthetic source, repository tree, model-card declaration, and per-file terms were reviewed.",
+    "conflicting_terms_decision": "reviewed_no_conflict",
+    "exact_file_coverage_decision": "approved",
+    "per_file_terms_decision": "reviewed_no_conflict",
+    "reviewed_by": "Templarity synthetic fixture reviewer"
+  },
+  "notice": {
+    "basis": "The complete immutable synthetic tree contains no root NOTICE candidate.",
+    "checked_notice_paths": [
+      "NOTICE",
+      "NOTICE.txt",
+      "NOTICE.md"
+    ],
+    "notice_candidate_rule": "repository_root_standard_notice_v1",
+    "status": "authenticated_absence"
+  },
+  "official_repository": {
+    "revision": "3333333333333333333333333333333333333333",
+    "revision_kind": "git_commit",
+    "source_path": "tokenizer_config.json",
+    "tree_identity": "cccccccccccccccccccccccccccccccccccccccc",
+    "url": "https://fixtures.templarity.dev/synthetic-model-card-license"
+  },
+  "provenance_record_identity": "sha256:87f0fa72f4a429c4b52a51fa40abfaad9de6ba886d1dd46fc5202dd792cacf75",
+  "redistribution_obligations_identity": "sha256:6af1ef4e8b542e8cd6cccb57c91d813b32354824e6dd190d77177bda4cbe4b0f",
+  "reference_profile_identity": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "repository_authority": {
+    "classification": "official_publisher_repository",
+    "decision_basis": "Project-owned synthetic repository authority is explicit and immutable for qualification.",
+    "repository_url": "https://fixtures.templarity.dev/synthetic-model-card-license",
+    "reviewed_by": "Templarity synthetic fixture reviewer",
+    "revision": "3333333333333333333333333333333333333333"
+  },
+  "repository_tree": {
+    "evidence_bytes": 375,
+    "evidence_path": "tree-evidence.json",
+    "evidence_sha256": "sha256:2424f6f5433ae26f940fc1f885c90ecfcad47d118315fb2e5b7eea61db12f366"
+  },
+  "schema": "templarity.template-source-admission.v2",
+  "semantic_version": 2,
+  "serialization": {
+    "canonicalization": "UTF-8 JSON, lexicographically sorted keys, minimal separators, literal Unicode",
+    "final_newline": true,
+    "identity_payload": "canonical complete record excluding provenance_record_identity, without trailing newline"
+  },
+  "source": {
+    "container_bytes": 141,
+    "container_decoding": "strict_utf8_json_no_bom",
+    "container_sha256": "sha256:b0fccada9e5b0207404bd31ea92ec7db9d3a290d74ba0c726a58ad1eaf282b93",
+    "decoded_utf8_bytes": 50,
+    "member_selector": {
+      "kind": "top_level_member",
+      "name": "chat_template"
+    },
+    "sha256": "sha256:eba869e51e9c01ac98528805d54183cbf18daffea12891698713ba4c6c38462c",
+    "storage_form": "json_string_member"
+  }
+}

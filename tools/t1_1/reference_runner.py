@@ -33,11 +33,14 @@ PROFILE_MANIFEST_SHA256 = "sha256:e6a05ffb15f48240bd650eccc43ea3dafa203ddcc72bd6
 ENVIRONMENT_LOCK_SHA256 = "sha256:676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49"
 QUALIFICATION_EVIDENCE_SHA256 = "sha256:0289437fac9b7c01acadd995943ed6d0e44d464e0508336661af893be133af3b"
 EXPECTED_PYTHON_EXECUTABLE_SHA256 = "sha256:b8d8288faefdd300201f43fcf00f6f539a27218eeed3a3dff5ab10b9c4c99700"
-ADMISSION_POLICY_SHA256 = "sha256:f636750b6cef873aa463dcafdc351e3c9b0703aa05c7f8f406adb2d829a1fdfb"
-DEVELOPMENT_BOUNDS_SHA256 = "sha256:14fa4db61f22142df3fdbd364ae33421c5876aa298c52a025ec516a19b5f2d0f"
-ADMISSION_SCHEMA_SHA256 = "sha256:42ac5e7596771575477c8500cef031500639023e49f50b01426e62d1bebdea70"
+ADMISSION_POLICY_SHA256 = "sha256:3c56554e037d49d2ca46c4a5adbfa18b3601c6de392bb538c7201b18e2508555"
+DEVELOPMENT_BOUNDS_SHA256 = "sha256:d2c3abf8778013afd854f4b16abdaefe281efb1875368b295117777cf1e36943"
+MODEL_CARD_PARSER_SHA256 = "sha256:9d74d1f6f3b8f39e941beb80ce03c1496be41b0b7e9e7499a95ff091d2e62fc6"
+REDISTRIBUTION_SHA256 = "sha256:6af1ef4e8b542e8cd6cccb57c91d813b32354824e6dd190d77177bda4cbe4b0f"
+APACHE_LICENSE_SHA256 = "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+ADMISSION_SCHEMA_SHA256 = "sha256:2cefdb543cd803d8025d8c3751e1230f825b5cc3d60cc8d3df9d192ee5c08648"
 TREE_EVIDENCE_SCHEMA_SHA256 = "sha256:a96f0a33d6a2e2f7d47dfc8a083a66a435bc7e095975989a770e7f746a63701c"
-T1_1_CONTRACT_IDENTITY = "sha256:a3b0f37f05d8df41cd36833c4c790247bd29e1a8a85d9ef5f3b97f3b14cb3f6c"
+T1_1_CONTRACT_IDENTITY = "sha256:2d8796d21fcff6d94aeacdef7b4cfefd0129e79dc23ac5d83e5302e532d4bbe0"
 
 
 def load_contract(path: str) -> Any:
@@ -46,15 +49,18 @@ def load_contract(path: str) -> Any:
 
 def load_authenticated_bounds() -> dict[str, int]:
     artifacts = (
-        ("contracts/t1.1/admission-policy.json", ADMISSION_POLICY_SHA256),
-        ("contracts/t1.1/development-bounds.json", DEVELOPMENT_BOUNDS_SHA256),
-        ("schemas/templarity.template-source-admission.v1.schema.json", ADMISSION_SCHEMA_SHA256),
+        ("contracts/t1.1/admission-policy-v2.json", ADMISSION_POLICY_SHA256),
+        ("contracts/t1.1/development-bounds-v2.json", DEVELOPMENT_BOUNDS_SHA256),
+        ("contracts/t1.1/model-card-parser-v2.json", MODEL_CARD_PARSER_SHA256),
+        ("contracts/t1.1/apache-2.0-redistribution-v2.json", REDISTRIBUTION_SHA256),
+        ("LICENSES/Apache-2.0.txt", APACHE_LICENSE_SHA256),
+        ("schemas/templarity.template-source-admission.v2.schema.json", ADMISSION_SCHEMA_SHA256),
         ("schemas/templarity.repository-tree-evidence.v1.schema.json", TREE_EVIDENCE_SCHEMA_SHA256),
     )
     for relative, expected in artifacts:
         if sha256_bytes((ROOT / relative).read_bytes()) != expected:
             raise ContractError("T1.1 runner contract artifact mismatch")
-    return load_contract("contracts/t1.1/development-bounds.json")["runner"]
+    return load_contract("contracts/t1.1/development-bounds-v2.json")["runner"]
 
 
 def runner_implementation_identity() -> str:

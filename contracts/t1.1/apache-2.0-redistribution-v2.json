@@ -1,0 +1,13 @@
+{
+  "schema":"templarity.apache-2.0-redistribution.v2",
+  "semantic_version":2,
+  "spdx_identifier":"Apache-2.0",
+  "license_text":{"path":"LICENSES/Apache-2.0.txt","bytes":11358,"sha256":"cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"},
+  "recorded_obligations":[
+    "provide recipients a copy of the Apache License 2.0",
+    "retain applicable copyright, patent, trademark, and attribution notices",
+    "retain an applicable NOTICE file in redistributed derivative works",
+    "state significant changes to modified files"
+  ],
+  "scope":"retained policy evidence only; this record does not make an automatic legal determination for a candidate source"
+}

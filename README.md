@@ -28,9 +28,12 @@ T0.2 freezes the logical request, successful result, host-tokenization,
 normalizer, processor identity, capability, correlation, bounds, and
 host-ownership contracts. T0.3 freezes exact errors, capability bits, the
 candidate C ABI, ownership/lifecycle/limits, registry configuration, fallback
-observations, and the managed local-worker protocol. T1.1 adds a development-only
-pinned offline reference runner and fail-closed exact-file source-admission
-foundation. Model-specific fixture capture is the current T1 next task.
+observations, and the managed local-worker protocol. T1.1 adds a
+development-only pinned offline reference runner and fail-closed, versioned
+exact-file source-admission foundation. Apache-2.0 evidence may use an
+authenticated in-tree license or qualifying exact immutable official
+model-card metadata; both routes retain explicit human coverage and conflict
+decisions. Model-specific fixture capture is the current T1 next task.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

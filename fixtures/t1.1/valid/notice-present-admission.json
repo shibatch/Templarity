@@ -1,1 +1,81 @@
-{"access":{"classification":"public_ungated","gated":false,"public":true},"admission_contract_identity":"sha256:a3b0f37f05d8df41cd36833c4c790247bd29e1a8a85d9ef5f3b97f3b14cb3f6c","admission_decision":{"decision":"admitted","legal_judgment_source":"explicit human record; never inferred by tooling from a repository label","policy_judgment":"Project-owned synthetic source explicitly admitted for T1.1 qualification only."},"copyright_and_attribution":{"attribution_decision":"retain","attribution_text":"Retain the synthetic fixture copyright and Apache-2.0 statement with redistributed fixture evidence.","copyright_notices":["Copyright 2026 Templarity contributors"]},"evidence_recording":{"mechanical_scope":"local exact-byte, path, access, allowlist, and record-consistency checks only","recorded_by":"templarity-admission-tool-v1"},"license":{"coverage_basis":"The file-level statement explicitly names templates/admitted.jinja at the recorded immutable synthetic revision.","evidence_bytes":368,"evidence_path":"LICENSE.fixture","evidence_sha256":"sha256:206845fa3364d9b965edc0c3cd6a536ef8a02c8e73b8d394f69413074bf4a003","spdx_identifier":"Apache-2.0"},"notice":{"bytes":78,"handling":"Retain this synthetic NOTICE with redistributed fixture evidence.","path":"NOTICE.fixture","sha256":"sha256:dbdbddf1e37779ed8c5d463c393edea1c79a5148b6f3cc0ca1d3d95296c867e9","status":"present"},"official_repository":{"revision":"1111111111111111111111111111111111111111","revision_kind":"git_commit","source_path":"templates/admitted.jinja","tree_identity":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","url":"https://fixtures.templarity.dev/synthetic-notice-present"},"provenance_record_identity":"sha256:24d7457d2eb300d5ce99f29eaec742f5a77a76082a6b51a8b469eb8113b940f1","reference_profile_identity":"hf-transformers-b3a36037-cpython314-jinja316-v1","schema":"templarity.template-source-admission.v1","semantic_version":1,"serialization":{"canonicalization":"UTF-8 JSON, lexicographically sorted keys, minimal separators, literal Unicode","final_newline":true,"identity_payload":"canonical complete record excluding provenance_record_identity, without trailing newline"},"source":{"decoded_utf8_bytes":136,"decoding":"strict_utf8_no_bom_no_normalization","sha256":"sha256:31c55ae282588b560d61928f64b332a0b4acf97be8abbfac43e9ed622384e5f1","storage_form":"standalone_utf8"}}
+{
+  "access": {
+    "classification": "public_ungated",
+    "gated": false,
+    "public": true
+  },
+  "admission_contract_identity": "sha256:2d8796d21fcff6d94aeacdef7b4cfefd0129e79dc23ac5d83e5302e532d4bbe0",
+  "admission_decision": {
+    "decision": "admitted",
+    "legal_judgment_source": "explicit human record; never inferred mechanically from repository metadata",
+    "policy_judgment": "Project-owned synthetic source explicitly admitted for T1.1 qualification only."
+  },
+  "copyright_and_attribution": {
+    "attribution_decision": "retain",
+    "attribution_text": "Retain the synthetic fixture copyright and Apache-2.0 statement with redistributed fixture evidence.",
+    "copyright_notices": [
+      "Copyright 2026 Templarity contributors"
+    ]
+  },
+  "evidence_recording": {
+    "mechanical_scope": "local exact-byte, path, parser, access, allowlist, authority-record, human-decision, and record-consistency checks only",
+    "recorded_by": "templarity-admission-tool-v2"
+  },
+  "license": {
+    "coverage_basis": "The file-level statement explicitly names templates/admitted.jinja at the recorded immutable synthetic revision.",
+    "evidence_bytes": 368,
+    "evidence_kind": "in_tree_license_file",
+    "evidence_path": "LICENSE.fixture",
+    "evidence_sha256": "sha256:206845fa3364d9b965edc0c3cd6a536ef8a02c8e73b8d394f69413074bf4a003",
+    "spdx_identifier": "Apache-2.0"
+  },
+  "license_review": {
+    "basis": "The exact synthetic source, repository tree, license statement, and per-file terms were reviewed.",
+    "conflicting_terms_decision": "reviewed_no_conflict",
+    "exact_file_coverage_decision": "approved",
+    "per_file_terms_decision": "reviewed_no_conflict",
+    "reviewed_by": "Templarity synthetic fixture reviewer"
+  },
+  "notice": {
+    "bytes": 78,
+    "handling": "Retain this synthetic NOTICE with redistributed fixture evidence.",
+    "path": "NOTICE.fixture",
+    "sha256": "sha256:dbdbddf1e37779ed8c5d463c393edea1c79a5148b6f3cc0ca1d3d95296c867e9",
+    "status": "present"
+  },
+  "official_repository": {
+    "revision": "1111111111111111111111111111111111111111",
+    "revision_kind": "git_commit",
+    "source_path": "templates/admitted.jinja",
+    "tree_identity": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "url": "https://fixtures.templarity.dev/synthetic-notice-present"
+  },
+  "provenance_record_identity": "sha256:8d077a496c9ff425cf56ae08d662e224b037efc7c96030a0bc7868916775b376",
+  "redistribution_obligations_identity": "sha256:6af1ef4e8b542e8cd6cccb57c91d813b32354824e6dd190d77177bda4cbe4b0f",
+  "reference_profile_identity": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "repository_authority": {
+    "classification": "official_publisher_repository",
+    "decision_basis": "Project-owned synthetic repository authority is explicit and immutable for qualification.",
+    "repository_url": "https://fixtures.templarity.dev/synthetic-notice-present",
+    "reviewed_by": "Templarity synthetic fixture reviewer",
+    "revision": "1111111111111111111111111111111111111111"
+  },
+  "repository_tree": {
+    "evidence_bytes": 417,
+    "evidence_path": "tree-evidence.json",
+    "evidence_sha256": "sha256:6de88c5a0dd59a8a0f2c9358ca8037003da29702b04d3d74834b958e708d0501"
+  },
+  "schema": "templarity.template-source-admission.v2",
+  "semantic_version": 2,
+  "serialization": {
+    "canonicalization": "UTF-8 JSON, lexicographically sorted keys, minimal separators, literal Unicode",
+    "final_newline": true,
+    "identity_payload": "canonical complete record excluding provenance_record_identity, without trailing newline"
+  },
+  "source": {
+    "decoded_utf8_bytes": 136,
+    "decoding": "strict_utf8_no_bom_no_normalization",
+    "sha256": "sha256:31c55ae282588b560d61928f64b332a0b4acf97be8abbfac43e9ed622384e5f1",
+    "storage_form": "standalone_utf8"
+  }
+}
