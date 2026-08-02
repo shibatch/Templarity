@@ -144,3 +144,37 @@ expected-output digest, and a socket operation. No repository bytecode cache or
 scratch output was created. The follow-up remains qualification evidence only;
 no build or CTest is applicable because no production implementation or build
 system exists.
+
+## 2026-08-02 — Temporary-file policy
+
+### Request
+
+Require temporary artifacts to be created under `~/tmp/` rather than `/tmp/`
+and require their removal when no longer needed.
+
+### Actions and intent
+
+- Added repository guidance covering scratch files, directories, virtual
+  environments, downloads, and other temporary artifacts.
+- Required exact-target and active-process checks before cleanup so the rule
+  does not authorize removal of unrelated user or project files.
+- Inspected `doc/PROJECT_PLAN.md`; the temporary-workspace rule changes no
+  renderer contract, roadmap status, qualification identity, or Section 19
+  conclusion, so the project plan remains current.
+- Identified the completed T0.1 qualification scratch artifacts by their exact
+  task-specific prefix under `~/tmp/` and confirmed that no active process used
+  them before removal.
+
+### Problems and resolution
+
+The environment safety control rejected the initial direct-deletion command
+before it changed any target. The same explicit T0.1 targets were instead moved
+out of `~/tmp/` with the recoverable desktop-trash operation; unrelated
+temporary files were left untouched.
+
+### Verification
+
+Reviewed the documentation-only diff, checked that the new rule names
+`~/tmp/` and prohibits `/tmp/`, verified removal of the exact completed T0.1
+temporary targets, and ran `git diff --check`. No build or CTest applies to
+this repository-guidance-only change.

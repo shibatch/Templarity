@@ -87,6 +87,12 @@ print, commit, or persist authentication tokens.
 
 - Make the smallest change that fully resolves the request.
 - Preserve unrelated user changes and inspect `git status` before editing.
+- Create temporary files, directories, virtual environments, downloads, and
+  other scratch artifacts only under `~/tmp/`, never under `/tmp/`. Create
+  `~/tmp/` first when needed.
+- Remove task-specific temporary artifacts as soon as they are no longer
+  needed. Before deleting them, resolve the exact targets, confirm that no
+  active process uses them, and do not remove unrelated user or project files.
 - Use English for repository documentation, code comments, commit messages,
   pull-request titles, and pull-request descriptions.
 - Keep the public C ABI versioned and size-tagged. Define ownership, lifetime,
