@@ -1322,15 +1322,18 @@ Integration fixtures compare:
   machine-readable numeric/limit/state contracts, fixtures, and offline
   qualification evidence.
 
-### Phase T1: Python reference and registry tooling — current next task
+### Phase T1: Python reference and registry tooling — current phase
 
 Planning estimate: four focused implementation sessions.
 
-1. Build the pinned reference runner and license/provenance admission checks;
-   reject retention or fixture capture unless the exact source file is eligible
-   under Section 7.4.
-2. Capture deterministic rendered-byte, structured-error, and host-tokenization
-   fixtures with complete request/result correlation.
+1. **Complete (T1.1):** build the pinned offline reference runner and
+   license/provenance admission checks; reject retention or fixture capture
+   unless the exact source file is eligible under Section 7.4. The retained
+   qualification uses only project-owned synthetic sources and adds no model
+   support claim or runtime requirement.
+2. **Current next task (T1.2):** capture deterministic rendered-byte,
+   structured-error, and host-tokenization fixtures with complete
+   request/result correlation for sources that separately pass admission.
 3. Implement raw-identity, canonicalization, AST-surface, and candidate-group
    tooling without making canonical matching a runtime requirement.
 4. Generate and validate inspectable registry entries, manifests, and an

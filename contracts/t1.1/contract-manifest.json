@@ -1,0 +1,10 @@
+{
+  "schema":"templarity.t1.1-contract-manifest.v1",
+  "scope":"development-only pinned runner bounds and fail-closed source admission; no public ABI or runtime authority",
+  "artifacts":[
+    {"path":"contracts/t1.1/admission-policy.json","bytes":973,"sha256":"2cbeb7a03dd35a2077bd9b8c6c77347605ba324310ddfbae4bbd135e67ee64a2"},
+    {"path":"contracts/t1.1/development-bounds.json","bytes":687,"sha256":"384c7992ac0328f6ac0a0fd01585ba252e25cce1c0a5c7209f537debf3f32f55"},
+    {"path":"schemas/templarity.template-source-admission.v1.schema.json","bytes":5429,"sha256":"a0c8b700579eac7168dce80b7e99224f6a9a448292ae4ee98b5aefb0c38d2baa"}
+  ],
+  "contract_identity":"sha256:e5265d9a6957f66c66fa05ec3c192dfd1422381c89bccb396deb716310d5d3d6"
+}

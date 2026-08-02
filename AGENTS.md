@@ -4,11 +4,12 @@ These instructions apply to the entire repository.
 
 ## Project status
 
-Templarity is currently in its design phase. The repository contains the
-design contract in `doc/PROJECT_PLAN.md`; it does not yet contain a
-production implementation, build system, or registered test suite. Do not
-assume an implementation language, dependency, package layout, or CI platform
-until the corresponding design decision has been made and recorded.
+Templarity is in the T1 reference and registry tooling phase. The repository
+contains the design contract in `doc/PROJECT_PLAN.md` and development-only
+Python qualification tooling for the frozen reference profile and source
+admission. It does not yet contain a production implementation, build system,
+or registered CTest suite. Do not infer a production implementation language,
+dependency, package layout, or CI platform from qualification tooling.
 
 ## Authoritative documentation
 

@@ -1,8 +1,8 @@
 # Templarity
 
 Templarity is an independent, bounded Hugging Face chat-template renderer
-project. It is currently in the contract-design phase; no production renderer
-has been implemented.
+project. T1 reference and registry tooling is the current phase; no production
+renderer has been implemented.
 
 Project documents:
 
@@ -16,6 +16,8 @@ Project documents:
 - [Frozen T0.3 error, ABI, and worker contract](doc/ERROR_ABI_WORKER_CONTRACT.md)
 - [Candidate public C header](include/templarity/templarity.h)
 - [T0.3 contract manifest](contracts/t0.3/contract-manifest.json)
+- [T1.1 reference and admission tooling](doc/T1_REFERENCE_TOOLING.md)
+- [T1.1 contract manifest](contracts/t1.1/contract-manifest.json)
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
@@ -26,8 +28,9 @@ T0.2 freezes the logical request, successful result, host-tokenization,
 normalizer, processor identity, capability, correlation, bounds, and
 host-ownership contracts. T0.3 freezes exact errors, capability bits, the
 candidate C ABI, ownership/lifecycle/limits, registry configuration, fallback
-observations, and the managed local-worker protocol. T1 reference and registry
-tooling is the current next task.
+observations, and the managed local-worker protocol. T1.1 adds a development-only
+pinned offline reference runner and fail-closed exact-file source-admission
+foundation. Model-specific fixture capture is the current T1 next task.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

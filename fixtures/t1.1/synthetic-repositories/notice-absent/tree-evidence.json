@@ -1,0 +1,6 @@
+{
+  "schema":"templarity.synthetic-tree-evidence.v1",
+  "revision":"2222222222222222222222222222222222222222",
+  "tree_identity":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "paths":["LICENSE.fixture","templates/admitted.jinja","tree-evidence.json"]
+}
