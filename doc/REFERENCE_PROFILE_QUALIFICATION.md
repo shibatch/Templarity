@@ -343,6 +343,45 @@ The two normalized probe outputs were byte-identical with SHA-256
 No unpinned package was present in either runtime environment or the retained
 build environment.
 
+### Retained offline probe
+
+The exact probe, its complete expected normalized output, and its offline
+verifier are retained under
+[`qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/`](../qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/).
+This path contains qualification evidence only. It is not production renderer
+or worker code and does not establish the future test-suite layout.
+
+| Retained artifact | Bytes | SHA-256 |
+|---|---:|---|
+| `probe.py` | 11,685 | `8180b49c51789aa6f3c44bf0997b75c03a0e1bb00b25caa83a4631258380991c` |
+| `expected-output.json` | 6,179 | `9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0` |
+| `verify_probe.py` | 4,374 | `aade42cce6331448e864fd9e5154329379d00ec98ff1b87214b6f95420b14388` |
+| `evidence-manifest.json` | 2,582 | `0289437fac9b7c01acadd995943ed6d0e44d464e0508336661af893be133af3b` |
+
+All messages, tools, documents, template maps, template source strings,
+normalizer inputs, and option values are embedded in `probe.py`. The complete
+expected UTF-8 output is retained rather than regenerated from a summary. Its
+serialization is `json.dumps(..., ensure_ascii=False, sort_keys=True,
+indent=2)` followed by the single LF emitted by `print`. The explicit hash seed
+is normalized to `explicit-but-excluded-from-identity` in the output.
+
+From the repository root, set `QUALIFICATION_PYTHON_E` and
+`QUALIFICATION_PYTHON_F` to the CPython executables in two independently
+reconstructed environments matching `environment-lock.json`. The exact
+offline invocations are:
+
+```text
+env -i LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 "$QUALIFICATION_PYTHON_E" qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/verify_probe.py
+env -i LC_ALL=C TZ=UTC PYTHONHASHSEED=987654 PYTHONDONTWRITEBYTECODE=1 "$QUALIFICATION_PYTHON_F" qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/verify_probe.py
+```
+
+The verifier checks the retained probe and expected-output hashes, installs a
+Python audit hook that rejects every `socket.*` event, executes the probe, and
+requires exact output bytes and 31 required observation families. It fails if
+no checks are selected or executed. It performs no package installation,
+network access, model or media download, inference, or scratch-output write.
+Each successful invocation prints the expected output digest above.
+
 ## Reconstruction contract
 
 A clean reconstruction must:

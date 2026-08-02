@@ -242,6 +242,11 @@
   ],
   "evidence": {
     "qualification_document": "../../doc/REFERENCE_PROFILE_QUALIFICATION.md",
+    "qualification_evidence_manifest": {
+      "path": "../../qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/evidence-manifest.json",
+      "bytes": 2582,
+      "sha256": "0289437fac9b7c01acadd995943ed6d0e44d464e0508336661af893be133af3b"
+    },
     "official_source_url": "https://github.com/huggingface/transformers/tree/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722",
     "clean_environment_count": 2,
     "probe_result_sha256": "9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0",

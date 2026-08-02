@@ -1,0 +1,273 @@
+{
+  "environment": {
+    "distributions": {
+      "Jinja2": "3.1.6",
+      "MarkupSafe": "3.0.3",
+      "PyYAML": "6.0.3",
+      "Pygments": "2.20.0",
+      "annotated-doc": "0.0.5",
+      "anyio": "4.14.2",
+      "certifi": "2026.7.22",
+      "click": "8.4.2",
+      "filelock": "3.32.2",
+      "fsspec": "2026.7.0",
+      "h11": "0.16.0",
+      "hf-xet": "1.5.2",
+      "httpcore": "1.0.9",
+      "httpx": "0.28.1",
+      "huggingface_hub": "1.26.0",
+      "idna": "3.18",
+      "markdown-it-py": "4.2.0",
+      "mdurl": "0.1.2",
+      "numpy": "2.5.1",
+      "packaging": "26.2",
+      "regex": "2026.7.19",
+      "rich": "15.0.0",
+      "safetensors": "0.8.0",
+      "shellingham": "1.5.4",
+      "tokenizers": "0.22.2",
+      "tqdm": "4.70.0",
+      "transformers": "5.15.0.dev0",
+      "typer": "0.27.0",
+      "typing_extensions": "4.16.0"
+    },
+    "hash_seed": "explicit-but-excluded-from-identity",
+    "locale": "C",
+    "optional_presence": {
+      "PIL": false,
+      "torch": false
+    },
+    "timezone": "UTC"
+  },
+  "jinja": {
+    "environment_class": "jinja2.sandbox.ImmutableSandboxedEnvironment",
+    "extensions": [
+      "jinja2.ext.LoopControlExtension",
+      "transformers.utils.chat_template_utils.AssistantTracker"
+    ],
+    "filters": [
+      "abs",
+      "attr",
+      "batch",
+      "capitalize",
+      "center",
+      "count",
+      "d",
+      "default",
+      "dictsort",
+      "e",
+      "escape",
+      "filesizeformat",
+      "first",
+      "float",
+      "forceescape",
+      "format",
+      "groupby",
+      "indent",
+      "int",
+      "items",
+      "join",
+      "last",
+      "length",
+      "list",
+      "lower",
+      "map",
+      "max",
+      "min",
+      "pprint",
+      "random",
+      "reject",
+      "rejectattr",
+      "replace",
+      "reverse",
+      "round",
+      "safe",
+      "select",
+      "selectattr",
+      "slice",
+      "sort",
+      "string",
+      "striptags",
+      "sum",
+      "title",
+      "tojson",
+      "trim",
+      "truncate",
+      "unique",
+      "upper",
+      "urlencode",
+      "urlize",
+      "wordcount",
+      "wordwrap",
+      "xmlattr"
+    ],
+    "generation_indices": [
+      [
+        3,
+        5
+      ]
+    ],
+    "generation_output": "pre雪xpost",
+    "globals": [
+      "cycler",
+      "dict",
+      "joiner",
+      "lipsum",
+      "namespace",
+      "raise_exception",
+      "range",
+      "strftime_now"
+    ],
+    "known_mutable_method_error": "SecurityError",
+    "lstrip_blocks": true,
+    "markupsafe_version": "3.0.3",
+    "ordered_items": "z=1;a=2;",
+    "public_method_output": "x|a:b|True|1",
+    "raise_exception_error": "TemplateError",
+    "sorted_compact_json": "{\"a\":1,\"z\":\"雪\"}",
+    "strftime_now_uses_runtime_date": true,
+    "tests": [
+      "!=",
+      "<",
+      "<=",
+      "==",
+      ">",
+      ">=",
+      "boolean",
+      "callable",
+      "defined",
+      "divisibleby",
+      "eq",
+      "equalto",
+      "escaped",
+      "even",
+      "false",
+      "filter",
+      "float",
+      "ge",
+      "greaterthan",
+      "gt",
+      "in",
+      "integer",
+      "iterable",
+      "le",
+      "lessthan",
+      "lower",
+      "lt",
+      "mapping",
+      "ne",
+      "none",
+      "number",
+      "odd",
+      "sameas",
+      "sequence",
+      "string",
+      "test",
+      "true",
+      "undefined",
+      "upper"
+    ],
+    "trim_blocks": true,
+    "undefined_arithmetic_error": "UndefinedError",
+    "undefined_class": "jinja2.runtime.Undefined",
+    "undefined_empty": "",
+    "undefined_falsey": "false",
+    "unicode_json": "{\"z\": \"雪\", \"a\": 1}",
+    "version": "3.1.6",
+    "whitespace_output": "A\nB\nC"
+  },
+  "platform": {
+    "libc": [
+      "glibc",
+      "2.43"
+    ],
+    "machine": "x86_64",
+    "system": "Linux"
+  },
+  "python": {
+    "cache_tag": "cpython-314",
+    "implementation": "CPython",
+    "version": "3.14.4"
+  },
+  "schema": "templarity.t0.1-probe-result.v1",
+  "transformers": {
+    "installed_source_files": {
+      "processing_utils.py": {
+        "bytes": 118640,
+        "sha256": "77386cb128481c3bc5bd330f6a6687d69822e9eacb8072d2f3c3fc930f426483"
+      },
+      "tokenization_utils_base.py": {
+        "bytes": 182540,
+        "sha256": "97341112deb0fddb89aeba99289f30f75bdc126530e43e2544a673d0df826df3"
+      },
+      "utils/chat_template_utils.py": {
+        "bytes": 26143,
+        "sha256": "3125114cf05646e7bc526ec30a6838da15bc9aa4591e42527e1012eaca3d276d"
+      }
+    },
+    "version": "5.15.0.dev0"
+  },
+  "wrapper": {
+    "callable_tool_schema": [
+      {
+        "function": {
+          "description": "Look up a value.",
+          "name": "lookup",
+          "parameters": {
+            "properties": {
+              "limit": {
+                "description": "Maximum results.",
+                "type": "integer"
+              },
+              "q": {
+                "description": "Query text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "q"
+            ],
+            "type": "object"
+          }
+        },
+        "type": "function"
+      }
+    ],
+    "continue_missing_field_error": "ValueError",
+    "continued_list": "onetwo  ",
+    "continued_string": "prefix  ",
+    "generation_prompt": "hello|GEN",
+    "invalid_document_error": "TypeError",
+    "invalid_tool_error": "ValueError",
+    "mutually_exclusive_options_error": "ValueError",
+    "processor_normalized_conversation": [
+      {
+        "content": [
+          {
+            "type": "image",
+            "url": "opaque:image-0"
+          },
+          {
+            "text": "hello",
+            "type": "text"
+          }
+        ],
+        "role": "user"
+      }
+    ],
+    "processor_normalized_render": "image=opaque:image-0;text;",
+    "processor_selection": {
+      "explicit_name": "OTHER",
+      "implicit_with_default": "DEFAULT",
+      "no_default_error": "ValueError"
+    },
+    "tokenizer_selection": {
+      "explicit_name": "OTHER",
+      "explicit_non_name_is_source": "LITERAL",
+      "implicit_with_empty_tools": "TOOLS",
+      "implicit_without_tools": "DEFAULT",
+      "missing_single_error": "ValueError",
+      "no_default_error": "ValueError"
+    }
+  }
+}

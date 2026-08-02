@@ -45,9 +45,10 @@ status checks.
 
 ### Request
 
-Follow `/home/codex/templarity_t0.1.txt`, qualify and freeze the first exact
-Transformers reference profile without implementing the renderer, and rename
-`doc/CHAT_TEMPLATE_RENDERER.md` to `doc/PROJECT_PLAN.md`.
+Follow the separately supplied T0.1 instruction document, qualify and freeze
+the first exact Transformers reference profile without implementing the
+renderer, and rename `doc/CHAT_TEMPLATE_RENDERER.md` to
+`doc/PROJECT_PLAN.md`.
 
 ### Actions and intent
 
@@ -97,3 +98,49 @@ documentation and qualification data, so no build or CTest invocation was
 applicable. The first adversarial review found that adding artifact-repository
 provenance had changed the environment-lock hash without updating the profile's
 linked identity; the identity was corrected before the final clean review.
+
+## 2026-08-02 — PR #2 evidence-preservation follow-up
+
+### Request
+
+Make the reported T0.1 qualification independently repeatable from committed
+artifacts, retain the exact probe and complete expected output, add an offline
+failure-enforcing invocation, remove the local instruction-file path, and do
+not begin T0.2 or T1.
+
+### Actions and intent
+
+- Recovered the exact qualification probe and normalized output used by the
+  original two-environment run without changing their recorded digest.
+- Added a qualification-only evidence directory containing the probe, complete
+  expected output, evidence manifest, and a small offline verifier. The
+  verifier authenticates its inputs, blocks Python socket audit events,
+  requires the exact output bytes, and requires 31 result-check families.
+- Linked the evidence manifest from the profile, documented exact offline
+  invocations, added the repository-level evidence link, and replaced the
+  local instruction-file path with repository-independent wording.
+- Inspected the authoritative T0.1, development-order, and Section 19 plan
+  sections. They remain current because this follow-up preserves evidence for
+  the already qualified behavior and changes no design decision or phase
+  status.
+
+### Problems and resolution
+
+The original probe and output had only been retained as temporary
+qualification artifacts. Their source and output hashes still matched the
+reported identities, and direct reruns reproduced the existing output digest,
+so the exact files could be committed without substituting or regenerating the
+evidence. Adding evidence metadata did not alter the environment lock; its
+profile linkage therefore remains unchanged.
+
+### Verification
+
+The committed verifier passed in independent clean environments E and F with
+hash seeds 1 and 987654. Each run executed 31 required result checks and
+reproduced SHA-256
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+Negative checks confirmed rejection of an empty check selection, a mismatched
+expected-output digest, and a socket operation. No repository bytecode cache or
+scratch output was created. The follow-up remains qualification evidence only;
+no build or CTest is applicable because no production implementation or build
+system exists.

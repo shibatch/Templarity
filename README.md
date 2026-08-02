@@ -9,6 +9,7 @@ Project documents:
 - [Project plan](doc/PROJECT_PLAN.md)
 - [First reference-profile qualification](doc/REFERENCE_PROFILE_QUALIFICATION.md)
 - [Frozen T0.1 profile manifest](profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/profile.json)
+- [Retained T0.1 qualification evidence](qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/evidence-manifest.json)
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,

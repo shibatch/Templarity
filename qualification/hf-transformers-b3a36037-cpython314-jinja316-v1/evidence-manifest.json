@@ -1,0 +1,54 @@
+{
+  "schema": "templarity.t0.1-qualification-evidence.v1",
+  "scope": "qualification-only; not production code or a future test-suite schema",
+  "profile_id": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "artifacts": [
+    {
+      "path": "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/probe.py",
+      "bytes": 11685,
+      "sha256": "8180b49c51789aa6f3c44bf0997b75c03a0e1bb00b25caa83a4631258380991c",
+      "role": "exact retained qualification probe; all probe inputs and templates are embedded literals"
+    },
+    {
+      "path": "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/expected-output.json",
+      "bytes": 6179,
+      "sha256": "9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0",
+      "role": "complete expected normalized UTF-8 output, including its trailing newline"
+    },
+    {
+      "path": "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/verify_probe.py",
+      "bytes": 4374,
+      "sha256": "aade42cce6331448e864fd9e5154329379d00ec98ff1b87214b6f95420b14388",
+      "role": "offline exact-output verifier with a network audit guard and a non-empty check gate"
+    }
+  ],
+  "input_and_template_contract": {
+    "location": "probe.py",
+    "rule": "all messages, tools, documents, template maps, template sources, normalizer inputs, and option values are embedded literals; no external fixture or model artifact is read",
+    "model_weights_required": false,
+    "media_access_required": false,
+    "inference_performed": false
+  },
+  "normalization_and_serialization": {
+    "result_schema": "templarity.t0.1-probe-result.v1",
+    "serialization": "json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) followed by one LF from print",
+    "hash_seed_field": "the explicit seed is normalized to the literal explicit-but-excluded-from-identity",
+    "expected_utf8_sha256": "9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0"
+  },
+  "execution_contract": {
+    "working_directory": "repository root",
+    "interpreter": "the CPython 3.14.4 executable from a reconstructed pinned qualification environment",
+    "environment": {
+      "LC_ALL": "C",
+      "TZ": "UTC",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONHASHSEED": [
+        "1",
+        "987654"
+      ]
+    },
+    "network": "verify_probe.py installs an audit hook that rejects every socket.* event before executing probe.py",
+    "required_result_check_count": 31,
+    "success": "the exact output bytes match expected-output.json and its recorded SHA-256; every required result path exists"
+  }
+}
