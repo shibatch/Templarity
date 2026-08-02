@@ -79,9 +79,12 @@ The future typed renderer call supplies these values outside `request_json`:
 - the bounded UTF-8 JSON bytes conforming to `templarity.render-request.v1`.
 
 The JSON envelope does not duplicate the compatibility profile or fallback
-policy. The normalizer and tokenizer identities remain inside JSON because
-they bind the logical input and returned host-tokenization contract. T0.3 maps
-the outer fields to the public C ABI and freezes error/status behavior.
+policy. The normalizer, processor, and tokenizer identities remain inside JSON
+because they bind the logical input and returned host-tokenization contract.
+`processor_identity` is always present and nullable. It must be an
+authenticated non-null identity if any message contains a media block, and it
+must be null when no media block is present. T0.3 maps the outer fields to the
+public C ABI and freezes error/status behavior.
 
 Caller-provided capability names, bits, raw hashes, canonical hashes,
 placeholder occurrences, emitted literals, output spans, or expansion counts
@@ -140,6 +143,8 @@ does not test whether the opaque identifier names a real resource.
 Media annotations refer to original request `message_index` and
 `content_block_index`, before normalizer projection. Normalization may change
 the profile-visible shape but never these indices or occurrence order.
+Every media request requires the authenticated top-level processor identity;
+individual blocks never select or override it.
 
 ## 5. Reasoning and options
 
@@ -237,12 +242,12 @@ family or processor name as authority.
 
 ## 9. Capability vocabulary and derivation
 
-`contracts/t0.2/capabilities.json` freezes 20 logical names:
+`contracts/t0.2/capabilities.json` freezes 22 logical names:
 
 ```text
-StringContent StructuredContent System Developer GenerationPrompt
+StringContent NullContent StructuredContent System Developer GenerationPrompt
 ContinueFinalMessage ThinkingInput ThinkingOption ReasoningEffort
-ToolDefinitions ToolCalls ToolResults Documents ImagePlaceholder
+ModelIdentity ToolDefinitions ToolCalls ToolResults Documents ImagePlaceholder
 VideoPlaceholder AudioPlaceholder EnvironmentDate OrderedObjectObservation
 ResponseContract BuiltInTools
 ```
@@ -251,12 +256,15 @@ The renderer derives capabilities before selecting a normalizer or backend.
 Presence is observable: null, false, empty string, empty array, and empty
 ordered object derive the field's capability just as a non-empty value does.
 Notably, a present empty `tools` array derives `ToolDefinitions` because T0.1
-tokenizer selection observes non-null tools. Only exact profile-and-entry
+tokenizer selection observes non-null tools. A present `content: null` derives
+`NullContent`, while absent content does not. A present
+`options.model_identity`, including null, derives `ModelIdentity`. Only exact profile-and-entry
 evidence may classify a supplied value as verified ignored; otherwise an
 unused-but-supplied value fails gating.
 
 The request contains no capability set. A backend must support every derived
-required capability for the exact profile and normalizer. The result reports
+required capability for the exact profile, normalizer, and processor identity
+or null combination. The result reports
 both required and exercised sets; exercised is a superset of required, and may
 include only known vocabulary names. T0.3 assigns public bit values and
 error/status mappings.
@@ -285,6 +293,31 @@ encode it once as UTF-8, enforce the byte bound, build and validate all
 annotations, and publish an immutable owned result. No partial result is
 returned.
 
+### Successful request/result correlation
+
+A successful result is valid only relative to the exact request and typed
+outer call that produced it:
+
+- `compatibility_profile` exactly equals the outer-call profile;
+- `selected_template_name` equals the selected named candidate, or is null for
+  single and inline-source selection, and `raw_hash` is SHA-256 over the exact
+  selected source bytes;
+- result normalizer and tokenization-contract tokenizer identities exactly
+  equal the request identities;
+- when request `processor_identity` is non-null, every media annotation echoes
+  it exactly; when it is null, no media annotation is permitted;
+- the exact `(profile, normalizer, processor identity or null, derived required
+  capabilities)` combination must be accepted by the registry entry or Python
+  fallback contract;
+- a non-null request `response_contract_identity` is echoed exactly; absent or
+  explicit-null request state maps to result null, while presence still affects
+  `ResponseContract` derivation;
+- `required_capabilities` exactly equals the renderer-derived request set; and
+- `exercised_capabilities` contains that complete set and no unknown name.
+
+Any mismatch invalidates success; T0.3 assigns its public status. These rules
+do not let result JSON become caller authority and do not define worker IPC.
+
 ## 11. Host-tokenization contract and media annotations
 
 `templarity.tokenization-contract.v1` contains the authenticated tokenizer
@@ -293,10 +326,10 @@ generation-prompt application, exact required special tokens, nullable
 profile tokenizer mode, and ordered media annotations. It never contains token
 IDs or media tensors.
 
-Required special-token names are unique. When a result is checked against its
-request, its applied normalizer and tokenization-contract tokenizer identities
-must equal the request identities. Every annotation tokenizer identity must
-also equal its enclosing tokenization-contract identity.
+Required special-token names are unique. Every annotation tokenizer identity
+must equal its enclosing tokenization-contract identity. The remaining
+request/result identity checks are defined by the successful-correlation rules
+above.
 
 For each emitted media occurrence, the renderer produces one annotation with:
 
@@ -381,7 +414,7 @@ string is excluded from that account and measured separately.
 | fixed media expansion count | 16,777,216 | host-expanded tokens per occurrence |
 | media count-validation rule text | 512 B | decoded UTF-8 |
 | tokenizer mode | 256 B | decoded UTF-8 |
-| logical capability set | 20 | unique closed-vocabulary names |
+| logical capability set | 22 | unique closed-vocabulary names |
 | canonicalizer version | 256 B | decoded UTF-8 |
 | result metadata excluding rendered text | 8 MiB | checked logical-size account above |
 | concurrent renders | 65,536 | conceptual hard cap; T0.3 mapping |
@@ -431,8 +464,8 @@ status numbers, and static/shared-library behavior remain T0.3.
 | Required fields, closed objects, discriminators, enums, array counts, scalar ranges | Draft 2020-12 schema |
 | decoded UTF-8 byte limits, checked aggregates, depth/nodes | logical bounds validator |
 | template selection combinations, unique candidate/token/call/member names, option conflicts | request semantic validator |
-| authenticated profile/normalizer/tokenizer/registry identity and capability support | renderer dispatch gate |
-| media occurrence correlation, UTF-8 spans, required/exercised set relation, backend field combinations beyond schema | result semantic validator |
+| authenticated profile/normalizer/processor/tokenizer/response/registry identity and capability support | renderer dispatch gate |
+| selected source/hash, request/result identities, exact derived capabilities, media occurrence correlation, UTF-8 spans, and backend combinations beyond schema | result semantic validator |
 
 `fixtures/t0.2/valid/` contains schema-valid representative requests and
 results. `fixtures/t0.2/invalid-cases.json` records exact expected rejection

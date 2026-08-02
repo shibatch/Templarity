@@ -8,6 +8,7 @@
     "schema",
     "template",
     "render_input_normalizer_identity",
+    "processor_identity",
     "messages",
     "special_tokens",
     "tokenizer_identity",
@@ -22,6 +23,16 @@
     },
     "render_input_normalizer_identity": {
       "$ref": "#/$defs/normalizer_identity"
+    },
+    "processor_identity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/processor_identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "tokenizer_identity": {
       "$ref": "#/$defs/tokenizer_identity"
@@ -96,6 +107,12 @@
       "minLength": 96,
       "maxLength": 512,
       "pattern": "^urn:templarity:tokenizer:sha256:[0-9a-f]{64}$"
+    },
+    "processor_identity": {
+      "type": "string",
+      "minLength": 96,
+      "maxLength": 512,
+      "pattern": "^urn:templarity:processor:sha256:[0-9a-f]{64}$"
     },
     "normalizer_identity": {
       "type": "string",

@@ -260,3 +260,62 @@ The contract-manifest identity is
 `9eccb660a62cff6449f06b48af7cb1d1dc46ab7eef1182b0da3bfd2550f5fcd2`.
 `git diff --check` passed. There is no implementation, build system, or
 registered test suite, so no build or CTest invocation applies.
+
+## 2026-08-02 — PR #3 logical-contract review follow-up
+
+### Request
+
+Address the review feedback supplied separately for PR #3 without changing
+the Section 19 investigation conclusions or unrelated design decisions.
+
+### Actions and intent
+
+- Made `processor_identity` a required nullable request input with a dedicated
+  authenticated processor URN type. Media requests require a non-null value;
+  text-only requests require null, and every media annotation echoes the exact
+  request value.
+- Unified native and Python eligibility, fallback requirements, probe/get
+  queries, immutable snapshots, availability states, worker handshake,
+  Vulformer integration states, and verification around the complete
+  `(profile, normalizer, processor identity or null, required capabilities)`
+  tuple. Added the processor-specific unsupported state without assigning a
+  final ABI value.
+- Added the missing presence-derived `NullContent` and `ModelIdentity`
+  capabilities and raised the closed-set bound from 20 to 22.
+- Froze complete successful request/result correlation for profile, selected
+  template and raw source hash, normalizer, tokenizer, processor, response
+  contract, and exact derived/exercised capability sets.
+- Added two paired positive results and 14 focused negative cases, and updated
+  all affected fixture and contract identities. Reworded occurrence references
+  to describe array/rendered order rather than a caller-supplied number.
+- Inspected the requested `doc/ARCHITECTURE.md` and `doc/ROADMAP.md` paths;
+  neither exists in this documentation-only repository. `doc/PROJECT_PLAN.md`
+  remains the authoritative architecture and implementation-order document and
+  was updated. Section 19's investigation findings and unrelated decisions were
+  retained.
+
+### Problems and resolution
+
+The first correction pass left two subtle gaps: the processor field initially
+accepted a generic authenticated identity, and the provisional host-state list
+did not expose `UnsupportedProcessor`. The schema now enforces the processor
+URN kind and the state is represented end to end. A later adversarial fixture
+review found that the media result's rendered placeholders had previously been
+represented by fixed output rather than a template that consumes the request
+blocks. The positive template was corrected to iterate over normalized media
+in request order, and its raw-source and artifact hashes were regenerated.
+
+### Verification
+
+Python 3.14.4 with python-jsonschema 4.19.2 validated all four schemas, 12
+positive fixtures, and 62 negative cases. The negative cases failed at their
+declared layers: 21 schema, 31 semantic, one pre-decode bound, and nine raw
+input rejections. Successful-result correlation, exact capability derivation,
+media order/spans/literals/indices, manifest byte counts and SHA-256 links,
+normalizer identities, embedded JSON, and repository JSON were checked. The
+frozen T0.1 paths have no diff from merged `main`; `git diff --check` passed.
+The updated contract-manifest identity is
+`b98bca736bcf810a6cbc235ee49fed4ee6a071f056430dcbe42d299a85d330cf`.
+There is still no implementation, build system, Debug build, or registered
+CTest suite, so no build or CTest invocation applies to this documentation and
+data-contract-only follow-up.

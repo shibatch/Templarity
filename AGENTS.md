@@ -49,15 +49,16 @@ change:
 - The renderer never opens media, builds media tensors, or expands dynamic
   media soft tokens.
 - Native formatter dispatch is fail-closed and is authorized by authenticated
-  template identity, render-input normalizer identity, renderer-derived
-  required capabilities, compatibility profile, and registry semantics.
+  template identity, render-input normalizer identity, processor identity or
+  null, renderer-derived required capabilities, compatibility profile, and
+  registry semantics.
 - Python is an optional external reference/fallback worker, never an embedded
   mandatory runtime or a runtime-installed dependency.
 - Library-owned formatters without authenticated template source are outside
   the initial API. Do not disguise them as Jinja fallback requests.
 - Fallback readiness is scoped to the complete requirements tuple of
-  compatibility profile, render-input normalizer identity, and required
-  capability bits.
+  compatibility profile, render-input normalizer identity, processor identity
+  or null, and required capability bits.
 
 Treat templates, messages, tools, metadata, registry artifacts, and worker
 responses as untrusted input. Preserve bounded inputs and outputs, checked

@@ -20,7 +20,8 @@ and a platform-specific qualification lock. It does not implement a renderer,
 worker, formatter, tokenizer, or inference integration.
 
 T0.2 freezes the logical request, successful result, host-tokenization,
-normalizer, capability, bounds, and host-ownership contracts. T0.3 remains the
-next task for error/status, C ABI, fallback, and worker protocol mapping.
+normalizer, processor identity, capability, correlation, bounds, and
+host-ownership contracts. T0.3 remains the next task for error/status, C ABI,
+fallback, and worker protocol mapping.
 
 The project license and contribution policy remain open decisions.

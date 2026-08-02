@@ -75,6 +75,12 @@
       "maxLength": 512,
       "pattern": "^urn:templarity:[a-z0-9][a-z0-9._-]*:sha256:[0-9a-f]{64}$"
     },
+    "processor_identity": {
+      "type": "string",
+      "minLength": 96,
+      "maxLength": 512,
+      "pattern": "^urn:templarity:processor:sha256:[0-9a-f]{64}$"
+    },
     "required_special_token": {
       "type": "object",
       "additionalProperties": false,
@@ -174,7 +180,7 @@
           "const": "host_processor"
         },
         "processor_identity": {
-          "$ref": "#/$defs/authenticated_identity"
+          "$ref": "#/$defs/processor_identity"
         },
         "tokenizer_identity": {
           "$ref": "#/$defs/tokenizer_identity"

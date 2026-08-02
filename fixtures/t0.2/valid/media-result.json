@@ -3,7 +3,7 @@
   "rendered_utf8": "雪<|image|>x<|video|><|audio|>",
   "backend": "native",
   "selected_template_name": "default",
-  "raw_hash": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+  "raw_hash": "sha256:69e6c79dc93cead644acb4eb7caff45c205ee8609124c64afd8e632e2c42fb80",
   "canonical_hash": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
   "canonicalizer_version": "publication-v1",
   "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",

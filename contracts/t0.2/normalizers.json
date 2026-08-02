@@ -2,6 +2,7 @@
   "schema": "templarity.normalizer-index.v1",
   "identity_format": "urn:templarity:normalizer:<profile-key>:<name>:v1:sha256:<lowercase semantic-contract file SHA-256>",
   "authentication_rule": "the host obtains the identity from authenticated model or processor metadata; the renderer recomputes the referenced semantic-contract digest, requires the exact compatibility profile, and rejects missing, empty, unknown, mismatched, or unsupported identities",
+  "processor_identity_policy": "request.processor_identity is authenticated and non-null exactly when media is present; backend eligibility requires an exact registry or fallback-contract match for profile, normalizer identity, processor identity or null, and derived capabilities; every media annotation echoes the request processor identity",
   "profile_key_mapping": {
     "hft-b3a36037": "hf-transformers-b3a36037-cpython314-jinja316-v1"
   },

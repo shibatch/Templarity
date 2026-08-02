@@ -533,6 +533,159 @@
       },
       "expected_layer": "semantic",
       "expected_rule": "result applied normalizer identity equals the originating request identity"
+    },
+    {
+      "id": "missing-processor-identity-field",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "remove",
+        "path": "/processor_identity"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "required",
+      "expected_rule": "processor_identity is a required nullable request field"
+    },
+    {
+      "id": "media-processor-identity-null",
+      "base": "fixtures/t0.2/valid/media-processor-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/processor_identity",
+        "value": null
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "media requests require an authenticated non-null processor identity"
+    },
+    {
+      "id": "text-processor-identity-nonnull",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/processor_identity",
+        "value": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "requests without media require null processor_identity"
+    },
+    {
+      "id": "wrong-kind-processor-identity",
+      "base": "fixtures/t0.2/valid/media-processor-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/processor_identity",
+        "value": "urn:templarity:model:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "pattern",
+      "expected_rule": "processor identity uses the closed authenticated processor URN type"
+    },
+    {
+      "id": "annotation-processor-identity-mismatch",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/tokenization_contract/media_annotations/0/processor_identity",
+        "value": "urn:templarity:processor:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "every media annotation echoes the request processor identity"
+    },
+    {
+      "id": "result-tokenizer-identity-mismatch",
+      "base": "fixtures/t0.2/valid/minimal-native-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/tokenization_contract/tokenizer_identity",
+        "value": "urn:templarity:tokenizer:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "result tokenization identity equals the originating request identity"
+    },
+    {
+      "id": "response-contract-identity-mismatch",
+      "base": "fixtures/t0.2/valid/structured-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/response_contract_identity",
+        "value": "urn:templarity:response:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "a non-null request response-contract identity is echoed exactly"
+    },
+    {
+      "id": "null-response-contract-mapping-mismatch",
+      "base": "fixtures/t0.2/valid/presence-states-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/response_contract_identity",
+        "value": "urn:templarity:response:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "explicit-null request response contract maps to result null"
+    },
+    {
+      "id": "absent-response-contract-mapping-mismatch",
+      "base": "fixtures/t0.2/valid/minimal-native-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/response_contract_identity",
+        "value": "urn:templarity:response:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "absent request response contract maps to result null"
+    },
+    {
+      "id": "compatibility-profile-correlation-mismatch",
+      "base": "fixtures/t0.2/valid/minimal-native-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/compatibility_profile",
+        "value": "other-profile"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "result compatibility profile equals the typed outer-call profile"
+    },
+    {
+      "id": "selected-template-correlation-mismatch",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/selected_template_name",
+        "value": null
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "result selected template name equals the actual request selection"
+    },
+    {
+      "id": "raw-hash-correlation-mismatch",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/raw_hash",
+        "value": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "result raw hash is computed from the exact selected source bytes"
+    },
+    {
+      "id": "required-null-content-capability-missing",
+      "base": "fixtures/t0.2/valid/presence-states-result.json",
+      "mutation": {
+        "operation": "remove",
+        "path": "/required_capabilities/1"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "required capabilities exactly include NullContent derived from explicit content null"
+    },
+    {
+      "id": "required-model-identity-capability-missing",
+      "base": "fixtures/t0.2/valid/presence-states-result.json",
+      "mutation": {
+        "operation": "remove",
+        "path": "/required_capabilities/8"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "required capabilities exactly include ModelIdentity when the option is present"
     }
   ]
 }

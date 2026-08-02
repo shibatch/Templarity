@@ -3,20 +3,21 @@
   "valid_fixtures": [
     {
       "path": "fixtures/t0.2/valid/minimal-single-string-request.json",
-      "bytes": 647,
-      "sha256": "33478b569a99c68d5426fb27091bd7c507e46f4b80a291065d6c766b8cb56be9",
+      "bytes": 677,
+      "sha256": "fe34cf18d426a355adad14e8e3292402d5853de5260a9365ba00a646547d4d5d",
       "target_schema": "templarity.render-request.v1",
       "covers": [
         "minimal single template",
         "string content",
         "absent system message",
-        "explicit no-normalization identity"
+        "explicit no-normalization identity",
+        "required null processor identity without media"
       ]
     },
     {
       "path": "fixtures/t0.2/valid/named-bundle-multiturn-request.json",
-      "bytes": 1236,
-      "sha256": "31bc8c9752566ff5d2ea8985a85f12e7ff87f5cebb25e685adf00fed7ba199f8",
+      "bytes": 1266,
+      "sha256": "87fc38cedbb03ceeb7b56062fe6af90aa977b37246ffc7e8793abd82dbac0f22",
       "target_schema": "templarity.render-request.v1",
       "covers": [
         "named template bundle",
@@ -28,8 +29,8 @@
     },
     {
       "path": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
-      "bytes": 4100,
-      "sha256": "f046dc591447111f87c4956936847fe5b9cce41c1db0a75e5963a4e577b07a1e",
+      "bytes": 4130,
+      "sha256": "a89bb865352a8ec5135f13a299cd72c6f3a8b9c67756fad834bc501edeb731f7",
       "target_schema": "templarity.render-request.v1",
       "covers": [
         "structured text content",
@@ -49,19 +50,20 @@
     },
     {
       "path": "fixtures/t0.2/valid/media-processor-request.json",
-      "bytes": 1531,
-      "sha256": "2a7fca044a4e3e57c60ebc2ccb34f2624c54c4783eb6d8a38236cddf660e3c86",
+      "bytes": 1792,
+      "sha256": "65024f8182609972eb3687164be1ca42c70d1f4004619e79e0cdfb1b2c84c93c",
       "target_schema": "templarity.render-request.v1",
       "covers": [
         "image, video, and audio opaque references",
         "qualified processor-normalization identity",
+        "authenticated non-null processor identity",
         "processor-owned named default selection"
       ]
     },
     {
       "path": "fixtures/t0.2/valid/continue-final-message-request.json",
-      "bytes": 891,
-      "sha256": "000f2ff560fe8d532803aa6370cbe4aac85d1edafe633519f50fb9413db47971",
+      "bytes": 921,
+      "sha256": "7257e7f69ad88e2e7fa881ea0b82ed116a5ad76badde3546d9960539f1d30f55",
       "target_schema": "templarity.render-request.v1",
       "covers": [
         "continue-final-message field selection",
@@ -71,8 +73,8 @@
     },
     {
       "path": "fixtures/t0.2/valid/presence-states-request.json",
-      "bytes": 1416,
-      "sha256": "86ce3a12f7d5c0adcb66221ad312b8f84c434acaad1d9ba1da43a7dd97bef882",
+      "bytes": 1446,
+      "sha256": "dfc61665de087b2c117f33fe7b3c5504b66ce6eabde8c39c970707c55f9e3d18",
       "target_schema": "templarity.render-request.v1",
       "covers": [
         "absent, null, empty string, and empty list",
@@ -82,8 +84,8 @@
     },
     {
       "path": "fixtures/t0.2/valid/exact-fit-template-name-request.json",
-      "bytes": 1214,
-      "sha256": "66c73aeb92341cec8e3cf5a4b0d647c23123d9f2e7a84a5ebe0f891e172d165d",
+      "bytes": 1244,
+      "sha256": "e81d8a6922247ddc2f8b5fc5d81d60815d1654498492c7f14292ff38a26254ca",
       "target_schema": "templarity.render-request.v1",
       "covers": [
         "representative exact-fit 256-byte template-name bound"
@@ -92,18 +94,20 @@
     {
       "path": "fixtures/t0.2/valid/minimal-native-result.json",
       "bytes": 1501,
-      "sha256": "1cf7d271d86591fa790f48fa4bea6e88d0f4fdc9417b688d2f5c7082a3e1b9da",
+      "sha256": "0597e30e87ecb5a094e13157192e9a5270b92268d3f485a0fe0bedffad648ed0",
       "target_schema": "templarity.render-result.v1",
       "covers": [
         "minimal native result",
         "native-only identities",
-        "minimal tokenization contract"
+        "minimal tokenization contract",
+        "absent response-contract correlation",
+        "selected source raw-hash correlation"
       ]
     },
     {
       "path": "fixtures/t0.2/valid/minimal-python-result.json",
-      "bytes": 1220,
-      "sha256": "9cd84ab9783e1289173a01ff32b9bbe3724e07af2dda761f83a4ce3014e12c6c",
+      "bytes": 1215,
+      "sha256": "783988f53beab1b78ee4b0eb43cb923dcb47b3e76a6a45ce94ad70fe78d243f7",
       "target_schema": "templarity.render-result.v1",
       "covers": [
         "minimal Python result",
@@ -113,21 +117,47 @@
     {
       "path": "fixtures/t0.2/valid/media-result.json",
       "bytes": 4855,
-      "sha256": "846ed3d530be9540790b004975596737c8168e97f5d5bd3bde12dabdd87b9d8b",
+      "sha256": "e2b83fcecee422e4d48244380d62eb971f73e6414fab6a34b20b66b937b5de33",
       "target_schema": "templarity.render-result.v1",
       "covers": [
         "ordered media annotations",
         "original message and block correlation",
         "exact UTF-8 spans and literals",
+        "processor identity echo",
+        "exact derived capability set",
+        "selected source raw-hash correlation",
         "dynamic host expansion contracts"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/presence-states-result.json",
+      "bytes": 1807,
+      "sha256": "0a861e2c9ea59ea171e1a142cd309e932b5377123b0f82687c7f3a36798bbc8a",
+      "target_schema": "templarity.render-result.v1",
+      "covers": [
+        "exact NullContent derivation",
+        "exact ModelIdentity derivation",
+        "explicit-null response-contract mapping",
+        "complete presence-sensitive capability correlation"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/structured-result.json",
+      "bytes": 1937,
+      "sha256": "b69b208742e15c590ee1d6c732f51f1fc7efaa47eac5ce412a736634f1ba85c3",
+      "target_schema": "templarity.render-result.v1",
+      "covers": [
+        "non-null response-contract identity echo",
+        "inline-source selection and raw hash",
+        "exact complex-request capability correlation"
       ]
     }
   ],
   "invalid_manifest": {
     "path": "fixtures/t0.2/invalid-cases.json",
-    "bytes": 19071,
-    "sha256": "177f7f9614841702b15f5f5d922ef65c68c2d89f9fcd256b2976f9a857d6b2ed",
-    "case_count": 48
+    "bytes": 25179,
+    "sha256": "0ba7e5290192307dcddcd77a81a6f833f4f9e949cef75135aa94728356ea1d71",
+    "case_count": 62
   },
   "raw_invalid_artifacts": [
     {

@@ -7,7 +7,7 @@
       "candidates": [
         {
           "name": "default",
-          "source": "{% for block in messages[0].content %}{{ block }}{% endfor %}"
+          "source": "雪{% for block in messages[0].content %}{% if block.type == 'image' %}<|image|>{% elif block.media_kind == 'video' %}x<|video|>{% elif block.media_kind == 'audio' %}<|audio|>{% endif %}{% endfor %}"
         }
       ]
     },
@@ -16,6 +16,7 @@
     }
   },
   "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:processor-openai-image-url:v1:sha256:c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f",
+  "processor_identity": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
   "messages": [
     {
       "role": "user",

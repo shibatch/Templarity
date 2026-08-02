@@ -243,6 +243,8 @@ uses the discriminated structured-content contract in
   reasoning effort, an explicit date, and other profile-defined options;
 - an authenticated `render_input_normalizer_identity` for any processor-side
   normalization included in render-only equivalence;
+- a required nullable authenticated `processor_identity`, non-null exactly
+  when media is present;
 - a response-contract identity retained for host response parsing.
 
 Compatibility profile and fallback policy are typed outer-call fields and are
@@ -257,8 +259,9 @@ The schema's ability to carry a field is distinct from formatter support.
 Structured content, reasoning, tools, documents, media kinds, and every option
 are separately declared capabilities. Supplying a value does not authorize a
 native formatter unless the matched registry entry verifies both that
-capability and the selected input normalizer. Unknown typed blocks fail
-schema validation rather than being silently reduced to strings.
+capability and the selected input normalizer/processor combination. Unknown
+typed blocks fail schema validation rather than being silently reduced to
+strings.
 
 Media input carries only declarative data such as opaque `media_id`,
 `media_kind`, source shape, and authenticated ordered metadata. Placeholder occurrence, emitted
@@ -319,6 +322,7 @@ An initial native lookup key includes at least:
 compatibility_profile
 raw_hash
 render_input_normalizer_identity
+processor_identity_or_null
 derived_required_capabilities
 registry_semantic_version
 ```
@@ -329,6 +333,7 @@ Each accepted entry records at least:
 - canonicalizer version;
 - compatibility profile;
 - accepted render-input normalizer identity and its normalization semantics;
+- accepted processor identities, including whether null is required;
 - formatter implementation identifier;
 - immutable formatter parameters;
 - required special-token variables;
@@ -341,13 +346,17 @@ Matching shape, model family, token names, or visible delimiters is not enough
 to authorize a native formatter.
 
 `derived_required_capabilities` comes from logical request presence and values,
-not caller input. The request JSON carries no capability bits or names.
+including explicit null content and model identity presence, not caller input.
+The request JSON carries no capability bits or names.
 
 The host obtains the normalizer identity from authenticated processor/model
 metadata and supplies it with the request. The renderer validates it against
 the compatibility profile and registry entry and applies only the registered
-normalization semantics. A caller-selected name, processor family, or matching
-raw template cannot manufacture authorization. Python fallback likewise
+normalization semantics. Media also requires an authenticated processor
+identity, and the renderer verifies the exact profile/normalizer/processor/
+capability tuple against the registry or fallback contract. A caller-selected
+name, processor family, or matching raw template cannot manufacture
+authorization. Python fallback likewise
 requires the selected profile to recognize the identity and reproduce its
 pre-Jinja normalization.
 
@@ -377,6 +386,7 @@ always queried for one complete fallback-requirements tuple:
 ```text
 compatibility_profile
 render_input_normalizer_identity
+processor_identity_or_null
 required_capability_bits
 ```
 
@@ -393,8 +403,10 @@ only when the renderer has established all of the following:
 - the worker declares the requested compatibility profile;
 - the worker declares the requested render-input normalizer identity for that
   profile;
-- the worker supports every required capability bit for that exact profile and
-  normalizer combination;
+- the worker accepts the exact authenticated processor identity or required
+  null state;
+- the worker supports every required capability bit for that exact profile,
+  normalizer, and processor combination;
 - the worker's reference-environment identity is accepted by that profile;
 - configured request and resource limits are accepted;
 - the bounded handshake and worker self-test succeed;
@@ -417,17 +429,19 @@ HandshakeFailed
 IncompatibleProtocol
 UnsupportedProfile
 UnsupportedNormalizer
+UnsupportedProcessor
 UnsupportedCapabilities
 Ready
 WorkerLost
 ```
 
 Only `Ready` authorizes Python fallback for the exact queried requirements
-tuple. `UnsupportedProfile`, `UnsupportedNormalizer`, and
-`UnsupportedCapabilities` identify which requirement could not be satisfied;
-they do not authorize retry with a silently weakened normalizer or capability
-set. A valid requirements query returns a snapshot for non-ready operational
-states; those states are not themselves API-call failures.
+tuple. `UnsupportedProfile`, `UnsupportedNormalizer`,
+`UnsupportedProcessor`, and `UnsupportedCapabilities` identify which
+requirement could not be satisfied; they do not authorize retry with a silently
+weakened processor, normalizer, or capability set. A valid requirements query
+returns a snapshot for non-ready operational states; those states are not
+themselves API-call failures. T0.3 freezes their public numeric values.
 
 ### 9.3 Discovery
 
@@ -473,7 +487,7 @@ The handshake reports at least:
 - protocol version;
 - worker implementation version;
 - supported combinations of compatibility profile, render-input normalizer
-  identity, and capability bits;
+  identity, processor identity or null, and capability bits;
 - reference Python, Jinja2, and Transformers identities;
 - supported capabilities;
 - accepted request and response limits.
@@ -505,6 +519,7 @@ A successful logical result conforms to
 - canonical template hash and canonicalizer version, when known;
 - compatibility-profile identifier;
 - render-input normalizer identity actually applied;
+- processor identity echoed by every media annotation;
 - registry semantic identity;
 - native formatter and registry-entry identifiers, when applicable;
 - renderer-derived required and exercised capabilities;
@@ -518,7 +533,7 @@ native-only fields. Canonical hash and canonicalizer version are both present
 or both null.
 
 When rendering emits media placeholders, the tokenization contract also
-contains the ordered annotations defined in Section 19.7. Occurrence numbers,
+contains the ordered annotations defined in Section 19.7. Occurrence order,
 emitted literals, and UTF-8 spans are derived from the completed output by the
 renderer. They are not copied from request data. A successful result therefore
 binds the exact normalized input semantics, rendered bytes, and annotations
@@ -540,6 +555,13 @@ span, atomic-token requirement, constant host expansion owner, authenticated
 processor/tokenizer identities, required metadata, and fixed or dynamic count
 validation. Annotation order equals rendered occurrence order; spans are
 in-range, non-overlapping, and select exactly the recorded bytes.
+
+Successful-result validation correlates the outer compatibility profile,
+actual template selection and source hash, request normalizer/tokenizer/
+processor/response identities, and exact renderer-derived capability set.
+Absent or null response-contract input maps to result null; a non-null identity
+is echoed exactly. Exercised capabilities must be a known-name superset of the
+exact derived set.
 
 The renderer does not return token IDs in the initial API. The integration
 test passes the rendered bytes and tokenization contract to the host tokenizer
@@ -644,9 +666,10 @@ enum {
     TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL = 6,
     TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROFILE = 7,
     TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_NORMALIZER = 8,
-    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_CAPABILITIES = 9,
-    TEMPLARITY_FALLBACK_STATE_READY = 10,
-    TEMPLARITY_FALLBACK_STATE_WORKER_LOST = 11
+    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROCESSOR = 9,
+    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_CAPABILITIES = 10,
+    TEMPLARITY_FALLBACK_STATE_READY = 11,
+    TEMPLARITY_FALLBACK_STATE_WORKER_LOST = 12
 };
 
 typedef struct templarity_fallback_requirements {
@@ -655,13 +678,19 @@ typedef struct templarity_fallback_requirements {
 
     templarity_string_view compatibility_profile;
     templarity_string_view render_input_normalizer_identity;
+    templarity_string_view processor_identity;
     uint64_t required_capability_bits;
 } templarity_fallback_requirements;
 ```
 
+The state names and their requirements-specific meanings are part of this
+logical contract; T0.3 freezes their public numeric values. Processor mismatch
+must not be classified as unsupported normalizer or capabilities.
+
 `templarity_fallback_requirements` is the complete availability lookup key.
-All three fields are required, and an empty normalizer identity is invalid;
-T0.2 defines a non-empty explicit none identity. Capability bits mean capabilities
+All four fields are required; the processor view is empty only for the logical
+null state, while an empty normalizer identity is invalid. T0.2 defines a
+non-empty explicit none identity. Capability bits mean capabilities
 already derived from the prospective logical request, not caller authorization
 and not all capabilities the worker advertises. Rendering independently
 re-derives and gates capabilities; a readiness query can never upgrade a
@@ -751,6 +780,7 @@ An illustrative request is:
     }
   },
   "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "processor_identity": null,
   "messages": [
     {
       "role": "system",
@@ -974,7 +1004,8 @@ Vulformer does not independently:
 It may query renderer fallback state and expose a host-level capability or
 diagnostic. Every such query constructs `templarity_fallback_requirements`
 from the authenticated compatibility profile and render-input normalizer plus
-the capabilities required by the prospective request. Vulformer does not cache
+the authenticated processor identity or null and the capabilities required by
+the prospective request. Vulformer does not cache
 or expose a profile-only `Ready` value. Inference support, template metadata
 presence, native renderability, and Python fallback availability for an exact
 requirements tuple are distinct states.
@@ -988,14 +1019,15 @@ PythonFallbackAvailable(requirements)
 PythonFallbackRequiredButUnavailable(requirements, fallback_state)
 UnsupportedProfile(requirements)
 UnsupportedNormalizer(requirements)
+UnsupportedProcessor(requirements)
 UnsupportedCapabilities(requirements)
 ```
 
 `PythonFallbackAvailable(requirements)` is emitted only from a `Ready`
 snapshot whose echoed requirements exactly equal the query. The unsupported
 states map from `UnsupportedProfile`, `UnsupportedNormalizer`, and
-`UnsupportedCapabilities` without dropping the requirements payload. All other
-non-ready fallback states map to
+`UnsupportedProcessor`, and `UnsupportedCapabilities` without dropping the
+requirements payload. All other non-ready fallback states map to
 `PythonFallbackRequiredButUnavailable(requirements, fallback_state)` when the
 request requires Python fallback.
 
@@ -1027,6 +1059,9 @@ semantics may participate in a chat-specific model key.
   declared enforcement layer;
 - verify normalizer identity/file-digest/profile linkage and the stable
   capability vocabulary;
+- correlate each successful result with the outer compatibility profile,
+  selected template name and source hash, request normalizer, tokenizer,
+  processor and response-contract identities, and exact derived capabilities;
 - verify missing/null/empty distinctions, exact/one-over representative
   bounds, ordered-object member semantics, and strict JSON-text arguments;
 - verify every media annotation against the exact rendered UTF-8 byte slice,
@@ -1061,8 +1096,10 @@ Adding a raw or canonical identity without reference evidence is prohibited.
 - wrong protocol;
 - correct protocol but unsupported compatibility profile;
 - supported profile with an unsupported render-input normalizer identity;
-- supported profile and normalizer with one or more unsupported required
-  capability bits;
+- supported profile and normalizer with an unsupported processor identity or
+  null state;
+- supported profile, normalizer, and processor with one or more unsupported
+  required capability bits;
 - exact supported and unsupported combinations where each individual field is
   supported elsewhere, proving that support is not inferred independently;
 - zero, single, and multiple known required capability bits, plus rejection of
@@ -1134,9 +1171,10 @@ Integration fixtures compare:
 - froze discriminated structured content, source-qualified reasoning,
   data-only tools, calls/results, documents, media, options, special tokens,
   ordered objects, and signed-integer numeric semantics;
-- froze renderer-derived logical capabilities, result/media annotations, two
-  authenticated first-profile normalizer identities, complete bounds, and
-  host/renderer ownership;
+- froze renderer-derived logical capabilities, authenticated processor
+  identity/null semantics, request/result correlation, result/media
+  annotations, two authenticated first-profile normalizer identities, complete
+  bounds, and host/renderer ownership;
 - retained validated positive, negative, exact-fit, and one-over contract
   fixtures without adding a runtime implementation.
 
@@ -1216,8 +1254,8 @@ Integration fixtures compare:
 - The renderer never installs or downloads Python dependencies at runtime.
 - A standard Windows Vulformer distribution need not bundle Python.
 - Native dispatch is fail-closed and initially authorized by exact raw
-  template identity, render-input normalizer identity, and renderer-derived
-  capabilities.
+  template identity, render-input normalizer identity, authenticated processor
+  identity or null, and renderer-derived capabilities.
 - Raw and canonical hashes have different roles and are both retained.
 - The host authenticates sources and owns tokenization and inference.
 - Template selection follows the requested compatibility profile inside the
@@ -1236,7 +1274,7 @@ Integration fixtures compare:
   exact semantic-contract digest; empty string never represents none.
 - Logical hard maxima, exact-fit/one-over behavior, and host-versus-renderer
   ownership are frozen independently of a host application.
-- Caller input never supplies placeholder occurrence numbers, emitted
+- Caller input never supplies placeholder occurrence-order metadata, emitted
   literals, or output spans; those are renderer-produced annotations.
 - Library-owned formatters with no authenticated template source are outside
   the initial API rather than being routed through ordinary Python fallback.
@@ -1636,6 +1674,7 @@ T2 initially enables only string content. A representative shape is:
     "selection": {"mode": "profile_default"}
   },
   "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:processor-openai-image-url:v1:sha256:c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f",
+  "processor_identity": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
   "messages": [
     {
       "role": "assistant",
@@ -1747,9 +1786,9 @@ IDs, and complete final model inputs as separate assertions.
 Native registry entries need logical capabilities finer than family names:
 
 ```text
-StringContent StructuredContent System Developer
+StringContent NullContent StructuredContent System Developer
 GenerationPrompt ContinueFinalMessage
-ThinkingInput ThinkingOption ReasoningEffort
+ThinkingInput ThinkingOption ReasoningEffort ModelIdentity
 ToolDefinitions ToolCalls ToolResults Documents
 ImagePlaceholder VideoPlaceholder AudioPlaceholder
 EnvironmentDate OrderedObjectObservation ResponseContract
@@ -1757,10 +1796,11 @@ BuiltInTools
 ```
 
 Dispatch first matches profile, renderer-computed raw hash, authenticated
-render-input normalizer identity, renderer-derived required capabilities, and
-registry semantic version, then proves that every input field and option is
-within the entry's supported set. T0.2 freezes these 20 logical names and their
-presence-sensitive derivation; T0.3 maps them to public bits. Caller-supplied
+render-input normalizer identity, authenticated processor identity or null,
+renderer-derived required capabilities, and registry semantic version, then
+proves that every input field and option is within the entry's supported set.
+T0.2 freezes these 22 logical names and their presence-sensitive derivation;
+T0.3 maps them to public bits. Caller-supplied
 names or bits never authorize a formatter.
 An unused-but-supplied value is rejected unless the pinned profile and entry
 explicitly verify ignore semantics. `media_id`, structured blocks, or a tools
@@ -1821,8 +1861,8 @@ counts.
   structural groups until oracle proof exists.
 - **T2:** start with the Tier 1 candidate, then parameterized Qwen and Mistral
   Class B candidates. Native dispatch remains exact-raw,
-  exact-input-normalizer, capability-gated, and fail-closed. Do not add Gemma 3
-  or Llama identities from mirrors.
+  exact-input-normalizer, exact-processor-or-null, capability-gated, and
+  fail-closed. Do not add Gemma 3 or Llama identities from mirrors.
 - **T3:** support profile-pinned Transformers/Jinja worker mode and pass an
   explicit date for deterministic GPT-OSS fallback. Do not add
   `mistral-common`; it has no template-source identity representable by the

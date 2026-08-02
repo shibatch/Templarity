@@ -8,6 +8,10 @@
       "meaning": "at least one message content member is present as a string, including an empty string"
     },
     {
+      "name": "NullContent",
+      "meaning": "at least one message content member is explicitly null; an absent content member does not derive this capability"
+    },
+    {
       "name": "StructuredContent",
       "meaning": "at least one message content member is present as an array, including an empty array"
     },
@@ -38,6 +42,10 @@
     {
       "name": "ReasoningEffort",
       "meaning": "options.reasoning_effort is present, including null"
+    },
+    {
+      "name": "ModelIdentity",
+      "meaning": "options.model_identity is present, including null"
     },
     {
       "name": "ToolDefinitions",

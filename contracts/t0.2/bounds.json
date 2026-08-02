@@ -47,7 +47,7 @@
     {"name":"fixed_media_expansion_count","maximum":16777216,"unit":"host_expanded_tokens","scope":"annotation_occurrence"},
     {"name":"media_count_validation_rule","maximum":512,"unit":"decoded_utf8_bytes","scope":"value"},
     {"name":"tokenizer_mode","maximum":256,"unit":"decoded_utf8_bytes","scope":"result"},
-    {"name":"logical_capability_set","maximum":20,"unit":"unique_closed_vocabulary_names","scope":"result"},
+    {"name":"logical_capability_set","maximum":22,"unit":"unique_closed_vocabulary_names","scope":"result"},
     {"name":"canonicalizer_version","maximum":256,"unit":"decoded_utf8_bytes","scope":"result"},
     {"name":"result_metadata","maximum":8388608,"unit":"logical_bytes","scope":"result","measurement":"excluding rendered text; member names and string values contribute UTF-8 bytes, and each container, integer, boolean, or null contributes 8 bytes"},
     {"name":"concurrent_renders","maximum":65536,"unit":"operations","scope":"renderer","t0_3_mapping_required":true},

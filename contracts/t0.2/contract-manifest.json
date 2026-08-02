@@ -10,28 +10,28 @@
     "templarity.normalizer-contract.v1"
   ],
   "artifacts": [
-    {"path":"doc/REQUEST_RESULT_CONTRACT.md","bytes":23281,"sha256":"b55b731c304ea4f59acbbb8fe2e5999b5bd75aed796bdf5719873caae3fc4e41","role":"normative logical contract"},
-    {"path":"schemas/templarity.render-request.v1.schema.json","bytes":15394,"sha256":"90f8a14e478b276892e409565b04f0ebc0214f2f6624b60ce7df793638228008","role":"request schema","schema_id":"templarity.render-request.v1"},
-    {"path":"schemas/templarity.render-result.v1.schema.json","bytes":5847,"sha256":"29f71d831f04ae979b11b2809afb01699bfed8bc3fe3972e7490a28ad2dc7cbe","role":"result schema","schema_id":"templarity.render-result.v1"},
-    {"path":"schemas/templarity.tokenization-contract.v1.schema.json","bytes":5837,"sha256":"8498e40b211bf6ea42e9ec8f28e45c491f0b3d66923dfb8a2186fb4b0c7db237","role":"host-tokenization schema","schema_id":"templarity.tokenization-contract.v1"},
+    {"path":"doc/REQUEST_RESULT_CONTRACT.md","bytes":25164,"sha256":"22dc43992b1b68db39adfdb62e24984b848cd934ad7d46519c704f756ed88b71","role":"normative logical contract"},
+    {"path":"schemas/templarity.render-request.v1.schema.json","bytes":15765,"sha256":"1143247e78894dbb2eca803611a1bdbb99d1957f3debe5cfd7870d09278daa2a","role":"request schema","schema_id":"templarity.render-request.v1"},
+    {"path":"schemas/templarity.render-result.v1.schema.json","bytes":5895,"sha256":"4b1410f16a2eb06e0e23545be88bb768cd0e3e15a20b5628b40bbf6304c8b0c9","role":"result schema","schema_id":"templarity.render-result.v1"},
+    {"path":"schemas/templarity.tokenization-contract.v1.schema.json","bytes":6005,"sha256":"b3b14b113add1607e499e423b73fe6c47c090cea75ff53968c7b2b93641fd208","role":"host-tokenization schema","schema_id":"templarity.tokenization-contract.v1"},
     {"path":"schemas/templarity.normalizer-contract.v1.schema.json","bytes":3849,"sha256":"1a69e7f60f3871896394f3acf3077a95f8453de2d05e27ed880ab71732bd1234","role":"normalizer semantic-contract schema","schema_id":"templarity.normalizer-contract.v1"},
-    {"path":"contracts/t0.2/capabilities.json","bytes":3248,"sha256":"e03f0736bda78c70c11a5e727b120417c7bfe673a16e9f75626e15500602b25b","role":"closed capability vocabulary and derivation policy"},
-    {"path":"contracts/t0.2/bounds.json","bytes":5606,"sha256":"bb043d4c6e089163554d3a0a6ac6e966b5c1384e32bba7a9c1e40e9829d74283","role":"logical hard maxima and measurement policy"},
-    {"path":"contracts/t0.2/normalizers.json","bytes":1551,"sha256":"86cbd04db370a799a462250141072c647927b00a9038d449fce0f432153be66a","role":"authenticated normalizer identity index"},
+    {"path":"contracts/t0.2/capabilities.json","bytes":3535,"sha256":"ec0ee574986f8ef93f3d8c9b399fac08ff0df498aebb577f7273ec605c7e97cb","role":"closed capability vocabulary and derivation policy"},
+    {"path":"contracts/t0.2/bounds.json","bytes":5606,"sha256":"f5cc759284e84071d2088d9e214474c5e098965d691d83ee8c644881e9b2f2cc","role":"logical hard maxima and measurement policy"},
+    {"path":"contracts/t0.2/normalizers.json","bytes":1896,"sha256":"018456a49336a522cabca28cef915f03657a498c2f6409a2b1c03f2addb4ef14","role":"authenticated normalizer identity index and processor-identity correlation policy"},
     {"path":"contracts/t0.2/normalizers/none-v1.json","bytes":745,"sha256":"cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f","role":"no-normalization semantic contract"},
     {"path":"contracts/t0.2/normalizers/processor-openai-image-url-v1.json","bytes":1233,"sha256":"c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f","role":"processor-equivalent render-input normalization semantic contract"},
-    {"path":"fixtures/t0.2/fixture-manifest.json","bytes":6694,"sha256":"b96827785e83914583f3f4077ea39150ddd4d2e1d01f7ac559342d6e78543c2e","role":"positive and negative fixture inventory"},
-    {"path":"fixtures/t0.2/invalid-cases.json","bytes":19071,"sha256":"177f7f9614841702b15f5f5d922ef65c68c2d89f9fcd256b2976f9a857d6b2ed","role":"schema and semantic invalid-case definitions"}
+    {"path":"fixtures/t0.2/fixture-manifest.json","bytes":7894,"sha256":"9f3f2d4896f7b76e0f5b8635c3bcc681eecc909ebd7df708a329943c390f0c0b","role":"positive and negative fixture inventory"},
+    {"path":"fixtures/t0.2/invalid-cases.json","bytes":25179,"sha256":"0ba7e5290192307dcddcd77a81a6f833f4f9e949cef75135aa94728356ea1d71","role":"schema and semantic invalid-case definitions"}
   ],
   "qualification": {
     "validator": "python-jsonschema",
     "validator_version": "4.19.2",
     "python_version": "3.14.4",
     "schema_dialect_check": "Draft202012Validator.check_schema for all four schemas",
-    "valid_fixture_count": 10,
-    "invalid_case_count": 48,
-    "schema_rejection_count": 19,
-    "semantic_rejection_count": 19,
+    "valid_fixture_count": 12,
+    "invalid_case_count": 62,
+    "schema_rejection_count": 21,
+    "semantic_rejection_count": 31,
     "pre_decode_bound_rejection_count": 1,
     "raw_rejection_count": 9,
     "result": "pass"
@@ -46,7 +46,7 @@
     "verification": "no byte differences from merged main"
   },
   "phase_boundary": {
-    "t0_2": "logical schemas, normalizer and capability contracts, logical bounds, fixtures, and host/renderer responsibility",
+    "t0_2": "logical schemas, normalizer, processor-identity, capability and request/result correlation contracts, logical bounds, fixtures, and host/renderer responsibility",
     "t0_3": "error/status mapping, fallback state, C ABI and lifetime mapping, worker handshake and IPC, close/drain, allocators, concurrency defaults, and library packaging"
   }
 }
