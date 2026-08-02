@@ -100,14 +100,20 @@ ungated access, an explicit human admission decision, the frozen profile, the
 authenticated T1.1 admission-contract identity, serialization, and record
 identity. Authenticated absence uses the general closed
 [`repository-tree-evidence` schema](../schemas/templarity.repository-tree-evidence.v1.schema.json),
-not a synthetic-repository-only format.
+not a synthetic-repository-only format. It must declare a complete recursive
+tree, include the exact source and license-evidence paths, and prove absence of
+the policy-derived root candidates `NOTICE`, `NOTICE.txt`, and `NOTICE.md`.
 
 Two source storage forms are admitted. `standalone_utf8` binds the exact source
 file bytes after strict UTF-8 decoding without normalization.
 `json_string_member` separately binds the complete strict-UTF-8 JSON container
 byte count and SHA-256, a closed `top_level_member` selection rule, and the
 UTF-8 byte count and raw SHA-256 of the decoded string. Duplicate container
-keys, a missing selected member, or a non-string selected member fail closed.
+keys, a missing selected member, a non-string selected member, or NUL in the
+selected string fail closed. Unselected upstream metadata may contain any
+syntactically valid JSON number; numbers are retained as opaque parser tokens
+so they cannot be confused with a selected string, while byte, nesting, and
+node limits still apply to the complete container.
 The record identity is SHA-256 over canonical JSON for the complete record
 excluding `provenance_record_identity`, without a trailing newline. The
 retained record adds one final newline.
@@ -116,7 +122,8 @@ The verifier proves local byte counts and hashes, explicit JSON types, closed
 fields, bounded depth and node counts, immutable syntax, bounded canonical
 relative paths, allowlist membership, access flags, consistency of the supplied
 evidence, explicit decisions, admission-contract identity, deterministic
-serialization, and failure-atomic publication. It authenticates the exact
+serialization, stable path-free CLI rejection, uniquely owned qualification
+scratch, and failure-atomic publication. It authenticates the exact
 policy, bounds, and schema bytes before admission. It cannot prove repository
 authenticity from local files, interpret a license, decide whether license text
 legally covers a file, or supply legal approval. Those judgments must be

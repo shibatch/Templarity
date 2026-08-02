@@ -18,6 +18,15 @@ class ContractError(ValueError):
     """A stable, path-free development-tool contract rejection."""
 
 
+class _OpaqueJsonNumber:
+    """A syntactically valid upstream JSON number that is not materialized."""
+
+    __slots__ = ("lexeme",)
+
+    def __init__(self, lexeme: str) -> None:
+        self.lexeme = lexeme
+
+
 def sha256_bytes(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
@@ -88,16 +97,21 @@ def strict_json_bytes(
     *,
     maximum_depth: int | None = None,
     maximum_nodes: int | None = None,
+    opaque_numbers: bool = False,
 ) -> Any:
     text = strict_utf8(data)
     if maximum_depth is not None:
         _precheck_json_nesting(text, maximum_depth)
     try:
-        value = json.loads(
-            text,
-            object_pairs_hook=_strict_pairs,
-            parse_constant=lambda _value: (_ for _ in ()).throw(ContractError("non-finite JSON number")),
-        )
+        options: dict[str, Any] = {
+            "object_pairs_hook": _strict_pairs,
+            "parse_constant": lambda _value: (_ for _ in ()).throw(
+                ContractError("non-finite JSON number")
+            ),
+        }
+        if opaque_numbers:
+            options.update(parse_int=_OpaqueJsonNumber, parse_float=_OpaqueJsonNumber)
+        value = json.loads(text, **options)
     except ContractError:
         raise
     except (json.JSONDecodeError, UnicodeError, ValueError) as error:
@@ -109,6 +123,7 @@ def strict_json_bytes(
             value,
             maximum_depth=maximum_depth if maximum_depth is not None else 2**31 - 1,
             maximum_nodes=maximum_nodes if maximum_nodes is not None else 2**31 - 1,
+            allow_opaque_numbers=opaque_numbers,
         )
     return value
 
@@ -146,8 +161,9 @@ def require_relative_file(root: Path, relative: Any) -> Path:
     if (
         not isinstance(relative, str)
         or not relative
+        or "\x00" in relative
         or "\\" in relative
-        or len(relative.encode("utf-8")) > 4096
+        or _utf8_length_exceeds(relative, 4096)
     ):
         raise ContractError("invalid repository-relative path")
     pure = PurePosixPath(relative)
@@ -157,14 +173,33 @@ def require_relative_file(root: Path, relative: Any) -> Path:
         or any(part in {"", ".", ".."} for part in pure.parts)
     ):
         raise ContractError("invalid repository-relative path")
-    resolved_root = root.resolve(strict=True)
-    candidate = (resolved_root / Path(*pure.parts)).resolve(strict=False)
+    try:
+        resolved_root = root.resolve(strict=True)
+    except (OSError, ValueError) as error:
+        raise ContractError("evidence root unavailable") from error
+    try:
+        candidate = (resolved_root / Path(*pure.parts)).resolve(strict=False)
+    except (OSError, ValueError) as error:
+        raise ContractError("invalid repository-relative path") from error
     if not candidate.is_relative_to(resolved_root):
         raise ContractError("path escapes evidence root")
     return candidate
 
 
-def checked_json_shape(value: Any, *, maximum_depth: int, maximum_nodes: int) -> None:
+def _utf8_length_exceeds(value: str, maximum: int) -> bool:
+    try:
+        return len(value.encode("utf-8")) > maximum
+    except UnicodeEncodeError as error:
+        raise ContractError("invalid repository-relative path") from error
+
+
+def checked_json_shape(
+    value: Any,
+    *,
+    maximum_depth: int,
+    maximum_nodes: int,
+    allow_opaque_numbers: bool = False,
+) -> None:
     stack: list[tuple[Any, int]] = [(value, 1)]
     nodes = 0
     while stack:
@@ -183,6 +218,9 @@ def checked_json_shape(value: Any, *, maximum_depth: int, maximum_nodes: int) ->
                 current.encode("utf-8")
             except UnicodeEncodeError as error:
                 raise ContractError("decoded JSON string contains surrogate") from error
+        elif isinstance(current, _OpaqueJsonNumber):
+            if not allow_opaque_numbers:
+                raise ContractError("unsupported JSON value")
         elif isinstance(current, float):
             raise ContractError("floating-point JSON values are forbidden")
         elif isinstance(current, int) and not isinstance(current, bool):
@@ -221,9 +259,15 @@ def safe_unlink(path: Path) -> None:
 
 
 def require_scratch_root(path: Path) -> Path:
-    allowed = (Path.home() / "tmp").resolve()
-    resolved = path.resolve(strict=False)
+    try:
+        allowed = (Path.home() / "tmp").resolve()
+        resolved = path.resolve(strict=False)
+    except (OSError, ValueError) as error:
+        raise ContractError("scratch path unavailable") from error
     if not resolved.is_relative_to(allowed) or resolved == allowed:
         raise ContractError("scratch path must be a task directory below ~/tmp")
-    os.makedirs(resolved, exist_ok=True)
+    try:
+        os.makedirs(resolved, exist_ok=True)
+    except OSError as error:
+        raise ContractError("scratch path unavailable") from error
     return resolved

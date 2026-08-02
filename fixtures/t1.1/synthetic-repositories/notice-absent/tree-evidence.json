@@ -3,5 +3,6 @@
   "repository_url":"https://fixtures.templarity.dev/synthetic-notice-absent",
   "revision":"2222222222222222222222222222222222222222",
   "tree_identity":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-  "paths":["LICENSE.fixture","invalid-source/duplicate-member.json","invalid-source/missing-member.json","invalid-source/wrong-member-type.json","tokenizer_config.json","tree-evidence.json"]
+  "inventory_scope":"complete_recursive_tree",
+  "paths":["LICENSE.fixture","invalid-source/duplicate-member.json","invalid-source/missing-member.json","invalid-source/nul-member.json","invalid-source/wrong-member-type.json","invalid-tree/empty-inventory.json","invalid-tree/incomplete-scope.json","invalid-tree/license-path-omitted.json","invalid-tree/source-path-omitted.json","tokenizer_config.json","tree-evidence.json"]
 }

@@ -7,11 +7,11 @@ import argparse
 from copy import deepcopy
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 from typing import Any, Callable
 
 
@@ -77,11 +77,20 @@ def check_contracts(_state: dict[str, Any]) -> int:
         raise AssertionError("development bounds identity mismatch")
     if policy["allowed_spdx_licenses"] != ["Apache-2.0"]:
         raise AssertionError("initial license allowlist mismatch")
+    if policy.get("notice_candidate_rules") != {
+        "repository_root_standard_notice_v1":["NOTICE", "NOTICE.txt", "NOTICE.md"]
+    }:
+        raise AssertionError("notice candidate policy mismatch")
     if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema" or schema.get("additionalProperties") is not False:
         raise AssertionError("admission schema is not closed Draft 2020-12")
     if set(schema["required"]) != set(schema["properties"]):
         raise AssertionError("admission schema top-level fields are not fully required")
-    if tree_schema.get("additionalProperties") is not False or tree_schema["properties"]["schema"].get("const") != "templarity.repository-tree-evidence.v1":
+    if (
+        tree_schema.get("additionalProperties") is not False
+        or tree_schema["properties"]["schema"].get("const") != "templarity.repository-tree-evidence.v1"
+        or tree_schema["properties"]["inventory_scope"].get("const") != "complete_recursive_tree"
+        or tree_schema["properties"]["paths"].get("minItems") != 1
+    ):
         raise AssertionError("repository tree evidence schema mismatch")
     return 4
 
@@ -169,6 +178,9 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
         "inconsistent-notice-absence", "container-byte-count-mismatch",
         "container-digest-mismatch", "container-duplicate-member",
         "container-member-missing", "container-member-wrong-type",
+        "container-member-nul", "tree-empty-inventory", "tree-incomplete-inventory",
+        "tree-source-path-omitted", "tree-license-path-omitted",
+        "notice-candidate-rule-mismatch",
     }
     record = deepcopy(absent if identifier in absent_cases else present)
     root = ROOT / (
@@ -186,11 +198,12 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
     elif identifier == "source-digest-mismatch": record["source"]["sha256"] = "sha256:" + "0" * 64
     elif identifier == "container-byte-count-mismatch": record["source"]["container_bytes"] += 1
     elif identifier == "container-digest-mismatch": record["source"]["container_sha256"] = "sha256:" + "0" * 64
-    elif identifier in {"container-duplicate-member", "container-member-missing", "container-member-wrong-type"}:
+    elif identifier in {"container-duplicate-member", "container-member-missing", "container-member-wrong-type", "container-member-nul"}:
         details = {
             "container-duplicate-member": ("invalid-source/duplicate-member.json", 51, "sha256:f6d0ddff8dbe958b4545f87527a4b0a0e3fbd0efa48fa35b8b3726d10724495b"),
             "container-member-missing": ("invalid-source/missing-member.json", 60, "sha256:dea52b653cf878eff9a7eb0428bbdaf39fd9404604871807ec434c97549bac55"),
             "container-member-wrong-type": ("invalid-source/wrong-member-type.json", 24, "sha256:c11480a566f5db0a5be273ea30d6221b53dc4e3354e9f9cac30dbfcabce98fbb"),
+            "container-member-nul": ("invalid-source/nul-member.json", 33, "sha256:a8b9f64b71791f01f411a1d0b031c63bb70b064db2cd17818424706de5b7fdd4"),
         }
         path, count, identity = details[identifier]
         record["official_repository"]["source_path"] = path
@@ -205,6 +218,19 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
     elif identifier == "missing-attribution-decision": del record["copyright_and_attribution"]["attribution_decision"]
     elif identifier == "missing-notice-decision": del record["notice"]
     elif identifier == "inconsistent-notice-absence": record["notice"]["checked_notice_paths"] = ["tokenizer_config.json"]
+    elif identifier in {"tree-empty-inventory", "tree-incomplete-inventory", "tree-source-path-omitted", "tree-license-path-omitted"}:
+        details = {
+            "tree-empty-inventory": ("invalid-tree/empty-inventory.json", 314, "sha256:7041d729314fd172da0d2173183aa72ba2363b9c84473437df4a9da6ec9fd41f"),
+            "tree-incomplete-inventory": ("invalid-tree/incomplete-scope.json", 344, "sha256:384a74bfbe20ccdfa7cd3bf38af4142ee289d780cd6f675f352aee89d7c0c168"),
+            "tree-source-path-omitted": ("invalid-tree/source-path-omitted.json", 331, "sha256:a8037ce3ae603cd93bedcc0f0ccb37fed800c15a9e0f38d4df804025592f3813"),
+            "tree-license-path-omitted": ("invalid-tree/license-path-omitted.json", 337, "sha256:88d3c480324de0997593798cc5fc939c22b6e4dce23e7fcdf742200d1fcbea68"),
+        }
+        path, count, identity = details[identifier]
+        record["notice"]["tree_evidence_path"] = path
+        record["notice"]["tree_evidence_bytes"] = count
+        record["notice"]["tree_evidence_sha256"] = identity
+    elif identifier == "notice-candidate-rule-mismatch":
+        record["notice"]["notice_candidate_rule"] = "unrelated_notice_names_v1"
     elif identifier == "unknown-record-field": record["unknown"] = True
     elif identifier == "semantic-version-boolean": record["semantic_version"] = True
     elif identifier == "access-numeric-booleans": record["access"] = {"classification":"public_ungated", "public":1, "gated":0}
@@ -227,6 +253,9 @@ def check_negative_cases(state: dict[str, Any]) -> int:
         "source-path-traversal", "noncanonical-source-path", "source-byte-count-mismatch", "source-digest-mismatch",
         "container-byte-count-mismatch", "container-digest-mismatch", "container-duplicate-member",
         "container-member-missing", "container-member-wrong-type",
+        "container-member-nul", "tree-empty-inventory", "tree-incomplete-inventory",
+        "tree-source-path-omitted", "tree-license-path-omitted",
+        "notice-candidate-rule-mismatch",
         "license-digest-mismatch", "license-outside-allowlist", "gated-access", "custom-license",
         "ambiguous-license", "missing-coverage-basis", "missing-attribution-decision",
         "missing-notice-decision", "inconsistent-notice-absence", "unknown-record-field",
@@ -245,6 +274,33 @@ def check_negative_cases(state: dict[str, Any]) -> int:
                 raise AssertionError(f"wrong admission rejection for {identifier}: {error}") from error
         else:
             raise AssertionError(f"admission mutation passed: {identifier}")
+        executed.add(identifier)
+
+    cli_cases = {
+        "invalid-repository-url-cli": (deepcopy(present), ROOT / "fixtures/t1.1/synthetic-repositories/notice-present"),
+        "nul-source-path-cli": (deepcopy(present), ROOT / "fixtures/t1.1/synthetic-repositories/notice-present"),
+        "missing-evidence-root-cli": (deepcopy(present), state["scratch"] / "missing-evidence-root"),
+    }
+    cli_cases["invalid-repository-url-cli"][0]["official_repository"]["url"] = "https://[invalid"
+    cli_cases["nul-source-path-cli"][0]["official_repository"]["source_path"] = "templates/invalid\x00.jinja"
+    for identifier, (record, root) in cli_cases.items():
+        record_path = state["scratch"] / f"{identifier}.json"
+        record_path.write_bytes(canonical_json_bytes(record, newline=True))
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools/t1_1/admit_source.py"), "--record", str(record_path), "--evidence-root", str(root)],
+            cwd=ROOT, env=runner_environment("1"), stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, timeout=10, check=False,
+        )
+        expected_stderr = f"ERROR: {by_id[identifier]['expected']}\n".encode()
+        if (
+            result.returncode != 2
+            or result.stdout
+            or result.stderr != expected_stderr
+            or b"Traceback" in result.stderr
+            or str(ROOT).encode() in result.stderr
+            or str(Path.home()).encode() in result.stderr
+        ):
+            raise AssertionError(f"admission CLI leaked or returned unstable failure: {identifier}")
         executed.add(identifier)
 
     raw_cases = {
@@ -517,7 +573,11 @@ def main() -> None:
     selected = [item for item in args.checks.split(",") if item]
     if not selected or any(item not in CHECKS for item in selected):
         raise SystemExit("at least one known check is required")
-    scratch = require_scratch_root(Path.home() / "tmp" / f"templarity-t1.1-qualification-{os.getpid()}")
+    scratch_parent = Path.home() / "tmp"
+    scratch_parent.mkdir(parents=True, exist_ok=True)
+    scratch = require_scratch_root(
+        Path(tempfile.mkdtemp(dir=scratch_parent, prefix="templarity-t1.1-qualification-"))
+    )
     state: dict[str, Any] = {"scratch":scratch}
     try:
         results = {name: CHECKS[name](state) for name in selected}

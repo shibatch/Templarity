@@ -29,11 +29,11 @@ from common import (
 
 
 PROFILE_ID = "hf-transformers-b3a36037-cpython314-jinja316-v1"
-ADMISSION_POLICY_SHA256 = "sha256:2cbeb7a03dd35a2077bd9b8c6c77347605ba324310ddfbae4bbd135e67ee64a2"
+ADMISSION_POLICY_SHA256 = "sha256:f636750b6cef873aa463dcafdc351e3c9b0703aa05c7f8f406adb2d829a1fdfb"
 DEVELOPMENT_BOUNDS_SHA256 = "sha256:14fa4db61f22142df3fdbd364ae33421c5876aa298c52a025ec516a19b5f2d0f"
-ADMISSION_SCHEMA_SHA256 = "sha256:7d51abe684375a03e8b62cb0ba4e65ede5fb22f8a9968be9b1e907ff620f8d09"
-TREE_EVIDENCE_SCHEMA_SHA256 = "sha256:57146a477528c314cb1809b809096b7307a56dbade60c2fd1accab2233b73716"
-ADMISSION_CONTRACT_IDENTITY = "sha256:8f70b5112be0772419660ea790936b5ab12328b1bd46c55a8d1369366fd4c0f9"
+ADMISSION_SCHEMA_SHA256 = "sha256:42ac5e7596771575477c8500cef031500639023e49f50b01426e62d1bebdea70"
+TREE_EVIDENCE_SCHEMA_SHA256 = "sha256:a96f0a33d6a2e2f7d47dfc8a083a66a435bc7e095975989a770e7f746a63701c"
+ADMISSION_CONTRACT_IDENTITY = "sha256:a3b0f37f05d8df41cd36833c4c790247bd29e1a8a85d9ef5f3b97f3b14cb3f6c"
 SHA256_PATTERN = re.compile(r"sha256:[0-9a-f]{64}\Z")
 GIT_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 SERIALIZATION = {
@@ -59,7 +59,7 @@ def load_policy_and_bounds() -> tuple[dict[str, Any], dict[str, int]]:
     bounds = strict_json_bytes(bounds_bytes)["admission"]
     require_exact_keys(
         policy,
-        {"schema", "semantic_version", "scope", "allowed_spdx_licenses", "excluded_repository_patterns", "qualification_only_exclusion", "license_label_rule", "decision_rule", "failure_rule"},
+        {"schema", "semantic_version", "scope", "allowed_spdx_licenses", "excluded_repository_patterns", "qualification_only_exclusion", "notice_candidate_rules", "license_label_rule", "decision_rule", "failure_rule"},
     )
     if (
         policy["schema"] != "templarity.template-source-admission-policy.v1"
@@ -146,6 +146,7 @@ def verify_source(
             container,
             maximum_depth=bounds["json_nesting"],
             maximum_nodes=bounds["json_nodes"],
+            opaque_numbers=True,
         )
         if not isinstance(decoded, dict):
             raise ContractError("source JSON container must be an object")
@@ -158,6 +159,8 @@ def verify_source(
         template = decoded[member_name]
         if not isinstance(template, str):
             raise ContractError("selected JSON member must be a string")
+        if "\x00" in template:
+            raise ContractError("selected JSON member contains NUL")
         template_bytes = template.encode("utf-8")
         if (
             not isinstance(value["decoded_utf8_bytes"], int)
@@ -193,7 +196,10 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
         raise ContractError("admission record version mismatch")
     repository = require_exact_keys(value["official_repository"], {"url", "revision_kind", "revision", "tree_identity", "source_path"})
     url = require_text(repository["url"], bounds)
-    parsed = urlsplit(url)
+    try:
+        parsed = urlsplit(url)
+    except ValueError as error:
+        raise ContractError("official repository identity malformed") from error
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path in {"", "/"}:
         raise ContractError("official repository identity malformed")
     if any(re.search(pattern, url, flags=re.IGNORECASE) for pattern in policy["excluded_repository_patterns"]):
@@ -234,7 +240,7 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
         verify_file_identity(evidence_root, notice["path"], notice["bytes"], notice["sha256"], bounds["evidence_file_bytes"], utf8=True)
         require_text(notice["handling"], bounds)
     elif notice["status"] == "authenticated_absence":
-        require_exact_keys(notice, {"status", "tree_evidence_path", "tree_evidence_bytes", "tree_evidence_sha256", "checked_notice_paths", "basis"})
+        require_exact_keys(notice, {"status", "tree_evidence_path", "tree_evidence_bytes", "tree_evidence_sha256", "notice_candidate_rule", "checked_notice_paths", "basis"})
         tree_data = verify_file_identity(evidence_root, notice["tree_evidence_path"], notice["tree_evidence_bytes"], notice["tree_evidence_sha256"], bounds["evidence_file_bytes"], utf8=True)
         tree = require_exact_keys(
             strict_json_bytes(
@@ -242,7 +248,7 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
                 maximum_depth=bounds["json_nesting"],
                 maximum_nodes=bounds["json_nodes"],
             ),
-            {"schema", "repository_url", "revision", "tree_identity", "paths"},
+            {"schema", "repository_url", "revision", "tree_identity", "inventory_scope", "paths"},
         )
         if (
             tree["schema"] != "templarity.repository-tree-evidence.v1"
@@ -251,6 +257,16 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
             or tree["tree_identity"] != repository["tree_identity"]
         ):
             raise ContractError("notice absence tree evidence inconsistent")
+        if tree["inventory_scope"] != "complete_recursive_tree":
+            raise ContractError("notice absence inventory is not complete")
+        candidate_rule = notice["notice_candidate_rule"]
+        candidate_rules = policy["notice_candidate_rules"]
+        if (
+            not isinstance(candidate_rule, str)
+            or not isinstance(candidate_rules, dict)
+            or candidate_rule not in candidate_rules
+        ):
+            raise ContractError("notice candidate rule mismatch")
         checked = notice["checked_notice_paths"]
         if (
             not isinstance(checked, list)
@@ -263,6 +279,7 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
         if (
             not isinstance(tree_paths, list)
             or any(not isinstance(item, str) for item in tree_paths)
+            or not tree_paths
             or len(tree_paths) > bounds["json_nodes"]
             or len(set(tree_paths)) != len(tree_paths)
         ):
@@ -273,6 +290,10 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
             require_relative_file(evidence_root, checked_path)
             if checked_path in tree_paths:
                 raise ContractError("explicit notice absence contradicts tree evidence")
+        if checked != candidate_rules[candidate_rule]:
+            raise ContractError("notice candidate rule mismatch")
+        if source_path not in tree_paths or license_record["evidence_path"] not in tree_paths:
+            raise ContractError("notice absence inventory omits required evidence path")
         require_text(notice["basis"], bounds)
     else:
         raise ContractError("notice decision invalid")

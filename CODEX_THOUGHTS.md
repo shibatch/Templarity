@@ -745,3 +745,62 @@ build or CTest applies because the repository still has no native
 implementation, build system, or registered CTest suite. No task-owned T1.1
 scratch remains under `~/tmp/`; both reusable environments remain under
 `~/venv/` as requested.
+
+## 2026-08-02: T1.1 final admission hardening follow-up
+
+### Request and actions
+
+The user supplied `reply131.txt` with four remaining T1.1 review findings.
+Converted malformed repository URLs, NUL-bearing repository-relative paths,
+and missing evidence roots to stable path-free `ContractError` results. Added
+three subprocess-level CLI negatives that require exit status 2, exact stderr,
+no stdout, no traceback, and no repository or home path disclosure.
+
+Separated upstream JSON-container number handling from the logical request
+scalar contract. Valid JSON integers and decimals in unselected metadata are
+now parsed as opaque number tokens, avoiding arbitrary-precision materialization
+and selected-member type confusion while retaining duplicate-key, byte, depth,
+and node bounds. The positive JSON-container fixture includes a very large
+`model_max_length` and a decimal; a selected string containing NUL now has an
+exact rejection and retained negative fixture.
+
+Qualification now creates its owned scratch directory with
+`tempfile.mkdtemp()` below `~/tmp/`, so PID reuse cannot select and later remove
+a pre-existing directory. Authenticated NOTICE absence now requires a declared
+complete recursive tree inventory, inclusion of the exact source and license
+evidence paths, and the policy-derived root candidates `NOTICE`, `NOTICE.txt`,
+and `NOTICE.md`. Added empty, partial, source-omitting, license-omitting, and
+candidate-rule negatives. Regenerated the affected synthetic evidence,
+provenance identities, schemas, manifests, expected observation, and aggregate
+T1.1 contract identity. The negative inventory now has 51 executed cases and
+the three manifests cover 30 entries.
+
+Inspected `doc/PROJECT_PLAN.md`; its T1.1-complete boundary, frozen T0.1-T0.3
+scope, and T1.2 next target remain accurate, so it did not require modification.
+Updated `doc/T1_REFERENCE_TOOLING.md` for the changed authoritative T1.1
+contract. No Debug build or CTest invocation applies because this repository
+still has no native implementation, build system, or registered CTest suite.
+
+### Problems and resolution
+
+An initial focused verification was launched without
+`PYTHONDONTWRITEBYTECODE=1`, so the documentation check correctly rejected two
+generated `tools/t1_1/__pycache__` files. I inspected and removed exactly those
+generated files, then reran with bytecode disabled. A first metaschema command
+used the deliberately minimal T1.1 qualification environment, which does not
+contain `jsonschema`; reran that independent check with the repository's system
+Python environment. Initial T0.1 probe attempts also omitted the required
+`LC_ALL=C`; reran both with the complete frozen environment variables.
+
+### Verification
+
+The complete T1.1 suite passed in both retained CPython 3.14 environments with
+four contract checks, two positive admission forms, four runner checks, 51
+actually executed negative cases, three reproducibility comparisons, four
+environment-link checks, 30 manifest entries, 73 frozen files, and five
+documentation checks. Both T0.1 probes passed 31 checks with normalized SHA-256
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+The applicable 14 frozen T0.3 check families passed. Draft 2020-12 metaschema
+validation passed for both T1.1 schemas; both admission records and the complete
+tree evidence validated, while empty and partial tree evidence were rejected.
+No task-owned T1.1 scratch directory remained under `~/tmp/` after the runs.

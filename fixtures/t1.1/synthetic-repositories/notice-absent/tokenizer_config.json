@@ -1,4 +1,6 @@
 {
   "chat_template":"{{ messages[0].role }}={{ messages[0].content }}\n",
+  "model_max_length":100000000000000000000000000000000000000,
+  "synthetic_ratio":1.25,
   "synthetic_metadata":"T1.1 JSON-container qualification"
 }
