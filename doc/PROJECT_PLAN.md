@@ -499,6 +499,17 @@ The handshake binds exactly:
 
 Support is advertised only as complete combinations, never as independent
 field lists whose intersections are inferred.
+Renderer hello sends the normalized values of all 47 logical and seven
+operational limits plus their canonical effective-limits digest. Worker hello
+must validate the values and cross-field frame formula and echo that exact
+digest; hashing the static limit-definition artifact is not acceptance of a
+host-lowered configuration.
+
+Post-handshake `protocol_failure` always terminates the session. Its five
+reasons map exactly as frozen in the normative T0.3 contract: invalid message
+or sequence becomes `WorkerInvalidResponse`, unsupported version or limits
+becomes `WorkerIncompatibleProtocol`, and internal worker failure becomes
+`WorkerGeneralFailure`; queued calls fail as `WorkerLost`.
 
 The worker must:
 
@@ -731,7 +742,6 @@ typedef struct templarity_renderer_config {
     uint32_t abi_version;
     uint32_t reserved_zero;
 
-    templarity_fallback_policy default_fallback_policy;
     templarity_worker_discovery worker_discovery;
 
     templarity_registry_source registry_source;
@@ -752,6 +762,8 @@ Renderer creation deep-copies all configuration values and performs complete
 registry authentication before publication. Worker startup remains lazy unless
 an explicit probe is requested. Zero limit fields select the frozen portable
 defaults; nonzero values may only lower hard maxima.
+Renderer configuration has no fallback-policy default: every outer render call
+must explicitly select one of the three frozen policies.
 
 ### 13.3 Versioned render request
 
@@ -985,7 +997,8 @@ tuple. `templarity_renderer_probe_fallback` may perform discovery, startup,
 handshake, and self-test before returning a snapshot for the supplied
 requirements. `templarity_renderer_get_fallback_info` is non-probing: it does
 not start or contact a worker and returns the renderer's current observation
-for that same complete key, including `Unknown` when no observation exists.
+for that same complete key, including `Unknown` generation 0 when no retained
+observation exists because the tuple was never observed or was evicted.
 For a valid requirements handle, both calls return `Ok` with a snapshot for
 every availability state; a non-ready state is an observation rather than an
 API-call failure. Probe fails only when it cannot publish a coherent
@@ -1199,6 +1212,12 @@ Integration fixtures compare:
 
 ### 15.7 T0.3 error, ABI, worker, and packaging boundary
 
+- treat the complete negative-case and lifecycle/availability transition sets
+  as machine-readable contract inventories; T0.3 executes schema validation of
+  all positive worker messages and six selected negative schema mutations, but
+  does not claim production execution of every inventory entry;
+- reconstruct the qualification-only Python validator environment from pinned,
+  hashed wheels without granting runtime network authority;
 - exact status/detail, capability-bit, fallback-state, and enum values;
 - C11/C++ header inclusion with every locally available compiler;
 - opaque requirements derivation, structure-size/version/reserved checks,

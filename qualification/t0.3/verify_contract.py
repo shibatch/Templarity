@@ -15,9 +15,10 @@ from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK_NAMES = (
-    "schemas", "valid_messages", "invalid_cases", "contexts", "capabilities",
-    "numeric_maps", "limits", "framing", "transitions", "header", "manifests",
-    "frozen_baseline", "documentation",
+    "schemas", "valid_messages", "invalid_case_inventory",
+    "executable_schema_mutations", "contexts", "capabilities", "numeric_maps",
+    "limits", "framing", "transition_inventory", "header", "dependencies",
+    "manifests", "frozen_baseline", "documentation",
 )
 
 
@@ -88,7 +89,7 @@ def check_valid_messages(state):
     return len(entries)
 
 
-def check_invalid_cases(state):
+def check_invalid_case_inventory(state):
     cases = load("fixtures/t0.3/invalid-cases.json")["cases"]
     if not cases:
         raise AssertionError("zero invalid cases")
@@ -109,13 +110,14 @@ def check_invalid_cases(state):
         "lifecycle": {"closed-renderer", "close-drain-timeout", "close-no-restart"},
         "comparison": {"compare-result-mismatch", "compare-error-mismatch"},
         "tuple": {"fallback-unsupported-profile", "fallback-unsupported-normalizer", "fallback-unsupported-processor", "fallback-unsupported-capabilities", "fallback-fieldwise-trap", "fallback-null-vs-value-processor"},
-        "observation": {"fallback-unknown-no-contact", "fallback-stale-snapshot", "fallback-restart-session", "fallback-generation-overflow"},
+        "observation": {"fallback-unknown-no-contact", "fallback-evicted-no-contact", "fallback-stale-snapshot", "fallback-restart-session", "fallback-generation-overflow"},
         "framing": {"frame-one-over", "frame-truncated-prefix", "frame-truncated-body"},
-        "schema": {"render-failure-detail-mismatch", "message-unknown-field", "worker-hello-duplicate-tuple", "message-unknown", "protocol-version-unknown"},
-        "correlation": {"session-id-mismatch", "worker-hello-nonce-mismatch", "request-id-mismatch"},
-        "sequence": {"response-out-of-order", "request-id-exhaustion"},
+        "schema": {"render-failure-detail-mismatch", "renderer-hello-missing-effective-limits", "message-unknown-field", "worker-hello-duplicate-tuple", "message-unknown", "protocol-version-unknown"},
+        "correlation": {"session-id-mismatch", "worker-hello-nonce-mismatch", "effective-limits-identity-mismatch", "effective-limits-echo-mismatch", "request-id-mismatch"},
+        "sequence": {"response-out-of-order", "request-id-exhaustion", "protocol-failure-before-worker-hello"},
+        "protocol_mapping": {"protocol-failure-invalid-message", "protocol-failure-unsupported-version", "protocol-failure-invalid-sequence", "protocol-failure-invalid-limits", "protocol-failure-internal-worker"},
         "logical_schema": {"logical-result-invalid-schema"},
-        "logical_correlation": {"result-requirements-mismatch"},
+        "logical_correlation": {"result-requirements-mismatch", "effective-limits-frame-mismatch"},
         "transport": {"worker-eof-before-request", "worker-eof-during-request", "worker-eof-after-response"},
         "timeout": {"worker-render-timeout"},
     }
@@ -145,11 +147,24 @@ def check_invalid_cases(state):
         case = by_id[ident]
         if case["layer"] != layer or case.get("expected", case.get("expected_state")) != expected:
             raise AssertionError(f"invalid case contract mismatch: {ident}")
-    worker = state.get("schemas", [None])[-1] if "schemas" in state else None
-    if worker is None:
+    protocol_reasons = load("contracts/t0.3/worker-protocol.json")["protocol_failure_mapping"]["reasons"]
+    reason_cases = {
+        "invalid_message":"protocol-failure-invalid-message",
+        "unsupported_version":"protocol-failure-unsupported-version",
+        "invalid_sequence":"protocol-failure-invalid-sequence",
+        "invalid_limits":"protocol-failure-invalid-limits",
+        "internal_worker_failure":"protocol-failure-internal-worker",
+    }
+    for reason, ident in reason_cases.items():
+        if protocol_reasons[reason].removeprefix("active request ") not in by_id[ident]["expected"]:
+            raise AssertionError(f"protocol failure inventory mismatch: {reason}")
+    return len(cases)
+
+
+def check_executable_schema_mutations(state):
+    if "schemas" not in state:
         check_schemas(state)
-        worker = state["schemas"][-1]
-    validator = Draft202012Validator(worker, registry=state["registry"])
+    validator = Draft202012Validator(state["schemas"][-1], registry=state["registry"])
     unknown = load("fixtures/t0.3/valid/shutdown-request.json")
     unknown["message"] = "unknown"
     version = load("fixtures/t0.3/valid/renderer-hello.json")
@@ -160,12 +175,13 @@ def check_invalid_cases(state):
     extra["extra"] = True
     duplicate = load("fixtures/t0.3/valid/worker-hello.json")
     duplicate["supported_combinations"].append(duplicate["supported_combinations"][0])
-    for instance in (unknown, version, detail, extra, duplicate):
+    missing_limits = load("fixtures/t0.3/valid/renderer-hello.json")
+    del missing_limits["effective_limits"]
+    instances = (unknown, version, detail, extra, duplicate, missing_limits)
+    for instance in instances:
         if validator.is_valid(instance):
             raise AssertionError("schema-negative worker mutation passed")
-    if 453050368 + 1 <= load("contracts/t0.3/worker-protocol.json")["framing"]["maximum_payload_bytes"]:
-        raise AssertionError("frame one-over accepted")
-    return len(cases)
+    return len(instances)
 
 
 def check_contexts(state):
@@ -186,6 +202,19 @@ def check_contexts(state):
         raise AssertionError("wire correlation mismatch")
     if worker_hello["renderer_session_nonce"] != renderer_hello["session_nonce"]:
         raise AssertionError("handshake nonce correlation mismatch")
+    limits = load("contracts/t0.3/limits.json")
+    entries = limits["logical_limits"] + limits["operational_limits"]
+    effective = renderer_hello["effective_limits"]
+    if list(effective) != [entry["field"] for entry in entries]:
+        raise AssertionError("effective limits field order mismatch")
+    if effective != {entry["field"]: entry["default"] for entry in entries}:
+        raise AssertionError("effective limits fixture values mismatch")
+    canonical = json.dumps(effective, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+    identity = "sha256:" + hashlib.sha256(canonical).hexdigest()
+    if renderer_hello["limits_identity"] != identity or worker_hello["accepted_limits_identity"] != identity:
+        raise AssertionError("effective limits identity/echo mismatch")
+    if renderer_hello["maximum_frame_payload_bytes"] != effective["worker_frame_payload_bytes"] or worker_hello["maximum_frame_payload_bytes"] != effective["worker_frame_payload_bytes"]:
+        raise AssertionError("effective frame limit correlation mismatch")
     logical_request, logical_result = request["request"], success["result"]
     if logical_result["compatibility_profile"] != request["compatibility_profile"] or logical_result["render_input_normalizer_identity"] != logical_request["render_input_normalizer_identity"] or logical_result["required_capabilities"] != ["StringContent"] or request["requirements"]["required_capability_bits"] != 1:
         raise AssertionError("logical correlation mismatch")
@@ -290,6 +319,15 @@ def check_limits(state):
         name = "TEMPLARITY_DETAIL_LIMIT_" + item["name"].upper()
         if constants.get(name) != item["detail"]:
             raise AssertionError(f"limit detail/header mismatch: {item['name']}")
+    worker_limits = load("schemas/templarity.worker-message.v1.schema.json")["$defs"]["effective_limits"]
+    entries = logical + mapped["operational_limits"]
+    fields = [item["field"] for item in entries]
+    if worker_limits["required"] != fields or list(worker_limits["properties"]) != fields:
+        raise AssertionError("worker effective-limit field mapping mismatch")
+    for item in entries:
+        rule = worker_limits["properties"][item["field"]]
+        if rule != {"type":"integer", "minimum":1, "maximum":item["hard_maximum"]}:
+            raise AssertionError(f"worker effective-limit bound mismatch: {item['field']}")
     return len(logical) + len(mapped["operational_limits"])
 
 
@@ -301,10 +339,12 @@ def check_framing(state):
         raise AssertionError("frame arithmetic mismatch")
     if 6 * 16777216 + frame["envelope_allowance"] != frame["render_request_maximum"]:
         raise AssertionError("render request frame arithmetic mismatch")
+    if calculated + 1 <= protocol["framing"]["maximum_payload_bytes"]:
+        raise AssertionError("frame one-over accepted")
     return calculated
 
 
-def check_transitions(state):
+def check_transition_inventory(state):
     cases = load("fixtures/t0.3/state-transitions.json")["cases"]
     if not cases:
         raise AssertionError("zero transitions")
@@ -313,7 +353,7 @@ def check_transitions(state):
         if not required <= case.keys():
             raise AssertionError(f"incomplete transition: {case.get('id')}")
     ids = {case["id"] for case in cases}
-    for required_id in ("open-close", "close-timeout", "unknown-get", "ready-loss", "loss-restart", "loss-no-retry", "unsupported-processor"):
+    for required_id in ("open-close", "close-timeout", "unknown-get", "evicted-get", "ready-loss", "loss-restart", "loss-no-retry", "unsupported-processor"):
         if required_id not in ids:
             raise AssertionError(f"missing transition: {required_id}")
     fallback_states = {entry["name"] for entry in load("contracts/t0.3/fallback-states.json")["states"]}
@@ -346,6 +386,27 @@ def check_header(state):
     if set(examples["ownership"]) != {"renderer", "render_result", "error", "fallback_requirements", "fallback_snapshot"}:
         raise AssertionError("owned handle examples mismatch")
     return len(required)
+
+
+def check_dependencies(state):
+    lock = load("qualification/t0.3/dependency-lock.json")
+    requirements_path = lock["requirements"]
+    requirements = (ROOT / requirements_path).read_text(encoding="utf-8")
+    distributions = lock["distributions"]
+    if lock["runtime_network_authority"] is not False or "--only-binary=:all:" not in requirements:
+        raise AssertionError("qualification dependency scope mismatch")
+    if len(distributions) != 5 or len({item["project"] for item in distributions}) != len(distributions):
+        raise AssertionError("qualification dependency inventory mismatch")
+    for item in distributions:
+        pin = f'{item["project"]}=={item["version"]}'
+        hashed = f'--hash=sha256:{item["sha256"]}'
+        if pin not in requirements or hashed not in requirements:
+            raise AssertionError(f"unlocked qualification dependency: {item['project']}")
+        if not re.fullmatch(r"[0-9a-f]{64}", item["sha256"]) or item["bytes"] <= 0:
+            raise AssertionError(f"invalid qualification distribution identity: {item['project']}")
+    if set(lock["licenses"]) != {item["project"] for item in distributions}:
+        raise AssertionError("qualification dependency license inventory mismatch")
+    return len(distributions)
 
 
 def check_manifests(state):
@@ -383,7 +444,7 @@ def check_frozen_baseline(state):
 def check_documentation(state):
     plan = (ROOT / "doc/PROJECT_PLAN.md").read_text()
     contract = (ROOT / "doc/ERROR_ABI_WORKER_CONTRACT.md").read_text()
-    stale = ("T0.3 remains the next task", "T0.3: Error, ABI, and worker contracts — current next task", "TEMPLARITY_WORKER_EXTERNAL_ENDPOINT", "worker_endpoint")
+    stale = ("T0.3 remains the next task", "T0.3: Error, ABI, and worker contracts — current next task", "TEMPLARITY_WORKER_EXTERNAL_ENDPOINT", "worker_endpoint", "default_fallback_policy")
     if any(term in plan or term in contract for term in stale):
         raise AssertionError("stale T0.3 wording")
     if "T0.3: Error, ABI, and worker contracts — complete" not in plan or "Phase T1: Python reference and registry tooling — current next task" not in plan:
@@ -411,14 +472,16 @@ def check_documentation(state):
 CHECKS = {
     "schemas": check_schemas,
     "valid_messages": check_valid_messages,
-    "invalid_cases": check_invalid_cases,
+    "invalid_case_inventory": check_invalid_case_inventory,
+    "executable_schema_mutations": check_executable_schema_mutations,
     "contexts": check_contexts,
     "capabilities": check_capabilities,
     "numeric_maps": check_numeric_maps,
     "limits": check_limits,
     "framing": check_framing,
-    "transitions": check_transitions,
+    "transition_inventory": check_transition_inventory,
     "header": check_header,
+    "dependencies": check_dependencies,
     "manifests": check_manifests,
     "frozen_baseline": check_frozen_baseline,
     "documentation": check_documentation,

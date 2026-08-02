@@ -332,7 +332,6 @@ typedef struct templarity_renderer_config {
     size_t struct_size;
     uint32_t abi_version;
     uint32_t reserved_zero;
-    templarity_fallback_policy default_fallback_policy;
     templarity_worker_discovery worker_discovery;
     templarity_registry_source registry_source;
     uint32_t reserved_zero_2;

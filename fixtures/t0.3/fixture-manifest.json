@@ -1,8 +1,8 @@
 {
   "schema":"templarity.t0.3-fixture-manifest.v1",
   "valid_worker_messages":[
-    {"path":"fixtures/t0.3/valid/renderer-hello.json","bytes":429,"sha256":"8b77c971746e1fc3e07bc36eb7d491a43a370d964d50a5529f201774d3ee9447","message":"renderer_hello"},
-    {"path":"fixtures/t0.3/valid/worker-hello.json","bytes":1069,"sha256":"be5b40bc8cc8fef1acae052d0236cc1d3836d6b82a24f7a2ba449200f89feb77","message":"worker_hello"},
+    {"path":"fixtures/t0.3/valid/renderer-hello.json","bytes":1939,"sha256":"a7b62591ff0069f27fa9025184f959b0df97ba96e7b7aaed17caafd271abf1d1","message":"renderer_hello"},
+    {"path":"fixtures/t0.3/valid/worker-hello.json","bytes":1069,"sha256":"a0281a2e97b5612a84ccbce4604cd2f4ed3dacb02d1726c4ff31d1ae3c22daed","message":"worker_hello"},
     {"path":"fixtures/t0.3/valid/self-test-result.json","bytes":252,"sha256":"6b740906c18ef387c04493ac0b5ee79a3fe4b48140c190a6a33e3660e5d4ae3e","message":"self_test_result"},
     {"path":"fixtures/t0.3/valid/render-request.json","bytes":1118,"sha256":"34cdd925c6572f245b85179e5eeab9e0ed6d7238be001f7d7bc6da3ea79065ee","message":"render_request"},
     {"path":"fixtures/t0.3/valid/render-success.json","bytes":1220,"sha256":"39a9cdc1bb120002f3cc60ca513ed36811930d9b2874bdde9c00665a4e167fea","message":"render_success"},
@@ -17,8 +17,8 @@
   ],
   "artifacts":[
     {"path":"fixtures/t0.3/abi-examples.json","bytes":1645,"sha256":"29f1970d3043c6e94255bd1661510d62855df9154db5939229f5b508a91af688","role":"ABI size, presence, output, and ownership examples"},
-    {"path":"fixtures/t0.3/invalid-cases.json","bytes":12753,"sha256":"aa325427c452d5df5cb2b99ddec2ceb6ca9ae77f9dc516d589619745755679bb","role":"75 exact-layer negative and boundary cases"},
-    {"path":"fixtures/t0.3/state-transitions.json","bytes":4871,"sha256":"94135646182773465b14e91af285fab56059b242a31749a0ff0085889d702265","role":"24 lifecycle and worker observation transitions"}
+    {"path":"fixtures/t0.3/invalid-cases.json","bytes":15726,"sha256":"102104602314071f7cd15b71ce8b51877b92fa5c841c9775c3391a0ac08fe758","role":"86 machine-readable exact-layer negative and boundary contract inventory entries"},
+    {"path":"fixtures/t0.3/state-transitions.json","bytes":5088,"sha256":"b4d3f487077e7e9dad0b3a46bcd99af2ab17269754aa69200cf028bdbe4cd06b","role":"25 machine-readable lifecycle and worker observation contract inventory entries"}
   ],
-  "validation_contract":{"zero_case_policy":"fail if no schema, valid message, invalid case, context, or transition is selected","valid_count":9,"invalid_count":75,"result_context_count":2,"transition_count":24}
+  "validation_contract":{"executable":"five metaschemas, nine valid worker messages, and six selected negative schema mutations","inventory":"invalid cases and transitions are structurally and semantically cross-checked but not executed against production code","zero_case_policy":"fail if no known qualification check is selected","valid_count":9,"executable_negative_count":6,"invalid_inventory_count":86,"result_context_count":2,"transition_inventory_count":25}
 }

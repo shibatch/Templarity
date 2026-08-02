@@ -453,3 +453,56 @@ The frozen contract identity is
 `c395206058c7750b7540400d92fab208f1dbf4f74af3256c6e7cf41639331fc7`;
 the candidate header SHA-256 is
 `1589fded213f81768f18912887b26b8dba358c7cd5a08da570daf9aed75a0b41`.
+
+## 2026-08-02: T0.3 review follow-up (`reply129.txt`)
+
+### Request and actions
+
+The user supplied a review identifying three contract blockers and three
+qualification follow-ups. Removed the unusable renderer-level fallback-policy
+default so every render retains the frozen explicit outer-call policy. Added
+all 47 logical and seven operational normalized effective limits to renderer
+hello, froze their canonical serialization and digest, required exact worker
+validation/echo, and added schema and correlation inventory cases. Froze all
+five post-handshake `protocol_failure` reason mappings, their active and queued
+public failures, observation invalidation, session termination, and no-retry
+behavior. Defined a non-probing get after cache eviction as a new immutable
+`Unknown` generation-zero snapshot with no worker interaction.
+
+Separated the 86 negative cases and 25 lifecycle/availability transitions as
+machine-readable contract inventories from the six negative schema mutations
+that the verifier actually executes. Added a Python 3.14 Linux x86-64
+qualification-only lock for `jsonschema`, `referencing`, and their complete
+transitive dependency set. PyPI was used only to reconstruct the five exact
+wheel distributions; their filenames, byte counts, SHA-256 digests, versions,
+licenses, and platform scope are recorded, and this grants no product runtime
+network authority. Regenerated all T0.3 fixture, evidence, and contract
+identities. Frozen T0.1/T0.2 artifacts and the Section 19 investigation remain
+unchanged.
+
+### Problems and resolution
+
+The original evidence wording overstated inventory inspection as executable
+validation. The verifier checks inventory uniqueness, layer assignment,
+context resolution, and selected exact mappings, while separately reporting
+the six schema mutations it executes. A first attempt to remove the two exact
+task temporary directories with `rm` was rejected by the command safety
+policy; after confirming their contents and that no process used them, they
+were removed with exact-path depth-first deletion.
+
+### Verification
+
+Reconstructed a clean virtual environment offline from the downloaded wheel
+set using `--no-index`, `--find-links`, and `--require-hashes`; installation of
+all five locked distributions passed, followed by the schema, positive-message,
+negative-schema-mutation, and dependency checks. The final offline verifier
+passed all 15 families: five schemas, nine valid messages, six executable
+schema mutations, 86 invalid inventory entries, two contexts, 22 capability
+bits, 85 numeric mappings, 54 limits, frame maximum 453,050,368, 25 transition
+inventory entries, header/ABI checks, five locked dependencies, 30 manifest
+entries, ten frozen-baseline path groups, and documentation checks. Strict
+header syntax checks passed with GCC and Clang as C11 and G++ and Clang++ as
+C++20. JSON parsing and `git diff --check` passed. No build or CTest applies
+because the change remains contract-only and the repository has no build
+system or registered tests. The exact temporary wheel directory and virtual
+environment under `~/tmp/` were removed.

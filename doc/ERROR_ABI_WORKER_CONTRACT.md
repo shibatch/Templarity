@@ -107,7 +107,8 @@ availability state, including operational and unsupported states; those states
 are observations, not probe-call failures. Only invalid API input, renderer
 lifecycle rejection, allocation failure, or a failure that prevents publishing
 a coherent observation makes probe itself fail. Non-probing get likewise
-returns `Ok` with `Unknown` generation 0 for a never-observed exact tuple.
+returns `Ok` with `Unknown` generation 0 whenever no observation for that exact
+tuple is currently retained, whether it was never observed or was evicted.
 When a render cannot begin Python fallback because its current observation is
 non-ready, it returns the matching support status or `FallbackUnavailable`
 detail. Loss after a worker render is admitted is instead
@@ -166,6 +167,11 @@ The ABI retains the frozen bounded JSON request rather than replacing it with
 a C union. Render result optional fields use logical presence; worker/session
 and registry observations use information state. All structure field order and
 types are frozen by the header.
+
+Every render request explicitly supplies `NativeOnly`, `AllowPython`, or
+`CompareWithPython`, preserving the frozen T0.2 outer-call contract. Renderer
+configuration has no default fallback policy and cannot override, infer, or
+silently substitute the request policy.
 
 ## 4. Ownership, allocation, and linkage
 
@@ -251,6 +257,18 @@ The effective retained-observation limit also bounds the number of unique
 complete combinations in worker hello before handshake publication; duplicate
 combinations are invalid.
 
+Renderer hello carries all 54 normalized effective values, not only an
+artifact identity. Their canonical serialization is a UTF-8 JSON object whose
+properties occur in the exact 47-logical-then-7-operational order in
+`contracts/t0.3/limits.json`, with the listed property names, no whitespace,
+minimal unsigned decimal integers without leading zeros, and no trailing
+newline. `limits_identity` is lowercase `sha256:` plus SHA-256 of exactly those
+bytes. The worker validates every value and cross-field relation, recomputes
+the digest, and echoes it as `accepted_limits_identity`.
+`maximum_frame_payload_bytes` must equal the effective
+`worker_frame_payload_bytes`. A mismatch is an incompatible handshake; a
+digest of `limits.json` itself is not an effective-limits identity.
+
 Startup, handshake, render, and shutdown defaults are respectively 10 s,
 10 s, 120 s, and 10 s; hard maxima are 60 s, 60 s, 600 s, and 60 s. All use a
 monotonic clock and are renderer/worker operation deadlines, never inference
@@ -299,13 +317,15 @@ Ready, with profile before normalizer before processor before capabilities.
 Support is advertised and cached only as complete combinations; independent
 field support never implies tuple support.
 
-A never-observed exact tuple returns immutable Unknown generation 0 without
-worker contact. Each publication event increments a checked renderer-local
+A tuple with no retained observation returns immutable Unknown generation 0
+without worker contact, whether never observed or evicted. Each publication event increments a checked renderer-local
 `uint64_t` generation starting at 1; one worker-loss event uses one generation
 for its atomic batch of replacements. Publication after `UINT64_MAX` fails
 `InternalFailure/InternalInvariant` without changing the current observation. A
 snapshot retains its historical generation, session information, tuple, and
-state even after eviction or worker loss. Worker loss atomically replaces all
+state even after eviction or worker loss. Eviction does not mutate an existing
+snapshot; a subsequent non-probing get creates a new Unknown generation 0
+snapshot. Worker loss atomically replaces all
 Ready observations for that session with WorkerLost; that remains the current
 state during restart until a new session publishes a replacement. A snapshot
 is evidence, not a liveness promise.
@@ -372,6 +392,16 @@ identity, qualification evidence, worker session identity, accepted logical
 and operational limits, and complete supported tuples. A discovered process
 is never Ready before all three messages pass.
 
+`protocol_failure` is a worker-to-renderer message valid only after worker
+hello established the session. Every reason terminates and reaps the session,
+invalidates its Ready observations to WorkerLost, fails queued requests as
+`WorkerFailure/WorkerLost`, and never retries. For the active request,
+`invalid_message` and `invalid_sequence` map to
+`WorkerFailure/WorkerInvalidResponse`; `unsupported_version` and
+`invalid_limits` map to `WorkerFailure/WorkerIncompatibleProtocol`; and
+`internal_worker_failure` maps to `WorkerFailure/WorkerGeneralFailure`. An idle
+failure has no API call to fail but still invalidates the observations.
+
 Explicit probe may start a worker. `AllowPython` may start one lazily only when
 native dispatch cannot satisfy the request. Native success never contacts a
 worker. Non-probing get never starts or contacts one. Startup, handshake,
@@ -395,9 +425,15 @@ session identity; close never restarts.
 
 ## 12. Qualification boundary
 
-`fixtures/t0.3/` and `qualification/t0.3/` are contract evidence only. They
-exercise exact enums/bits, structure/presence rules, status mapping, all limit
-mappings, tuple observations, lifecycle, framing, message schemas, correlation,
-timeouts, loss, restart, and shutdown. They are not a production parser,
-renderer, process launcher, or worker. T4 still performs installed-consumer
-and packaging verification before the first stable release.
+`fixtures/t0.3/` and `qualification/t0.3/` are contract evidence only. The
+verifier executes the five JSON metaschema checks, nine positive worker-message
+validations, and six selected negative schema mutations. The complete invalid
+case set and lifecycle/availability transition set are machine-readable
+contract inventories: the verifier checks their uniqueness, required fields,
+layer assignment, context resolution, and selected exact mappings, but does not
+execute a production parser or state machine against every entry. The hashed
+qualification dependency lock makes the Python validation environment
+reconstructible without granting runtime network authority. These artifacts are
+not a production parser, renderer, process launcher, or worker. T4 still
+performs installed-consumer and packaging verification before the first stable
+release.

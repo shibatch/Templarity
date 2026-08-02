@@ -9,6 +9,7 @@
     {"id":"closed-close","starting_state":"Closed","event":"close","resulting_state":"Closed","status":"Ok","worker_interaction":"none"},
     {"id":"open-release","starting_state":"Open","event":"release","resulting_state":"Destroyed","status":"implicit_close_status","worker_interaction":"drain_then_shutdown"},
     {"id":"unknown-get","starting_state":"Open/Unknown","event":"non_probing_get_unobserved_tuple","resulting_state":"Open/Unknown","status":"Ok","worker_interaction":"none"},
+    {"id":"evicted-get","starting_state":"Open/no-retained-observation-after-eviction","event":"non_probing_get_evicted_tuple","resulting_state":"Open/Unknown(generation0)","status":"Ok","worker_interaction":"none"},
     {"id":"probe-ready","starting_state":"Open/Unknown","event":"probe_supported_tuple","resulting_state":"Open/Ready","status":"Ok","worker_interaction":"start_handshake_self_test"},
     {"id":"ready-loss","starting_state":"Open/Ready(session1,generation1)","event":"worker_loss","resulting_state":"Open/WorkerLost(session1,generation2)","status":"WorkerFailure/WorkerLost","worker_interaction":"fail_active_and_queued"},
     {"id":"loss-restart","starting_state":"Open/WorkerLost(session1,generation2)","event":"explicit_probe","resulting_state":"Open/Ready(session2,generation3)","status":"Ok","worker_interaction":"new_process_new_session"},

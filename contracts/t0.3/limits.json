@@ -6,6 +6,7 @@
   "comparison": "exact fit accepted; one over rejected with ResourceLimit and the listed detail",
   "configuration_failure": {"logical_above_hard_maximum":"ResourceLimit with that logical limit detail","operational_above_hard_maximum":"InvalidArgument/InvalidLimitConfiguration","frame_below_effective_formula":"InvalidArgument/InvalidLimitConfiguration","publication":"renderer creation fails atomically"},
   "arithmetic": "all sums, products, framing additions, and duration conversions use checked uint64 arithmetic; logical measurement overflow is ResourceLimit with the measured limit detail, and operational configuration arithmetic failure is InvalidArgument/InvalidLimitConfiguration",
+  "effective_limits_identity": {"fields":"all 47 logical then all 7 operational fields in the exact array order below","serialization":"UTF-8 JSON object; property order exactly field order; property names as listed; no whitespace; minimal unsigned decimal integers; no leading zeros; no trailing newline","digest":"lowercase sha256:<64 hex> over exactly the serialized bytes","handshake":"renderer_hello carries the normalized object and digest; worker recomputes, validates every value and relation, and echoes the digest as accepted_limits_identity"},
   "logical_limits": [
     {"name":"request_json","field":"request_json","hard_maximum":16777216,"default":16777216,"unit":"raw_utf8_bytes","stage":"pre_decode","detail":1000},
     {"name":"json_nesting","field":"json_nesting","hard_maximum":64,"default":64,"unit":"decoded_levels","stage":"during_decode","detail":1001},
