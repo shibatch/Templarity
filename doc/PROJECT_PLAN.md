@@ -2,11 +2,12 @@
 
 ## Draft status
 
-This document is an initial design draft. It records the intended boundary
+This document is an evolving design contract. It records the intended boundary
 between an independent chat-template renderer project, Vulformer, and other
 possible host applications. The selected project name is Templarity. Package
-and executable names, numeric constants, compatibility-profile identifiers,
-JSON schemas, and the provisional C ABI are not yet frozen.
+and executable names, public numeric constants, and the provisional C ABI are
+not yet frozen. T0.1 froze the first compatibility profile. T0.2 froze the
+logical v1 JSON schema family and responsibility contract described below.
 
 The renderer is developed, versioned, tested, packaged, and released as a
 project independent of Vulformer. Vulformer may consume a released Templarity
@@ -206,24 +207,31 @@ not only rendered bytes.
 
 ### 6.1 Template bundle
 
-A render request supplies either:
+A `templarity.render-request.v1` request supplies either:
 
 - one exact template source; or
 - a bounded map of named exact template sources.
 
 The host obtains these sources from authenticated model metadata or an
-authenticated template file. JSON string unescaping is allowed as part of the
-model-format parser, but the resulting template source must be passed without
-whitespace normalization.
+authenticated template file. The logical representation freezes an owner,
+single or named bundle, and `profile_default`, exact-name, or explicit inline
+source selection. JSON decoding produces exact UTF-8; line endings, Unicode,
+and whitespace are not normalized. Candidate names are unique and order does
+not authorize or break a selection tie.
 
-The renderer applies the requested compatibility profile's selection rules.
-An explicit template name, missing required default, ambiguous selection, or
-unsupported template-bundle shape produces a structured error.
+The renderer applies the outer call's compatibility profile selection rules,
+then computes `raw_hash` from the exact selected source. An explicit missing
+name, missing required default, ambiguous selection, duplicate name, empty
+bundle, embedded NUL, or unsupported bundle/selection combination fails. The
+normative representation is in
+[`REQUEST_RESULT_CONTRACT.md`](REQUEST_RESULT_CONTRACT.md).
 
 ### 6.2 Render inputs
 
-The v1 request model uses the discriminated structured-content schema defined
-in Section 19.6 from its first release. It can represent:
+The v1 request model is
+`https://schemas.templarity.dev/templarity.render-request.v1.schema.json`. It
+uses the discriminated structured-content contract in
+[`REQUEST_RESULT_CONTRACT.md`](REQUEST_RESULT_CONTRACT.md) and can represent:
 
 - ordered messages and roles;
 - content as either a UTF-8 string or an ordered list of typed text and media
@@ -235,17 +243,28 @@ in Section 19.6 from its first release. It can represent:
   reasoning effort, an explicit date, and other profile-defined options;
 - an authenticated `render_input_normalizer_identity` for any processor-side
   normalization included in render-only equivalence;
-- the requested fallback policy and compatibility profile.
+- a required nullable authenticated `processor_identity`, non-null exactly
+  when media is present;
+- a response-contract identity retained for host response parsing.
+
+Compatibility profile and fallback policy are typed outer-call fields and are
+not duplicated inside request JSON. Unknown fields are rejected at every v1
+schema object. Arbitrary template-visible objects use explicit ordered member
+pairs with unique names; ordinary envelope object order is not exposed to
+templates. Their numeric values are limited to signed 64-bit integers. v1
+rejects fractional, exponent, negative-zero, NaN, and infinite values rather
+than promising unsafe cross-runtime serialization parity.
 
 The schema's ability to carry a field is distinct from formatter support.
 Structured content, reasoning, tools, documents, media kinds, and every option
 are separately declared capabilities. Supplying a value does not authorize a
 native formatter unless the matched registry entry verifies both that
-capability and the selected input normalizer. Unknown typed blocks fail
-capability gating rather than being silently reduced to strings.
+capability and the selected input normalizer/processor combination. Unknown
+typed blocks fail schema validation rather than being silently reduced to
+strings.
 
-Media input carries only declarative data such as `media_id`, `media_kind`,
-source shape, and authenticated metadata. Placeholder occurrence, emitted
+Media input carries only declarative data such as opaque `media_id`,
+`media_kind`, source shape, and authenticated ordered metadata. Placeholder occurrence, emitted
 literal, and UTF-8 output span are renderer-produced result data and are never
 accepted as caller assertions.
 
@@ -258,21 +277,14 @@ rejected.
 
 ### 6.4 Bounds
 
-Renderer construction freezes implementation limits. At minimum, limits cover:
-
-- request JSON bytes;
-- template count and bytes per template;
-- message count;
-- role, content-block, content, media-metadata, and document counts and bytes;
-- tool count and serialized bytes;
-- special-token count and bytes;
-- rendered output bytes;
-- worker response bytes;
-- concurrent render operations;
-- queued worker operations.
-
-All size calculations use checked arithmetic. A permanent limit violation is
-reported before native formatting or worker submission.
+T0.2 freezes independent format-level hard maxima and measurement rules for
+every variable-size and recursive logical surface in Section 12 of
+[`REQUEST_RESULT_CONTRACT.md`](REQUEST_RESULT_CONTRACT.md). Renderer-instance
+limits are equal or lower; no host-specific default is frozen. Raw JSON/slices
+are measured before unescaping and logical strings after decoding in UTF-8
+bytes. Aggregates use checked addition, exact fit succeeds, and one-over fails
+without partial output. T0.3 maps configuration, concurrency, and queue limits
+to the public ABI.
 
 ## 7. Template identity and native dispatch
 
@@ -310,7 +322,8 @@ An initial native lookup key includes at least:
 compatibility_profile
 raw_hash
 render_input_normalizer_identity
-requested_capabilities
+processor_identity_or_null
+derived_required_capabilities
 registry_semantic_version
 ```
 
@@ -320,6 +333,7 @@ Each accepted entry records at least:
 - canonicalizer version;
 - compatibility profile;
 - accepted render-input normalizer identity and its normalization semantics;
+- accepted processor identities, including whether null is required;
 - formatter implementation identifier;
 - immutable formatter parameters;
 - required special-token variables;
@@ -331,11 +345,18 @@ Each accepted entry records at least:
 Matching shape, model family, token names, or visible delimiters is not enough
 to authorize a native formatter.
 
+`derived_required_capabilities` comes from logical request presence and values,
+including explicit null content and model identity presence, not caller input.
+The request JSON carries no capability bits or names.
+
 The host obtains the normalizer identity from authenticated processor/model
 metadata and supplies it with the request. The renderer validates it against
 the compatibility profile and registry entry and applies only the registered
-normalization semantics. A caller-selected name, processor family, or matching
-raw template cannot manufacture authorization. Python fallback likewise
+normalization semantics. Media also requires an authenticated processor
+identity, and the renderer verifies the exact profile/normalizer/processor/
+capability tuple against the registry or fallback contract. A caller-selected
+name, processor family, or matching raw template cannot manufacture
+authorization. Python fallback likewise
 requires the selected profile to recognize the identity and reproduce its
 pre-Jinja normalization.
 
@@ -365,6 +386,7 @@ always queried for one complete fallback-requirements tuple:
 ```text
 compatibility_profile
 render_input_normalizer_identity
+processor_identity_or_null
 required_capability_bits
 ```
 
@@ -381,8 +403,10 @@ only when the renderer has established all of the following:
 - the worker declares the requested compatibility profile;
 - the worker declares the requested render-input normalizer identity for that
   profile;
-- the worker supports every required capability bit for that exact profile and
-  normalizer combination;
+- the worker accepts the exact authenticated processor identity or required
+  null state;
+- the worker supports every required capability bit for that exact profile,
+  normalizer, and processor combination;
 - the worker's reference-environment identity is accepted by that profile;
 - configured request and resource limits are accepted;
 - the bounded handshake and worker self-test succeed;
@@ -405,17 +429,19 @@ HandshakeFailed
 IncompatibleProtocol
 UnsupportedProfile
 UnsupportedNormalizer
+UnsupportedProcessor
 UnsupportedCapabilities
 Ready
 WorkerLost
 ```
 
 Only `Ready` authorizes Python fallback for the exact queried requirements
-tuple. `UnsupportedProfile`, `UnsupportedNormalizer`, and
-`UnsupportedCapabilities` identify which requirement could not be satisfied;
-they do not authorize retry with a silently weakened normalizer or capability
-set. A valid requirements query returns a snapshot for non-ready operational
-states; those states are not themselves API-call failures.
+tuple. `UnsupportedProfile`, `UnsupportedNormalizer`,
+`UnsupportedProcessor`, and `UnsupportedCapabilities` identify which
+requirement could not be satisfied; they do not authorize retry with a silently
+weakened processor, normalizer, or capability set. A valid requirements query
+returns a snapshot for non-ready operational states; those states are not
+themselves API-call failures. T0.3 freezes their public numeric values.
 
 ### 9.3 Discovery
 
@@ -461,7 +487,7 @@ The handshake reports at least:
 - protocol version;
 - worker implementation version;
 - supported combinations of compatibility profile, render-input normalizer
-  identity, and capability bits;
+  identity, processor identity or null, and capability bits;
 - reference Python, Jinja2, and Transformers identities;
 - supported capabilities;
 - accepted request and response limits.
@@ -483,7 +509,8 @@ decision, but semantic input validation is required on every platform.
 
 ## 11. Render result and tokenization contract
 
-A successful result contains at least:
+A successful logical result conforms to
+`templarity.render-result.v1` and contains:
 
 - rendered UTF-8 bytes;
 - backend used: native or Python;
@@ -492,19 +519,27 @@ A successful result contains at least:
 - canonical template hash and canonicalizer version, when known;
 - compatibility-profile identifier;
 - render-input normalizer identity actually applied;
-- registry semantic version;
+- processor identity echoed by every media annotation;
+- registry semantic identity;
 - native formatter and registry-entry identifiers, when applicable;
-- exercised capabilities;
+- renderer-derived required and exercised capabilities;
 - tokenization contract.
 
+All logical fields are present where required by the schema. Explicit null
+means not applicable or not known only where the schema permits it; empty
+string never ambiguously means unknown. Native results require registry and
+formatter identities, while Python results carry explicit null for those
+native-only fields. Canonical hash and canonicalizer version are both present
+or both null.
+
 When rendering emits media placeholders, the tokenization contract also
-contains the ordered annotations defined in Section 19.7. Occurrence numbers,
+contains the ordered annotations defined in Section 19.7. Occurrence order,
 emitted literals, and UTF-8 spans are derived from the completed output by the
 renderer. They are not copied from request data. A successful result therefore
 binds the exact normalized input semantics, rendered bytes, and annotations
 used by the host processor.
 
-The tokenization contract contains at least:
+The nested `templarity.tokenization-contract.v1` contains:
 
 - whether the host tokenizer must add its ordinary special tokens;
 - required special-token names and exact values;
@@ -513,6 +548,20 @@ The tokenization contract contains at least:
 - any profile-specific tokenizer mode;
 - the authenticated tokenizer identity supplied by the host, when the profile
   binds one.
+
+Every media annotation identifies the original pre-normalization message and
+block indices, opaque media ID/kind, exact emitted literal, half-open UTF-8 byte
+span, atomic-token requirement, constant host expansion owner, authenticated
+processor/tokenizer identities, required metadata, and fixed or dynamic count
+validation. Annotation order equals rendered occurrence order; spans are
+in-range, non-overlapping, and select exactly the recorded bytes.
+
+Successful-result validation correlates the outer compatibility profile,
+actual template selection and source hash, request normalizer/tokenizer/
+processor/response identities, and exact renderer-derived capability set.
+Absent or null response-contract input maps to result null; a non-null identity
+is echoed exactly. Exercised capabilities must be a known-name superset of the
+exact derived set.
 
 The renderer does not return token IDs in the initial API. The integration
 test passes the rendered bytes and tokenization contract to the host tokenizer
@@ -617,9 +666,10 @@ enum {
     TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL = 6,
     TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROFILE = 7,
     TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_NORMALIZER = 8,
-    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_CAPABILITIES = 9,
-    TEMPLARITY_FALLBACK_STATE_READY = 10,
-    TEMPLARITY_FALLBACK_STATE_WORKER_LOST = 11
+    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROCESSOR = 9,
+    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_CAPABILITIES = 10,
+    TEMPLARITY_FALLBACK_STATE_READY = 11,
+    TEMPLARITY_FALLBACK_STATE_WORKER_LOST = 12
 };
 
 typedef struct templarity_fallback_requirements {
@@ -628,16 +678,24 @@ typedef struct templarity_fallback_requirements {
 
     templarity_string_view compatibility_profile;
     templarity_string_view render_input_normalizer_identity;
+    templarity_string_view processor_identity;
     uint64_t required_capability_bits;
 } templarity_fallback_requirements;
 ```
 
+The state names and their requirements-specific meanings are part of this
+logical contract; T0.3 freezes their public numeric values. Processor mismatch
+must not be classified as unsupported normalizer or capabilities.
+
 `templarity_fallback_requirements` is the complete availability lookup key.
-All three fields are required; an empty identity is valid only when the chosen
-profile explicitly defines it as its no-normalization identity. Capability bits
-mean capabilities required by the prospective request, not all capabilities
-the worker happens to advertise. Unknown bits fail validation rather than
-being ignored.
+All four fields are required; the processor view is empty only for the logical
+null state, while an empty normalizer identity is invalid. T0.2 defines a
+non-empty explicit none identity. Capability bits mean capabilities
+already derived from the prospective logical request, not caller authorization
+and not all capabilities the worker advertises. Rendering independently
+re-derives and gates capabilities; a readiness query can never upgrade a
+request. Unknown bits fail rather than being ignored. T0.3 freezes how the ABI
+proves or reconstructs this derivation.
 
 ### 13.2 Renderer configuration
 
@@ -675,7 +733,9 @@ artifact and must define how its digest is supplied or verified.
 
 Renderer creation deep-copies all configuration values. It performs complete
 native registry validation before publication. Worker startup may remain lazy
-unless an explicit probe is requested.
+unless an explicit probe is requested. The T0.2 hard maxima are normative;
+these provisional fields may only lower them. T0.3 completes the configuration
+surface for all logical bounds and assigns concurrency/queue placement.
 
 ### 13.3 Versioned render request
 
@@ -701,19 +761,26 @@ An illustrative request is:
 {
   "schema": "templarity.render-request.v1",
   "template": {
-    "requested_name": null,
-    "candidates": [
-      {
-        "name": "default",
-        "source": "{% for message in messages %}...{% endfor %}"
-      },
-      {
-        "name": "tool_use",
-        "source": "{% for message in messages %}...{% endfor %}"
-      }
-    ]
+    "owner": "tokenizer",
+    "bundle": {
+      "kind": "named",
+      "candidates": [
+        {
+          "name": "default",
+          "source": "{% for message in messages %}...{% endfor %}"
+        },
+        {
+          "name": "tool_use",
+          "source": "{% for message in messages %}...{% endfor %}"
+        }
+      ]
+    },
+    "selection": {
+      "mode": "profile_default"
+    }
   },
-  "render_input_normalizer_identity": "transformers-processor-openai-media.v1",
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "processor_identity": null,
   "messages": [
     {
       "role": "system",
@@ -724,23 +791,23 @@ An illustrative request is:
       "content": [{"type": "text", "text": "Hello"}]
     }
   ],
-  "tools": [],
-  "special_tokens": {
-    "bos_token": "<s>",
-    "eos_token": "</s>"
-  },
-  "tokenizer_identity": "sha256:example",
+  "special_tokens": [
+    {"name": "bos_token", "value": "<s>"},
+    {"name": "eos_token", "value": "</s>"}
+  ],
+  "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "options": {
-    "add_generation_prompt": true,
-    "continue_final_message": false
+    "add_generation_prompt": true
   }
 }
 ```
 
-The final schema must define duplicate-key rejection, numeric bounds, Unicode
-handling, missing versus null values, unknown-field behavior, and canonical
-fixture serialization. JSON member order does not affect rendering unless a
-profile explicitly exposes an ordered input object.
+The frozen logical schema is separate from the outer typed
+`compatibility_profile` and `fallback_policy`. Strict decoding rejects
+duplicate keys and invalid Unicode before schema validation. Envelope object
+member order is not template-visible; explicit ordered objects preserve every
+observable nested mapping order. T0.3 maps this logical contract to ABI
+validation and lifetime details without changing the JSON shape.
 
 ### 13.4 Result information
 
@@ -750,6 +817,7 @@ typedef struct templarity_render_result_info {
     uint32_t api_version;
 
     templarity_backend backend;
+    uint64_t required_capability_bits;
     uint64_t exercised_capability_bits;
 
     templarity_string_view rendered_utf8;
@@ -759,16 +827,18 @@ typedef struct templarity_render_result_info {
     templarity_string_view canonicalizer_version;
     templarity_string_view compatibility_profile;
     templarity_string_view render_input_normalizer_identity;
-    templarity_string_view registry_semantic_version;
+    templarity_string_view registry_semantic_identity;
     templarity_string_view registry_entry_id;
     templarity_string_view native_formatter_id;
+    templarity_string_view response_contract_identity;
     templarity_string_view tokenization_contract_json;
 } templarity_render_result_info;
 ```
 
 All views are borrowed from the immutable result and remain valid until the
-result is released. Empty views represent fields that are not applicable, not
-unknown ownership.
+result is released. This remains a provisional mapping sketch: T0.3 must map
+the logical schema's explicit null/presence rules without using one empty view
+to mean both not applicable and unknown, and must assign capability bit values.
 
 ### 13.5 Fallback information
 
@@ -879,6 +949,8 @@ one option is a fixed allocation-free emergency status with no diagnostic.
 The intended initial contract is:
 
 - one renderer may serve concurrent render calls;
+- logical input is borrowed only for one call and any retained input is
+  deep-copied before the call returns;
 - configuration and registry state are immutable after creation;
 - each result and error has independent ownership;
 - result and error getters are thread-safe for immutable concurrent reads;
@@ -887,7 +959,9 @@ The intended initial contract is:
   renderer;
 - native formatting and result construction complete before success is
   returned;
-- the API performs no callback into host code during rendering.
+- the API performs no callback into host code during rendering; and
+- rendering accesses no host filesystem, network, environment, tokenizer,
+  model, media, or inference state.
 
 The final API must decide whether explicit close/drain is required before
 renderer release and how outstanding lazy worker startup interacts with
@@ -930,7 +1004,8 @@ Vulformer does not independently:
 It may query renderer fallback state and expose a host-level capability or
 diagnostic. Every such query constructs `templarity_fallback_requirements`
 from the authenticated compatibility profile and render-input normalizer plus
-the capabilities required by the prospective request. Vulformer does not cache
+the authenticated processor identity or null and the capabilities required by
+the prospective request. Vulformer does not cache
 or expose a profile-only `Ready` value. Inference support, template metadata
 presence, native renderability, and Python fallback availability for an exact
 requirements tuple are distinct states.
@@ -944,14 +1019,15 @@ PythonFallbackAvailable(requirements)
 PythonFallbackRequiredButUnavailable(requirements, fallback_state)
 UnsupportedProfile(requirements)
 UnsupportedNormalizer(requirements)
+UnsupportedProcessor(requirements)
 UnsupportedCapabilities(requirements)
 ```
 
 `PythonFallbackAvailable(requirements)` is emitted only from a `Ready`
 snapshot whose echoed requirements exactly equal the query. The unsupported
 states map from `UnsupportedProfile`, `UnsupportedNormalizer`, and
-`UnsupportedCapabilities` without dropping the requirements payload. All other
-non-ready fallback states map to
+`UnsupportedProcessor`, and `UnsupportedCapabilities` without dropping the
+requirements payload. All other non-ready fallback states map to
 `PythonFallbackRequiredButUnavailable(requirements, fallback_state)` when the
 request requires Python fallback.
 
@@ -974,7 +1050,25 @@ semantics may participate in a chat-specific model key.
   platform-specific environments with fully pinned runtime and build
   dependencies.
 
-### 15.2 Native formatter
+### 15.2 Logical request and result contract
+
+- **T0.2 complete:** validate all four Draft 2020-12 schemas against their
+  metaschema and validate every positive fixture;
+- reject invalid UTF-8, duplicate keys, surrogate values, unsupported numeric
+  spellings, schema violations, and semantic-only invalid fixtures at their
+  declared enforcement layer;
+- verify normalizer identity/file-digest/profile linkage and the stable
+  capability vocabulary;
+- correlate each successful result with the outer compatibility profile,
+  selected template name and source hash, request normalizer, tokenizer,
+  processor and response-contract identities, and exact derived capabilities;
+- verify missing/null/empty distinctions, exact/one-over representative
+  bounds, ordered-object member semantics, and strict JSON-text arguments;
+- verify every media annotation against the exact rendered UTF-8 byte slice,
+  original request indices, order, and non-overlap; and
+- verify the frozen T0.1 artifact tree remains byte-identical.
+
+### 15.3 Native formatter
 
 For every registry entry, compare exact rendered bytes and error categories
 for:
@@ -994,7 +1088,7 @@ for:
 
 Adding a raw or canonical identity without reference evidence is prohibited.
 
-### 15.3 Fallback discovery and worker
+### 15.4 Fallback discovery and worker
 
 - no worker installed;
 - configured executable missing;
@@ -1002,8 +1096,10 @@ Adding a raw or canonical identity without reference evidence is prohibited.
 - wrong protocol;
 - correct protocol but unsupported compatibility profile;
 - supported profile with an unsupported render-input normalizer identity;
-- supported profile and normalizer with one or more unsupported required
-  capability bits;
+- supported profile and normalizer with an unsupported processor identity or
+  null state;
+- supported profile, normalizer, and processor with one or more unsupported
+  required capability bits;
 - exact supported and unsupported combinations where each individual field is
   supported elsewhere, proving that support is not inferred independently;
 - zero, single, and multiple known required capability bits, plus rejection of
@@ -1023,7 +1119,7 @@ Adding a raw or canonical identity without reference evidence is prohibited.
 - concurrent bounded requests and queue saturation;
 - no automatic installation, download, or arbitrary command execution.
 
-### 15.4 Canonicalization
+### 15.5 Canonicalization
 
 - equivalent syntax receives the same canonical identity;
 - observable whitespace and control-flow changes receive different identities;
@@ -1031,7 +1127,7 @@ Adding a raw or canonical identity without reference evidence is prohibited.
 - canonicalizer-version changes cannot reuse an old lookup identity;
 - runtime never trusts a caller-provided canonical hash.
 
-### 15.5 Host tokenization
+### 15.6 Host tokenization
 
 Integration fixtures compare:
 
@@ -1042,7 +1138,7 @@ Integration fixtures compare:
 - required special-token atomicity;
 - native and Python parity where both paths are eligible.
 
-### 15.6 C ABI and packaging
+### 15.7 C ABI and packaging
 
 - independent installed C and C++ consumers;
 - `templarity_fallback_requirements` struct-size/version checks and deep-copy
@@ -1067,20 +1163,29 @@ Integration fixtures compare:
 - retained a machine-readable profile, complete qualification lock, and
   reproducible evidence without implementing runtime components.
 
-#### T0.2: Request and result contracts — pending
+#### T0.2: Logical request and result contracts — complete
 
 - use the Templarity project name and provisional `templarity_` C prefix;
-- freeze the discriminated structured-content request schema, including
-  reasoning, tools, documents, media blocks, ordered objects, and options;
-- freeze result annotations and the authenticated
-  `render_input_normalizer_identity` contract;
-- freeze bounds and host/renderer ownership.
+- froze the Draft 2020-12 request, result, tokenization, and normalizer schema
+  family with closed v1 fields;
+- froze discriminated structured content, source-qualified reasoning,
+  data-only tools, calls/results, documents, media, options, special tokens,
+  ordered objects, and signed-integer numeric semantics;
+- froze renderer-derived logical capabilities, authenticated processor
+  identity/null semantics, request/result correlation, result/media
+  annotations, two authenticated first-profile normalizer identities, complete
+  bounds, and host/renderer ownership;
+- retained validated positive, negative, exact-fit, and one-over contract
+  fixtures without adding a runtime implementation.
 
-#### T0.3: Error, ABI, and worker contracts — pending
+#### T0.3: Error, ABI, and worker contracts — current next task
 
-- freeze error, fallback, capability-gating, and tokenization semantics;
-- define the initial request JSON schema and worker handshake;
-- resolve the remaining provisional C ABI contract without implementing it.
+- freeze error/status mapping and fallback operational states;
+- map the frozen logical capabilities and schemas to the public C ABI,
+  including lifetime, allocator, close/drain, concurrency, and configured-limit
+  details;
+- freeze worker handshake, discovery, IPC, and static/shared-library behavior
+  without changing the T0.2 logical contracts.
 
 ### Phase T1: Python reference and registry tooling
 
@@ -1096,7 +1201,8 @@ Integration fixtures compare:
   text-only model families;
 - keep model constants in immutable registry parameters;
 - authorize native dispatch by verified raw identity, input-normalizer
-  identity, and requested capabilities;
+  identity, processor identity or null, and renderer-derived required
+  capabilities;
 - add exact differential conformance.
 
 ### Phase T3: Optional Python worker
@@ -1149,15 +1255,27 @@ Integration fixtures compare:
 - The renderer never installs or downloads Python dependencies at runtime.
 - A standard Windows Vulformer distribution need not bundle Python.
 - Native dispatch is fail-closed and initially authorized by exact raw
-  template identity, render-input normalizer identity, and requested
-  capabilities.
+  template identity, render-input normalizer identity, authenticated processor
+  identity or null, and renderer-derived capabilities.
 - Raw and canonical hashes have different roles and are both retained.
 - The host authenticates sources and owns tokenization and inference.
 - Template selection follows the requested compatibility profile inside the
   renderer.
 - The v1 envelope is structured-content capable even when an initial native
   formatter supports only a subset of its fields.
-- Caller input never supplies placeholder occurrence numbers, emitted
+- The v1 logical schema family uses JSON Schema Draft 2020-12 with closed
+  objects and strict duplicate-key/UTF-8 processing outside JSON Schema.
+- Template-visible arbitrary objects use unique ordered member pairs; ordinary
+  envelope object order is not semantically observable.
+- Template-visible v1 numbers are signed 64-bit canonical integers. Floating
+  point, exponent, negative-zero, NaN, and infinite values are rejected.
+- Compatibility profile and fallback policy remain typed outer-call fields;
+  caller capability bits or names never authorize rendering.
+- Render-input normalizer identity is an explicit profile/name/version plus
+  exact semantic-contract digest; empty string never represents none.
+- Logical hard maxima, exact-fit/one-over behavior, and host-versus-renderer
+  ownership are frozen independently of a host application.
+- Caller input never supplies placeholder occurrence-order metadata, emitted
   literals, or output spans; those are renderer-produced annotations.
 - Library-owned formatters with no authenticated template source are outside
   the initial API rather than being routed through ordinary Python fallback.
@@ -1169,10 +1287,9 @@ Integration fixtures compare:
 - Final package, library, and executable names, and whether the provisional
   `templarity_` C prefix changes before ABI freeze.
 - License and contribution policy.
-- Initial template families and capability limits.
-- Stable identity format and authentication rules for render-input
-  normalizers and host processors.
-- Request JSON schema and unknown-field/versioning rules.
+- Initial template families and per-formatter supported capability sets.
+- Authenticated processor semantic manifests beyond the generic identity and
+  media-annotation contract frozen by T0.2.
 - Worker transport and discovery precedence.
 - Whether an externally managed worker endpoint is supported initially.
 - Worker sandbox and per-platform resource controls.
@@ -1517,7 +1634,8 @@ of `raw_hash`. The request carries an authenticated
 `render_input_normalizer_identity`; the registry binds the identity to exact
 normalization semantics, and the successful result reports the identity
 actually applied. Profiles with no pre-Jinja normalization use an explicit
-profile-defined `none` identity. This is required because Gemma 4 demonstrates
+non-empty `none` identity bound to the exact profile and semantic-file digest.
+This is required because Gemma 4 demonstrates
 that one raw template can be paired with distinct official processor
 implementations. A raw hash match with a missing or different normalizer
 identity fails closed.
@@ -1547,17 +1665,40 @@ T2 initially enables only string content. A representative shape is:
 
 ```json
 {
-  "render_input_normalizer_identity": "transformers-processor-openai-media.v1",
+  "schema": "templarity.render-request.v1",
+  "template": {
+    "owner": "processor",
+    "bundle": {
+      "kind": "single",
+      "source": "{% for message in messages %}...{% endfor %}"
+    },
+    "selection": {"mode": "profile_default"}
+  },
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:processor-openai-image-url:v1:sha256:c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f",
+  "processor_identity": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
   "messages": [
     {
       "role": "assistant",
       "content": [{"type": "text", "text": "done"}],
-      "reasoning": {"content": "internal", "source_field": "reasoning_content"},
+      "reasoning": {
+        "source": "reasoning_content",
+        "state": "value",
+        "content": "internal"
+      },
       "tool_calls": [
         {
           "id": "abc123xyz",
           "type": "function",
-          "function": {"name": "lookup", "arguments": {"q": "x"}}
+          "function": {
+            "name": "lookup",
+            "arguments": {
+              "representation": "object",
+              "value": {
+                "kind": "object",
+                "members": [{"name": "q", "value": "x"}]
+              }
+            }
+          }
         }
       ]
     },
@@ -1574,35 +1715,41 @@ T2 initially enables only string content. A representative shape is:
         {
           "type": "media",
           "media_kind": "image",
-          "media_id": "request-local:0",
+          "media_id": "mid:image-0",
           "source_shape": "image_url",
-          "metadata": {"width": null, "height": null}
+          "metadata": {
+            "kind": "object",
+            "members": [
+              {"name": "width", "value": null},
+              {"name": "height", "value": null}
+            ]
+          }
         }
       ]
     }
   ],
   "documents": [],
+  "special_tokens": [],
+  "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "options": {
     "add_generation_prompt": true,
-    "continue_final_message": false,
     "enable_thinking": false,
     "preserve_thinking": false,
     "reasoning_effort": "medium",
-    "model_identity": "authenticated-profile-value",
+    "model_identity": "urn:templarity:model:sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "current_date": "2026-08-02",
     "builtin_tools": []
   }
 }
 ```
 
-The schema must distinguish absent, null, empty string, and empty list; retain
-the original reasoning field selected by a profile; reject duplicate JSON
-keys; and give ordered objects an explicit ordered-pairs representation when a
-template observes insertion order. `media_id` is opaque and cannot be a path or
-URL that the renderer dereferences. Media metadata is declarative host data,
-not permission to inspect media. Unknown block types fail capability gating
-rather than disappearing silently, except where a pinned template/profile
-explicitly verifies that behavior.
+T0.2 freezes these distinctions in
+[`REQUEST_RESULT_CONTRACT.md`](REQUEST_RESULT_CONTRACT.md). Absent, explicit
+source-qualified null, empty string, and empty list remain distinct. Every
+template-visible arbitrary object uses ordered unique member pairs, and its
+numbers are signed 64-bit integers. Duplicate JSON keys and unknown blocks fail
+before capability gating. `media_id` is opaque declarative host data, never
+permission to inspect media.
 
 The request never contains placeholder occurrence, literal, or output-span
 fields. Those values are determined only after normalization and rendering and
@@ -1623,6 +1770,12 @@ ordered annotation with:
 - a statement that the host must preserve occurrence order and reject
   missing, extra, or mismatched media.
 
+T0.2 further freezes original pre-normalization request indices, half-open
+UTF-8 byte spans, non-overlap and exact-literal checks, authenticated processor
+and tokenizer identities, constant host expansion ownership, and fixed versus
+dynamic count contracts. The machine-readable shape is
+`templarity.tokenization-contract.v1`.
+
 The renderer does not return expanded placeholder text because that value can
 depend on decoded media. The host processor returns the expanded text/token
 IDs and media tensors together and verifies their counts. Final integration
@@ -1631,21 +1784,25 @@ IDs, and complete final model inputs as separate assertions.
 
 ### 19.8 Formatter capability gating and reuse policy
 
-Native registry entries need capability bits finer than family names:
+Native registry entries need logical capabilities finer than family names:
 
 ```text
-StringContent StructuredContent System Developer
+StringContent NullContent StructuredContent System Developer
 GenerationPrompt ContinueFinalMessage
-ThinkingInput ThinkingOption ReasoningEffort
+ThinkingInput ThinkingOption ReasoningEffort ModelIdentity
 ToolDefinitions ToolCalls ToolResults Documents
 ImagePlaceholder VideoPlaceholder AudioPlaceholder
 EnvironmentDate OrderedObjectObservation ResponseContract
+BuiltInTools
 ```
 
 Dispatch first matches profile, renderer-computed raw hash, authenticated
-render-input normalizer identity, requested capabilities, and registry semantic
-version, then proves that every input field and requested option is within the
-entry's supported set.
+render-input normalizer identity, authenticated processor identity or null,
+renderer-derived required capabilities, and registry semantic version, then
+proves that every input field and option is within the entry's supported set.
+T0.2 freezes these 22 logical names and their presence-sensitive derivation;
+T0.3 maps them to public bits. Caller-supplied
+names or bits never authorize a formatter.
 An unused-but-supplied value is rejected unless the pinned profile and entry
 explicitly verify ignore semantics. `media_id`, structured blocks, or a tools
 array never cause a text-only raw identity to be upgraded by similarity.
@@ -1692,11 +1849,12 @@ counts.
 ### 19.10 Concrete impact on T0-T6
 
 - **T0:** T0.1 pinned exact Transformers/Python/Jinja identities and qualified
-  tokenizer/processor selection. T0.2-T0.3 still must freeze the
-  structured-content, reasoning, tool, media annotation, ordered-object,
-  explicit-date, and capability-bit schema; bind authenticated render-input
-  normalizer identity in request, dispatch, registry, and result; and define
-  profile errors for processor normalization and continue-final-message.
+  tokenizer/processor selection. T0.2 froze logical structured content,
+  source-qualified reasoning, tools, media annotations, ordered objects,
+  explicit date, capability names/derivation, authenticated normalizer
+  and processor identities, request/result correlation, bounds, and ownership.
+  T0.3 still must map errors/status, fallback states, capabilities, lifetime,
+  and limits into the C ABI and worker handshake/IPC contracts.
 - **T1:** make acquisition tooling require immutable revision/path/byte count/
   raw hash/license; record HTTP access failures; add AST-surface reports;
   generate fixtures for errors, undefined values, JSON ordering, time, and
@@ -1704,8 +1862,8 @@ counts.
   structural groups until oracle proof exists.
 - **T2:** start with the Tier 1 candidate, then parameterized Qwen and Mistral
   Class B candidates. Native dispatch remains exact-raw,
-  exact-input-normalizer, capability-gated, and fail-closed. Do not add Gemma 3
-  or Llama identities from mirrors.
+  exact-input-normalizer, exact-processor-or-null, capability-gated, and
+  fail-closed. Do not add Gemma 3 or Llama identities from mirrors.
 - **T3:** support profile-pinned Transformers/Jinja worker mode and pass an
   explicit date for deterministic GPT-OSS fallback. Do not add
   `mistral-common`; it has no template-source identity representable by the
@@ -1746,11 +1904,11 @@ counts.
   identity binding need a dedicated audit before a native candidate exists.
   Any direct library-owned path additionally requires a separately reviewed
   authenticated `formatter_provider_identity` mode; it is not part of T0-T6.
-- The schema must decide whether ordered tool-schema objects use ordered pairs
-  universally or only in profiles whose templates observe insertion order.
-- Media metadata authentication, processor identity format, placeholder span
-  behavior after dynamic expansion, and final model-input fixture format remain
-  host-contract decisions.
+- T0.2 resolved template-visible object order universally through explicit
+  unique ordered member pairs and froze renderer-side pre-expansion placeholder
+  spans. Authenticated processor semantic manifests for future processors,
+  behavior after host-owned dynamic expansion, and final model-input fixture
+  format remain later host-integration evidence decisions.
 
 The audit finds no reason to expand the renderer's fundamental responsibility:
 it can remain a bounded UTF-8 renderer that never tokenizes, opens media, builds

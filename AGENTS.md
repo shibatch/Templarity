@@ -49,15 +49,16 @@ change:
 - The renderer never opens media, builds media tensors, or expands dynamic
   media soft tokens.
 - Native formatter dispatch is fail-closed and is authorized by authenticated
-  template identity, render-input normalizer identity, requested capabilities,
-  compatibility profile, and registry semantics.
+  template identity, render-input normalizer identity, processor identity or
+  null, renderer-derived required capabilities, compatibility profile, and
+  registry semantics.
 - Python is an optional external reference/fallback worker, never an embedded
   mandatory runtime or a runtime-installed dependency.
 - Library-owned formatters without authenticated template source are outside
   the initial API. Do not disguise them as Jinja fallback requests.
 - Fallback readiness is scoped to the complete requirements tuple of
-  compatibility profile, render-input normalizer identity, and required
-  capability bits.
+  compatibility profile, render-input normalizer identity, processor identity
+  or null, and required capability bits.
 
 Treat templates, messages, tools, metadata, registry artifacts, and worker
 responses as untrusted input. Preserve bounded inputs and outputs, checked
@@ -87,6 +88,12 @@ print, commit, or persist authentication tokens.
 
 - Make the smallest change that fully resolves the request.
 - Preserve unrelated user changes and inspect `git status` before editing.
+- Create temporary files, directories, virtual environments, downloads, and
+  other scratch artifacts only under `~/tmp/`, never under `/tmp/`. Create
+  `~/tmp/` first when needed.
+- Remove task-specific temporary artifacts as soon as they are no longer
+  needed. Before deleting them, resolve the exact targets, confirm that no
+  active process uses them, and do not remove unrelated user or project files.
 - Use English for repository documentation, code comments, commit messages,
   pull-request titles, and pull-request descriptions.
 - Keep the public C ABI versioned and size-tagged. Define ownership, lifetime,

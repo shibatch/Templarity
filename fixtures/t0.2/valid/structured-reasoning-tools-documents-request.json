@@ -1,0 +1,169 @@
+{
+  "schema": "templarity.render-request.v1",
+  "template": {
+    "owner": "tokenizer",
+    "bundle": {
+      "kind": "single",
+      "source": "{% for message in messages %}{{ message }}{% endfor %}"
+    },
+    "selection": {
+      "mode": "inline_source",
+      "source": "{% for message in messages %}{{ message.role }}{% endfor %}"
+    }
+  },
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "processor_identity": null,
+  "response_contract_identity": "urn:templarity:response:sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "messages": [
+    {
+      "role": "developer",
+      "content": [
+        {
+          "type": "text",
+          "text": "Use tools when needed."
+        }
+      ]
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "reasoning": {
+        "source": "reasoning_content",
+        "state": "value",
+        "content": "check both"
+      },
+      "tool_calls": [
+        {
+          "id": "call-1",
+          "type": "function",
+          "function": {
+            "name": "lookup",
+            "arguments": {
+              "representation": "object",
+              "value": {
+                "kind": "object",
+                "members": [
+                  {
+                    "name": "q",
+                    "value": "first"
+                  },
+                  {
+                    "name": "limit",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "call-2",
+          "type": "function",
+          "function": {
+            "name": "lookup",
+            "arguments": {
+              "representation": "json_text",
+              "value": "{\"q\":\"second\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-1",
+      "name": "lookup",
+      "content": "result one"
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-2",
+      "name": "lookup",
+      "content": [
+        {
+          "type": "text",
+          "text": "result two"
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "lookup",
+        "description": "Look up a value.",
+        "parameters": {
+          "kind": "object",
+          "members": [
+            {
+              "name": "type",
+              "value": "object"
+            },
+            {
+              "name": "properties",
+              "value": {
+                "kind": "object",
+                "members": [
+                  {
+                    "name": "q",
+                    "value": {
+                      "kind": "object",
+                      "members": [
+                        {
+                          "name": "type",
+                          "value": "string"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "documents": [
+    {
+      "kind": "object",
+      "members": [
+        {
+          "name": "title",
+          "value": "Reference"
+        },
+        {
+          "name": "text",
+          "value": "Body"
+        },
+        {
+          "name": "minimum_signed_integer",
+          "value": -9223372036854775808
+        },
+        {
+          "name": "maximum_signed_integer",
+          "value": 9223372036854775807
+        }
+      ]
+    }
+  ],
+  "special_tokens": [],
+  "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "options": {
+    "enable_thinking": false,
+    "preserve_thinking": false,
+    "reasoning_effort": "medium",
+    "model_identity": "urn:templarity:model:sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "current_date": "2026-08-02",
+    "builtin_tools": [
+      {
+        "name": "browser",
+        "configuration": {
+          "kind": "object",
+          "members": []
+        }
+      }
+    ]
+  }
+}

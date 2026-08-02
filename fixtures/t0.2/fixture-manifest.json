@@ -1,0 +1,241 @@
+{
+  "schema": "templarity.fixture-manifest.v1",
+  "valid_fixtures": [
+    {
+      "path": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "bytes": 677,
+      "sha256": "fe34cf18d426a355adad14e8e3292402d5853de5260a9365ba00a646547d4d5d",
+      "target_schema": "templarity.render-request.v1",
+      "covers": [
+        "minimal single template",
+        "string content",
+        "absent system message",
+        "explicit no-normalization identity",
+        "required null processor identity without media"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/named-bundle-multiturn-request.json",
+      "bytes": 1266,
+      "sha256": "87fc38cedbb03ceeb7b56062fe6af90aa977b37246ffc7e8793abd82dbac0f22",
+      "target_schema": "templarity.render-request.v1",
+      "covers": [
+        "named template bundle",
+        "present system message",
+        "multi-turn string content",
+        "explicit generation prompt",
+        "missing versus null special tokens"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
+      "bytes": 4130,
+      "sha256": "a89bb865352a8ec5135f13a299cd72c6f3a8b9c67756fad834bc501edeb731f7",
+      "target_schema": "templarity.render-request.v1",
+      "covers": [
+        "structured text content",
+        "developer role",
+        "reasoning input",
+        "thinking options",
+        "tool definitions",
+        "object and JSON-text tool arguments",
+        "multiple ordered calls and results",
+        "documents",
+        "ordered nested objects",
+        "exact-fit signed 64-bit integer bounds",
+        "current date",
+        "built-in tools",
+        "response contract identity"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/media-processor-request.json",
+      "bytes": 1792,
+      "sha256": "65024f8182609972eb3687164be1ca42c70d1f4004619e79e0cdfb1b2c84c93c",
+      "target_schema": "templarity.render-request.v1",
+      "covers": [
+        "image, video, and audio opaque references",
+        "qualified processor-normalization identity",
+        "authenticated non-null processor identity",
+        "processor-owned named default selection"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/continue-final-message-request.json",
+      "bytes": 921,
+      "sha256": "7257e7f69ad88e2e7fa881ea0b82ed116a5ad76badde3546d9960539f1d30f55",
+      "target_schema": "templarity.render-request.v1",
+      "covers": [
+        "continue-final-message field selection",
+        "reasoning_content source",
+        "explicit null message content"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/presence-states-request.json",
+      "bytes": 1446,
+      "sha256": "dfc61665de087b2c117f33fe7b3c5504b66ce6eabde8c39c970707c55f9e3d18",
+      "target_schema": "templarity.render-request.v1",
+      "covers": [
+        "absent, null, empty string, and empty list",
+        "source-qualified null and empty reasoning",
+        "present null and empty option values"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/exact-fit-template-name-request.json",
+      "bytes": 1244,
+      "sha256": "e81d8a6922247ddc2f8b5fc5d81d60815d1654498492c7f14292ff38a26254ca",
+      "target_schema": "templarity.render-request.v1",
+      "covers": [
+        "representative exact-fit 256-byte template-name bound"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/minimal-native-result.json",
+      "bytes": 1501,
+      "sha256": "0597e30e87ecb5a094e13157192e9a5270b92268d3f485a0fe0bedffad648ed0",
+      "target_schema": "templarity.render-result.v1",
+      "originating_request": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "outer_call": {
+        "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+        "fallback_policy": "NativeOnly"
+      },
+      "covers": [
+        "minimal native result",
+        "native-only identities",
+        "minimal tokenization contract",
+        "absent response-contract correlation",
+        "selected source raw-hash correlation"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/minimal-python-result.json",
+      "bytes": 1215,
+      "sha256": "783988f53beab1b78ee4b0eb43cb923dcb47b3e76a6a45ce94ad70fe78d243f7",
+      "target_schema": "templarity.render-result.v1",
+      "originating_request": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "outer_call": {
+        "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+        "fallback_policy": "AllowPython"
+      },
+      "covers": [
+        "minimal Python result",
+        "null native-only identities"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/media-result.json",
+      "bytes": 4855,
+      "sha256": "e2b83fcecee422e4d48244380d62eb971f73e6414fab6a34b20b66b937b5de33",
+      "target_schema": "templarity.render-result.v1",
+      "originating_request": "fixtures/t0.2/valid/media-processor-request.json",
+      "outer_call": {
+        "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+        "fallback_policy": "NativeOnly"
+      },
+      "covers": [
+        "ordered media annotations",
+        "original message and block correlation",
+        "exact UTF-8 spans and literals",
+        "processor identity echo",
+        "exact derived capability set",
+        "selected source raw-hash correlation",
+        "dynamic host expansion contracts"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/presence-states-result.json",
+      "bytes": 1807,
+      "sha256": "0a861e2c9ea59ea171e1a142cd309e932b5377123b0f82687c7f3a36798bbc8a",
+      "target_schema": "templarity.render-result.v1",
+      "originating_request": "fixtures/t0.2/valid/presence-states-request.json",
+      "outer_call": {
+        "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+        "fallback_policy": "AllowPython"
+      },
+      "covers": [
+        "exact NullContent derivation",
+        "exact ModelIdentity derivation",
+        "explicit-null response-contract mapping",
+        "complete presence-sensitive capability correlation"
+      ]
+    },
+    {
+      "path": "fixtures/t0.2/valid/structured-result.json",
+      "bytes": 1937,
+      "sha256": "b69b208742e15c590ee1d6c732f51f1fc7efaa47eac5ce412a736634f1ba85c3",
+      "target_schema": "templarity.render-result.v1",
+      "originating_request": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
+      "outer_call": {
+        "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+        "fallback_policy": "AllowPython"
+      },
+      "covers": [
+        "non-null response-contract identity echo",
+        "inline-source selection and raw hash",
+        "exact complex-request capability correlation"
+      ]
+    }
+  ],
+  "invalid_manifest": {
+    "path": "fixtures/t0.2/invalid-cases.json",
+    "bytes": 25508,
+    "sha256": "d621bc4771aae27253532724e042d566687cad67af787b0ba51480ea5be525b0",
+    "case_count": 62
+  },
+  "raw_invalid_artifacts": [
+    {
+      "path": "fixtures/t0.2/invalid-json/duplicate-key.json",
+      "bytes": 82,
+      "sha256": "2b815eec6c090d3f65bf507df280851e416ef0235aaa17359d637a543426f6b9"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/exponent-number.json",
+      "bytes": 14,
+      "sha256": "29d1447ea663e282c504d5977da742359b799cbe6c3a0a2825cb59e84396cacc"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/fractional-number.json",
+      "bytes": 14,
+      "sha256": "f2f229136b92b745be3872894a337533d46e78d1ebc89e7fc10429912aca3768"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/infinity.json",
+      "bytes": 19,
+      "sha256": "d360272c1a4f888e95495a8b74826c541a37a5f3251c13107b26d5800032c733"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/integer-overflow.json",
+      "bytes": 30,
+      "sha256": "0b91d8de0c9c2b33d3d06e93ad24442e53a472eb3c75cb1b4b490c0c8a6e29a1"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/lone-surrogate.json",
+      "bytes": 19,
+      "sha256": "018907c493d987e83918c00da5cea9cab6baee0079df68367ce938b2263c7254"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/malformed-utf8.json.bin",
+      "bytes": 14,
+      "sha256": "fdf3af6880189701bda5a2f305bb6881d4063f53d293007f54cfa72b21249ca0"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/nan.json",
+      "bytes": 14,
+      "sha256": "c99765960ef2411a38ac2f6468d98be75c4ae741b407bebbdcff55509443d3e0"
+    },
+    {
+      "path": "fixtures/t0.2/invalid-json/negative-zero.json",
+      "bytes": 13,
+      "sha256": "507c6bacee16c66124d570297661a22819793c6aca99544a87dc023a61879377"
+    }
+  ],
+  "validation_contract": {
+    "valid": "every listed valid fixture passes its intended Draft 2020-12 schema and all applicable semantic checks",
+    "invalid": "every invalid case fails at exactly its recorded layer and for its recorded rule; schema cases must fail schema validation while semantic cases must pass schema before the semantic rejection",
+    "result_context": "every render-result fixture records its originating_request and typed outer_call; correlation checks use that exact context",
+    "invalid_result_context": "for a case with a result fixture as base, resolve the base path through valid_fixtures and use that entry's originating_request and outer_call according to invalid-cases.json context_resolution",
+    "zero_case_policy": "validation fails if no valid fixture, no invalid case, no schema rejection, or no semantic rejection is selected"
+  }
+}

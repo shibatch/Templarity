@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.templarity.dev/templarity.tokenization-contract.v1.schema.json",
+  "title": "Templarity host-tokenization contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "tokenizer_identity",
+    "add_special_tokens",
+    "template_owns_bos",
+    "template_owns_eos",
+    "generation_prompt_applied",
+    "required_special_tokens",
+    "tokenizer_mode",
+    "media_annotations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "templarity.tokenization-contract.v1"
+    },
+    "tokenizer_identity": {
+      "$ref": "#/$defs/tokenizer_identity"
+    },
+    "add_special_tokens": {
+      "type": "boolean"
+    },
+    "template_owns_bos": {
+      "type": "boolean"
+    },
+    "template_owns_eos": {
+      "type": "boolean"
+    },
+    "generation_prompt_applied": {
+      "type": "boolean"
+    },
+    "required_special_tokens": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/required_special_token"
+      }
+    },
+    "tokenizer_mode": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000]+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "media_annotations": {
+      "type": "array",
+      "maxItems": 16384,
+      "items": {
+        "$ref": "#/$defs/media_annotation"
+      }
+    }
+  },
+  "$defs": {
+    "tokenizer_identity": {
+      "type": "string",
+      "minLength": 96,
+      "maxLength": 512,
+      "pattern": "^urn:templarity:tokenizer:sha256:[0-9a-f]{64}$"
+    },
+    "authenticated_identity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^urn:templarity:[a-z0-9][a-z0-9._-]*:sha256:[0-9a-f]{64}$"
+    },
+    "processor_identity": {
+      "type": "string",
+      "minLength": 96,
+      "maxLength": 512,
+      "pattern": "^urn:templarity:processor:sha256:[0-9a-f]{64}$"
+    },
+    "required_special_token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value",
+        "atomic"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000]+$"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 1048576,
+          "pattern": "^[^\\u0000]*$"
+        },
+        "atomic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "media_annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message_index",
+        "content_block_index",
+        "media_id",
+        "media_kind",
+        "emitted_literal",
+        "utf8_span",
+        "atomic_token_required",
+        "expansion_owner",
+        "processor_identity",
+        "tokenizer_identity",
+        "required_metadata",
+        "count_contract"
+      ],
+      "properties": {
+        "message_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4095
+        },
+        "content_block_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1023
+        },
+        "media_id": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 512,
+          "pattern": "^mid:[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "media_kind": {
+          "enum": [
+            "image",
+            "video",
+            "audio"
+          ]
+        },
+        "emitted_literal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1048576,
+          "pattern": "^[^\\u0000]+$"
+        },
+        "utf8_span": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 67108864
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 67108864
+            }
+          }
+        },
+        "atomic_token_required": {
+          "type": "boolean"
+        },
+        "expansion_owner": {
+          "const": "host_processor"
+        },
+        "processor_identity": {
+          "$ref": "#/$defs/processor_identity"
+        },
+        "tokenizer_identity": {
+          "$ref": "#/$defs/tokenizer_identity"
+        },
+        "required_metadata": {
+          "type": "array",
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[^\\u0000]+$"
+          }
+        },
+        "count_contract": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/fixed_count_contract"
+            },
+            {
+              "$ref": "#/$defs/dynamic_count_contract"
+            }
+          ]
+        }
+      }
+    },
+    "fixed_count_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "expected_count",
+        "validation_rule"
+      ],
+      "properties": {
+        "mode": {
+          "const": "fixed"
+        },
+        "expected_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "validation_rule": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[^\\u0000]+$"
+        }
+      }
+    },
+    "dynamic_count_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "validation_rule_identity"
+      ],
+      "properties": {
+        "mode": {
+          "const": "dynamic"
+        },
+        "validation_rule_identity": {
+          "$ref": "#/$defs/authenticated_identity"
+        }
+      }
+    }
+  }
+}

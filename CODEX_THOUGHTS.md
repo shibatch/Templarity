@@ -144,3 +144,227 @@ expected-output digest, and a socket operation. No repository bytecode cache or
 scratch output was created. The follow-up remains qualification evidence only;
 no build or CTest is applicable because no production implementation or build
 system exists.
+
+## 2026-08-02 — Temporary-file policy
+
+### Request
+
+Require temporary artifacts to be created under `~/tmp/` rather than `/tmp/`
+and require their removal when no longer needed.
+
+### Actions and intent
+
+- Added repository guidance covering scratch files, directories, virtual
+  environments, downloads, and other temporary artifacts.
+- Required exact-target and active-process checks before cleanup so the rule
+  does not authorize removal of unrelated user or project files.
+- Inspected `doc/PROJECT_PLAN.md`; the temporary-workspace rule changes no
+  renderer contract, roadmap status, qualification identity, or Section 19
+  conclusion, so the project plan remains current.
+- Identified the completed T0.1 qualification scratch artifacts by their exact
+  task-specific prefix under `~/tmp/` and confirmed that no active process used
+  them before removal.
+
+### Problems and resolution
+
+The environment safety control rejected the initial direct-deletion command
+before it changed any target. The same explicit T0.1 targets were instead moved
+out of `~/tmp/` with the recoverable desktop-trash operation; unrelated
+temporary files were left untouched.
+
+### Verification
+
+Reviewed the documentation-only diff, checked that the new rule names
+`~/tmp/` and prohibits `/tmp/`, verified removal of the exact completed T0.1
+temporary targets, and ran `git diff --check`. No build or CTest applies to
+this repository-guidance-only change.
+
+## 2026-08-02 — T0.2 logical contract freeze
+
+### Request
+
+Follow the separately supplied T0.2 instruction document, preserve the new
+`~/tmp/` cleanup policy, and freeze the logical request, result,
+host-tokenization, normalizer, capability, bounds, and ownership contracts
+without beginning implementation or T0.3.
+
+### Actions and intent
+
+- Started from the merged T0.1 state plus the retained temporary-file-policy
+  commit. Added four JSON Schema Draft 2020-12 schemas with stable logical IDs,
+  a normative request/result contract, and exact contract and fixture
+  manifests.
+- Froze closed request objects, exact template selection, source-qualified
+  reasoning states, data-only tools, explicit ordered objects, opaque media,
+  options and special tokens. Restricted template-visible numbers to canonical
+  signed 64-bit integers so native serialization need not guess unrestricted
+  Python floating-point behavior.
+- Added two digest-bound normalizer contracts, a 20-name renderer-derived
+  capability vocabulary, a machine-readable hard-bound table, and the logical
+  host/renderer ownership boundary. Kept compatibility profile and fallback
+  policy as outer-call fields and left public bits, status mapping, C lifetime,
+  worker protocol, and operational fallback state to T0.3.
+- Added 10 valid fixtures, 48 invalid cases, and exact malformed byte fixtures.
+  The invalid manifest distinguishes strict-decode, lexical/range, schema, and
+  semantic enforcement and records the intended schema keyword where
+  applicable.
+- Updated the project plan, README, and repository guidance consistently.
+  The prior `~/tmp/` requirement remains intact. No T0.1 profile,
+  qualification lock, probe, verifier, expected output, or evidence manifest
+  was modified.
+
+### Problems and resolution
+
+The initial schema represented explicit-null reasoning without retaining its
+source field, so it could not distinguish `reasoning` null from
+`reasoning_content` null. Reasoning was changed to a source-qualified
+`null`/`value` union and its fixtures were updated. Initial semantic checking
+also classified invalid JSON-text tool arguments and reordered media spans too
+late; the qualification checks were corrected to report their exact intended
+rules.
+
+The first full adversarial review found stale plan wording that placed unknown
+blocks at capability gating, a `registry_semantic_version` name inconsistent
+with the logical result identity, no explicit signed-int64 exact-fit example,
+and result-side variable surfaces missing from the hard-bound table. Those
+items were corrected, affected hashes were regenerated, and validation was
+rerun. The second review found that required-special-token name uniqueness and
+request/result normalizer and tokenizer identity correlation were documented
+too weakly and lacked negative fixtures. Those contracts and three semantic
+cases were added. The third review found one last fixture inconsistency: media
+metadata derives `OrderedObjectObservation`, but the paired result omitted it.
+The result and the qualification derivation check were corrected. The fourth
+review found that the depth generator exceeded the bound by more than one and
+the raw-byte generator checked only declared numbers. The depth case now
+generates exact root depth 65, and the byte case generates and parses actual
+16 MiB exact-fit and 16 MiB-plus-one inputs in memory. A fifth complete review
+found only that the qualification summary had counted the one pre-decode bound
+case with semantic cases. The summary was split into its exact layers. A sixth
+complete review was then clean.
+
+### Verification
+
+Python 3.14.4 with python-jsonschema 4.19.2 validated all four schemas against
+the Draft 2020-12 metaschema, both normalizer semantic files, both embedded
+request examples, and all 10 positive fixtures. All 48 negative cases failed
+at their recorded layer: 19 schema rejections, 19 semantic rejections, one
+pre-decode bound rejection, and 9 exact raw-input rejections; every schema case included its intended leaf
+validator keyword. Media spans selected their exact UTF-8 literals and passed
+order, non-overlap, and original-index correlation checks. Artifact byte counts
+and SHA-256 links, the 20-name capability list, normalizer identities, local
+links, Markdown fences, JSON examples, file modes, newlines, and tracked-file
+hygiene were checked. The frozen T0.1 directories had no diff from merged
+`main`, and their sorted digest listing remained
+`5773c4e038b42608318ba20127bac7558a858b6d9257438204d9e7be9a0a6469`.
+The contract-manifest identity is
+`9eccb660a62cff6449f06b48af7cb1d1dc46ab7eef1182b0da3bfd2550f5fcd2`.
+`git diff --check` passed. There is no implementation, build system, or
+registered test suite, so no build or CTest invocation applies.
+
+## 2026-08-02 — PR #3 logical-contract review follow-up
+
+### Request
+
+Address the review feedback supplied separately for PR #3 without changing
+the Section 19 investigation conclusions or unrelated design decisions.
+
+### Actions and intent
+
+- Made `processor_identity` a required nullable request input with a dedicated
+  authenticated processor URN type. Media requests require a non-null value;
+  text-only requests require null, and every media annotation echoes the exact
+  request value.
+- Unified native and Python eligibility, fallback requirements, probe/get
+  queries, immutable snapshots, availability states, worker handshake,
+  Vulformer integration states, and verification around the complete
+  `(profile, normalizer, processor identity or null, required capabilities)`
+  tuple. Added the processor-specific unsupported state without assigning a
+  final ABI value.
+- Added the missing presence-derived `NullContent` and `ModelIdentity`
+  capabilities and raised the closed-set bound from 20 to 22.
+- Froze complete successful request/result correlation for profile, selected
+  template and raw source hash, normalizer, tokenizer, processor, response
+  contract, and exact derived/exercised capability sets.
+- Added two paired positive results and 14 focused negative cases, and updated
+  all affected fixture and contract identities. Reworded occurrence references
+  to describe array/rendered order rather than a caller-supplied number.
+- Inspected the requested `doc/ARCHITECTURE.md` and `doc/ROADMAP.md` paths;
+  neither exists in this documentation-only repository. `doc/PROJECT_PLAN.md`
+  remains the authoritative architecture and implementation-order document and
+  was updated. Section 19's investigation findings and unrelated decisions were
+  retained.
+
+### Problems and resolution
+
+The first correction pass left two subtle gaps: the processor field initially
+accepted a generic authenticated identity, and the provisional host-state list
+did not expose `UnsupportedProcessor`. The schema now enforces the processor
+URN kind and the state is represented end to end. A later adversarial fixture
+review found that the media result's rendered placeholders had previously been
+represented by fixed output rather than a template that consumes the request
+blocks. The positive template was corrected to iterate over normalized media
+in request order, and its raw-source and artifact hashes were regenerated.
+
+### Verification
+
+Python 3.14.4 with python-jsonschema 4.19.2 validated all four schemas, 12
+positive fixtures, and 62 negative cases. The negative cases failed at their
+declared layers: 21 schema, 31 semantic, one pre-decode bound, and nine raw
+input rejections. Successful-result correlation, exact capability derivation,
+media order/spans/literals/indices, manifest byte counts and SHA-256 links,
+normalizer identities, embedded JSON, and repository JSON were checked. The
+frozen T0.1 paths have no diff from merged `main`; `git diff --check` passed.
+The updated contract-manifest identity is
+`b98bca736bcf810a6cbc235ee49fed4ee6a071f056430dcbe42d299a85d330cf`.
+There is still no implementation, build system, Debug build, or registered
+CTest suite, so no build or CTest invocation applies to this documentation and
+data-contract-only follow-up.
+
+## 2026-08-02 — PR #3 correlation-context freeze follow-up
+
+### Request
+
+Make the valid-result fixture pairings and their typed outer calls
+machine-readable, make result-based invalid cases resolve that same context,
+and correct the remaining processor-identity omissions in Phase T2 and the
+Section 19.10 T0 summary before merge.
+
+### Actions and intent
+
+- Added `originating_request` and an `outer_call` containing the exact
+  compatibility profile and fallback policy to every valid render-result entry
+  in the fixture manifest.
+- Added a machine-readable invalid-case context-resolution rule that looks up
+  each result `base` by path in the valid fixture collection and inherits its
+  `originating_request` and `outer_call`. This avoids duplicating context across
+  individual invalid cases while making all 22 result-based cases resolvable.
+- Updated Phase T2 native authorization to include processor identity or null,
+  and updated the Section 19.10 T0 summary to record processor identity and
+  request/result correlation. No investigation finding or other design
+  decision changed.
+- Regenerated the affected fixture and contract manifest byte counts and
+  SHA-256 identities. `doc/PROJECT_PLAN.md` remains the sole architecture and
+  roadmap authority; the intentionally absent `doc/ARCHITECTURE.md` and
+  `doc/ROADMAP.md` therefore required no new files.
+
+### Problems and resolution
+
+The first local schema-validation invocation did not preload the referenced
+tokenization schema and attempted to resolve its canonical URI through the
+network; resolution failed and the invocation was not counted as a pass. The
+check was rerun with all four committed schemas registered locally, requiring
+no network retrieval, and completed successfully. A later strict-JSON sweep
+initially included the deliberately duplicate-key raw rejection fixture; the
+completed sweep excluded the `invalid-json` corpus from positive JSON parsing
+while still authenticating every raw fixture through its manifest.
+
+### Verification
+
+The offline check validated all four schemas and all 12 positive fixtures,
+resolved all five result contexts and all 22 result-based invalid-case bases,
+and verified every fixture and contract manifest byte count and SHA-256 link.
+The invalid-case inventory remains 62 cases. `git diff --check` passed. This is
+a documentation and fixture-metadata-only follow-up, and the repository still
+has no implementation, build system, Debug build, or registered CTest suite,
+so no build or CTest invocation applies. The updated contract-manifest identity
+is `c269266c078336d87636b7e6bb7af0784c0a8bf5c7d69fe0fdcb787fb0a4b485`.

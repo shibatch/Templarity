@@ -1,0 +1,28 @@
+{
+  "schema": "templarity.normalizer-contract.v1",
+  "profile_id": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "name": "processor-openai-image-url",
+  "version": 1,
+  "input_contract": "For every logical media block with media_kind image and source_shape image_url, expose the pinned processor reference shape before Jinja without opening or validating the opaque media reference.",
+  "operations": [
+    {
+      "operation": "openai_image_url_to_hf_image",
+      "match": {
+        "logical_block_type": "media",
+        "media_kind": "image",
+        "source_shape": "image_url"
+      },
+      "replacement": {
+        "reference_type": "image",
+        "reference_url_source": "opaque_media_id"
+      },
+      "mutation_order": "before_jinja_in_original_message_and_content_order"
+    }
+  ],
+  "evidence": {
+    "profile_manifest": "profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/profile.json",
+    "qualification_manifest": "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/evidence-manifest.json",
+    "probe_source_sha256": "8180b49c51789aa6f3c44bf0997b75c03a0e1bb00b25caa83a4631258380991c",
+    "expected_output_sha256": "9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0"
+  }
+}

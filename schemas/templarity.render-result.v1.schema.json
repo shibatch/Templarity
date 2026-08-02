@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.templarity.dev/templarity.render-result.v1.schema.json",
+  "title": "Templarity logical successful render result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "rendered_utf8",
+    "backend",
+    "selected_template_name",
+    "raw_hash",
+    "canonical_hash",
+    "canonicalizer_version",
+    "compatibility_profile",
+    "render_input_normalizer_identity",
+    "registry_semantic_identity",
+    "registry_entry_identity",
+    "native_formatter_identity",
+    "response_contract_identity",
+    "required_capabilities",
+    "exercised_capabilities",
+    "tokenization_contract"
+  ],
+  "properties": {
+    "schema": {
+      "const": "templarity.render-result.v1"
+    },
+    "rendered_utf8": {
+      "type": "string",
+      "maxLength": 67108864,
+      "pattern": "^[^\\u0000]*$"
+    },
+    "backend": {
+      "enum": [
+        "native",
+        "python"
+      ]
+    },
+    "selected_template_name": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000]+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "raw_hash": {
+      "$ref": "#/$defs/sha256_identity"
+    },
+    "canonical_hash": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/sha256_identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "canonicalizer_version": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000]+$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "compatibility_profile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "render_input_normalizer_identity": {
+      "$ref": "#/$defs/normalizer_identity"
+    },
+    "registry_semantic_identity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/authenticated_identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "registry_entry_identity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/authenticated_identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "native_formatter_identity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/authenticated_identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "response_contract_identity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/authenticated_identity"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "required_capabilities": {
+      "$ref": "#/$defs/capability_set"
+    },
+    "exercised_capabilities": {
+      "$ref": "#/$defs/capability_set"
+    },
+    "tokenization_contract": {
+      "$ref": "https://schemas.templarity.dev/templarity.tokenization-contract.v1.schema.json"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "backend": {
+            "const": "native"
+          }
+        },
+        "required": [
+          "backend"
+        ]
+      },
+      "then": {
+        "properties": {
+          "registry_semantic_identity": {
+            "$ref": "#/$defs/authenticated_identity"
+          },
+          "registry_entry_identity": {
+            "$ref": "#/$defs/authenticated_identity"
+          },
+          "native_formatter_identity": {
+            "$ref": "#/$defs/authenticated_identity"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "backend": {
+            "const": "python"
+          }
+        },
+        "required": [
+          "backend"
+        ]
+      },
+      "then": {
+        "properties": {
+          "registry_semantic_identity": {
+            "type": "null"
+          },
+          "registry_entry_identity": {
+            "type": "null"
+          },
+          "native_formatter_identity": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "canonical_hash": {
+              "$ref": "#/$defs/sha256_identity"
+            },
+            "canonicalizer_version": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "canonical_hash": {
+              "type": "null"
+            },
+            "canonicalizer_version": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "$defs": {
+    "sha256_identity": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "authenticated_identity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^urn:templarity:[a-z0-9][a-z0-9._-]*:sha256:[0-9a-f]{64}$"
+    },
+    "normalizer_identity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^urn:templarity:normalizer:[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*:v1:sha256:[0-9a-f]{64}$"
+    },
+    "capability_set": {
+      "type": "array",
+      "maxItems": 22,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/capability"
+      }
+    },
+    "capability": {
+      "enum": [
+        "StringContent",
+        "NullContent",
+        "StructuredContent",
+        "System",
+        "Developer",
+        "GenerationPrompt",
+        "ContinueFinalMessage",
+        "ThinkingInput",
+        "ThinkingOption",
+        "ReasoningEffort",
+        "ModelIdentity",
+        "ToolDefinitions",
+        "ToolCalls",
+        "ToolResults",
+        "Documents",
+        "ImagePlaceholder",
+        "VideoPlaceholder",
+        "AudioPlaceholder",
+        "EnvironmentDate",
+        "OrderedObjectObservation",
+        "ResponseContract",
+        "BuiltInTools"
+      ]
+    }
+  }
+}

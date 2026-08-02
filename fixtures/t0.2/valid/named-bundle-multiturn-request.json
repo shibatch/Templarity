@@ -1,0 +1,57 @@
+{
+  "schema": "templarity.render-request.v1",
+  "template": {
+    "owner": "tokenizer",
+    "bundle": {
+      "kind": "named",
+      "candidates": [
+        {
+          "name": "default",
+          "source": "{% for message in messages %}{{ message.role }}:{{ message.content }}\\n{% endfor %}"
+        },
+        {
+          "name": "tool_use",
+          "source": "TOOLS"
+        }
+      ]
+    },
+    "selection": {
+      "mode": "named",
+      "name": "default"
+    }
+  },
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "processor_identity": null,
+  "messages": [
+    {
+      "role": "system",
+      "content": "Be concise."
+    },
+    {
+      "role": "user",
+      "content": "First"
+    },
+    {
+      "role": "assistant",
+      "content": "Reply"
+    },
+    {
+      "role": "user",
+      "content": "Second"
+    }
+  ],
+  "special_tokens": [
+    {
+      "name": "bos_token",
+      "value": "<s>"
+    },
+    {
+      "name": "eos_token",
+      "value": null
+    }
+  ],
+  "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "options": {
+    "add_generation_prompt": true
+  }
+}

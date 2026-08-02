@@ -1,0 +1,31 @@
+{
+  "schema": "templarity.normalizer-index.v1",
+  "identity_format": "urn:templarity:normalizer:<profile-key>:<name>:v1:sha256:<lowercase semantic-contract file SHA-256>",
+  "authentication_rule": "the host obtains the identity from authenticated model or processor metadata; the renderer recomputes the referenced semantic-contract digest, requires the exact compatibility profile, and rejects missing, empty, unknown, mismatched, or unsupported identities",
+  "processor_identity_policy": "request.processor_identity is authenticated and non-null exactly when media is present; backend eligibility requires an exact registry or fallback-contract match for profile, normalizer identity, processor identity or null, and derived capabilities; every media annotation echoes the request processor identity",
+  "profile_key_mapping": {
+    "hft-b3a36037": "hf-transformers-b3a36037-cpython314-jinja316-v1"
+  },
+  "normalizers": [
+    {
+      "identity": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+      "profile_id": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+      "name": "none",
+      "semantic_contract": {
+        "path": "contracts/t0.2/normalizers/none-v1.json",
+        "bytes": 745,
+        "sha256": "cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f"
+      }
+    },
+    {
+      "identity": "urn:templarity:normalizer:hft-b3a36037:processor-openai-image-url:v1:sha256:c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f",
+      "profile_id": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+      "name": "processor-openai-image-url",
+      "semantic_contract": {
+        "path": "contracts/t0.2/normalizers/processor-openai-image-url-v1.json",
+        "bytes": 1233,
+        "sha256": "c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f"
+      }
+    }
+  ]
+}

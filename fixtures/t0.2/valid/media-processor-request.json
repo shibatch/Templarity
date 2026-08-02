@@ -1,0 +1,61 @@
+{
+  "schema": "templarity.render-request.v1",
+  "template": {
+    "owner": "processor",
+    "bundle": {
+      "kind": "named",
+      "candidates": [
+        {
+          "name": "default",
+          "source": "雪{% for block in messages[0].content %}{% if block.type == 'image' %}<|image|>{% elif block.media_kind == 'video' %}x<|video|>{% elif block.media_kind == 'audio' %}<|audio|>{% endif %}{% endfor %}"
+        }
+      ]
+    },
+    "selection": {
+      "mode": "profile_default"
+    }
+  },
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:processor-openai-image-url:v1:sha256:c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f",
+  "processor_identity": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Describe"
+        },
+        {
+          "type": "media",
+          "media_kind": "image",
+          "media_id": "mid:image-0",
+          "source_shape": "image_url",
+          "metadata": {
+            "kind": "object",
+            "members": [
+              {
+                "name": "width",
+                "value": null
+              }
+            ]
+          }
+        },
+        {
+          "type": "media",
+          "media_kind": "video",
+          "media_id": "mid:video-0",
+          "source_shape": "video"
+        },
+        {
+          "type": "media",
+          "media_kind": "audio",
+          "media_id": "mid:audio-0",
+          "source_shape": "input_audio"
+        }
+      ]
+    }
+  ],
+  "special_tokens": [],
+  "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "options": {}
+}
