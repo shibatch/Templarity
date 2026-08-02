@@ -150,8 +150,14 @@ Changing observable behavior requires a new compatibility-profile identifier.
 A worker or registry entry that supports one profile is not assumed to support
 another.
 
-The first profile will pin exact reference versions before implementation.
-The version identifiers are deliberately left open in this draft.
+T0.1 froze the first reference profile as
+`hf-transformers-b3a36037-cpython314-jinja316-v1`: CPython 3.14.4, Jinja2
+3.1.6, MarkupSafe 3.0.3, packaging 26.2, and Transformers source commit
+`b3a36037d3feb22e3f0174b3dd4248fcc0f0f722` with tree
+`28cbc41359c860a1e1727958ca5037d2abf3a01b`. The qualification evidence,
+bounded helper surface, platform-specific environment lock, and deterministic
+input restrictions are recorded in
+[`REFERENCE_PROFILE_QUALIFICATION.md`](REFERENCE_PROFILE_QUALIFICATION.md).
 
 Environment-dependent helpers require an explicit contract. For example, a
 template that obtains the current time must either receive a bounded explicit
@@ -958,10 +964,15 @@ semantics may participate in a chat-specific model key.
 
 ### 15.1 Reference profile
 
-- pin the exact Python, Jinja2, and Transformers reference identities;
-- record the complete helper/filter/global surface;
-- freeze template selection and undefined/error behavior;
-- prove reference-environment reproducibility from a clean environment.
+- **T0.1 complete:** pin CPython 3.14.4, Jinja2 3.1.6, MarkupSafe
+  3.0.3, packaging 26.2, and exact Transformers commit/tree identities;
+- **T0.1 complete:** record the complete bounded helper/filter/global/test and
+  sandbox surface;
+- **T0.1 complete:** freeze tokenizer/processor selection,
+  undefined/null/error, wrapper, and render-only normalization behavior;
+- **T0.1 complete:** reproduce identical normalized probe results in two clean
+  platform-specific environments with fully pinned runtime and build
+  dependencies.
 
 ### 15.2 Native formatter
 
@@ -1047,15 +1058,29 @@ Integration fixtures compare:
 
 ### Phase T0: Cross-project contract and reference profile
 
+#### T0.1: First reference compatibility profile — complete
+
+- froze `hf-transformers-b3a36037-cpython314-jinja316-v1` with exact source,
+  interpreter, Jinja2, MarkupSafe, dependency, and platform identities;
+- qualified the bounded Jinja and Transformers wrapper surface in two clean
+  environments;
+- retained a machine-readable profile, complete qualification lock, and
+  reproducible evidence without implementing runtime components.
+
+#### T0.2: Request and result contracts — pending
+
 - use the Templarity project name and provisional `templarity_` C prefix;
-- pin the first compatibility profile;
 - freeze the discriminated structured-content request schema, including
   reasoning, tools, documents, media blocks, ordered objects, and options;
 - freeze result annotations and the authenticated
   `render_input_normalizer_identity` contract;
+- freeze bounds and host/renderer ownership.
+
+#### T0.3: Error, ABI, and worker contracts — pending
+
 - freeze error, fallback, capability-gating, and tokenization semantics;
-- freeze bounds and host/renderer ownership;
-- define the initial request JSON schema and worker handshake.
+- define the initial request JSON schema and worker handshake;
+- resolve the remaining provisional C ABI contract without implementing it.
 
 ### Phase T1: Python reference and registry tooling
 
@@ -1144,8 +1169,6 @@ Integration fixtures compare:
 - Final package, library, and executable names, and whether the provisional
   `templarity_` C prefix changes before ABI freeze.
 - License and contribution policy.
-- First pinned Python, Jinja2, and Transformers compatibility profile.
-- Exact initial Jinja syntax, helper, filter, test, and global surface.
 - Initial template families and capability limits.
 - Stable identity format and authentication rules for render-input
   normalizers and host processors.
@@ -1668,12 +1691,12 @@ counts.
 
 ### 19.10 Concrete impact on T0-T6
 
-- **T0:** pin Transformers/Jinja exact versions and selection separately for
-  tokenizer and processor; freeze the structured-content, reasoning, tool,
-  media annotation, ordered-object, explicit-date, and capability-bit schema;
-  freeze authenticated render-input normalizer identity in request, dispatch,
-  registry, and result; define profile errors for processor normalization and
-  continue-final-message.
+- **T0:** T0.1 pinned exact Transformers/Python/Jinja identities and qualified
+  tokenizer/processor selection. T0.2-T0.3 still must freeze the
+  structured-content, reasoning, tool, media annotation, ordered-object,
+  explicit-date, and capability-bit schema; bind authenticated render-input
+  normalizer identity in request, dispatch, registry, and result; and define
+  profile errors for processor normalization and continue-final-message.
 - **T1:** make acquisition tooling require immutable revision/path/byte count/
   raw hash/license; record HTTP access failures; add AST-surface reports;
   generate fixtures for errors, undefined values, JSON ordering, time, and
@@ -1706,9 +1729,10 @@ counts.
 - Authorized official access is needed to compute Gemma 3 and Llama 3.x exact
   template bytes/hashes and audit their render-only errors. Until then they are
   E, not fallback or native commitments.
-- The first Transformers, Jinja2, and Python profile remains unpinned. The
-  audit revision documents current behavior but is not itself a released
-  compatibility profile.
+- T0.1 subsequently froze the audit source as profile
+  `hf-transformers-b3a36037-cpython314-jinja316-v1`; exact environment and
+  behavior evidence is in
+  [`REFERENCE_PROFILE_QUALIFICATION.md`](REFERENCE_PROFILE_QUALIFICATION.md).
 - Oracle tests must determine whether `continue_final_message` is useful and
   identical for each raw template; textual presence of a field name is not
   enough evidence.
