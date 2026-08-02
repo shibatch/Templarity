@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "capabilities": 22,
+    "contexts": 2,
+    "documentation": 2,
+    "framing": 453050368,
+    "frozen_baseline": 10,
+    "header": 6,
+    "invalid_cases": 75,
+    "limits": 54,
+    "manifests": 28,
+    "numeric_maps": 85,
+    "schemas": 5,
+    "transitions": 24,
+    "valid_messages": 9
+  },
+  "result": "pass",
+  "schema": "templarity.t0.3-qualification-output.v1",
+  "selected_count": 13
+}

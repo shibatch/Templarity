@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.templarity.dev/templarity.worker-message.v1.schema.json",
+  "title": "Templarity managed worker message v1",
+  "oneOf": [
+    {"$ref":"#/$defs/renderer_hello"},{"$ref":"#/$defs/worker_hello"},{"$ref":"#/$defs/self_test_result"},{"$ref":"#/$defs/render_request"},{"$ref":"#/$defs/render_success"},{"$ref":"#/$defs/render_failure"},{"$ref":"#/$defs/shutdown_request"},{"$ref":"#/$defs/shutdown_ack"},{"$ref":"#/$defs/protocol_failure"}
+  ],
+  "$defs": {
+    "identity": {"type":"string","minLength":1,"maxLength":512,"pattern":"^[^\\u0000]+$"},
+    "sha256": {"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+    "session": {"type":"string","pattern":"^session:[0-9a-f]{32}$"},
+    "request_id": {"type":"integer","minimum":1,"maximum":18446744073709551615},
+    "capability_mask": {"type":"integer","minimum":0,"maximum":4194303},
+    "processor": {"oneOf":[{"type":"null"},{"type":"string","minLength":96,"maxLength":512,"pattern":"^urn:templarity:processor:sha256:[0-9a-f]{64}$"}]},
+    "requirements": {
+      "type":"object","additionalProperties":false,
+      "required":["compatibility_profile","render_input_normalizer_identity","processor_identity","required_capability_bits"],
+      "properties": {
+        "compatibility_profile":{"type":"string","minLength":1,"maxLength":512,"pattern":"^[a-z0-9][a-z0-9._-]*$"},
+        "render_input_normalizer_identity":{"type":"string","minLength":1,"maxLength":512,"pattern":"^urn:templarity:normalizer:[a-z0-9][a-z0-9._-]*:[a-z0-9][a-z0-9._-]*:v1:sha256:[0-9a-f]{64}$"},
+        "processor_identity":{"$ref":"#/$defs/processor"},
+        "required_capability_bits":{"$ref":"#/$defs/capability_mask"}
+      }
+    },
+    "renderer_hello": {
+      "type":"object","additionalProperties":false,"required":["message","magic","protocol_identity","protocol_version","renderer_implementation_identity","session_nonce","limits_identity","maximum_frame_payload_bytes"],
+      "properties":{"message":{"const":"renderer_hello"},"magic":{"const":"TMPL"},"protocol_identity":{"const":"templarity-worker-pipe-v1"},"protocol_version":{"const":1},"renderer_implementation_identity":{"$ref":"#/$defs/identity"},"session_nonce":{"type":"string","pattern":"^[0-9a-f]{32}$"},"limits_identity":{"$ref":"#/$defs/sha256"},"maximum_frame_payload_bytes":{"type":"integer","minimum":1,"maximum":453050368}}
+    },
+    "worker_hello": {
+      "type":"object","additionalProperties":false,"required":["message","magic","protocol_identity","protocol_version","renderer_session_nonce","session_identity","worker_implementation_identity","reference_environment_identity","qualification_evidence_identity","accepted_limits_identity","maximum_frame_payload_bytes","supported_combinations"],
+      "properties":{"message":{"const":"worker_hello"},"magic":{"const":"TMPL"},"protocol_identity":{"const":"templarity-worker-pipe-v1"},"protocol_version":{"const":1},"renderer_session_nonce":{"type":"string","pattern":"^[0-9a-f]{32}$"},"session_identity":{"$ref":"#/$defs/session"},"worker_implementation_identity":{"$ref":"#/$defs/identity"},"reference_environment_identity":{"$ref":"#/$defs/identity"},"qualification_evidence_identity":{"$ref":"#/$defs/sha256"},"accepted_limits_identity":{"$ref":"#/$defs/sha256"},"maximum_frame_payload_bytes":{"type":"integer","minimum":1,"maximum":453050368},"supported_combinations":{"type":"array","minItems":1,"maxItems":65536,"uniqueItems":true,"items":{"$ref":"#/$defs/requirements"}}}
+    },
+    "self_test_result": {
+      "type":"object","additionalProperties":false,"required":["message","protocol_version","session_identity","passed","qualification_evidence_identity","diagnostic"],
+      "properties":{"message":{"const":"self_test_result"},"protocol_version":{"const":1},"session_identity":{"$ref":"#/$defs/session"},"passed":{"type":"boolean"},"qualification_evidence_identity":{"$ref":"#/$defs/sha256"},"diagnostic":{"type":"string","maxLength":65536,"pattern":"^[^\\u0000]*$"}}
+    },
+    "render_request": {
+      "type":"object","additionalProperties":false,"required":["message","protocol_version","session_identity","request_id","compatibility_profile","fallback_policy","requirements","request"],
+      "properties":{"message":{"const":"render_request"},"protocol_version":{"const":1},"session_identity":{"$ref":"#/$defs/session"},"request_id":{"$ref":"#/$defs/request_id"},"compatibility_profile":{"type":"string","minLength":1,"maxLength":512},"fallback_policy":{"enum":["AllowPython","CompareWithPython"]},"requirements":{"$ref":"#/$defs/requirements"},"request":{"$ref":"https://schemas.templarity.dev/templarity.render-request.v1.schema.json"}}
+    },
+    "render_success": {
+      "type":"object","additionalProperties":false,"required":["message","protocol_version","session_identity","request_id","result"],
+      "properties":{"message":{"const":"render_success"},"protocol_version":{"const":1},"session_identity":{"$ref":"#/$defs/session"},"request_id":{"$ref":"#/$defs/request_id"},"result":{"$ref":"https://schemas.templarity.dev/templarity.render-result.v1.schema.json"}}
+    },
+    "render_failure": {
+      "type":"object","additionalProperties":false,"required":["message","protocol_version","session_identity","request_id","category","detail","diagnostic"],
+      "properties":{"message":{"const":"render_failure"},"protocol_version":{"const":1},"session_identity":{"$ref":"#/$defs/session"},"request_id":{"$ref":"#/$defs/request_id"},"category":{"enum":["InvalidRequest","ResourceLimit","MissingTemplate","AmbiguousTemplate","MissingVariable","TemplateFailure"]},"detail":{"type":"integer","minimum":0,"maximum":1046},"diagnostic":{"type":"string","maxLength":65536,"pattern":"^[^\\u0000]*$"}},
+      "allOf":[
+        {"if":{"properties":{"category":{"const":"InvalidRequest"}}},"then":{"properties":{"detail":{"enum":[20,21,22,23,24,25]}}}},
+        {"if":{"properties":{"category":{"const":"ResourceLimit"}}},"then":{"properties":{"detail":{"minimum":1000,"maximum":1046}}}},
+        {"if":{"properties":{"category":{"const":"MissingTemplate"}}},"then":{"properties":{"detail":{"enum":[40,41]}}}},
+        {"if":{"properties":{"category":{"const":"AmbiguousTemplate"}}},"then":{"properties":{"detail":{"const":42}}}},
+        {"if":{"properties":{"category":{"const":"MissingVariable"}}},"then":{"properties":{"detail":{"const":44}}}},
+        {"if":{"properties":{"category":{"const":"TemplateFailure"}}},"then":{"properties":{"detail":{"const":0}}}}
+      ]
+    },
+    "shutdown_request": {
+      "type":"object","additionalProperties":false,"required":["message","protocol_version","session_identity"],
+      "properties":{"message":{"const":"shutdown_request"},"protocol_version":{"const":1},"session_identity":{"$ref":"#/$defs/session"}}
+    },
+    "shutdown_ack": {
+      "type":"object","additionalProperties":false,"required":["message","protocol_version","session_identity"],
+      "properties":{"message":{"const":"shutdown_ack"},"protocol_version":{"const":1},"session_identity":{"$ref":"#/$defs/session"}}
+    },
+    "protocol_failure": {
+      "type":"object","additionalProperties":false,"required":["message","protocol_version","session_identity","reason"],
+      "properties":{"message":{"const":"protocol_failure"},"protocol_version":{"const":1},"session_identity":{"$ref":"#/$defs/session"},"reason":{"enum":["invalid_message","unsupported_version","invalid_sequence","invalid_limits","internal_worker_failure"]}}
+    }
+  }
+}

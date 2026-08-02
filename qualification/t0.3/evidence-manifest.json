@@ -1,0 +1,38 @@
+{
+  "schema":"templarity.t0.3-qualification-evidence.v1",
+  "purpose":"offline contract qualification only; not production renderer or worker code",
+  "environment":{"python":"3.14.4","python_jsonschema":"4.19.2","gcc":"16.0.1 20260322 experimental r16-8246-g569ace1fa50","clang":"21.1.8","platform":"Linux x86_64"},
+  "artifacts":[
+    {"path":"qualification/t0.3/verify_contract.py","bytes":25659,"sha256":"c490609b3d8ef16791bf3da3f5fa8f7761dac09325e62f11a6232bc0e4118263"},
+    {"path":"qualification/t0.3/expected-output.json","bytes":411,"sha256":"e92bd6c00c54dd601cfccdf9ff7e791d42d3bebf1ce534ad8add7eb4fe6a1de7"},
+    {"path":"qualification/t0.3/header-smoke.c","bytes":783,"sha256":"f2d9af91e4f47fc0d55adeb52523c5b4133f2dcb670ccdc2e277e47ee60fc1c9"},
+    {"path":"qualification/t0.3/header-smoke.cpp","bytes":413,"sha256":"0500470052a31f20836382f407c07a75902f977adac6a47bc5b56e8e544e12ca"}
+  ],
+  "commands":[
+    "python3 qualification/t0.3/verify_contract.py",
+    "gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -fsyntax-only qualification/t0.3/header-smoke.c",
+    "clang -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -fsyntax-only qualification/t0.3/header-smoke.c",
+    "g++ -std=c++20 -Wall -Wextra -Werror -pedantic -Iinclude -fsyntax-only qualification/t0.3/header-smoke.cpp",
+    "clang++ -std=c++20 -Wall -Wextra -Werror -pedantic -Iinclude -fsyntax-only qualification/t0.3/header-smoke.cpp"
+  ],
+  "results":{"qualification_checks":13,"schemas":5,"valid_worker_messages":9,"invalid_cases":75,"result_contexts":2,"state_transitions":24,"header_compilers":4,"result":"pass"},
+  "zero_case_policy":"verify_contract.py rejects an empty or unknown --checks selection",
+  "frozen_baseline":{
+    "merged_main_commit":"c039da48eeee04293f906b1ead55add8c56060fb",
+    "paths":[
+      "profiles/hf-transformers-b3a36037-cpython314-jinja316-v1",
+      "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1",
+      "doc/REFERENCE_PROFILE_QUALIFICATION.md",
+      "doc/REQUEST_RESULT_CONTRACT.md",
+      "contracts/t0.2",
+      "fixtures/t0.2",
+      "schemas/templarity.render-request.v1.schema.json",
+      "schemas/templarity.render-result.v1.schema.json",
+      "schemas/templarity.tokenization-contract.v1.schema.json",
+      "schemas/templarity.normalizer-contract.v1.schema.json"
+    ],
+    "sorted_sha256_listing_sha256":"cc49d748535473525d7f7e890bd4f3bceaad18b94da3d52219e624f4a6435be2",
+    "git_diff":"no byte differences from merged main"
+  },
+  "network":"verification is offline; task research access does not add runtime network authority"
+}

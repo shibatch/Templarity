@@ -1,0 +1,29 @@
+{
+  "schema":"templarity.t0.3-state-transition-fixtures.v1",
+  "cases":[
+    {"id":"open-close","starting_state":"Open","event":"close","resulting_state":"Closed","status":"Ok","worker_interaction":"drain_then_shutdown"},
+    {"id":"closing-reject-render","starting_state":"Closing","event":"new_render","resulting_state":"Closing","status":"RendererClosed/RendererClosing","worker_interaction":"none"},
+    {"id":"closing-drain-admitted","starting_state":"Closing","event":"admitted_render_completes","resulting_state":"Closing","status":"operation_status","worker_interaction":"existing_session_only"},
+    {"id":"close-timeout","starting_state":"Closing","event":"shutdown_timeout","resulting_state":"Closed","status":"WorkerFailure/WorkerTimeout","worker_interaction":"force_terminate_and_reap"},
+    {"id":"close-worker-loss","starting_state":"Closing","event":"worker_loss","resulting_state":"Closed","status":"WorkerFailure/WorkerLost","worker_interaction":"reap_without_restart"},
+    {"id":"closed-close","starting_state":"Closed","event":"close","resulting_state":"Closed","status":"Ok","worker_interaction":"none"},
+    {"id":"open-release","starting_state":"Open","event":"release","resulting_state":"Destroyed","status":"implicit_close_status","worker_interaction":"drain_then_shutdown"},
+    {"id":"unknown-get","starting_state":"Open/Unknown","event":"non_probing_get_unobserved_tuple","resulting_state":"Open/Unknown","status":"Ok","worker_interaction":"none"},
+    {"id":"probe-ready","starting_state":"Open/Unknown","event":"probe_supported_tuple","resulting_state":"Open/Ready","status":"Ok","worker_interaction":"start_handshake_self_test"},
+    {"id":"ready-loss","starting_state":"Open/Ready(session1,generation1)","event":"worker_loss","resulting_state":"Open/WorkerLost(session1,generation2)","status":"WorkerFailure/WorkerLost","worker_interaction":"fail_active_and_queued"},
+    {"id":"loss-restart","starting_state":"Open/WorkerLost(session1,generation2)","event":"explicit_probe","resulting_state":"Open/Ready(session2,generation3)","status":"Ok","worker_interaction":"new_process_new_session"},
+    {"id":"loss-no-retry","starting_state":"Open/Ready(session1)","event":"loss_during_render","resulting_state":"Open/WorkerLost(session1)","status":"WorkerFailure/WorkerLost","worker_interaction":"no_retry"},
+    {"id":"worker-disabled","starting_state":"Open/Unknown","event":"probe_with_disabled_mode","resulting_state":"Open/Disabled","status":"Ok","worker_interaction":"none"},
+    {"id":"worker-not-configured","starting_state":"Open/Unknown","event":"probe_with_empty_explicit_executable","resulting_state":"Open/NotConfigured","status":"Ok","worker_interaction":"none"},
+    {"id":"worker-not-installed","starting_state":"Open/Unknown","event":"probe_with_missing_selected_executable","resulting_state":"Open/NotInstalled","status":"Ok","worker_interaction":"discovery_only"},
+    {"id":"worker-start-failed","starting_state":"Open/Unknown","event":"probe_spawn_failure","resulting_state":"Open/StartFailed","status":"Ok","worker_interaction":"failed_start"},
+    {"id":"worker-handshake-failed","starting_state":"Open/Unknown","event":"probe_handshake_or_self_test_failure","resulting_state":"Open/HandshakeFailed","status":"Ok","worker_interaction":"start_then_terminate_and_reap"},
+    {"id":"worker-incompatible-protocol","starting_state":"Open/Unknown","event":"probe_incompatible_protocol","resulting_state":"Open/IncompatibleProtocol","status":"Ok","worker_interaction":"start_then_terminate_and_reap"},
+    {"id":"unsupported-profile","starting_state":"Open/Unknown","event":"probe_unsupported_profile","resulting_state":"Open/UnsupportedProfile","status":"Ok","worker_interaction":"handshake_exact_tuple_check"},
+    {"id":"unsupported-normalizer","starting_state":"Open/Unknown","event":"probe_unsupported_normalizer","resulting_state":"Open/UnsupportedNormalizer","status":"Ok","worker_interaction":"handshake_exact_tuple_check"},
+    {"id":"unsupported-processor","starting_state":"Open/Unknown","event":"probe_unsupported_processor","resulting_state":"Open/UnsupportedProcessor","status":"Ok","worker_interaction":"handshake_exact_tuple_check"},
+    {"id":"unsupported-capabilities","starting_state":"Open/Unknown","event":"probe_unsupported_capabilities","resulting_state":"Open/UnsupportedCapabilities","status":"Ok","worker_interaction":"handshake_exact_tuple_check"},
+    {"id":"queue-saturated","starting_state":"Open/Ready","event":"worker_queue_limit_reached","resulting_state":"Open/Ready","status":"QueueSaturated/WorkerQueueSaturated","worker_interaction":"none_for_rejected_call"},
+    {"id":"concurrency-saturated","starting_state":"Open","event":"render_concurrency_limit_reached","resulting_state":"Open","status":"QueueSaturated/RenderConcurrencySaturated","worker_interaction":"none_for_rejected_call"}
+  ]
+}

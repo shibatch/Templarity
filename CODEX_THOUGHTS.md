@@ -368,3 +368,88 @@ a documentation and fixture-metadata-only follow-up, and the repository still
 has no implementation, build system, Debug build, or registered CTest suite,
 so no build or CTest invocation applies. The updated contract-manifest identity
 is `c269266c078336d87636b7e6bb7af0784c0a8bf5c7d69fe0fdcb787fb0a4b485`.
+
+## 2026-08-02 — T0.3 error, ABI, and worker contract freeze
+
+### Request
+
+Follow the separately supplied T0.3 instructions from the latest merged
+`main`, freeze the implementation-ready public error, candidate C ABI,
+fallback, lifecycle, limits, registry, discovery, and managed-worker contracts,
+and do not begin runtime implementation or T1. Preserve all frozen T0.1/T0.2
+artifacts and the Section 19 investigation findings. A follow-up clarification
+allowed task-relevant research and repository-verification network access while
+forbidding runtime network authority, model weights, inference, gated
+artifacts, and model-directed process authority; that distinction was added to
+`AGENTS.md`.
+
+### Actions and intent
+
+- Started branch `t0.3-error-abi-worker-contracts` at merged `main` commit
+  `c039da48eeee04293f906b1ead55add8c56060fb` and verified it against the
+  GitHub remote. No external source materially changed a frozen contract.
+- Added the normative `doc/ERROR_ABI_WORKER_CONTRACT.md`, compile-checkable
+  `include/templarity/templarity.h`, and machine-readable status/detail,
+  capability, ABI, fallback, lifecycle, limits, worker-protocol, and contract
+  manifests under `contracts/t0.3/`.
+- Froze status values 0–23, 48 non-limit detail values plus logical-limit
+  details 1000–1046, all 22 capability bits and mask `0x003fffff`, all 13
+  fallback states, opaque renderer-derived requirements, explicit presence and
+  information states, library-instance ownership, bounded close/release, 47
+  logical plus seven operational limits, digest-authenticated registry modes,
+  and deterministic package-relative or explicit-executable discovery.
+- Added one closed Draft 2020-12 worker-message schema and exact managed local
+  anonymous-pipe framing, nonce/session/request correlation, sequential
+  request processing, handshake/self-test, timeout, failure, shutdown, and
+  restart contracts. No external endpoint or product runtime network access is
+  present.
+- Added nine valid worker messages, two machine-resolvable result contexts, 75
+  exact-layer boundary/invalid cases, 24 lifecycle/availability transitions,
+  ABI examples, an offline qualification-only verifier, four header smoke
+  compilation inputs, expected output, and evidence manifests.
+- Updated `doc/PROJECT_PLAN.md`, `README.md`, and `AGENTS.md`; marked T0.3
+  complete and T1 current next. The Section 19 body was not rewritten; only its
+  existing T0–T6 status summary was advanced from pending to completed T0.3.
+  `doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent because
+  `doc/PROJECT_PLAN.md` is this repository's architecture and phase authority.
+
+### Problems and resolution
+
+Four adversarial review cycles were completed. Cycle 1 found an invalid
+`UnknownCapabilityBits` status pairing, ambiguous worker-failure tuple context,
+a missing `BackendNone` header value, incomplete fallback-state verification,
+and a render-failure fixture whose request ID did not match its manifest
+origin; all were corrected. Cycle 2 found stale padding in plan ABI excerpts,
+missing renderer-nonce echo, worker error categories without exact detail
+values, incomplete per-field presence rules and function metadata, uncovered
+protocol lexical cases and fallback states, and unspecified counter/configured-
+limit overflow behavior. The contracts, schema, fixtures, and verifier were
+made exact and all identities regenerated. Cycle 3 found one stale plan
+statement leaving the already frozen package-relative worker executable name
+open. The plan was corrected. Cycle 4 reread the resulting diff and found no
+remaining blocker or material inconsistency.
+
+### Verification
+
+`python3 qualification/t0.3/verify_contract.py` passed all 13 selected check
+families: five schemas, nine valid messages, 75 invalid cases, two result
+contexts, 22 capabilities, 85 numeric mappings, 54 limits, frame maximum
+453,050,368, 24 transitions, header/ABI examples, 28 manifest entries, ten
+frozen-baseline path groups, and documentation checks. Empty check selection
+failed as required. The public header passed strict syntax compilation with
+GCC and Clang as C11 and with G++ and Clang++ as C++20.
+
+The complete frozen T0.1/T0.2 path set has no diff from merged `main`; its
+sorted SHA-256 listing remains
+`cc49d748535473525d7f7e890bd4f3bceaad18b94da3d52219e624f4a6435be2`.
+Strict JSON parsing, schema metaschema validation, fixture correlations,
+manifest bytes/hashes, contract identity, local links, Markdown JSON fences,
+EOF newlines, regular file modes, stale/prohibited-surface searches, and
+`git diff --check` passed. No renderer, worker, formatter, build system, model
+asset, inference path, or Vulformer file was added. Consequently no build or
+CTest invocation applies. Temporary negative-check output under `~/tmp/` was
+removed, and review checkpoints were saved under `~/backup/`.
+The frozen contract identity is
+`c395206058c7750b7540400d92fab208f1dbf4f74af3256c6e7cf41639331fc7`;
+the candidate header SHA-256 is
+`1589fded213f81768f18912887b26b8dba358c7cd5a08da570daf9aed75a0b41`.

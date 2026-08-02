@@ -5,9 +5,11 @@
 This document is an evolving design contract. It records the intended boundary
 between an independent chat-template renderer project, Vulformer, and other
 possible host applications. The selected project name is Templarity. Package
-and executable names, public numeric constants, and the provisional C ABI are
-not yet frozen. T0.1 froze the first compatibility profile. T0.2 froze the
-logical v1 JSON schema family and responsibility contract described below.
+and library artifact names remain release decisions; ABI v1 freezes the
+package-relative managed-worker names. T0.1 froze the first compatibility
+profile, T0.2 froze the logical v1 JSON schema family and responsibility
+contract, and T0.3 froze the `templarity_` candidate ABI v1, numeric constants,
+errors, lifecycle, limits, and managed-worker contract.
 
 The renderer is developed, versioned, tested, packaged, and released as a
 project independent of Vulformer. Vulformer may consume a released Templarity
@@ -93,9 +95,9 @@ The worker is an optional separate package. It contains the pinned Python,
 Jinja2, Transformers-compatible helpers, and the versioned worker protocol
 required by its declared compatibility profiles.
 
-It may be installed alongside a host, in a user-managed environment, or on a
-separate local service endpoint. It is not part of the mandatory native
-runtime package.
+It may be installed alongside a host or selected by an exact host-configured
+executable path. ABI v1 supports no external endpoint or network transport. It
+is not part of the mandatory native runtime package.
 
 ### 3.4 Development tools
 
@@ -280,11 +282,12 @@ rejected.
 T0.2 freezes independent format-level hard maxima and measurement rules for
 every variable-size and recursive logical surface in Section 12 of
 [`REQUEST_RESULT_CONTRACT.md`](REQUEST_RESULT_CONTRACT.md). Renderer-instance
-limits are equal or lower; no host-specific default is frozen. Raw JSON/slices
+limits are equal or lower. T0.3 freezes portable defaults and the complete ABI
+mapping in
+[`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md). Raw JSON/slices
 are measured before unescaping and logical strings after decoding in UTF-8
 bytes. Aggregates use checked addition, exact fit succeeds, and one-over fails
-without partial output. T0.3 maps configuration, concurrency, and queue limits
-to the public ABI.
+without partial output.
 
 ## 7. Template identity and native dispatch
 
@@ -397,8 +400,8 @@ No availability observation for one tuple implies availability for another.
 A Python executable in `PATH` is not sufficient evidence. A fallback is ready
 only when the renderer has established all of the following:
 
-- a configured or conventionally installed renderer worker can be started, or
-  an external worker endpoint can be reached;
+- the exact configured or deterministic package-relative renderer worker can
+  be started as a managed local process;
 - the IPC protocol is compatible;
 - the worker declares the requested compatibility profile;
 - the worker declares the requested render-input normalizer identity for that
@@ -417,7 +420,7 @@ lifetime.
 
 ### 9.2 Availability states
 
-The provisional state model is:
+The frozen ABI v1 state model is:
 
 ```text
 Unknown
@@ -445,16 +448,16 @@ themselves API-call failures. T0.3 freezes their public numeric values.
 
 ### 9.3 Discovery
 
-The final discovery order remains to be frozen. Candidate sources may include:
-
-1. an explicit worker executable or endpoint supplied in renderer
-   configuration;
-2. a standard worker installation owned by the renderer package;
-3. a renderer-specific Python module in a user-selected environment.
+Configuration selects exactly one mode without fallthrough: Disabled;
+PackageRelative (`templarity-worker.exe` beside the DLL on Windows or
+`templarity-worker` beside the shared object/static consumer on POSIX); or one
+exact absolute ExplicitExecutable path. ABI v1 has no endpoint mode, PATH/CWD
+search, arbitrary environment discovery, or Python-module discovery.
 
 Model metadata cannot select an executable, endpoint, Python environment, or
-worker arguments. The renderer does not execute arbitrary model-provided
-commands.
+worker arguments. The renderer invokes the resolved executable directly,
+without a shell, with only `--templarity-worker-pipe-v1` after `argv[0]`; it
+does not execute arbitrary model-provided commands.
 
 Discovery and operational readiness are separate. A discovered executable is
 not `Ready` for a requirements tuple until handshake and self-test establish
@@ -466,10 +469,9 @@ The renderer may start the persistent worker eagerly through an explicit probe
 or lazily when `AllowPython` first requires it.
 
 If the worker is lost during a render, the initial policy fails that request
-with `WorkerLost` or `WorkerFailure`. It does not silently report the request
-as successful. The renderer may restore readiness for a subsequent request.
-Any retry of the same render must be explicit and must preserve deterministic
-input semantics.
+with `WorkerFailure/WorkerLost` and publishes no result. The renderer may
+restore readiness under a new session identity for a subsequent explicit
+request or probe. The failed render is never transparently retried.
 
 The renderer exposes current fallback state, the exact queried requirements,
 and stable structured diagnostics without exposing arbitrary worker stdout,
@@ -477,20 +479,26 @@ environment variables, or host state.
 
 ## 10. Python worker boundary
 
-The worker uses a bounded, versioned IPC protocol. The transport is a project
-decision; possible initial transports include inherited pipes for a managed
-local worker or a local authenticated endpoint for an externally managed
-worker.
+The worker uses the bounded, versioned, strictly sequential protocol frozen in
+[`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md): one
+renderer-managed local child process over inherited anonymous stdin/stdout
+pipes. ABI v1 has no socket, endpoint, network discovery, or external-worker
+transport.
 
-The handshake reports at least:
+The handshake binds exactly:
 
-- protocol version;
-- worker implementation version;
+- protocol identity and version;
+- the worker's exact echo of the renderer session nonce;
+- worker implementation and session identities;
 - supported combinations of compatibility profile, render-input normalizer
   identity, processor identity or null, and capability bits;
-- reference Python, Jinja2, and Transformers identities;
-- supported capabilities;
-- accepted request and response limits.
+- exact reference-environment identity;
+- accepted request, result, and operational limits;
+- qualification evidence identity; and
+- the bounded self-test result.
+
+Support is advertised only as complete combinations, never as independent
+field lists whose intersections are inferred.
 
 The worker must:
 
@@ -569,14 +577,21 @@ and compares final IDs with the pinned reference environment.
 
 ## 12. Error model
 
-Expected failures are structured and stable. The provisional categories are:
+Expected failures are structured and stable. T0.3 freezes their exact numeric
+status/detail mapping in
+[`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md),
+`contracts/t0.3/status-details.json`, and the public header. The status
+categories are:
 
 ```text
 InvalidArgument
 InvalidUtf8
+InvalidRequest
 ResourceLimit
 UnsupportedProfile
 UnsupportedTemplate
+UnsupportedNormalizer
+UnsupportedProcessor
 UnsupportedCapability
 MissingTemplate
 AmbiguousTemplate
@@ -584,12 +599,13 @@ MissingVariable
 NativeFormatterFailure
 FallbackDisabled
 FallbackUnavailable
-WorkerStartFailure
-WorkerHandshakeFailure
-WorkerLost
-WorkerFailure
 TemplateFailure
+WorkerFailure
 IncompatibleRegistry
+QueueSaturated
+RendererClosed
+ConformanceMismatch
+OutOfMemory
 InternalFailure
 ```
 
@@ -600,11 +616,15 @@ fixture explicitly freezes it.
 Native and Python paths must agree on profile-defined template errors. A
 native invariant failure is not converted into an expected template error.
 
-## 13. Provisional public C API
+## 13. Candidate public C ABI v1
 
-The following API illustrates the intended ownership and capability model. It
-is not yet an ABI commitment. The project name is Templarity and the
-`templarity_` prefix is provisional; numeric values are not yet frozen.
+The complete compile-checkable declaration is
+[`include/templarity/templarity.h`](../include/templarity/templarity.h), and
+[`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md) is normative for
+validation, ownership, lifetime, close/drain, error, and static/shared
+semantics. The excerpts below summarize that frozen candidate ABI and are not a
+second independent definition. T4 still performs installed-consumer
+qualification before declaring a stable release.
 
 ### 13.1 Common types
 
@@ -628,17 +648,28 @@ typedef int32_t templarity_status_code;
 enum {
     TEMPLARITY_STATUS_OK = 0,
     TEMPLARITY_STATUS_INVALID_ARGUMENT = 1,
-    TEMPLARITY_STATUS_RESOURCE_LIMIT = 2,
-    TEMPLARITY_STATUS_UNSUPPORTED_PROFILE = 3,
-    TEMPLARITY_STATUS_UNSUPPORTED_TEMPLATE = 4,
-    TEMPLARITY_STATUS_UNSUPPORTED_CAPABILITY = 5,
-    TEMPLARITY_STATUS_FALLBACK_DISABLED = 6,
-    TEMPLARITY_STATUS_FALLBACK_UNAVAILABLE = 7,
-    TEMPLARITY_STATUS_TEMPLATE_FAILURE = 8,
-    TEMPLARITY_STATUS_WORKER_FAILURE = 9,
-    TEMPLARITY_STATUS_INCOMPATIBLE_REGISTRY = 10,
-    TEMPLARITY_STATUS_OUT_OF_MEMORY = 11,
-    TEMPLARITY_STATUS_INTERNAL_FAILURE = 12
+    TEMPLARITY_STATUS_INVALID_UTF8 = 2,
+    TEMPLARITY_STATUS_INVALID_REQUEST = 3,
+    TEMPLARITY_STATUS_RESOURCE_LIMIT = 4,
+    TEMPLARITY_STATUS_UNSUPPORTED_PROFILE = 5,
+    TEMPLARITY_STATUS_UNSUPPORTED_TEMPLATE = 6,
+    TEMPLARITY_STATUS_UNSUPPORTED_NORMALIZER = 7,
+    TEMPLARITY_STATUS_UNSUPPORTED_PROCESSOR = 8,
+    TEMPLARITY_STATUS_UNSUPPORTED_CAPABILITY = 9,
+    TEMPLARITY_STATUS_MISSING_TEMPLATE = 10,
+    TEMPLARITY_STATUS_AMBIGUOUS_TEMPLATE = 11,
+    TEMPLARITY_STATUS_MISSING_VARIABLE = 12,
+    TEMPLARITY_STATUS_NATIVE_FORMATTER_FAILURE = 13,
+    TEMPLARITY_STATUS_FALLBACK_DISABLED = 14,
+    TEMPLARITY_STATUS_FALLBACK_UNAVAILABLE = 15,
+    TEMPLARITY_STATUS_TEMPLATE_FAILURE = 16,
+    TEMPLARITY_STATUS_WORKER_FAILURE = 17,
+    TEMPLARITY_STATUS_INCOMPATIBLE_REGISTRY = 18,
+    TEMPLARITY_STATUS_QUEUE_SATURATED = 19,
+    TEMPLARITY_STATUS_RENDERER_CLOSED = 20,
+    TEMPLARITY_STATUS_CONFORMANCE_MISMATCH = 21,
+    TEMPLARITY_STATUS_OUT_OF_MEMORY = 22,
+    TEMPLARITY_STATUS_INTERNAL_FAILURE = 23
 };
 
 typedef int32_t templarity_fallback_policy;
@@ -672,30 +703,18 @@ enum {
     TEMPLARITY_FALLBACK_STATE_WORKER_LOST = 12
 };
 
-typedef struct templarity_fallback_requirements {
-    size_t struct_size;
-    uint32_t api_version;
-
-    templarity_string_view compatibility_profile;
-    templarity_string_view render_input_normalizer_identity;
-    templarity_string_view processor_identity;
-    uint64_t required_capability_bits;
-} templarity_fallback_requirements;
+typedef struct templarity_fallback_requirements templarity_fallback_requirements;
 ```
 
 The state names and their requirements-specific meanings are part of this
 logical contract; T0.3 freezes their public numeric values. Processor mismatch
 must not be classified as unsupported normalizer or capabilities.
 
-`templarity_fallback_requirements` is the complete availability lookup key.
-All four fields are required; the processor view is empty only for the logical
-null state, while an empty normalizer identity is invalid. T0.2 defines a
-non-empty explicit none identity. Capability bits mean capabilities
-already derived from the prospective logical request, not caller authorization
-and not all capabilities the worker advertises. Rendering independently
-re-derives and gates capabilities; a readiness query can never upgrade a
-request. Unknown bits fail rather than being ignored. T0.3 freezes how the ABI
-proves or reconstructs this derivation.
+`templarity_fallback_requirements` is opaque and immutable. Only
+`templarity_renderer_create_requirements` creates it from a complete validated
+render request and renderer-derived capability mask. The host never constructs
+or supplies capability bits. Rendering independently re-derives and gates the
+same tuple, so readiness cannot authorize or mutate a request.
 
 ### 13.2 Renderer configuration
 
@@ -703,55 +722,54 @@ proves or reconstructs this derivation.
 typedef int32_t templarity_worker_discovery;
 enum {
     TEMPLARITY_WORKER_DISABLED = 0,
-    TEMPLARITY_WORKER_AUTO = 1,
-    TEMPLARITY_WORKER_EXPLICIT_EXECUTABLE = 2,
-    TEMPLARITY_WORKER_EXTERNAL_ENDPOINT = 3
+    TEMPLARITY_WORKER_PACKAGE_RELATIVE = 1,
+    TEMPLARITY_WORKER_EXPLICIT_EXECUTABLE = 2
 };
 
 typedef struct templarity_renderer_config {
     size_t struct_size;
-    uint32_t api_version;
+    uint32_t abi_version;
+    uint32_t reserved_zero;
 
     templarity_fallback_policy default_fallback_policy;
     templarity_worker_discovery worker_discovery;
 
-    templarity_string_view registry_path;
+    templarity_registry_source registry_source;
+    uint32_t reserved_zero_2;
+    templarity_string_view external_registry_path;
+    templarity_string_view external_registry_sha256;
     templarity_string_view worker_executable;
-    templarity_string_view worker_endpoint;
-
-    uint64_t maximum_request_bytes;
-    uint64_t maximum_template_bytes;
-    uint64_t maximum_rendered_bytes;
-    uint64_t maximum_concurrent_renders;
-    uint64_t maximum_worker_queue_depth;
+    templarity_limits_v1 limits;
 } templarity_renderer_config;
 ```
 
-Empty path and endpoint views request project-defined defaults. The final API
-must distinguish an embedded registry from an explicit authenticated registry
-artifact and must define how its digest is supplied or verified.
+The public header defines `templarity_registry_source` and all 47 logical plus
+seven operational fields of `templarity_limits_v1`. External registry mode
+requires both an exact absolute path and the expected SHA-256 digest of the
+artifact's exact bytes. There is no endpoint field or mode in ABI v1.
 
-Renderer creation deep-copies all configuration values. It performs complete
-native registry validation before publication. Worker startup may remain lazy
-unless an explicit probe is requested. The T0.2 hard maxima are normative;
-these provisional fields may only lower them. T0.3 completes the configuration
-surface for all logical bounds and assigns concurrency/queue placement.
+Renderer creation deep-copies all configuration values and performs complete
+registry authentication before publication. Worker startup remains lazy unless
+an explicit probe is requested. Zero limit fields select the frozen portable
+defaults; nonzero values may only lower hard maxima.
 
 ### 13.3 Versioned render request
 
 Nested messages, tools, multimodal values, and future profile-defined inputs
-would make a fixed C union difficult to extend safely. The provisional C ABI
+would make a fixed C union difficult to extend safely. Candidate ABI v1
 therefore carries a versioned, bounded UTF-8 JSON request envelope while
 keeping lifecycle and ownership in typed C functions.
 
 ```c
 typedef struct templarity_render_request {
     size_t struct_size;
-    uint32_t api_version;
+    uint32_t abi_version;
+    uint32_t reserved_zero;
 
     templarity_string_view request_json;
     templarity_string_view compatibility_profile;
     templarity_fallback_policy fallback_policy;
+    uint32_t reserved_zero_2;
 } templarity_render_request;
 ```
 
@@ -814,44 +832,51 @@ validation and lifetime details without changing the JSON shape.
 ```c
 typedef struct templarity_render_result_info {
     size_t struct_size;
-    uint32_t api_version;
+    uint32_t abi_version;
+    uint32_t reserved_zero;
 
     templarity_backend backend;
+    uint32_t reserved_zero_2;
     uint64_t required_capability_bits;
     uint64_t exercised_capability_bits;
 
     templarity_string_view rendered_utf8;
-    templarity_string_view selected_template_name;
+    templarity_optional_string selected_template_name;
     templarity_string_view raw_hash;
-    templarity_string_view canonical_hash;
-    templarity_string_view canonicalizer_version;
+    templarity_optional_string canonical_hash;
+    templarity_optional_string canonicalizer_version;
     templarity_string_view compatibility_profile;
     templarity_string_view render_input_normalizer_identity;
-    templarity_string_view registry_semantic_identity;
-    templarity_string_view registry_entry_id;
-    templarity_string_view native_formatter_id;
-    templarity_string_view response_contract_identity;
+    templarity_optional_string registry_semantic_identity;
+    templarity_optional_string registry_entry_identity;
+    templarity_optional_string native_formatter_identity;
+    templarity_optional_string response_contract_identity;
     templarity_string_view tokenization_contract_json;
 } templarity_render_result_info;
 ```
 
 All views are borrowed from the immutable result and remain valid until the
-result is released. This remains a provisional mapping sketch: T0.3 must map
-the logical schema's explicit null/presence rules without using one empty view
-to mean both not applicable and unknown, and must assign capability bit values.
+result is released. `templarity_optional_string` distinguishes absent, null,
+present empty, and present non-empty values generally. Each optional-string
+field in this result maps a required nullable T0.2 member and therefore permits
+only null or a non-empty value. Capability bit values are frozen in
+`contracts/t0.3/capability-bits.json`.
 
 ### 13.5 Fallback information
 
 ```c
 typedef struct templarity_fallback_info {
     size_t struct_size;
-    uint32_t api_version;
+    uint32_t abi_version;
+    uint32_t reserved_zero;
 
     templarity_fallback_state state;
-    templarity_fallback_requirements requirements;
-    templarity_string_view worker_protocol_version;
-    templarity_string_view worker_implementation_version;
-    templarity_string_view reference_environment_identity;
+    uint32_t reserved_zero_2;
+    uint64_t observation_generation;
+    templarity_information_string worker_session_identity;
+    templarity_information_string worker_protocol_identity;
+    templarity_information_string worker_implementation_identity;
+    templarity_information_string reference_environment_identity;
     templarity_string_view diagnostic;
 } templarity_fallback_info;
 ```
@@ -860,21 +885,24 @@ The snapshot deep-copies and retains the exact requirements used for its
 query. It is operational state, not a permanent promise. A worker may be lost
 after a `Ready` observation, so every fallback render still handles worker
 loss explicitly. `Ready` applies only to `requirements` in that snapshot. All
-views in `templarity_fallback_info`, including nested requirements views, are
-borrowed from an immutable owned fallback snapshot and remain valid until that
-snapshot is released.
+views in `templarity_fallback_info` are borrowed from an immutable owned
+fallback snapshot and remain valid until that snapshot is released. The
+snapshot requirements getter returns a borrowed immutable requirements handle.
 
 ### 13.6 Error information
 
 ```c
 typedef struct templarity_error_info {
     size_t struct_size;
-    uint32_t api_version;
+    uint32_t abi_version;
+    uint32_t reserved_zero;
 
-    templarity_status_code code;
-    int32_t detail_code;
+    templarity_status_code status;
+    templarity_detail_code detail;
     templarity_fallback_state fallback_state;
-    templarity_string_view compatibility_profile;
+    uint32_t has_fallback_requirements;
+    const templarity_fallback_requirements *fallback_requirements;
+    templarity_information_string registry_semantic_identity;
     templarity_string_view diagnostic;
 } templarity_error_info;
 ```
@@ -891,7 +919,24 @@ templarity_status_code templarity_renderer_create(
     templarity_renderer **out_renderer,
     templarity_error **out_error);
 
-void templarity_renderer_release(templarity_renderer *renderer);
+templarity_status_code templarity_renderer_close(
+    templarity_renderer *renderer,
+    templarity_error **out_error);
+
+templarity_status_code templarity_renderer_release(templarity_renderer *renderer);
+
+templarity_status_code templarity_renderer_create_requirements(
+    const templarity_renderer *renderer,
+    const templarity_render_request *request,
+    templarity_fallback_requirements **out_requirements,
+    templarity_error **out_error);
+
+templarity_status_code templarity_fallback_requirements_get_info(
+    const templarity_fallback_requirements *requirements,
+    templarity_requirements_info *out_info);
+
+void templarity_fallback_requirements_release(
+    templarity_fallback_requirements *requirements);
 
 templarity_status_code templarity_renderer_probe_fallback(
     templarity_renderer *renderer,
@@ -908,6 +953,10 @@ templarity_status_code templarity_renderer_get_fallback_info(
 templarity_status_code templarity_fallback_snapshot_get_info(
     const templarity_fallback_snapshot *snapshot,
     templarity_fallback_info *out_info);
+
+templarity_status_code templarity_fallback_snapshot_get_requirements(
+    const templarity_fallback_snapshot *snapshot,
+    const templarity_fallback_requirements **out_requirements);
 
 void templarity_fallback_snapshot_release(templarity_fallback_snapshot *snapshot);
 
@@ -930,19 +979,28 @@ templarity_status_code templarity_error_get_info(
 void templarity_error_release(templarity_error *error);
 ```
 
-`templarity_renderer_probe_fallback` may perform discovery, startup,
+`templarity_renderer_create_requirements` is the only public derivation path;
+it validates and deep-copies the complete request before producing an opaque
+tuple. `templarity_renderer_probe_fallback` may perform discovery, startup,
 handshake, and self-test before returning a snapshot for the supplied
 requirements. `templarity_renderer_get_fallback_info` is non-probing: it does
 not start or contact a worker and returns the renderer's current observation
 for that same complete key, including `Unknown` when no observation exists.
+For a valid requirements handle, both calls return `Ok` with a snapshot for
+every availability state; a non-ready state is an observation rather than an
+API-call failure. Probe fails only when it cannot publish a coherent
+observation or for ordinary API, lifecycle, or allocation failures.
 Implementations cache and compare availability by the complete requirements
 tuple, never by profile alone. Both functions deep-copy the requirements into
 the returned snapshot.
 
-For calls with `out_error`, success sets the error output to null. Failure sets
-the primary result or renderer output to null and returns one owned error. The
-final API must define behavior when an error object itself cannot be allocated;
-one option is a fixed allocation-free emergency status with no diagnostic.
+Primary output pointers are required and `out_error` is optional. Every
+non-null output location is initialized to null before other validation.
+Success publishes one complete primary handle and leaves `out_error` null.
+With a non-null `out_error`, failure leaves the primary null and returns one
+owned error; allocation failure substitutes `OutOfMemory` with null
+`out_error`. With null `out_error`, the original status is returned without an
+error allocation. No global or thread-local last-error buffer exists.
 
 ### 13.8 Threading and ownership
 
@@ -963,9 +1021,11 @@ The intended initial contract is:
 - rendering accesses no host filesystem, network, environment, tokenizer,
   model, media, or inference state.
 
-The final API must decide whether explicit close/drain is required before
-renderer release and how outstanding lazy worker startup interacts with
-shutdown.
+Close is explicit, idempotent, and bounded: it stops admission, drains already
+admitted operations, shuts down or force-terminates/reaps the worker, and
+reaches Closed. Release consumes the handle, invokes the same close when
+needed, and returns its status; it must not race another renderer call. The
+complete state machine is frozen in the normative T0.3 contract.
 
 ## 14. Vulformer integration contract
 
@@ -1002,10 +1062,9 @@ Vulformer does not independently:
 - install or download renderer dependencies.
 
 It may query renderer fallback state and expose a host-level capability or
-diagnostic. Every such query constructs `templarity_fallback_requirements`
-from the authenticated compatibility profile and render-input normalizer plus
-the authenticated processor identity or null and the capabilities required by
-the prospective request. Vulformer does not cache
+diagnostic. Every such query asks Templarity to derive an opaque immutable
+`templarity_fallback_requirements` handle from the complete prospective render
+request. Vulformer does not construct capability bits and does not cache
 or expose a profile-only `Ready` value. Inference support, template metadata
 presence, native renderability, and Python fallback availability for an exact
 requirements tuple are distinct states.
@@ -1138,11 +1197,17 @@ Integration fixtures compare:
 - required special-token atomicity;
 - native and Python parity where both paths are eligible.
 
-### 15.7 C ABI and packaging
+### 15.7 T0.3 error, ABI, worker, and packaging boundary
 
-- independent installed C and C++ consumers;
-- `templarity_fallback_requirements` struct-size/version checks and deep-copy
-  ownership through probe, get, and snapshot-info calls;
+- exact status/detail, capability-bit, fallback-state, and enum values;
+- C11/C++ header inclusion with every locally available compiler;
+- opaque requirements derivation, structure-size/version/reserved checks,
+  presence/null/empty representation, and failure-atomic outputs;
+- all T0.2 limits mapped once, plus operational deadlines and frame arithmetic;
+- exact-tuple observation, discovery, handshake, sequential IPC, timeout,
+  loss/restart, and close/drain transition fixtures;
+- static/shared same-instance ownership and emergency OOM behavior;
+- independent installed C and C++ consumers in T4;
 - Debug and genuine release behavior;
 - sanitizer and concurrent ownership tests;
 - Windows native-only package with no Python dependency;
@@ -1165,7 +1230,8 @@ Integration fixtures compare:
 
 #### T0.2: Logical request and result contracts — complete
 
-- use the Templarity project name and provisional `templarity_` C prefix;
+- selected the Templarity project name and the then-provisional `templarity_`
+  prefix, which T0.3 freezes for candidate ABI v1;
 - froze the Draft 2020-12 request, result, tokenization, and normalizer schema
   family with closed v1 fields;
 - froze discriminated structured content, source-qualified reasoning,
@@ -1178,16 +1244,19 @@ Integration fixtures compare:
 - retained validated positive, negative, exact-fit, and one-over contract
   fixtures without adding a runtime implementation.
 
-#### T0.3: Error, ABI, and worker contracts — current next task
+#### T0.3: Error, ABI, and worker contracts — complete
 
-- freeze error/status mapping and fallback operational states;
-- map the frozen logical capabilities and schemas to the public C ABI,
+- froze error/status mapping and fallback operational states;
+- mapped the frozen logical capabilities and schemas to the candidate public C ABI,
   including lifetime, allocator, close/drain, concurrency, and configured-limit
   details;
-- freeze worker handshake, discovery, IPC, and static/shared-library behavior
-  without changing the T0.2 logical contracts.
+- froze worker handshake, discovery, IPC, and static/shared-library behavior
+  without changing the T0.2 logical contracts;
+- retained a compile-checkable C11/C++ header, closed worker-message schema,
+  machine-readable numeric/limit/state contracts, fixtures, and offline
+  qualification evidence.
 
-### Phase T1: Python reference and registry tooling
+### Phase T1: Python reference and registry tooling — current next task
 
 - build the pinned reference environment;
 - capture exact rendered-byte, error, and token fixtures;
@@ -1244,7 +1313,7 @@ Integration fixtures compare:
 ## 17. Decisions retained by this draft
 
 - The renderer is a project independent of Vulformer.
-- The project name is Templarity and its provisional C prefix is
+- The project name is Templarity and the candidate ABI v1 public prefix is
   `templarity_`.
 - Python is optional rather than a mandatory renderer or Vulformer runtime
   dependency.
@@ -1284,20 +1353,14 @@ Integration fixtures compare:
 
 ## 18. Open decisions
 
-- Final package, library, and executable names, and whether the provisional
-  `templarity_` C prefix changes before ABI freeze.
+- Final package and library artifact names.
 - License and contribution policy.
 - Initial template families and per-formatter supported capability sets.
 - Authenticated processor semantic manifests beyond the generic identity and
   media-annotation contract frozen by T0.2.
-- Worker transport and discovery precedence.
-- Whether an externally managed worker endpoint is supported initially.
 - Worker sandbox and per-platform resource controls.
-- Embedded versus separately authenticated registry packaging.
 - Registry signing and update policy.
 - Whether canonicalization remains publication-only or later enters runtime.
-- C ABI close/drain, emergency-error, allocator, and static/shared-library
-  details.
 - The exact Vulformer build-time and runtime integration options.
 - A future authenticated provider-mode request contract for library-owned
   formatters without template source, if Templarity ever supports them.
@@ -1853,8 +1916,8 @@ counts.
   source-qualified reasoning, tools, media annotations, ordered objects,
   explicit date, capability names/derivation, authenticated normalizer
   and processor identities, request/result correlation, bounds, and ownership.
-  T0.3 still must map errors/status, fallback states, capabilities, lifetime,
-  and limits into the C ABI and worker handshake/IPC contracts.
+  T0.3 froze errors/status, fallback states, capability bits, lifetime, limits,
+  the candidate C ABI, and the managed-worker handshake/IPC contracts.
 - **T1:** make acquisition tooling require immutable revision/path/byte count/
   raw hash/license; record HTTP access failures; add AST-surface reports;
   generate fixtures for errors, undefined values, JSON ordering, time, and

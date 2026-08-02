@@ -13,6 +13,9 @@ Project documents:
 - [Frozen logical request/result contract](doc/REQUEST_RESULT_CONTRACT.md)
 - [T0.2 contract manifest](contracts/t0.2/contract-manifest.json)
 - [T0.2 logical bounds](contracts/t0.2/bounds.json)
+- [Frozen T0.3 error, ABI, and worker contract](doc/ERROR_ABI_WORKER_CONTRACT.md)
+- [Candidate public C header](include/templarity/templarity.h)
+- [T0.3 contract manifest](contracts/t0.3/contract-manifest.json)
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
@@ -21,7 +24,9 @@ worker, formatter, tokenizer, or inference integration.
 
 T0.2 freezes the logical request, successful result, host-tokenization,
 normalizer, processor identity, capability, correlation, bounds, and
-host-ownership contracts. T0.3 remains the next task for error/status, C ABI,
-fallback, and worker protocol mapping.
+host-ownership contracts. T0.3 freezes exact errors, capability bits, the
+candidate C ABI, ownership/lifecycle/limits, registry configuration, fallback
+observations, and the managed local-worker protocol. T1 reference and registry
+tooling is the current next task.
 
 The project license and contribution policy remain open decisions.
