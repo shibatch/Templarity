@@ -506,3 +506,42 @@ C++20. JSON parsing and `git diff --check` passed. No build or CTest applies
 because the change remains contract-only and the repository has no build
 system or registered tests. The exact temporary wheel directory and virtual
 environment under `~/tmp/` were removed.
+
+## 2026-08-02: Phase-specific `protocol_failure` completion
+
+### Request and actions
+
+The follow-up review found that `protocol_failure` was described as both
+post-handshake and valid after worker hello, leaving probe/lazy-handshake and
+close/shutdown outcomes undefined. Replaced that boundary with five exact
+receipt slots and four semantic phases: handshake before Ready, Ready with an
+active render, Ready idle, and Closing while awaiting shutdown ack. Froze all
+five reason outcomes for explicit probe, lazy render, active render, queued
+renders, idle observation invalidation, and close. Every phase terminates and
+reaps without retry; shutdown failure reaches Closed without restart.
+
+Added the requested `protocol-failure-before-self-test` and
+`protocol-failure-during-shutdown` inventory entries and made the existing
+pre-worker-hello case phase-specific. The machine verifier now checks every
+reason mapping in handshake, active-render, idle, and shutdown phases. It also
+freezes that a pre-worker-hello report has only syntax-checked, untrusted
+session identity, while reports after worker hello must match the established
+identity. Regenerated the T0.3 fixture, evidence, and contract identities.
+Frozen T0.1/T0.2 artifacts and the Section 19 investigation were not changed.
+
+### Problems and resolution
+
+Phase inspection exposed a related identity question before worker hello,
+where no session identity yet exists to correlate. The contract now explicitly
+uses the process-bound pipe and syntax validation for that terminal report
+without treating its claimed session identity as authority; exact identity
+correlation begins after worker hello.
+
+### Verification
+
+The offline verifier passed all 15 check families, now including 88 invalid
+inventory entries and the exact phase/reason cross-checks. Strict header syntax
+checks passed with GCC and Clang as C11 and G++ and Clang++ as C++20. The full
+frozen T0.1/T0.2 path diff remained empty, and JSON parsing plus
+`git diff --check` passed. No build or CTest applies because this remains a
+contract-only change with no build system or registered tests.

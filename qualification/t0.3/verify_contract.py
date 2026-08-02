@@ -114,7 +114,8 @@ def check_invalid_case_inventory(state):
         "framing": {"frame-one-over", "frame-truncated-prefix", "frame-truncated-body"},
         "schema": {"render-failure-detail-mismatch", "renderer-hello-missing-effective-limits", "message-unknown-field", "worker-hello-duplicate-tuple", "message-unknown", "protocol-version-unknown"},
         "correlation": {"session-id-mismatch", "worker-hello-nonce-mismatch", "effective-limits-identity-mismatch", "effective-limits-echo-mismatch", "request-id-mismatch"},
-        "sequence": {"response-out-of-order", "request-id-exhaustion", "protocol-failure-before-worker-hello"},
+        "sequence": {"response-out-of-order", "request-id-exhaustion"},
+        "phase_mapping": {"protocol-failure-before-worker-hello", "protocol-failure-before-self-test", "protocol-failure-during-shutdown"},
         "protocol_mapping": {"protocol-failure-invalid-message", "protocol-failure-unsupported-version", "protocol-failure-invalid-sequence", "protocol-failure-invalid-limits", "protocol-failure-internal-worker"},
         "logical_schema": {"logical-result-invalid-schema"},
         "logical_correlation": {"result-requirements-mismatch", "effective-limits-frame-mismatch"},
@@ -147,7 +148,13 @@ def check_invalid_case_inventory(state):
         case = by_id[ident]
         if case["layer"] != layer or case.get("expected", case.get("expected_state")) != expected:
             raise AssertionError(f"invalid case contract mismatch: {ident}")
-    protocol_reasons = load("contracts/t0.3/worker-protocol.json")["protocol_failure_mapping"]["reasons"]
+    protocol_mapping = load("contracts/t0.3/worker-protocol.json")["protocol_failure_mapping"]
+    if protocol_mapping["receipt_slots"] != ["awaiting_worker_hello", "awaiting_self_test_result", "awaiting_render_response", "ready_idle", "awaiting_shutdown_ack"]:
+        raise AssertionError("protocol failure receipt-slot mismatch")
+    phases = protocol_mapping["phases"]
+    if set(phases) != {"handshake_before_ready", "ready_render_active", "ready_idle", "closing_awaiting_shutdown_ack"}:
+        raise AssertionError("protocol failure phase inventory mismatch")
+    protocol_reasons = phases["ready_render_active"]
     reason_cases = {
         "invalid_message":"protocol-failure-invalid-message",
         "unsupported_version":"protocol-failure-unsupported-version",
@@ -156,8 +163,47 @@ def check_invalid_case_inventory(state):
         "internal_worker_failure":"protocol-failure-internal-worker",
     }
     for reason, ident in reason_cases.items():
-        if protocol_reasons[reason].removeprefix("active request ") not in by_id[ident]["expected"]:
+        if protocol_reasons[reason] not in by_id[ident]["expected"]:
             raise AssertionError(f"protocol failure inventory mismatch: {reason}")
+    expected_active = {
+        "invalid_message":"WorkerFailure/WorkerInvalidResponse",
+        "unsupported_version":"WorkerFailure/WorkerIncompatibleProtocol",
+        "invalid_sequence":"WorkerFailure/WorkerInvalidResponse",
+        "invalid_limits":"WorkerFailure/WorkerIncompatibleProtocol",
+        "internal_worker_failure":"WorkerFailure/WorkerGeneralFailure",
+    }
+    if any(protocol_reasons[reason] != result for reason, result in expected_active.items()):
+        raise AssertionError("protocol failure active-render reason mapping mismatch")
+    handshake_phase = phases["handshake_before_ready"]
+    expected_observations = {
+        "invalid_message":"HandshakeFailed", "unsupported_version":"IncompatibleProtocol",
+        "invalid_sequence":"HandshakeFailed", "invalid_limits":"IncompatibleProtocol",
+        "internal_worker_failure":"HandshakeFailed",
+    }
+    for reason, observation in expected_observations.items():
+        entry = handshake_phase[reason]
+        if entry != {
+            "observation":observation,
+            "explicit_probe":f"Ok with {observation} snapshot",
+            "lazy_render":f"FallbackUnavailable/Worker{'HandshakeFailed' if observation == 'HandshakeFailed' else 'IncompatibleProtocol'}",
+        }:
+            raise AssertionError(f"protocol failure handshake reason mapping mismatch: {reason}")
+    if "do not treat the unestablished value as identity authority" not in handshake_phase["session_identity"]:
+        raise AssertionError("protocol failure pre-hello identity rule missing")
+    handshake = handshake_phase["invalid_sequence"]
+    for ident in ("protocol-failure-before-worker-hello", "protocol-failure-before-self-test"):
+        expected = by_id[ident]["expected"]
+        if handshake["explicit_probe"] not in expected or handshake["lazy_render"] not in expected:
+            raise AssertionError(f"protocol failure handshake-phase mismatch: {ident}")
+    shutdown = phases["closing_awaiting_shutdown_ack"]
+    for reason, result in expected_active.items():
+        if shutdown[reason] != f"close returns {result}":
+            raise AssertionError(f"protocol failure shutdown reason mapping mismatch: {reason}")
+    if phases["ready_idle"] != {"api_result":"no API call fails", "fallback_state":"all Ready observations for the session become WorkerLost"}:
+        raise AssertionError("protocol failure Ready-idle mapping mismatch")
+    shutdown_expected = by_id["protocol-failure-during-shutdown"]["expected"]
+    if shutdown["invalid_sequence"].removeprefix("close returns ") not in shutdown_expected or shutdown["resulting_renderer_state"] not in shutdown_expected:
+        raise AssertionError("protocol failure shutdown-phase mismatch")
     return len(cases)
 
 

@@ -392,15 +392,38 @@ identity, qualification evidence, worker session identity, accepted logical
 and operational limits, and complete supported tuples. A discovered process
 is never Ready before all three messages pass.
 
-`protocol_failure` is a worker-to-renderer message valid only after worker
-hello established the session. Every reason terminates and reaps the session,
-invalidates its Ready observations to WorkerLost, fails queued requests as
-`WorkerFailure/WorkerLost`, and never retries. For the active request,
-`invalid_message` and `invalid_sequence` map to
-`WorkerFailure/WorkerInvalidResponse`; `unsupported_version` and
-`invalid_limits` map to `WorkerFailure/WorkerIncompatibleProtocol`; and
-`internal_worker_failure` maps to `WorkerFailure/WorkerGeneralFailure`. An idle
-failure has no API call to fail but still invalidates the observations.
+`protocol_failure` is a terminal worker-to-renderer report accepted only while
+the renderer awaits worker hello, self-test result, a render response, or
+shutdown ack, or while an established session is Ready and idle. Every reason
+terminates and reaps the process and never retries or restarts the failed
+operation.
+
+Before self-test succeeds, `invalid_message`, `invalid_sequence`, and
+`internal_worker_failure` publish `HandshakeFailed` for the exact queried
+requirements; `unsupported_version` and `invalid_limits` publish
+`IncompatibleProtocol`. An explicit probe returns `Ok` with that snapshot. A
+lazy render returns respectively `FallbackUnavailable/WorkerHandshakeFailed`
+or `FallbackUnavailable/WorkerIncompatibleProtocol` and publishes no result.
+This rule is identical while awaiting worker hello and after a valid worker
+hello while awaiting self-test; no tuple becomes Ready in either case.
+Before worker hello, the report's `session_identity` is syntax-checked but is
+not trusted as identity authority because no session identity is established;
+after worker hello it must exactly match that established identity.
+
+For a Ready session with an active render, `invalid_message` and
+`invalid_sequence` fail it as `WorkerFailure/WorkerInvalidResponse`;
+`unsupported_version` and `invalid_limits` use
+`WorkerFailure/WorkerIncompatibleProtocol`; and `internal_worker_failure` uses
+`WorkerFailure/WorkerGeneralFailure`. Every queued request fails as
+`WorkerFailure/WorkerLost`, and all Ready observations for that session become
+WorkerLost. With a Ready idle session, there is no API call to fail, but the
+same observation invalidation occurs.
+
+After close sends shutdown and waits for its ack, the same reason-to-detail
+mapping used by an active render becomes the return from close. The error has
+no requirements tuple, all Ready observations for the session become
+WorkerLost, the process is terminated and reaped without restart, and the
+renderer reaches Closed.
 
 Explicit probe may start a worker. `AllowPython` may start one lazily only when
 native dispatch cannot satisfy the request. Native success never contacts a

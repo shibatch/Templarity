@@ -18,11 +18,21 @@
   "restart": {"loss":"all in-flight and queued worker operations fail","transparent_retry":false,"subsequent_explicit_operation":"may start deterministic executable again","session_identity":"must differ","during_close":"never restart"},
   "shutdown": {"request_after_drain":true,"ack_required_before_deadline":true,"timeout":"force terminate and reap; renderer reaches Closed with WorkerFailure/WorkerTimeout","worker_loss":"reap; renderer reaches Closed with WorkerFailure/WorkerLost"},
   "protocol_failure_mapping": {
-    "scope":"valid only after worker_hello established the session; always terminate and reap; never retry",
-    "reasons":{"invalid_message":"active request WorkerFailure/WorkerInvalidResponse","unsupported_version":"active request WorkerFailure/WorkerIncompatibleProtocol","invalid_sequence":"active request WorkerFailure/WorkerInvalidResponse","invalid_limits":"active request WorkerFailure/WorkerIncompatibleProtocol","internal_worker_failure":"active request WorkerFailure/WorkerGeneralFailure"},
-    "fallback_state":"all Ready observations for the session become WorkerLost",
-    "queued":"WorkerFailure/WorkerLost for each queued request",
-    "idle":"no API call fails; invalidate observations to WorkerLost"
+    "receipt_slots":["awaiting_worker_hello","awaiting_self_test_result","awaiting_render_response","ready_idle","awaiting_shutdown_ack"],
+    "common":"terminal worker report; always terminate and reap; never retry or restart the failed operation",
+    "phases":{
+      "handshake_before_ready":{
+        "session_identity":"while awaiting worker_hello validate syntax but do not treat the unestablished value as identity authority; after worker_hello require its exact established session identity",
+        "invalid_message":{"observation":"HandshakeFailed","explicit_probe":"Ok with HandshakeFailed snapshot","lazy_render":"FallbackUnavailable/WorkerHandshakeFailed"},
+        "unsupported_version":{"observation":"IncompatibleProtocol","explicit_probe":"Ok with IncompatibleProtocol snapshot","lazy_render":"FallbackUnavailable/WorkerIncompatibleProtocol"},
+        "invalid_sequence":{"observation":"HandshakeFailed","explicit_probe":"Ok with HandshakeFailed snapshot","lazy_render":"FallbackUnavailable/WorkerHandshakeFailed"},
+        "invalid_limits":{"observation":"IncompatibleProtocol","explicit_probe":"Ok with IncompatibleProtocol snapshot","lazy_render":"FallbackUnavailable/WorkerIncompatibleProtocol"},
+        "internal_worker_failure":{"observation":"HandshakeFailed","explicit_probe":"Ok with HandshakeFailed snapshot","lazy_render":"FallbackUnavailable/WorkerHandshakeFailed"}
+      },
+      "ready_render_active":{"invalid_message":"WorkerFailure/WorkerInvalidResponse","unsupported_version":"WorkerFailure/WorkerIncompatibleProtocol","invalid_sequence":"WorkerFailure/WorkerInvalidResponse","invalid_limits":"WorkerFailure/WorkerIncompatibleProtocol","internal_worker_failure":"WorkerFailure/WorkerGeneralFailure","queued":"WorkerFailure/WorkerLost for each queued request","fallback_state":"all Ready observations for the session become WorkerLost"},
+      "ready_idle":{"api_result":"no API call fails","fallback_state":"all Ready observations for the session become WorkerLost"},
+      "closing_awaiting_shutdown_ack":{"invalid_message":"close returns WorkerFailure/WorkerInvalidResponse","unsupported_version":"close returns WorkerFailure/WorkerIncompatibleProtocol","invalid_sequence":"close returns WorkerFailure/WorkerInvalidResponse","invalid_limits":"close returns WorkerFailure/WorkerIncompatibleProtocol","internal_worker_failure":"close returns WorkerFailure/WorkerGeneralFailure","fallback_state":"all Ready observations for the session become WorkerLost","resulting_renderer_state":"Closed","restart":false}
+    }
   },
   "frame_size_calculation": {"render_request_maximum":100728832,"render_request_formula":"6*16777216 + 65536","rendered_utf8_hard_max":67108864,"result_metadata_hard_max":8388608,"json_escape_multiplier":6,"envelope_allowance":65536,"formula":"6*67108864 + 6*8388608 + 65536","maximum":453050368,"uint32_prefix_capacity":4294967295}
 }

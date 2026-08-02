@@ -3,8 +3,8 @@
   "purpose":"offline contract qualification only; not production renderer or worker code",
   "environment":{"python":"3.14.4","python_jsonschema":"4.19.2","gcc":"16.0.1 20260322 experimental r16-8246-g569ace1fa50","clang":"21.1.8","platform":"Linux x86_64"},
   "artifacts":[
-    {"path":"qualification/t0.3/verify_contract.py","bytes":30128,"sha256":"17958632c5933f4972d87c8633c719cf03a5f92d3ad28c0959dd7371c2c8ccaf"},
-    {"path":"qualification/t0.3/expected-output.json","bytes":490,"sha256":"2c20b37ec97a415c9d2bae5bb20e1b36c837812e6425a5eee5ebd29e9d1158da"},
+    {"path":"qualification/t0.3/verify_contract.py","bytes":33429,"sha256":"9d935f759bea51a6d7930dcb0071c7be2bbfa32c371255c5dde82832633280ae"},
+    {"path":"qualification/t0.3/expected-output.json","bytes":490,"sha256":"78ee859ccf310b14317eb44082366c5bda11c404983b146afadcf4fad8bac5b1"},
     {"path":"qualification/t0.3/header-smoke.c","bytes":783,"sha256":"f2d9af91e4f47fc0d55adeb52523c5b4133f2dcb670ccdc2e277e47ee60fc1c9"},
     {"path":"qualification/t0.3/header-smoke.cpp","bytes":413,"sha256":"0500470052a31f20836382f407c07a75902f977adac6a47bc5b56e8e544e12ca"},
     {"path":"qualification/t0.3/requirements.txt","bytes":552,"sha256":"63b1263763fb8907ec8a411cf659fc23a2bc5eaac6f1883f392b33d9ec70eeac"},
@@ -17,7 +17,7 @@
     "g++ -std=c++20 -Wall -Wextra -Werror -pedantic -Iinclude -fsyntax-only qualification/t0.3/header-smoke.cpp",
     "clang++ -std=c++20 -Wall -Wextra -Werror -pedantic -Iinclude -fsyntax-only qualification/t0.3/header-smoke.cpp"
   ],
-  "results":{"qualification_checks":15,"schemas":5,"valid_worker_messages":9,"executable_schema_mutations":6,"invalid_case_inventory":86,"result_contexts":2,"transition_inventory":25,"qualification_dependencies":5,"header_compilers":4,"offline_dependency_reconstruction":"pass","result":"pass"},
+  "results":{"qualification_checks":15,"schemas":5,"valid_worker_messages":9,"executable_schema_mutations":6,"invalid_case_inventory":88,"result_contexts":2,"transition_inventory":25,"qualification_dependencies":5,"header_compilers":4,"offline_dependency_reconstruction":"pass","result":"pass"},
   "zero_case_policy":"verify_contract.py rejects an empty or unknown --checks selection",
   "frozen_baseline":{
     "merged_main_commit":"c039da48eeee04293f906b1ead55add8c56060fb",

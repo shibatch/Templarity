@@ -17,8 +17,8 @@
   ],
   "artifacts":[
     {"path":"fixtures/t0.3/abi-examples.json","bytes":1645,"sha256":"29f1970d3043c6e94255bd1661510d62855df9154db5939229f5b508a91af688","role":"ABI size, presence, output, and ownership examples"},
-    {"path":"fixtures/t0.3/invalid-cases.json","bytes":15726,"sha256":"102104602314071f7cd15b71ce8b51877b92fa5c841c9775c3391a0ac08fe758","role":"86 machine-readable exact-layer negative and boundary contract inventory entries"},
+    {"path":"fixtures/t0.3/invalid-cases.json","bytes":16584,"sha256":"cb6985409abfca1f9301c11606ed3cae0136a8710cc9fac67f9eee4c0e08e00a","role":"88 machine-readable exact-layer negative and boundary contract inventory entries"},
     {"path":"fixtures/t0.3/state-transitions.json","bytes":5088,"sha256":"b4d3f487077e7e9dad0b3a46bcd99af2ab17269754aa69200cf028bdbe4cd06b","role":"25 machine-readable lifecycle and worker observation contract inventory entries"}
   ],
-  "validation_contract":{"executable":"five metaschemas, nine valid worker messages, and six selected negative schema mutations","inventory":"invalid cases and transitions are structurally and semantically cross-checked but not executed against production code","zero_case_policy":"fail if no known qualification check is selected","valid_count":9,"executable_negative_count":6,"invalid_inventory_count":86,"result_context_count":2,"transition_inventory_count":25}
+  "validation_contract":{"executable":"five metaschemas, nine valid worker messages, and six selected negative schema mutations","inventory":"invalid cases and transitions are structurally and semantically cross-checked but not executed against production code","zero_case_policy":"fail if no known qualification check is selected","valid_count":9,"executable_negative_count":6,"invalid_inventory_count":88,"result_context_count":2,"transition_inventory_count":25}
 }

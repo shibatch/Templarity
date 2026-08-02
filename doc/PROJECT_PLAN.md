@@ -505,11 +505,15 @@ must validate the values and cross-field frame formula and echo that exact
 digest; hashing the static limit-definition artifact is not acceptance of a
 host-lowered configuration.
 
-Post-handshake `protocol_failure` always terminates the session. Its five
-reasons map exactly as frozen in the normative T0.3 contract: invalid message
-or sequence becomes `WorkerInvalidResponse`, unsupported version or limits
-becomes `WorkerIncompatibleProtocol`, and internal worker failure becomes
-`WorkerGeneralFailure`; queued calls fail as `WorkerLost`.
+`protocol_failure` is phase-specific and always terminates and reaps the
+worker. Before self-test completes, explicit probe publishes a
+`HandshakeFailed` or `IncompatibleProtocol` observation and returns it in an
+`Ok` snapshot, while lazy render returns the corresponding
+`FallbackUnavailable` detail. In a Ready session, active render uses the exact
+reason mapping frozen in the normative T0.3 contract, queued calls fail as
+`WorkerLost`, and idle receipt only invalidates Ready observations. While close
+awaits shutdown ack, the reason mapping becomes the close result and the
+renderer reaches Closed without restart.
 
 The worker must:
 
