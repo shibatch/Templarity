@@ -1,0 +1,32 @@
+{
+  "schema": "templarity.render-result.v1",
+  "rendered_utf8": "Hello",
+  "backend": "native",
+  "selected_template_name": null,
+  "raw_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "canonical_hash": null,
+  "canonicalizer_version": null,
+  "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "registry_semantic_identity": "urn:templarity:registry:sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "registry_entry_identity": "urn:templarity:registry-entry:sha256:3333333333333333333333333333333333333333333333333333333333333333",
+  "native_formatter_identity": "urn:templarity:formatter:sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "response_contract_identity": null,
+  "required_capabilities": [
+    "StringContent"
+  ],
+  "exercised_capabilities": [
+    "StringContent"
+  ],
+  "tokenization_contract": {
+    "schema": "templarity.tokenization-contract.v1",
+    "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "add_special_tokens": false,
+    "template_owns_bos": false,
+    "template_owns_eos": false,
+    "generation_prompt_applied": false,
+    "required_special_tokens": [],
+    "tokenizer_mode": null,
+    "media_annotations": []
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "schema": "templarity.render-result.v1",
+  "rendered_utf8": "雪<|image|>x<|video|><|audio|>",
+  "backend": "native",
+  "selected_template_name": "default",
+  "raw_hash": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+  "canonical_hash": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+  "canonicalizer_version": "publication-v1",
+  "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:processor-openai-image-url:v1:sha256:c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f",
+  "registry_semantic_identity": "urn:templarity:registry:sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "registry_entry_identity": "urn:templarity:registry-entry:sha256:3333333333333333333333333333333333333333333333333333333333333333",
+  "native_formatter_identity": "urn:templarity:formatter:sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "response_contract_identity": null,
+  "required_capabilities": [
+    "StructuredContent",
+    "ImagePlaceholder",
+    "VideoPlaceholder",
+    "AudioPlaceholder",
+    "OrderedObjectObservation"
+  ],
+  "exercised_capabilities": [
+    "StructuredContent",
+    "ImagePlaceholder",
+    "VideoPlaceholder",
+    "AudioPlaceholder",
+    "OrderedObjectObservation"
+  ],
+  "tokenization_contract": {
+    "schema": "templarity.tokenization-contract.v1",
+    "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "add_special_tokens": false,
+    "template_owns_bos": false,
+    "template_owns_eos": false,
+    "generation_prompt_applied": false,
+    "required_special_tokens": [
+      {
+        "name": "image_token",
+        "value": "<|image|>",
+        "atomic": true
+      },
+      {
+        "name": "video_token",
+        "value": "<|video|>",
+        "atomic": true
+      },
+      {
+        "name": "audio_token",
+        "value": "<|audio|>",
+        "atomic": true
+      }
+    ],
+    "tokenizer_mode": "processor-controlled-media-expansion",
+    "media_annotations": [
+      {
+        "message_index": 0,
+        "content_block_index": 1,
+        "media_id": "mid:image-0",
+        "media_kind": "image",
+        "emitted_literal": "<|image|>",
+        "utf8_span": {
+          "start": 3,
+          "end": 12
+        },
+        "atomic_token_required": true,
+        "expansion_owner": "host_processor",
+        "processor_identity": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "required_metadata": [
+          "width",
+          "height"
+        ],
+        "count_contract": {
+          "mode": "dynamic",
+          "validation_rule_identity": "urn:templarity:processor-rule:sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      },
+      {
+        "message_index": 0,
+        "content_block_index": 2,
+        "media_id": "mid:video-0",
+        "media_kind": "video",
+        "emitted_literal": "<|video|>",
+        "utf8_span": {
+          "start": 13,
+          "end": 22
+        },
+        "atomic_token_required": true,
+        "expansion_owner": "host_processor",
+        "processor_identity": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "required_metadata": [
+          "frames"
+        ],
+        "count_contract": {
+          "mode": "dynamic",
+          "validation_rule_identity": "urn:templarity:processor-rule:sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      },
+      {
+        "message_index": 0,
+        "content_block_index": 3,
+        "media_id": "mid:audio-0",
+        "media_kind": "audio",
+        "emitted_literal": "<|audio|>",
+        "utf8_span": {
+          "start": 22,
+          "end": 31
+        },
+        "atomic_token_required": true,
+        "expansion_owner": "host_processor",
+        "processor_identity": "urn:templarity:processor:sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "required_metadata": [
+          "feature_mask_length"
+        ],
+        "count_contract": {
+          "mode": "dynamic",
+          "validation_rule_identity": "urn:templarity:processor-rule:sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      }
+    ]
+  }
+}

@@ -49,8 +49,8 @@ change:
 - The renderer never opens media, builds media tensors, or expands dynamic
   media soft tokens.
 - Native formatter dispatch is fail-closed and is authorized by authenticated
-  template identity, render-input normalizer identity, requested capabilities,
-  compatibility profile, and registry semantics.
+  template identity, render-input normalizer identity, renderer-derived
+  required capabilities, compatibility profile, and registry semantics.
 - Python is an optional external reference/fallback worker, never an embedded
   mandatory runtime or a runtime-installed dependency.
 - Library-owned formatters without authenticated template source are outside

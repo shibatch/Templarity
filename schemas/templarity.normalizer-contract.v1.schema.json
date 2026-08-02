@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.templarity.dev/templarity.normalizer-contract.v1.schema.json",
+  "title": "Templarity render-input normalizer semantic contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile_id",
+    "name",
+    "version",
+    "input_contract",
+    "operations",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "templarity.normalizer-contract.v1"
+    },
+    "profile_id": {
+      "const": "hf-transformers-b3a36037-cpython314-jinja316-v1"
+    },
+    "name": {
+      "enum": [
+        "none",
+        "processor-openai-image-url"
+      ]
+    },
+    "version": {
+      "const": 1
+    },
+    "input_contract": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^[^\\u0000]+$"
+    },
+    "operations": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/operation"
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_manifest",
+        "qualification_manifest",
+        "probe_source_sha256",
+        "expected_output_sha256"
+      ],
+      "properties": {
+        "profile_manifest": {
+          "const": "profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/profile.json"
+        },
+        "qualification_manifest": {
+          "const": "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/evidence-manifest.json"
+        },
+        "probe_source_sha256": {
+          "const": "8180b49c51789aa6f3c44bf0997b75c03a0e1bb00b25caa83a4631258380991c"
+        },
+        "expected_output_sha256": {
+          "const": "9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "none"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "operations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "name": {
+            "const": "processor-openai-image-url"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "operations": {
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "match",
+        "replacement",
+        "mutation_order"
+      ],
+      "properties": {
+        "operation": {
+          "const": "openai_image_url_to_hf_image"
+        },
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "logical_block_type",
+            "media_kind",
+            "source_shape"
+          ],
+          "properties": {
+            "logical_block_type": {
+              "const": "media"
+            },
+            "media_kind": {
+              "const": "image"
+            },
+            "source_shape": {
+              "const": "image_url"
+            }
+          }
+        },
+        "replacement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reference_type",
+            "reference_url_source"
+          ],
+          "properties": {
+            "reference_type": {
+              "const": "image"
+            },
+            "reference_url_source": {
+              "const": "opaque_media_id"
+            }
+          }
+        },
+        "mutation_order": {
+          "const": "before_jinja_in_original_message_and_content_order"
+        }
+      }
+    }
+  }
+}

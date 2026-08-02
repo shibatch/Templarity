@@ -1,0 +1,52 @@
+{
+  "schema": "templarity.contract-manifest.v1",
+  "release": "T0.2",
+  "status": "frozen",
+  "json_schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+  "schema_ids": [
+    "templarity.render-request.v1",
+    "templarity.render-result.v1",
+    "templarity.tokenization-contract.v1",
+    "templarity.normalizer-contract.v1"
+  ],
+  "artifacts": [
+    {"path":"doc/REQUEST_RESULT_CONTRACT.md","bytes":23281,"sha256":"b55b731c304ea4f59acbbb8fe2e5999b5bd75aed796bdf5719873caae3fc4e41","role":"normative logical contract"},
+    {"path":"schemas/templarity.render-request.v1.schema.json","bytes":15394,"sha256":"90f8a14e478b276892e409565b04f0ebc0214f2f6624b60ce7df793638228008","role":"request schema","schema_id":"templarity.render-request.v1"},
+    {"path":"schemas/templarity.render-result.v1.schema.json","bytes":5847,"sha256":"29f71d831f04ae979b11b2809afb01699bfed8bc3fe3972e7490a28ad2dc7cbe","role":"result schema","schema_id":"templarity.render-result.v1"},
+    {"path":"schemas/templarity.tokenization-contract.v1.schema.json","bytes":5837,"sha256":"8498e40b211bf6ea42e9ec8f28e45c491f0b3d66923dfb8a2186fb4b0c7db237","role":"host-tokenization schema","schema_id":"templarity.tokenization-contract.v1"},
+    {"path":"schemas/templarity.normalizer-contract.v1.schema.json","bytes":3849,"sha256":"1a69e7f60f3871896394f3acf3077a95f8453de2d05e27ed880ab71732bd1234","role":"normalizer semantic-contract schema","schema_id":"templarity.normalizer-contract.v1"},
+    {"path":"contracts/t0.2/capabilities.json","bytes":3248,"sha256":"e03f0736bda78c70c11a5e727b120417c7bfe673a16e9f75626e15500602b25b","role":"closed capability vocabulary and derivation policy"},
+    {"path":"contracts/t0.2/bounds.json","bytes":5606,"sha256":"bb043d4c6e089163554d3a0a6ac6e966b5c1384e32bba7a9c1e40e9829d74283","role":"logical hard maxima and measurement policy"},
+    {"path":"contracts/t0.2/normalizers.json","bytes":1551,"sha256":"86cbd04db370a799a462250141072c647927b00a9038d449fce0f432153be66a","role":"authenticated normalizer identity index"},
+    {"path":"contracts/t0.2/normalizers/none-v1.json","bytes":745,"sha256":"cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f","role":"no-normalization semantic contract"},
+    {"path":"contracts/t0.2/normalizers/processor-openai-image-url-v1.json","bytes":1233,"sha256":"c1f415d46ee0a5f913e246a15b61888f53185a2882cd731140d60a0434538a9f","role":"processor-equivalent render-input normalization semantic contract"},
+    {"path":"fixtures/t0.2/fixture-manifest.json","bytes":6694,"sha256":"b96827785e83914583f3f4077ea39150ddd4d2e1d01f7ac559342d6e78543c2e","role":"positive and negative fixture inventory"},
+    {"path":"fixtures/t0.2/invalid-cases.json","bytes":19071,"sha256":"177f7f9614841702b15f5f5d922ef65c68c2d89f9fcd256b2976f9a857d6b2ed","role":"schema and semantic invalid-case definitions"}
+  ],
+  "qualification": {
+    "validator": "python-jsonschema",
+    "validator_version": "4.19.2",
+    "python_version": "3.14.4",
+    "schema_dialect_check": "Draft202012Validator.check_schema for all four schemas",
+    "valid_fixture_count": 10,
+    "invalid_case_count": 48,
+    "schema_rejection_count": 19,
+    "semantic_rejection_count": 19,
+    "pre_decode_bound_rejection_count": 1,
+    "raw_rejection_count": 9,
+    "result": "pass"
+  },
+  "frozen_t0_1_baseline": {
+    "merged_main_commit": "386af25cf7207f117ea9ab073b589046d36e6b8b",
+    "artifact_set": [
+      "profiles/hf-transformers-b3a36037-cpython314-jinja316-v1",
+      "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1"
+    ],
+    "sorted_sha256_listing_sha256": "5773c4e038b42608318ba20127bac7558a858b6d9257438204d9e7be9a0a6469",
+    "verification": "no byte differences from merged main"
+  },
+  "phase_boundary": {
+    "t0_2": "logical schemas, normalizer and capability contracts, logical bounds, fixtures, and host/renderer responsibility",
+    "t0_3": "error/status mapping, fallback state, C ABI and lifetime mapping, worker handshake and IPC, close/drain, allocators, concurrency defaults, and library packaging"
+  }
+}

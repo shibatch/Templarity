@@ -1,0 +1,23 @@
+{
+  "schema": "templarity.render-request.v1",
+  "template": {
+    "owner": "tokenizer",
+    "bundle": {
+      "kind": "single",
+      "source": "{{ messages[0].content }}"
+    },
+    "selection": {
+      "mode": "profile_default"
+    }
+  },
+  "render_input_normalizer_identity": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hello"
+    }
+  ],
+  "special_tokens": [],
+  "tokenizer_identity": "urn:templarity:tokenizer:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "options": {}
+}

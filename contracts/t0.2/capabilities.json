@@ -1,0 +1,87 @@
+{
+  "schema": "templarity.capability-vocabulary.v1",
+  "derivation_policy": "derive from each present logical field before backend selection; absent differs from present null, false, empty string, empty array, or empty ordered object; only an exact profile-and-formatter evidence rule may classify a present value as verified ignored",
+  "authorization_policy": "callers never supply capability names or bits; the renderer derives names and gates the selected normalizer and backend; T0.3 maps these names to public C bits",
+  "capabilities": [
+    {
+      "name": "StringContent",
+      "meaning": "at least one message content member is present as a string, including an empty string"
+    },
+    {
+      "name": "StructuredContent",
+      "meaning": "at least one message content member is present as an array, including an empty array"
+    },
+    {
+      "name": "System",
+      "meaning": "at least one message has role system"
+    },
+    {
+      "name": "Developer",
+      "meaning": "at least one message has role developer"
+    },
+    {
+      "name": "GenerationPrompt",
+      "meaning": "options.add_generation_prompt is present, including false or null"
+    },
+    {
+      "name": "ContinueFinalMessage",
+      "meaning": "options.continue_final_message is present, including null or an object with enabled false"
+    },
+    {
+      "name": "ThinkingInput",
+      "meaning": "at least one message reasoning member is present, including source-qualified state null or empty value content"
+    },
+    {
+      "name": "ThinkingOption",
+      "meaning": "options.enable_thinking or options.preserve_thinking is present, including false or null"
+    },
+    {
+      "name": "ReasoningEffort",
+      "meaning": "options.reasoning_effort is present, including null"
+    },
+    {
+      "name": "ToolDefinitions",
+      "meaning": "the tools member is present, including an empty array because tokenizer selection observes non-null tools"
+    },
+    {
+      "name": "ToolCalls",
+      "meaning": "a message tool_calls member is present, including an empty array"
+    },
+    {
+      "name": "ToolResults",
+      "meaning": "a message has role tool or carries tool_call_id or tool-result name data"
+    },
+    {
+      "name": "Documents",
+      "meaning": "the documents member is present, including an empty array"
+    },
+    {
+      "name": "ImagePlaceholder",
+      "meaning": "a structured media block has media_kind image"
+    },
+    {
+      "name": "VideoPlaceholder",
+      "meaning": "a structured media block has media_kind video"
+    },
+    {
+      "name": "AudioPlaceholder",
+      "meaning": "a structured media block has media_kind audio"
+    },
+    {
+      "name": "EnvironmentDate",
+      "meaning": "options.current_date is present, including null; this never authorizes strftime_now"
+    },
+    {
+      "name": "OrderedObjectObservation",
+      "meaning": "any template-visible ordered object is present, including one with no members"
+    },
+    {
+      "name": "ResponseContract",
+      "meaning": "response_contract_identity is present, including null; response parsing remains host-owned"
+    },
+    {
+      "name": "BuiltInTools",
+      "meaning": "options.builtin_tools is present, including null or an empty array"
+    }
+  ]
+}

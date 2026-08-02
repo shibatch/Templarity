@@ -1,0 +1,538 @@
+{
+  "schema": "templarity.invalid-fixture-manifest.v1",
+  "mutation_format": "RFC 6901 JSON Pointer with add, remove, replace, append, or swap operations applied to the named valid fixture in memory",
+  "cases": [
+    {
+      "id": "malformed-utf8",
+      "raw_path": "fixtures/t0.2/invalid-json/malformed-utf8.json.bin",
+      "expected_layer": "json_decode",
+      "expected_rule": "input is not valid UTF-8"
+    },
+    {
+      "id": "lone-surrogate",
+      "raw_path": "fixtures/t0.2/invalid-json/lone-surrogate.json",
+      "expected_layer": "json_decode",
+      "expected_rule": "decoded Unicode contains a surrogate scalar"
+    },
+    {
+      "id": "duplicate-json-key",
+      "raw_path": "fixtures/t0.2/invalid-json/duplicate-key.json",
+      "expected_layer": "json_decode",
+      "expected_rule": "every JSON object rejects duplicate member names"
+    },
+    {
+      "id": "nan",
+      "raw_path": "fixtures/t0.2/invalid-json/nan.json",
+      "expected_layer": "json_decode",
+      "expected_rule": "NaN is not JSON and is never a v1 number"
+    },
+    {
+      "id": "infinity",
+      "raw_path": "fixtures/t0.2/invalid-json/infinity.json",
+      "expected_layer": "json_decode",
+      "expected_rule": "infinity is not JSON and is never a v1 number"
+    },
+    {
+      "id": "negative-zero",
+      "raw_path": "fixtures/t0.2/invalid-json/negative-zero.json",
+      "expected_layer": "json_lexical",
+      "expected_rule": "negative zero is excluded from the canonical signed-integer grammar"
+    },
+    {
+      "id": "exponent-number",
+      "raw_path": "fixtures/t0.2/invalid-json/exponent-number.json",
+      "expected_layer": "json_lexical",
+      "expected_rule": "exponent notation is excluded from template-visible v1 numbers"
+    },
+    {
+      "id": "fractional-number",
+      "raw_path": "fixtures/t0.2/invalid-json/fractional-number.json",
+      "expected_layer": "json_lexical",
+      "expected_rule": "fractional numbers are excluded from template-visible v1 values"
+    },
+    {
+      "id": "integer-overflow",
+      "raw_path": "fixtures/t0.2/invalid-json/integer-overflow.json",
+      "expected_layer": "json_number_range",
+      "expected_rule": "template-visible integers are signed 64-bit"
+    },
+    {
+      "id": "embedded-nul",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/messages/0/content",
+        "value": "x\u0000y"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "pattern",
+      "expected_rule": "template-visible request strings prohibit embedded NUL"
+    },
+    {
+      "id": "duplicate-template-name",
+      "base": "fixtures/t0.2/valid/named-bundle-multiturn-request.json",
+      "mutation": {
+        "operation": "append",
+        "path": "/template/bundle/candidates",
+        "value": {
+          "name": "default",
+          "source": "OTHER"
+        }
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "template candidate names are unique"
+    },
+    {
+      "id": "empty-template-bundle",
+      "base": "fixtures/t0.2/valid/named-bundle-multiturn-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/template/bundle/candidates",
+        "value": []
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "minItems",
+      "expected_rule": "named template bundles contain at least one candidate"
+    },
+    {
+      "id": "missing-template-bundle",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "remove",
+        "path": "/template/bundle"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "required",
+      "expected_rule": "template.bundle is required"
+    },
+    {
+      "id": "missing-required-default",
+      "base": "fixtures/t0.2/valid/media-processor-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/template/bundle/candidates/0/name",
+        "value": "other"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "processor profile-default selection requires a default candidate"
+    },
+    {
+      "id": "unknown-object-field",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "add",
+        "path": "/future_field",
+        "value": true
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "additionalProperties",
+      "expected_rule": "unknown v1 fields are rejected"
+    },
+    {
+      "id": "unknown-content-block",
+      "base": "fixtures/t0.2/valid/media-processor-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/messages/0/content/0/type",
+        "value": "future"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "const",
+      "expected_rule": "content block discriminators are closed in v1"
+    },
+    {
+      "id": "invalid-role",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/messages/0/role",
+        "value": "model"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "enum",
+      "expected_rule": "message roles are the closed v1 enum"
+    },
+    {
+      "id": "ambiguous-reasoning-source",
+      "base": "fixtures/t0.2/valid/continue-final-message-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/messages/0/reasoning/source",
+        "value": "arbitrary_property"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "enum",
+      "expected_rule": "reasoning source is closed and cannot authorize arbitrary property access"
+    },
+    {
+      "id": "executable-tool",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "add",
+        "path": "/tools",
+        "value": [
+          {
+            "type": "callable",
+            "python": "lookup"
+          }
+        ]
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "const",
+      "expected_rule": "production tools are data-only function definitions"
+    },
+    {
+      "id": "unsupported-tool-arguments-representation",
+      "base": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/messages/1/tool_calls/0/function/arguments/representation",
+        "value": "python_object"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "const",
+      "expected_rule": "tool arguments preserve only object or json_text forms"
+    },
+    {
+      "id": "invalid-json-text-tool-arguments",
+      "base": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/messages/1/tool_calls/1/function/arguments/value",
+        "value": "{"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "json_text arguments contain one strict JSON value while preserving original text"
+    },
+    {
+      "id": "duplicate-tool-call-id",
+      "base": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/messages/1/tool_calls/1/id",
+        "value": "call-1"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "tool-call identities are unique within one request"
+    },
+    {
+      "id": "malformed-document",
+      "base": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/documents/0",
+        "value": "not-an-object"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "type",
+      "expected_rule": "documents are ordered objects"
+    },
+    {
+      "id": "media-url-authority",
+      "base": "fixtures/t0.2/valid/media-processor-request.json",
+      "mutation": {
+        "operation": "add",
+        "path": "/messages/0/content/1/url",
+        "value": "https://example.invalid/image.png"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "additionalProperties",
+      "expected_rule": "media blocks expose only opaque media_id and never renderer URL authority"
+    },
+    {
+      "id": "caller-placeholder-assertion",
+      "base": "fixtures/t0.2/valid/media-processor-request.json",
+      "mutation": {
+        "operation": "add",
+        "path": "/messages/0/content/1/emitted_literal",
+        "value": "<|image|>"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "additionalProperties",
+      "expected_rule": "placeholder literal, occurrence, span, and count are renderer-derived"
+    },
+    {
+      "id": "caller-capability-authorization",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "add",
+        "path": "/required_capabilities",
+        "value": [
+          "StructuredContent"
+        ]
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "additionalProperties",
+      "expected_rule": "request capability authorization is renderer-derived"
+    },
+    {
+      "id": "missing-normalizer",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "remove",
+        "path": "/render_input_normalizer_identity"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "required",
+      "expected_rule": "normalizer identity is always explicit"
+    },
+    {
+      "id": "empty-normalizer",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/render_input_normalizer_identity",
+        "value": ""
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "minLength",
+      "expected_rule": "empty string is not the no-normalization identity"
+    },
+    {
+      "id": "unknown-normalizer",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/render_input_normalizer_identity",
+        "value": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "normalizer digest must resolve to an authenticated known contract"
+    },
+    {
+      "id": "mismatched-normalizer-profile",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/render_input_normalizer_identity",
+        "value": "urn:templarity:normalizer:other-profile:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "normalizer profile key must equal the outer compatibility profile mapping"
+    },
+    {
+      "id": "mutually-exclusive-options",
+      "base": "fixtures/t0.2/valid/named-bundle-multiturn-request.json",
+      "mutation": {
+        "operation": "add",
+        "path": "/options/continue_final_message",
+        "value": {
+          "enabled": true,
+          "final_field": "content"
+        }
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "enabled continuation and true generation prompt are mutually exclusive"
+    },
+    {
+      "id": "duplicate-special-token-name",
+      "base": "fixtures/t0.2/valid/named-bundle-multiturn-request.json",
+      "mutation": {
+        "operation": "append",
+        "path": "/special_tokens",
+        "value": {
+          "name": "bos_token",
+          "value": "<bos>"
+        }
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "special-token names are unique"
+    },
+    {
+      "id": "duplicate-ordered-member-name",
+      "base": "fixtures/t0.2/valid/structured-reasoning-tools-documents-request.json",
+      "mutation": {
+        "operation": "append",
+        "path": "/tools/0/function/parameters/members",
+        "value": {
+          "name": "type",
+          "value": "duplicate"
+        }
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "ordered-object member names are unique while member order remains observable"
+    },
+    {
+      "id": "template-name-one-over",
+      "base": "fixtures/t0.2/valid/exact-fit-template-name-request.json",
+      "generator": {
+        "operation": "replace_with_repeated_ascii",
+        "paths": [
+          "/template/bundle/candidates/0/name",
+          "/template/selection/name"
+        ],
+        "character": "n",
+        "bytes": 257
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "maxLength",
+      "expected_rule": "template names accept 256 UTF-8 bytes and reject 257"
+    },
+    {
+      "id": "json-depth-one-over",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "generator": {
+        "operation": "add_nested_ordered_arrays",
+        "path": "/documents",
+        "array_count": 59,
+        "observed_root_depth": 65
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "decoded request nesting depth is at most 64"
+    },
+    {
+      "id": "request-json-bytes-one-over",
+      "base": "fixtures/t0.2/valid/minimal-single-string-request.json",
+      "generator": {
+        "operation": "pad_request_utf8",
+        "path": "/messages/0/content",
+        "serialization": "UTF-8 JSON with ensure_ascii false and separators comma/colon",
+        "hard_maximum_bytes": 16777216,
+        "exact_fit_bytes": 16777216,
+        "observed_bytes": 16777217
+      },
+      "expected_layer": "pre_decode_bound",
+      "expected_rule": "raw request JSON accepts the exact hard maximum and rejects one byte over"
+    },
+    {
+      "id": "native-result-missing-native-identity",
+      "base": "fixtures/t0.2/valid/minimal-native-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/native_formatter_identity",
+        "value": null
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "type",
+      "expected_rule": "native results require registry and native formatter identities"
+    },
+    {
+      "id": "python-result-with-native-identity",
+      "base": "fixtures/t0.2/valid/minimal-python-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/native_formatter_identity",
+        "value": "urn:templarity:formatter:sha256:4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "type",
+      "expected_rule": "Python results carry null native-only identities"
+    },
+    {
+      "id": "unknown-result-capability",
+      "base": "fixtures/t0.2/valid/minimal-native-result.json",
+      "mutation": {
+        "operation": "append",
+        "path": "/required_capabilities",
+        "value": "FutureCapability"
+      },
+      "expected_layer": "schema",
+      "expected_schema_keyword": "enum",
+      "expected_rule": "unknown v1 capability names are rejected"
+    },
+    {
+      "id": "exercised-capability-missing-required",
+      "base": "fixtures/t0.2/valid/minimal-native-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/exercised_capabilities",
+        "value": []
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "exercised capabilities include every required capability"
+    },
+    {
+      "id": "overlapping-media-spans",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/tokenization_contract/media_annotations/1/utf8_span/start",
+        "value": 11
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "annotation spans are ordered and non-overlapping"
+    },
+    {
+      "id": "out-of-range-media-span",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/tokenization_contract/media_annotations/2/utf8_span/end",
+        "value": 32
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "annotation spans are within rendered UTF-8 bytes"
+    },
+    {
+      "id": "reordered-media-annotations",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "swap",
+        "paths": [
+          "/tokenization_contract/media_annotations/0",
+          "/tokenization_contract/media_annotations/1"
+        ]
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "annotation order equals rendered occurrence order"
+    },
+    {
+      "id": "media-literal-mismatch",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/tokenization_contract/media_annotations/0/emitted_literal",
+        "value": "<|video|>"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "each UTF-8 span selects exactly its recorded literal"
+    },
+    {
+      "id": "missing-media-annotation",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "remove",
+        "path": "/tokenization_contract/media_annotations/2"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "every emitted media occurrence has exactly one annotation"
+    },
+    {
+      "id": "duplicate-required-special-token-name",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "append",
+        "path": "/tokenization_contract/required_special_tokens",
+        "value": {
+          "name": "image_token",
+          "value": "<|other-image|>",
+          "atomic": true
+        }
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "required special-token names are unique"
+    },
+    {
+      "id": "annotation-tokenizer-identity-mismatch",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/tokenization_contract/media_annotations/0/tokenizer_identity",
+        "value": "urn:templarity:tokenizer:sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "annotation tokenizer identity equals the enclosing tokenization-contract identity"
+    },
+    {
+      "id": "media-result-normalizer-mismatch",
+      "base": "fixtures/t0.2/valid/media-result.json",
+      "mutation": {
+        "operation": "replace",
+        "path": "/render_input_normalizer_identity",
+        "value": "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f"
+      },
+      "expected_layer": "semantic",
+      "expected_rule": "result applied normalizer identity equals the originating request identity"
+    }
+  ]
+}

@@ -178,3 +178,85 @@ Reviewed the documentation-only diff, checked that the new rule names
 `~/tmp/` and prohibits `/tmp/`, verified removal of the exact completed T0.1
 temporary targets, and ran `git diff --check`. No build or CTest applies to
 this repository-guidance-only change.
+
+## 2026-08-02 — T0.2 logical contract freeze
+
+### Request
+
+Follow the separately supplied T0.2 instruction document, preserve the new
+`~/tmp/` cleanup policy, and freeze the logical request, result,
+host-tokenization, normalizer, capability, bounds, and ownership contracts
+without beginning implementation or T0.3.
+
+### Actions and intent
+
+- Started from the merged T0.1 state plus the retained temporary-file-policy
+  commit. Added four JSON Schema Draft 2020-12 schemas with stable logical IDs,
+  a normative request/result contract, and exact contract and fixture
+  manifests.
+- Froze closed request objects, exact template selection, source-qualified
+  reasoning states, data-only tools, explicit ordered objects, opaque media,
+  options and special tokens. Restricted template-visible numbers to canonical
+  signed 64-bit integers so native serialization need not guess unrestricted
+  Python floating-point behavior.
+- Added two digest-bound normalizer contracts, a 20-name renderer-derived
+  capability vocabulary, a machine-readable hard-bound table, and the logical
+  host/renderer ownership boundary. Kept compatibility profile and fallback
+  policy as outer-call fields and left public bits, status mapping, C lifetime,
+  worker protocol, and operational fallback state to T0.3.
+- Added 10 valid fixtures, 48 invalid cases, and exact malformed byte fixtures.
+  The invalid manifest distinguishes strict-decode, lexical/range, schema, and
+  semantic enforcement and records the intended schema keyword where
+  applicable.
+- Updated the project plan, README, and repository guidance consistently.
+  The prior `~/tmp/` requirement remains intact. No T0.1 profile,
+  qualification lock, probe, verifier, expected output, or evidence manifest
+  was modified.
+
+### Problems and resolution
+
+The initial schema represented explicit-null reasoning without retaining its
+source field, so it could not distinguish `reasoning` null from
+`reasoning_content` null. Reasoning was changed to a source-qualified
+`null`/`value` union and its fixtures were updated. Initial semantic checking
+also classified invalid JSON-text tool arguments and reordered media spans too
+late; the qualification checks were corrected to report their exact intended
+rules.
+
+The first full adversarial review found stale plan wording that placed unknown
+blocks at capability gating, a `registry_semantic_version` name inconsistent
+with the logical result identity, no explicit signed-int64 exact-fit example,
+and result-side variable surfaces missing from the hard-bound table. Those
+items were corrected, affected hashes were regenerated, and validation was
+rerun. The second review found that required-special-token name uniqueness and
+request/result normalizer and tokenizer identity correlation were documented
+too weakly and lacked negative fixtures. Those contracts and three semantic
+cases were added. The third review found one last fixture inconsistency: media
+metadata derives `OrderedObjectObservation`, but the paired result omitted it.
+The result and the qualification derivation check were corrected. The fourth
+review found that the depth generator exceeded the bound by more than one and
+the raw-byte generator checked only declared numbers. The depth case now
+generates exact root depth 65, and the byte case generates and parses actual
+16 MiB exact-fit and 16 MiB-plus-one inputs in memory. A fifth complete review
+found only that the qualification summary had counted the one pre-decode bound
+case with semantic cases. The summary was split into its exact layers. A sixth
+complete review was then clean.
+
+### Verification
+
+Python 3.14.4 with python-jsonschema 4.19.2 validated all four schemas against
+the Draft 2020-12 metaschema, both normalizer semantic files, both embedded
+request examples, and all 10 positive fixtures. All 48 negative cases failed
+at their recorded layer: 19 schema rejections, 19 semantic rejections, one
+pre-decode bound rejection, and 9 exact raw-input rejections; every schema case included its intended leaf
+validator keyword. Media spans selected their exact UTF-8 literals and passed
+order, non-overlap, and original-index correlation checks. Artifact byte counts
+and SHA-256 links, the 20-name capability list, normalizer identities, local
+links, Markdown fences, JSON examples, file modes, newlines, and tracked-file
+hygiene were checked. The frozen T0.1 directories had no diff from merged
+`main`, and their sorted digest listing remained
+`5773c4e038b42608318ba20127bac7558a858b6d9257438204d9e7be9a0a6469`.
+The contract-manifest identity is
+`9eccb660a62cff6449f06b48af7cb1d1dc46ab7eef1182b0da3bfd2550f5fcd2`.
+`git diff --check` passed. There is no implementation, build system, or
+registered test suite, so no build or CTest invocation applies.
