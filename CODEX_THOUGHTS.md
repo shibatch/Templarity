@@ -21,6 +21,9 @@ that should be brought over, and create a trial pull request.
   security, documentation, verification, and pull-request guidance.
 - Kept `doc/CHAT_TEMPLATE_RENDERER.md` as the sole current architecture and
   roadmap authority rather than copying unrelated Vulformer documents.
+- Created pull request
+  [#1](https://github.com/shibatch/Templarity/pull/1) from the focused guidance
+  branch after establishing the initial `main` baseline.
 
 ### Problems and resolution
 
@@ -34,4 +37,6 @@ normalized to a regular documentation mode in the initial commit.
 
 This is a documentation-only change in a repository with no build system or
 test suite, so no build or CTest command was applicable. Markdown structure,
-repository status, and `git diff --check` are reviewed before the pull request.
+documentation file modes, repository status, and `git diff --check` were
+reviewed successfully. The opened pull request currently has no registered
+status checks.
