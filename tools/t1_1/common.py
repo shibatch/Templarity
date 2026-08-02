@@ -61,10 +61,39 @@ def _strict_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def strict_json_bytes(data: bytes) -> Any:
+def _precheck_json_nesting(text: str, maximum_depth: int) -> None:
+    depth = 0
+    in_string = False
+    escaped = False
+    for character in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == '"':
+                in_string = False
+        elif character == '"':
+            in_string = True
+        elif character in "[{":
+            depth += 1
+            if depth > maximum_depth:
+                raise ContractError("JSON nesting limit exceeded")
+        elif character in "]}":
+            depth -= 1
+
+
+def strict_json_bytes(
+    data: bytes,
+    *,
+    maximum_depth: int | None = None,
+    maximum_nodes: int | None = None,
+) -> Any:
     text = strict_utf8(data)
+    if maximum_depth is not None:
+        _precheck_json_nesting(text, maximum_depth)
     try:
-        return json.loads(
+        value = json.loads(
             text,
             object_pairs_hook=_strict_pairs,
             parse_constant=lambda _value: (_ for _ in ()).throw(ContractError("non-finite JSON number")),
@@ -73,6 +102,15 @@ def strict_json_bytes(data: bytes) -> Any:
         raise
     except (json.JSONDecodeError, UnicodeError, ValueError) as error:
         raise ContractError("invalid JSON") from error
+    except RecursionError as error:
+        raise ContractError("JSON nesting limit exceeded") from error
+    if maximum_depth is not None or maximum_nodes is not None:
+        checked_json_shape(
+            value,
+            maximum_depth=maximum_depth if maximum_depth is not None else 2**31 - 1,
+            maximum_nodes=maximum_nodes if maximum_nodes is not None else 2**31 - 1,
+        )
+    return value
 
 
 def canonical_json_bytes(value: Any, *, newline: bool) -> bytes:
@@ -105,7 +143,12 @@ def require_exact_keys(
 
 
 def require_relative_file(root: Path, relative: Any) -> Path:
-    if not isinstance(relative, str) or not relative or "\\" in relative:
+    if (
+        not isinstance(relative, str)
+        or not relative
+        or "\\" in relative
+        or len(relative.encode("utf-8")) > 4096
+    ):
         raise ContractError("invalid repository-relative path")
     pure = PurePosixPath(relative)
     if (
@@ -135,6 +178,11 @@ def checked_json_shape(value: Any, *, maximum_depth: int, maximum_nodes: int) ->
             stack.extend((item, depth + 1) for item in current.values())
         elif isinstance(current, list):
             stack.extend((item, depth + 1) for item in current)
+        elif isinstance(current, str):
+            try:
+                current.encode("utf-8")
+            except UnicodeEncodeError as error:
+                raise ContractError("decoded JSON string contains surrogate") from error
         elif isinstance(current, float):
             raise ContractError("floating-point JSON values are forbidden")
         elif isinstance(current, int) and not isinstance(current, bool):

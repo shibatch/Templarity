@@ -1,0 +1,15 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://schemas.templarity.dev/templarity.repository-tree-evidence.v1.schema.json",
+  "title":"Templarity immutable repository tree evidence v1",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["schema","repository_url","revision","tree_identity","paths"],
+  "properties":{
+    "schema":{"const":"templarity.repository-tree-evidence.v1"},
+    "repository_url":{"type":"string","pattern":"^https://[^/?#]+/[^?#]+$","maxLength":4096},
+    "revision":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "tree_identity":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "paths":{"type":"array","maxItems":100000,"uniqueItems":true,"items":{"type":"string","minLength":1,"maxLength":4096,"pattern":"^(?!/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*\\\\)[^\\u0000]+$"}}
+  }
+}

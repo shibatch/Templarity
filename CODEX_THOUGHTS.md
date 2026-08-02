@@ -679,3 +679,69 @@ implementation, build system, or registered CTest suite. After verification,
 the exact two task virtual environments and copied 29-wheel directory under
 `~/tmp/` were inspected and removed; the source cache and unrelated paths were
 left unchanged.
+
+## 2026-08-02: T1.1 review follow-up and reusable environments
+
+### Request and actions
+
+The user requested that reusable virtual environments live under `~/venv/`
+instead of being repeatedly reconstructed and deleted under `~/tmp/`, then
+provided `reply130.txt` with three merge blockers and five hardening points.
+Updated `AGENTS.md` to distinguish persistent, purpose-named virtual
+environments from disposable scratch. Reconstructed and retained the two exact
+pip-free environments as
+`~/venv/templarity-hf-b3a36037-cpython314-a` and
+`~/venv/templarity-hf-b3a36037-cpython314-b`.
+
+Extended admission to distinguish an exact standalone UTF-8 template from a
+string selected from a strict JSON container. The latter now binds the complete
+container byte count and hash, a closed top-level-member selection rule, and
+the decoded template byte count and raw hash. Converted one project-owned
+positive fixture to the JSON-container form and added duplicate-key,
+missing-member, wrong-type, container-count, and container-digest negatives.
+
+Added explicit JSON type checks for semantic version, access booleans, and the
+serialization newline flag, plus the three exact boolean/integer confusion
+cases reported by review. Added bounded pre-parse nesting inspection, iterative
+depth/node/scalar checks, and stable deep-JSON rejection. Generalized notice
+absence to a closed repository/revision/tree evidence schema. Admission now
+authenticates the policy, bounds, admission schema, and tree-evidence schema,
+and every record binds their aggregate T1.1 contract identity. Runner
+observations bind the same contract identity and a deterministic implementation
+identity covering the shared strict-input helpers and runner source.
+
+Publication now uses a uniquely owned `tempfile.mkdtemp()` directory under
+`~/tmp/`, explicitly requires staging and output to share a filesystem, and
+retains its non-overwriting hard-link publication rule. Added executed checks
+for cross-filesystem rejection, preservation of an existing output, and cleanup
+after both pre-link and post-link failures.
+
+### Problems and resolution
+
+Moving the notice-absence positive to a JSON container initially made the old
+contradiction mutation point at a path no longer present in the synthetic tree;
+updated it to the exact container path. The synthetic tree evidence also had to
+include the retained invalid-container inputs so its claimed path inventory
+remained truthful. Regenerated the two provenance identities, runner
+observation, all affected manifests, and the aggregate T1.1 contract identity.
+
+### Verification
+
+Both retained environments passed `pip check`, contain no pip executable, and
+passed the frozen T0.1 verifier's 31 checks with identical normalized SHA-256
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+The complete T1.1 suite passed in both environments with four contract checks,
+two positive admission forms, four runner checks, 42 actually executed negative
+cases, three reproducibility comparisons, four environment-link checks, 25
+manifest entries, 73 frozen files, and five documentation checks.
+
+Draft 2020-12 metaschema validation passed for both new schemas; both positive
+records and repository tree evidence validated, while all three reported
+boolean/integer confusions were rejected. The 14 applicable frozen T0.3 check
+families passed. Repository-wide strict JSON (excluding declared malformed
+inputs), Markdown fences, local links, modes, EOF newlines, frozen T0 byte
+comparison, generated-artifact searches, and `git diff --check` passed. No
+build or CTest applies because the repository still has no native
+implementation, build system, or registered CTest suite. No task-owned T1.1
+scratch remains under `~/tmp/`; both reusable environments remain under
+`~/venv/` as requested.

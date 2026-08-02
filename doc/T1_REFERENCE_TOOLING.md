@@ -26,9 +26,13 @@ env -i LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
   --source-root fixtures/t1.1/synthetic-repositories/notice-present
 ```
 
-`QUALIFICATION_PYTHON` is the CPython executable in an environment reconstructed
-from the frozen T0.1 hashed requirements and exact qualification wheel. Before
-rendering, the runner verifies the profile, environment lock, evidence,
+`QUALIFICATION_PYTHON` is the CPython executable in a reusable environment
+under `~/venv/`, reconstructed from the frozen T0.1 hashed requirements and
+exact qualification wheel. The two retained qualification environments use
+`~/venv/templarity-hf-b3a36037-cpython314-a` and
+`~/venv/templarity-hf-b3a36037-cpython314-b`; they are reused rather than
+deleted after each task. Before rendering, the runner verifies the profile,
+environment lock, evidence,
 interpreter build and executable, recorded Ubuntu/kernel/architecture/glibc
 platform, complete installed distribution set, semantic versions, and
 authoritative installed Transformers source hashes. It directly calls the
@@ -57,7 +61,9 @@ Retained observations are UTF-8 JSON with keys sorted lexicographically,
 minimal separators, literal Unicode, and one final newline. Identities use
 SHA-256 over exact input and template bytes. Observations contain no timestamp,
 temporary path, local environment path, locale-dependent value, or hash-seed
-ordering.
+ordering. Every observation also binds the authenticated T1.1 contract identity
+and a deterministic implementation identity covering the shared strict-input
+helpers and runner source that produced it.
 
 ## Exact-file source admission
 
@@ -76,30 +82,48 @@ PYTHONDONTWRITEBYTECODE=1 python3 tools/t1_1/admit_source.py \
 ```
 
 Supplying `--publish PATH` writes the canonical record with exclusive creation
-only after every check passes. A failed or partial write removes that exact
-target. Candidate inspection and qualification scratch belong under `~/tmp/`;
-rejected source bytes and partial records are never retained in the repository.
+only after every check passes. Each invocation owns a uniquely created staging
+directory below `~/tmp/`; the complete staged file is hard-linked without
+overwrite to the final path. The staging and output directories must be on the
+same filesystem, and the tool rejects the operation before writing when they
+are not. A failed or partial write, including a failure after the link, removes
+that exact target and staging directory. Candidate inspection and qualification
+scratch belong under `~/tmp/`; reusable virtual environments belong under
+`~/venv/`. Rejected source bytes and partial records are never retained in the
+repository.
 
 An admitted record binds an HTTPS official repository, immutable 40-hex Git
-revision and tree, repository-relative source path, strict standalone UTF-8
-decoding, source byte count and digest, Apache-2.0 evidence and exact-file
-coverage basis, attribution decision, present notice evidence or authenticated
-absence tied to the same revision/tree, public ungated access, an explicit
-human admission decision, the frozen profile, serialization, and record
-identity. The record identity is SHA-256 over canonical JSON for the complete
-record excluding `provenance_record_identity`, without a trailing newline.
-The retained record adds one final newline.
+revision and tree, repository-relative source path, Apache-2.0 evidence and
+exact-file coverage basis, attribution decision, present notice evidence or
+authenticated absence tied to the same repository/revision/tree, public
+ungated access, an explicit human admission decision, the frozen profile, the
+authenticated T1.1 admission-contract identity, serialization, and record
+identity. Authenticated absence uses the general closed
+[`repository-tree-evidence` schema](../schemas/templarity.repository-tree-evidence.v1.schema.json),
+not a synthetic-repository-only format.
 
-The verifier proves local byte counts and hashes, closed fields, immutable
-syntax, bounded relative paths, allowlist membership, access flags, consistency
-of the supplied evidence, explicit decisions, deterministic serialization, and
-failure-atomic publication. It cannot prove repository authenticity from local
-files, interpret a license, decide whether license text legally covers a file,
-or supply legal approval. Those judgments must be explicit evidence reviewed by
-a human; a repository or model-card license label is never admitted
-automatically. The initial allowlist is Apache-2.0 only. Policy-excluded,
-gated, custom, ambiguous, missing, mutable, or inconsistent evidence fails
-closed.
+Two source storage forms are admitted. `standalone_utf8` binds the exact source
+file bytes after strict UTF-8 decoding without normalization.
+`json_string_member` separately binds the complete strict-UTF-8 JSON container
+byte count and SHA-256, a closed `top_level_member` selection rule, and the
+UTF-8 byte count and raw SHA-256 of the decoded string. Duplicate container
+keys, a missing selected member, or a non-string selected member fail closed.
+The record identity is SHA-256 over canonical JSON for the complete record
+excluding `provenance_record_identity`, without a trailing newline. The
+retained record adds one final newline.
+
+The verifier proves local byte counts and hashes, explicit JSON types, closed
+fields, bounded depth and node counts, immutable syntax, bounded canonical
+relative paths, allowlist membership, access flags, consistency of the supplied
+evidence, explicit decisions, admission-contract identity, deterministic
+serialization, and failure-atomic publication. It authenticates the exact
+policy, bounds, and schema bytes before admission. It cannot prove repository
+authenticity from local files, interpret a license, decide whether license text
+legally covers a file, or supply legal approval. Those judgments must be
+explicit evidence reviewed by a human; a repository or model-card license label
+is never admitted automatically. The initial allowlist is Apache-2.0 only.
+Policy-excluded, gated, custom, ambiguous, missing, mutable, or inconsistent
+evidence fails closed.
 
 ## Qualification
 

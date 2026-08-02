@@ -33,10 +33,37 @@ PROFILE_MANIFEST_SHA256 = "sha256:e6a05ffb15f48240bd650eccc43ea3dafa203ddcc72bd6
 ENVIRONMENT_LOCK_SHA256 = "sha256:676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49"
 QUALIFICATION_EVIDENCE_SHA256 = "sha256:0289437fac9b7c01acadd995943ed6d0e44d464e0508336661af893be133af3b"
 EXPECTED_PYTHON_EXECUTABLE_SHA256 = "sha256:b8d8288faefdd300201f43fcf00f6f539a27218eeed3a3dff5ab10b9c4c99700"
+ADMISSION_POLICY_SHA256 = "sha256:2cbeb7a03dd35a2077bd9b8c6c77347605ba324310ddfbae4bbd135e67ee64a2"
+DEVELOPMENT_BOUNDS_SHA256 = "sha256:14fa4db61f22142df3fdbd364ae33421c5876aa298c52a025ec516a19b5f2d0f"
+ADMISSION_SCHEMA_SHA256 = "sha256:7d51abe684375a03e8b62cb0ba4e65ede5fb22f8a9968be9b1e907ff620f8d09"
+TREE_EVIDENCE_SCHEMA_SHA256 = "sha256:57146a477528c314cb1809b809096b7307a56dbade60c2fd1accab2233b73716"
+T1_1_CONTRACT_IDENTITY = "sha256:8f70b5112be0772419660ea790936b5ab12328b1bd46c55a8d1369366fd4c0f9"
 
 
 def load_contract(path: str) -> Any:
     return strict_json_bytes((ROOT / path).read_bytes())
+
+
+def load_authenticated_bounds() -> dict[str, int]:
+    artifacts = (
+        ("contracts/t1.1/admission-policy.json", ADMISSION_POLICY_SHA256),
+        ("contracts/t1.1/development-bounds.json", DEVELOPMENT_BOUNDS_SHA256),
+        ("schemas/templarity.template-source-admission.v1.schema.json", ADMISSION_SCHEMA_SHA256),
+        ("schemas/templarity.repository-tree-evidence.v1.schema.json", TREE_EVIDENCE_SCHEMA_SHA256),
+    )
+    for relative, expected in artifacts:
+        if sha256_bytes((ROOT / relative).read_bytes()) != expected:
+            raise ContractError("T1.1 runner contract artifact mismatch")
+    return load_contract("contracts/t1.1/development-bounds.json")["runner"]
+
+
+def runner_implementation_identity() -> str:
+    artifacts = ("tools/t1_1/common.py", "tools/t1_1/reference_runner.py")
+    listing = b"".join(
+        (relative + "\0" + sha256_bytes((ROOT / relative).read_bytes()) + "\n").encode()
+        for relative in artifacts
+    )
+    return sha256_bytes(listing)
 
 
 def set_resource_bounds(bounds: dict[str, int]) -> None:
@@ -163,10 +190,16 @@ def reject_nondeterministic_template(template: str, ctu: Any, jinja2: Any) -> No
 
 
 def run(input_path: Path, source_root: Path) -> bytes:
-    bounds_contract = load_contract("contracts/t1.1/development-bounds.json")
-    bounds = bounds_contract["runner"]
+    bounds = load_authenticated_bounds()
     raw = read_bounded_file(input_path, bounds["input_json_bytes"])
-    request = validate_input(strict_json_bytes(raw), bounds)
+    request = validate_input(
+        strict_json_bytes(
+            raw,
+            maximum_depth=bounds["json_nesting"],
+            maximum_nodes=bounds["json_nodes"],
+        ),
+        bounds,
+    )
     template_path = require_relative_file(source_root, request["template_path"])
     template_bytes = read_bounded_file(template_path, bounds["template_utf8_bytes"])
     template = strict_utf8(template_bytes)
@@ -189,6 +222,8 @@ def run(input_path: Path, source_root: Path) -> bytes:
         "schema":"templarity.reference-runner-observation.v1",
         "compatibility_profile":PROFILE_ID,
         "reference_environment_identity":"sha256:676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49",
+        "t1_1_contract_identity":T1_1_CONTRACT_IDENTITY,
+        "runner_implementation_identity":runner_implementation_identity(),
         "input_identity":sha256_bytes(raw),
         "template_identity":sha256_bytes(template_bytes),
         "rendered":rendered,

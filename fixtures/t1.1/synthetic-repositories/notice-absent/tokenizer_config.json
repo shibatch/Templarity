@@ -1,0 +1,4 @@
+{
+  "chat_template":"{{ messages[0].role }}={{ messages[0].content }}\n",
+  "synthetic_metadata":"T1.1 JSON-container qualification"
+}

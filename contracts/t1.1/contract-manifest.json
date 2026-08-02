@@ -3,8 +3,9 @@
   "scope":"development-only pinned runner bounds and fail-closed source admission; no public ABI or runtime authority",
   "artifacts":[
     {"path":"contracts/t1.1/admission-policy.json","bytes":973,"sha256":"2cbeb7a03dd35a2077bd9b8c6c77347605ba324310ddfbae4bbd135e67ee64a2"},
-    {"path":"contracts/t1.1/development-bounds.json","bytes":687,"sha256":"384c7992ac0328f6ac0a0fd01585ba252e25cce1c0a5c7209f537debf3f32f55"},
-    {"path":"schemas/templarity.template-source-admission.v1.schema.json","bytes":5429,"sha256":"a0c8b700579eac7168dce80b7e99224f6a9a448292ae4ee98b5aefb0c38d2baa"}
+    {"path":"contracts/t1.1/development-bounds.json","bytes":725,"sha256":"14fa4db61f22142df3fdbd364ae33421c5876aa298c52a025ec516a19b5f2d0f"},
+    {"path":"schemas/templarity.template-source-admission.v1.schema.json","bytes":6406,"sha256":"7d51abe684375a03e8b62cb0ba4e65ede5fb22f8a9968be9b1e907ff620f8d09"},
+    {"path":"schemas/templarity.repository-tree-evidence.v1.schema.json","bytes":860,"sha256":"57146a477528c314cb1809b809096b7307a56dbade60c2fd1accab2233b73716"}
   ],
-  "contract_identity":"sha256:e5265d9a6957f66c66fa05ec3c192dfd1422381c89bccb396deb716310d5d3d6"
+  "contract_identity":"sha256:8f70b5112be0772419660ea790936b5ab12328b1bd46c55a8d1369366fd4c0f9"
 }

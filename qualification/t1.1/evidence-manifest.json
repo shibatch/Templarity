@@ -1,14 +1,14 @@
 {
   "schema":"templarity.t1.1-qualification-evidence-manifest.v1",
   "scope":"offline deterministic qualification tooling and expected observations",
-  "environment":"two independent pip-free CPython 3.14.4 virtual environments reconstructed offline from the frozen T0.1 lock and exact 29-wheel cache; LC_ALL=C; TZ=UTC; PYTHONDONTWRITEBYTECODE=1; PYTHONHASHSEED=1 and 987654",
+  "environment":"two independent reusable pip-free CPython 3.14.4 virtual environments under ~/venv/ reconstructed offline from the frozen T0.1 lock and exact 29-wheel cache; LC_ALL=C; TZ=UTC; PYTHONDONTWRITEBYTECODE=1; PYTHONHASHSEED=1 and 987654",
   "artifacts":[
     {"path":"qualification/t1.1/environment-link.json","bytes":1188,"sha256":"1ac86f8f3543b3396f5e0fb0e329076190e13afa03aecedf49452ffa97e0b256"},
-    {"path":"qualification/t1.1/expected-output.json","bytes":345,"sha256":"a12b7fbc700aa1d0d06bff00f69ba70927f93a9bde9257251c190dc266348328"},
-    {"path":"qualification/t1.1/expected-runner-output.json","bytes":519,"sha256":"c8cac81f9224d945e336e059e536c442b54decf503aadea34ac96f17ba6f2b0c"},
-    {"path":"qualification/t1.1/verify.py","bytes":22144,"sha256":"63764dc4ed26b5460bfb3d4c195b92213dc90cab123d8adb983e9514a1720d13"},
-    {"path":"tools/t1_1/admit_source.py","bytes":13058,"sha256":"8227a9f72947f3cff845260b52f88ee8c98f49640691867b5923c17f21c24dc4"},
-    {"path":"tools/t1_1/common.py","bytes":5927,"sha256":"b8ba2627686defe9bbe30df2d2fb4fe17d94270275f05b976eb185347d8a7b07"},
-    {"path":"tools/t1_1/reference_runner.py","bytes":11343,"sha256":"9a1baa19189e7151515676c1f286e7ee9acc9b6f6b46b8569d60a34e5e1b5deb"}
+    {"path":"qualification/t1.1/expected-output.json","bytes":345,"sha256":"b9acccfd404254a7ee7a74cc7b3f1f1e1c16c094ba14142a52bd52c403cbf512"},
+    {"path":"qualification/t1.1/expected-runner-output.json","bytes":725,"sha256":"8d1088f7ff3e4f27054938cbfa20c7b9f6d02c4b8c9f645ce18f4b2d991b32ba"},
+    {"path":"qualification/t1.1/verify.py","bytes":27325,"sha256":"98a59f59682c27873044d5476da94956d6af1c1c4170562c652c393f884a0894"},
+    {"path":"tools/t1_1/admit_source.py","bytes":19144,"sha256":"c6f50852ac47caa1a021c5f570c4dae34c1b243e8ae72df3a87927dc7f6e775f"},
+    {"path":"tools/t1_1/common.py","bytes":7471,"sha256":"0c0f90b05a16b92d5b13f1e9b0d8d6c2a94508a8d385fd7bfcb7a1491fc3084a"},
+    {"path":"tools/t1_1/reference_runner.py","bytes":13047,"sha256":"b5a9d3a262c3deb8755aec38869bfcd635e1926344f28358676c417cec082dd0"}
   ]
 }

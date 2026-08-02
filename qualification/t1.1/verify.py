@@ -72,6 +72,7 @@ def check_contracts(_state: dict[str, Any]) -> int:
     bounds = load("contracts/t1.1/development-bounds.json")
     policy = load("contracts/t1.1/admission-policy.json")
     schema = load("schemas/templarity.template-source-admission.v1.schema.json")
+    tree_schema = load("schemas/templarity.repository-tree-evidence.v1.schema.json")
     if bounds["schema"] != "templarity.t1.1-development-bounds.v1":
         raise AssertionError("development bounds identity mismatch")
     if policy["allowed_spdx_licenses"] != ["Apache-2.0"]:
@@ -80,7 +81,9 @@ def check_contracts(_state: dict[str, Any]) -> int:
         raise AssertionError("admission schema is not closed Draft 2020-12")
     if set(schema["required"]) != set(schema["properties"]):
         raise AssertionError("admission schema top-level fields are not fully required")
-    return 3
+    if tree_schema.get("additionalProperties") is not False or tree_schema["properties"]["schema"].get("const") != "templarity.repository-tree-evidence.v1":
+        raise AssertionError("repository tree evidence schema mismatch")
+    return 4
 
 
 def positive_records() -> list[tuple[str, str]]:
@@ -162,8 +165,17 @@ def check_runner_positive(state: dict[str, Any]) -> int:
 
 
 def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[str, Any]) -> tuple[dict[str, Any], Path]:
-    record = deepcopy(absent if identifier == "inconsistent-notice-absence" else present)
-    root = ROOT / ("fixtures/t1.1/synthetic-repositories/notice-absent" if identifier == "inconsistent-notice-absence" else "fixtures/t1.1/synthetic-repositories/notice-present")
+    absent_cases = {
+        "inconsistent-notice-absence", "container-byte-count-mismatch",
+        "container-digest-mismatch", "container-duplicate-member",
+        "container-member-missing", "container-member-wrong-type",
+    }
+    record = deepcopy(absent if identifier in absent_cases else present)
+    root = ROOT / (
+        "fixtures/t1.1/synthetic-repositories/notice-absent"
+        if identifier in absent_cases
+        else "fixtures/t1.1/synthetic-repositories/notice-present"
+    )
     if identifier == "missing-license-evidence": record["license"]["evidence_path"] = "MISSING.fixture"
     elif identifier == "mutable-revision": record["official_repository"]["revision"] = "main"
     elif identifier == "malformed-revision": record["official_repository"]["revision"] = "1" * 39 + "z"
@@ -172,6 +184,18 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
     elif identifier == "noncanonical-source-path": record["official_repository"]["source_path"] = "templates//admitted.jinja"
     elif identifier == "source-byte-count-mismatch": record["source"]["decoded_utf8_bytes"] += 1
     elif identifier == "source-digest-mismatch": record["source"]["sha256"] = "sha256:" + "0" * 64
+    elif identifier == "container-byte-count-mismatch": record["source"]["container_bytes"] += 1
+    elif identifier == "container-digest-mismatch": record["source"]["container_sha256"] = "sha256:" + "0" * 64
+    elif identifier in {"container-duplicate-member", "container-member-missing", "container-member-wrong-type"}:
+        details = {
+            "container-duplicate-member": ("invalid-source/duplicate-member.json", 51, "sha256:f6d0ddff8dbe958b4545f87527a4b0a0e3fbd0efa48fa35b8b3726d10724495b"),
+            "container-member-missing": ("invalid-source/missing-member.json", 60, "sha256:dea52b653cf878eff9a7eb0428bbdaf39fd9404604871807ec434c97549bac55"),
+            "container-member-wrong-type": ("invalid-source/wrong-member-type.json", 24, "sha256:c11480a566f5db0a5be273ea30d6221b53dc4e3354e9f9cac30dbfcabce98fbb"),
+        }
+        path, count, identity = details[identifier]
+        record["official_repository"]["source_path"] = path
+        record["source"]["container_bytes"] = count
+        record["source"]["container_sha256"] = identity
     elif identifier == "license-digest-mismatch": record["license"]["evidence_sha256"] = "sha256:" + "0" * 64
     elif identifier == "license-outside-allowlist": record["license"]["spdx_identifier"] = "MIT"
     elif identifier == "gated-access": record["access"] = {"classification":"gated", "public":False, "gated":True}
@@ -180,8 +204,12 @@ def admission_mutation(identifier: str, present: dict[str, Any], absent: dict[st
     elif identifier == "missing-coverage-basis": record["license"]["coverage_basis"] = ""
     elif identifier == "missing-attribution-decision": del record["copyright_and_attribution"]["attribution_decision"]
     elif identifier == "missing-notice-decision": del record["notice"]
-    elif identifier == "inconsistent-notice-absence": record["notice"]["checked_notice_paths"] = ["templates/admitted.jinja"]
+    elif identifier == "inconsistent-notice-absence": record["notice"]["checked_notice_paths"] = ["tokenizer_config.json"]
     elif identifier == "unknown-record-field": record["unknown"] = True
+    elif identifier == "semantic-version-boolean": record["semantic_version"] = True
+    elif identifier == "access-numeric-booleans": record["access"] = {"classification":"public_ungated", "public":1, "gated":0}
+    elif identifier == "serialization-numeric-boolean": record["serialization"]["final_newline"] = 1
+    elif identifier == "admission-contract-identity-mismatch": record["admission_contract_identity"] = "sha256:" + "0" * 64
     elif identifier == "policy-excluded-neutral-repository": record["official_repository"]["url"] = "https://fixtures.templarity.dev/policy-excluded-family-a"
     else: raise AssertionError(f"unimplemented admission mutation: {identifier}")
     return record, root
@@ -197,9 +225,13 @@ def check_negative_cases(state: dict[str, Any]) -> int:
     admission_ids = {
         "missing-license-evidence", "mutable-revision", "malformed-revision", "absolute-source-path",
         "source-path-traversal", "noncanonical-source-path", "source-byte-count-mismatch", "source-digest-mismatch",
+        "container-byte-count-mismatch", "container-digest-mismatch", "container-duplicate-member",
+        "container-member-missing", "container-member-wrong-type",
         "license-digest-mismatch", "license-outside-allowlist", "gated-access", "custom-license",
         "ambiguous-license", "missing-coverage-basis", "missing-attribution-decision",
         "missing-notice-decision", "inconsistent-notice-absence", "unknown-record-field",
+        "semantic-version-boolean", "access-numeric-booleans", "serialization-numeric-boolean",
+        "admission-contract-identity-mismatch",
         "policy-excluded-neutral-repository",
     }
     executed: set[str] = set()
@@ -228,6 +260,21 @@ def check_negative_cases(state: dict[str, Any]) -> int:
         else:
             raise AssertionError(f"strict JSON case passed: {identifier}")
         executed.add(identifier)
+
+    bounds = load("contracts/t1.1/development-bounds.json")["admission"]
+    deep_json = ("[" * 10000 + "0" + "]" * 10000).encode()
+    try:
+        strict_json_bytes(
+            deep_json,
+            maximum_depth=bounds["json_nesting"],
+            maximum_nodes=bounds["json_nodes"],
+        )
+    except ContractError as error:
+        if str(error) != by_id["admission-json-too-deep"]["expected"]:
+            raise AssertionError(f"wrong deep JSON rejection: {error}") from error
+    else:
+        raise AssertionError("deep admission JSON passed")
+    executed.add("admission-json-too-deep")
 
     runner_source = ROOT / "fixtures/t1.1/synthetic-repositories/notice-present"
     base_input = strict_json_bytes((runner_source / "runner-input.json").read_bytes())
@@ -284,20 +331,71 @@ def check_negative_cases(state: dict[str, Any]) -> int:
         raise AssertionError("runner network operation was not rejected")
     executed.add("runner-network-operation")
 
+    publication_prefix = "templarity-t1.1-publication-"
+    scratch_parent = Path.home() / "tmp"
+    scratch_before = set(scratch_parent.glob(publication_prefix + "*"))
     failed_output = state["scratch"] / "partial-publication.json"
-    publication_scratch = Path.home() / "tmp" / f"templarity-t1.1-publication-{os.getpid()}"
     try:
         publish_record(present, ROOT / "fixtures/t1.1/synthetic-repositories/notice-present", failed_output, qualification_fail_after_bytes=1)
     except ContractError as error:
         if (
             str(error) != by_id["failed-publication-cleanup"]["expected"]
             or failed_output.exists()
-            or publication_scratch.exists()
+            or set(scratch_parent.glob(publication_prefix + "*")) != scratch_before
         ):
             raise AssertionError("failed publication retained partial output") from error
     else:
         raise AssertionError("injected publication failure passed")
     executed.add("failed-publication-cleanup")
+
+    cross_output = state["scratch"] / "cross-filesystem.json"
+    try:
+        publish_record(
+            present,
+            ROOT / "fixtures/t1.1/synthetic-repositories/notice-present",
+            cross_output,
+            qualification_output_device=-1,
+        )
+    except ContractError as error:
+        if (
+            str(error) != by_id["cross-filesystem-publication"]["expected"]
+            or cross_output.exists()
+            or set(scratch_parent.glob(publication_prefix + "*")) != scratch_before
+        ):
+            raise AssertionError("cross-filesystem publication did not fail cleanly") from error
+    else:
+        raise AssertionError("cross-filesystem publication passed")
+    executed.add("cross-filesystem-publication")
+
+    existing_output = state["scratch"] / "existing-output.json"
+    existing_output.write_bytes(b"sentinel\n")
+    try:
+        publish_record(present, ROOT / "fixtures/t1.1/synthetic-repositories/notice-present", existing_output)
+    except ContractError as error:
+        if str(error) != by_id["existing-output-preserved"]["expected"] or existing_output.read_bytes() != b"sentinel\n":
+            raise AssertionError("existing publication target changed") from error
+    else:
+        raise AssertionError("existing publication target was overwritten")
+    executed.add("existing-output-preserved")
+
+    post_link_output = state["scratch"] / "post-link-failure.json"
+    try:
+        publish_record(
+            present,
+            ROOT / "fixtures/t1.1/synthetic-repositories/notice-present",
+            post_link_output,
+            qualification_fail_after_link=True,
+        )
+    except ContractError as error:
+        if (
+            str(error) != by_id["post-link-failure-cleanup"]["expected"]
+            or post_link_output.exists()
+            or set(scratch_parent.glob(publication_prefix + "*")) != scratch_before
+        ):
+            raise AssertionError("post-link failure retained output or scratch") from error
+    else:
+        raise AssertionError("post-link publication failure passed")
+    executed.add("post-link-failure-cleanup")
 
     empty = subprocess.run(
         [sys.executable, str(Path(__file__).resolve()), "--checks", ""], cwd=ROOT,
