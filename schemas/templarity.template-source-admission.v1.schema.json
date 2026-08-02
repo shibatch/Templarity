@@ -1,0 +1,43 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://schemas.templarity.dev/templarity.template-source-admission.v1.schema.json",
+  "title":"Templarity template-source admission record v1",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["schema","semantic_version","official_repository","source","license","copyright_and_attribution","notice","access","evidence_recording","admission_decision","reference_profile_identity","admission_contract_identity","serialization","provenance_record_identity"],
+  "properties":{
+    "schema":{"const":"templarity.template-source-admission.v1"},
+    "semantic_version":{"const":1},
+    "official_repository":{"$ref":"#/$defs/repository"},
+    "source":{"$ref":"#/$defs/source"},
+    "license":{"$ref":"#/$defs/license"},
+    "copyright_and_attribution":{"$ref":"#/$defs/attribution"},
+    "notice":{"oneOf":[{"$ref":"#/$defs/notice_present"},{"$ref":"#/$defs/notice_absent"}]},
+    "access":{"$ref":"#/$defs/access"},
+    "evidence_recording":{"$ref":"#/$defs/evidence_recording"},
+    "admission_decision":{"$ref":"#/$defs/admission_decision"},
+    "reference_profile_identity":{"const":"hf-transformers-b3a36037-cpython314-jinja316-v1"},
+    "admission_contract_identity":{"$ref":"#/$defs/sha256"},
+    "serialization":{"$ref":"#/$defs/serialization"},
+    "provenance_record_identity":{"$ref":"#/$defs/sha256"}
+  },
+  "$defs":{
+    "text":{"type":"string","minLength":1,"maxLength":4096,"pattern":"^[^\\u0000]+$"},
+    "sha256":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+    "git_identity":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "relative_path":{"type":"string","minLength":1,"maxLength":4096,"pattern":"^(?!/)(?!.*(?:^|/)(?:\\.|\\.\\.)(?:/|$))(?!.*//)(?!.*\\\\)[^\\u0000]+$"},
+    "repository":{"type":"object","additionalProperties":false,"required":["url","revision_kind","revision","tree_identity","source_path"],"properties":{"url":{"type":"string","pattern":"^https://[^/?#]+/[^?#]+$","maxLength":4096},"revision_kind":{"const":"git_commit"},"revision":{"$ref":"#/$defs/git_identity"},"tree_identity":{"$ref":"#/$defs/git_identity"},"source_path":{"$ref":"#/$defs/relative_path"}}},
+    "source":{"oneOf":[{"$ref":"#/$defs/standalone_source"},{"$ref":"#/$defs/json_member_source"}]},
+    "standalone_source":{"type":"object","additionalProperties":false,"required":["storage_form","decoding","decoded_utf8_bytes","sha256"],"properties":{"storage_form":{"const":"standalone_utf8"},"decoding":{"const":"strict_utf8_no_bom_no_normalization"},"decoded_utf8_bytes":{"type":"integer","minimum":0,"maximum":1048576},"sha256":{"$ref":"#/$defs/sha256"}}},
+    "json_member_source":{"type":"object","additionalProperties":false,"required":["storage_form","container_decoding","container_bytes","container_sha256","member_selector","decoded_utf8_bytes","sha256"],"properties":{"storage_form":{"const":"json_string_member"},"container_decoding":{"const":"strict_utf8_json_no_bom"},"container_bytes":{"type":"integer","minimum":1,"maximum":1048576},"container_sha256":{"$ref":"#/$defs/sha256"},"member_selector":{"$ref":"#/$defs/member_selector"},"decoded_utf8_bytes":{"type":"integer","minimum":0,"maximum":1048576},"sha256":{"$ref":"#/$defs/sha256"}}},
+    "member_selector":{"type":"object","additionalProperties":false,"required":["kind","name"],"properties":{"kind":{"const":"top_level_member"},"name":{"$ref":"#/$defs/text"}}},
+    "license":{"type":"object","additionalProperties":false,"required":["spdx_identifier","evidence_path","evidence_bytes","evidence_sha256","coverage_basis"],"properties":{"spdx_identifier":{"$ref":"#/$defs/text"},"evidence_path":{"$ref":"#/$defs/relative_path"},"evidence_bytes":{"type":"integer","minimum":1,"maximum":1048576},"evidence_sha256":{"$ref":"#/$defs/sha256"},"coverage_basis":{"$ref":"#/$defs/text"}}},
+    "attribution":{"type":"object","additionalProperties":false,"required":["copyright_notices","attribution_text","attribution_decision"],"properties":{"copyright_notices":{"type":"array","minItems":1,"maxItems":256,"items":{"$ref":"#/$defs/text"}},"attribution_text":{"$ref":"#/$defs/text"},"attribution_decision":{"enum":["retain","not_required_with_recorded_basis"]}}},
+    "notice_present":{"type":"object","additionalProperties":false,"required":["status","path","bytes","sha256","handling"],"properties":{"status":{"const":"present"},"path":{"$ref":"#/$defs/relative_path"},"bytes":{"type":"integer","minimum":1,"maximum":1048576},"sha256":{"$ref":"#/$defs/sha256"},"handling":{"$ref":"#/$defs/text"}}},
+    "notice_absent":{"type":"object","additionalProperties":false,"required":["status","tree_evidence_path","tree_evidence_bytes","tree_evidence_sha256","notice_candidate_rule","checked_notice_paths","basis"],"properties":{"status":{"const":"authenticated_absence"},"tree_evidence_path":{"$ref":"#/$defs/relative_path"},"tree_evidence_bytes":{"type":"integer","minimum":1,"maximum":1048576},"tree_evidence_sha256":{"$ref":"#/$defs/sha256"},"notice_candidate_rule":{"const":"repository_root_standard_notice_v1"},"checked_notice_paths":{"type":"array","minItems":1,"maxItems":256,"uniqueItems":true,"items":{"$ref":"#/$defs/relative_path"}},"basis":{"$ref":"#/$defs/text"}}},
+    "access":{"type":"object","additionalProperties":false,"required":["classification","public","gated"],"properties":{"classification":{"const":"public_ungated"},"public":{"const":true},"gated":{"const":false}}},
+    "evidence_recording":{"type":"object","additionalProperties":false,"required":["recorded_by","mechanical_scope"],"properties":{"recorded_by":{"const":"templarity-admission-tool-v1"},"mechanical_scope":{"const":"local exact-byte, path, access, allowlist, and record-consistency checks only"}}},
+    "admission_decision":{"type":"object","additionalProperties":false,"required":["decision","policy_judgment","legal_judgment_source"],"properties":{"decision":{"const":"admitted"},"policy_judgment":{"$ref":"#/$defs/text"},"legal_judgment_source":{"const":"explicit human record; never inferred by tooling from a repository label"}}},
+    "serialization":{"type":"object","additionalProperties":false,"required":["canonicalization","identity_payload","final_newline"],"properties":{"canonicalization":{"const":"UTF-8 JSON, lexicographically sorted keys, minimal separators, literal Unicode"},"identity_payload":{"const":"canonical complete record excluding provenance_record_identity, without trailing newline"},"final_newline":{"const":true}}}
+  }
+}

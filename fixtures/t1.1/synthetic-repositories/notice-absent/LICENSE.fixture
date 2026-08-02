@@ -1,0 +1,8 @@
+Synthetic file-level license evidence
+
+Copyright 2026 Templarity contributors
+
+The exact `chat_template` string in tokenizer_config.json in this synthetic fixture repository
+is licensed under the Apache License, Version 2.0 (SPDX: Apache-2.0). This
+statement exists only to qualify Templarity's project-owned synthetic test
+material and does not select a license for Templarity itself.

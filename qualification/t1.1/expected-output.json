@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "admission_positive": 2,
+    "contracts": 4,
+    "documentation": 5,
+    "environment_link": 4,
+    "frozen_baseline": 73,
+    "manifests": 30,
+    "negative_cases": 51,
+    "reproducibility": 3,
+    "runner_positive": 4
+  },
+  "result": "pass",
+  "schema": "templarity.t1.1-qualification-output.v1",
+  "selected_count": 9
+}

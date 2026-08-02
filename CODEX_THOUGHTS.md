@@ -588,3 +588,219 @@ over the complete before/after diff. Recomputed and compared all unchanged-file
 hashes, including every frozen T0.1, T0.2, and T0.3 contract artifact. No build
 or CTest applies because this is a documentation-only change and the repository
 still has no runtime implementation or build system.
+
+## 2026-08-02: T1.1 pinned reference runner and source admission
+
+### Request and actions
+
+The user requested T1.1 from the new instruction file, starting from the latest
+merged `main` only after confirming that Section 7.4, the policy exclusions,
+and the decomposed T1-T4 plan were already present. Created the focused
+`t1.1-reference-runner-admission` branch from merged commit
+`2cd67ab91cd1e783a9ae1ee64d9250c07fb42c0a` and recorded the frozen T0.1,
+T0.2, and T0.3 identities before editing.
+
+Added a development-only runner that verifies the exact frozen profile,
+CPython build and executable, Ubuntu/kernel/architecture/glibc platform,
+complete locked distribution set, semantic versions, and authoritative
+installed Transformers source identities before calling the pinned
+Transformers/Jinja helper. It accepts only bounded explicit local input,
+rejects sockets through a Python audit hook, applies process resource bounds,
+rejects nondeterministic template helpers and reserved argument overrides, and
+emits canonical path-free observations.
+
+Added the closed v1 exact-file admission schema, Apache-2.0-only policy,
+development bounds, manual fail-closed verifier, failure-atomic publication,
+two project-owned synthetic positive records (including present and
+authenticated-absent notice cases), and 29 actually executed negative cases.
+The record separates mechanical consistency from the explicit human policy
+and legal-judgment record. Added contract, fixture, and evidence manifests,
+documented exact invocation and proof limits, marked T1.1 complete, and kept
+model-specific fixture capture as the current T1.2 task. No model-specific
+source, oracle fixture, model-support claim, runtime worker, production code,
+Vulformer file, or new dependency was added.
+
+### Problems and resolution
+
+The first attempt to run the frozen T0.1 verifier with system Python failed
+because Transformers was absent; it was not counted as a pass. Located the
+previously retained exact 29-wheel qualification cache, verified the frozen
+Transformers wheel hash, and reconstructed two independent pip-free virtual
+environments under `~/tmp/` using the frozen hash lock and offline installer.
+The initial frozen aggregate calculation inherited locale collation from a
+shell pipeline; replaced it with an explicitly repository-relative UTF-8 byte
+ordering so the identity is locale-independent.
+
+The first adversarial review found that publication wrote directly to its
+final path before completion and that caller template kwargs could collide
+with runner-owned arguments. Publication now writes and syncs a private
+`~/tmp/` staging file, atomically hard-links only complete bytes without
+overwriting an existing target, and removes its exact scratch directory;
+reserved kwargs are rejected. The second review found acceptance of redundant
+path spellings, signed-64-bit overflow, and incomplete platform authentication.
+Added canonical relative-path checks, integer bounds, exact build/platform
+checks, and focused negative coverage. A third complete re-review found no
+remaining blocker or material concern. Two broad JSON diagnostics initially
+failed on intentional T0.2 invalid-JSON fixtures; the corrected repository
+check explicitly separated those negative fixtures and then passed.
+
+### Verification
+
+Both independent frozen environments passed `pip check` and contained no pip
+executable. The retained T0.1 verifier passed its 31 checks in environment A
+with hash seed 1 and environment B with hash seed 987654, producing the same
+normalized SHA-256
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+The complete T1.1 suite passed in both environments: two positive admission
+records, three contract checks, four runner checks including exact fit, 29
+executed negative cases, three reproducibility comparisons, four environment
+link checks, 21 manifest entries, 73 frozen files, and documentation checks.
+It also proves empty selection rejection, network rejection, byte-identical
+output across both required hash seeds and repetition, and cleanup after failed
+publication.
+
+The applicable 14 non-documentation families of the frozen T0.3 verifier
+passed, including five schemas, nine valid messages, six executable schema
+mutations, 88 invalid inventory cases, 25 lifecycle transitions, headers, five
+locked dependencies, 30 manifest entries, and the frozen baseline. Its frozen
+documentation check was not run because it intentionally requires the old
+pre-T1.1 phrase “Phase T1 ... current next task”; the new T1.1 verifier checks
+the updated phase documentation instead. T0.2 has no standalone retained
+verifier; its schemas, manifests, fixtures, and bytes were covered by the
+applicable T0.3 checks and frozen-path comparison.
+
+Repository-wide strict JSON checks (excluding only declared invalid-JSON
+fixtures), the new Draft 2020-12 metaschema and two positive instances,
+Markdown fences, local links, file modes, executable bits, EOF newlines,
+manifest byte counts and hashes, cache/wheel/bytecode searches, frozen T0 path
+comparison, static prohibited-surface searches, and `git diff --check` passed.
+No build or CTest applies because the repository still has no native
+implementation, build system, or registered CTest suite. After verification,
+the exact two task virtual environments and copied 29-wheel directory under
+`~/tmp/` were inspected and removed; the source cache and unrelated paths were
+left unchanged.
+
+## 2026-08-02: T1.1 review follow-up and reusable environments
+
+### Request and actions
+
+The user requested that reusable virtual environments live under `~/venv/`
+instead of being repeatedly reconstructed and deleted under `~/tmp/`, then
+provided `reply130.txt` with three merge blockers and five hardening points.
+Updated `AGENTS.md` to distinguish persistent, purpose-named virtual
+environments from disposable scratch. Reconstructed and retained the two exact
+pip-free environments as
+`~/venv/templarity-hf-b3a36037-cpython314-a` and
+`~/venv/templarity-hf-b3a36037-cpython314-b`.
+
+Extended admission to distinguish an exact standalone UTF-8 template from a
+string selected from a strict JSON container. The latter now binds the complete
+container byte count and hash, a closed top-level-member selection rule, and
+the decoded template byte count and raw hash. Converted one project-owned
+positive fixture to the JSON-container form and added duplicate-key,
+missing-member, wrong-type, container-count, and container-digest negatives.
+
+Added explicit JSON type checks for semantic version, access booleans, and the
+serialization newline flag, plus the three exact boolean/integer confusion
+cases reported by review. Added bounded pre-parse nesting inspection, iterative
+depth/node/scalar checks, and stable deep-JSON rejection. Generalized notice
+absence to a closed repository/revision/tree evidence schema. Admission now
+authenticates the policy, bounds, admission schema, and tree-evidence schema,
+and every record binds their aggregate T1.1 contract identity. Runner
+observations bind the same contract identity and a deterministic implementation
+identity covering the shared strict-input helpers and runner source.
+
+Publication now uses a uniquely owned `tempfile.mkdtemp()` directory under
+`~/tmp/`, explicitly requires staging and output to share a filesystem, and
+retains its non-overwriting hard-link publication rule. Added executed checks
+for cross-filesystem rejection, preservation of an existing output, and cleanup
+after both pre-link and post-link failures.
+
+### Problems and resolution
+
+Moving the notice-absence positive to a JSON container initially made the old
+contradiction mutation point at a path no longer present in the synthetic tree;
+updated it to the exact container path. The synthetic tree evidence also had to
+include the retained invalid-container inputs so its claimed path inventory
+remained truthful. Regenerated the two provenance identities, runner
+observation, all affected manifests, and the aggregate T1.1 contract identity.
+
+### Verification
+
+Both retained environments passed `pip check`, contain no pip executable, and
+passed the frozen T0.1 verifier's 31 checks with identical normalized SHA-256
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+The complete T1.1 suite passed in both environments with four contract checks,
+two positive admission forms, four runner checks, 42 actually executed negative
+cases, three reproducibility comparisons, four environment-link checks, 25
+manifest entries, 73 frozen files, and five documentation checks.
+
+Draft 2020-12 metaschema validation passed for both new schemas; both positive
+records and repository tree evidence validated, while all three reported
+boolean/integer confusions were rejected. The 14 applicable frozen T0.3 check
+families passed. Repository-wide strict JSON (excluding declared malformed
+inputs), Markdown fences, local links, modes, EOF newlines, frozen T0 byte
+comparison, generated-artifact searches, and `git diff --check` passed. No
+build or CTest applies because the repository still has no native
+implementation, build system, or registered CTest suite. No task-owned T1.1
+scratch remains under `~/tmp/`; both reusable environments remain under
+`~/venv/` as requested.
+
+## 2026-08-02: T1.1 final admission hardening follow-up
+
+### Request and actions
+
+The user supplied `reply131.txt` with four remaining T1.1 review findings.
+Converted malformed repository URLs, NUL-bearing repository-relative paths,
+and missing evidence roots to stable path-free `ContractError` results. Added
+three subprocess-level CLI negatives that require exit status 2, exact stderr,
+no stdout, no traceback, and no repository or home path disclosure.
+
+Separated upstream JSON-container number handling from the logical request
+scalar contract. Valid JSON integers and decimals in unselected metadata are
+now parsed as opaque number tokens, avoiding arbitrary-precision materialization
+and selected-member type confusion while retaining duplicate-key, byte, depth,
+and node bounds. The positive JSON-container fixture includes a very large
+`model_max_length` and a decimal; a selected string containing NUL now has an
+exact rejection and retained negative fixture.
+
+Qualification now creates its owned scratch directory with
+`tempfile.mkdtemp()` below `~/tmp/`, so PID reuse cannot select and later remove
+a pre-existing directory. Authenticated NOTICE absence now requires a declared
+complete recursive tree inventory, inclusion of the exact source and license
+evidence paths, and the policy-derived root candidates `NOTICE`, `NOTICE.txt`,
+and `NOTICE.md`. Added empty, partial, source-omitting, license-omitting, and
+candidate-rule negatives. Regenerated the affected synthetic evidence,
+provenance identities, schemas, manifests, expected observation, and aggregate
+T1.1 contract identity. The negative inventory now has 51 executed cases and
+the three manifests cover 30 entries.
+
+Inspected `doc/PROJECT_PLAN.md`; its T1.1-complete boundary, frozen T0.1-T0.3
+scope, and T1.2 next target remain accurate, so it did not require modification.
+Updated `doc/T1_REFERENCE_TOOLING.md` for the changed authoritative T1.1
+contract. No Debug build or CTest invocation applies because this repository
+still has no native implementation, build system, or registered CTest suite.
+
+### Problems and resolution
+
+An initial focused verification was launched without
+`PYTHONDONTWRITEBYTECODE=1`, so the documentation check correctly rejected two
+generated `tools/t1_1/__pycache__` files. I inspected and removed exactly those
+generated files, then reran with bytecode disabled. A first metaschema command
+used the deliberately minimal T1.1 qualification environment, which does not
+contain `jsonschema`; reran that independent check with the repository's system
+Python environment. Initial T0.1 probe attempts also omitted the required
+`LC_ALL=C`; reran both with the complete frozen environment variables.
+
+### Verification
+
+The complete T1.1 suite passed in both retained CPython 3.14 environments with
+four contract checks, two positive admission forms, four runner checks, 51
+actually executed negative cases, three reproducibility comparisons, four
+environment-link checks, 30 manifest entries, 73 frozen files, and five
+documentation checks. Both T0.1 probes passed 31 checks with normalized SHA-256
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+The applicable 14 frozen T0.3 check families passed. Draft 2020-12 metaschema
+validation passed for both T1.1 schemas; both admission records and the complete
+tree evidence validated, while empty and partial tree evidence were rejected.
+No task-owned T1.1 scratch directory remained under `~/tmp/` after the runs.

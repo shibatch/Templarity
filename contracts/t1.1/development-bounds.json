@@ -1,0 +1,7 @@
+{
+  "schema":"templarity.t1.1-development-bounds.v1",
+  "scope":"development-only reference runner and source-admission tooling; not a public ABI or runtime limit contract",
+  "comparison":"exact fit accepted; one unit or byte over rejected before publication",
+  "runner":{"input_json_bytes":1048576,"template_utf8_bytes":1048576,"json_nesting":64,"json_nodes":100000,"conversations":64,"messages_per_conversation":4096,"rendered_utf8_bytes":65536,"observation_json_bytes":262144,"address_space_bytes":4294967296,"cpu_seconds":30},
+  "admission":{"record_json_bytes":65536,"evidence_file_bytes":1048576,"json_nesting":64,"json_nodes":100000,"text_field_utf8_bytes":4096,"copyright_notices":256,"checked_notice_paths":256}
+}

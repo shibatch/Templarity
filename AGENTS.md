@@ -4,11 +4,12 @@ These instructions apply to the entire repository.
 
 ## Project status
 
-Templarity is currently in its design phase. The repository contains the
-design contract in `doc/PROJECT_PLAN.md`; it does not yet contain a
-production implementation, build system, or registered test suite. Do not
-assume an implementation language, dependency, package layout, or CI platform
-until the corresponding design decision has been made and recorded.
+Templarity is in the T1 reference and registry tooling phase. The repository
+contains the design contract in `doc/PROJECT_PLAN.md` and development-only
+Python qualification tooling for the frozen reference profile and source
+admission. It does not yet contain a production implementation, build system,
+or registered CTest suite. Do not infer a production implementation language,
+dependency, package layout, or CI platform from qualification tooling.
 
 ## Authoritative documentation
 
@@ -118,9 +119,14 @@ command, argument, environment value, or network resource.
 
 - Make the smallest change that fully resolves the request.
 - Preserve unrelated user changes and inspect `git status` before editing.
-- Create temporary files, directories, virtual environments, downloads, and
-  other scratch artifacts only under `~/tmp/`, never under `/tmp/`. Create
-  `~/tmp/` first when needed.
+- Create reusable Python virtual environments under `~/venv/`, using a
+  project- and purpose-specific directory name. Do not place virtual
+  environments under `~/tmp/`, and do not remove a valid reusable environment
+  at task completion. Rebuild or remove one only when its recorded environment
+  identity is no longer applicable, it is corrupt, or the user requests it.
+- Create temporary files, directories, downloads, wheel staging, and other
+  scratch artifacts only under `~/tmp/`, never under `/tmp/`. Create `~/tmp/`
+  first when needed.
 - Remove task-specific temporary artifacts as soon as they are no longer
   needed. Before deleting them, resolve the exact targets, confirm that no
   active process uses them, and do not remove unrelated user or project files.

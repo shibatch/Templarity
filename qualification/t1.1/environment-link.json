@@ -1,0 +1,11 @@
+{
+  "schema":"templarity.t1.1-reference-environment-link.v1",
+  "scope":"T1.1 reuses the frozen T0.1 qualification environment without adding a dependency",
+  "profile_identity":"hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "profile_manifest":{"path":"profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/profile.json","sha256":"e6a05ffb15f48240bd650eccc43ea3dafa203ddcc72bd6f2cf1015f3484f628c"},
+  "environment_lock":{"path":"profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/environment-lock.json","sha256":"676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49"},
+  "runtime_requirements":{"path":"profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/qualification-requirements-linux-x86_64-cpython-3.14.txt","sha256":"dba30c4fac7f5d3f9aaf7be4d0edb624ff4be131e0cb890dd4766a351db65fe4"},
+  "transformers_qualification_wheel":{"filename":"transformers-5.15.0.dev0-py3-none-any.whl","sha256":"eb33fa92c16035b369f1d3aac34f997ece88802bb26d06483dcf8bad94691dc0","identity_role":"qualification artifact only; the frozen source commit and tree remain authoritative"},
+  "direct_and_transitive_dependency_change":false,
+  "runtime_dependency_authority":false
+}

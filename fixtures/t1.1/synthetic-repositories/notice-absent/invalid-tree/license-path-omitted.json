@@ -1,0 +1,8 @@
+{
+  "schema":"templarity.repository-tree-evidence.v1",
+  "repository_url":"https://fixtures.templarity.dev/synthetic-notice-absent",
+  "revision":"2222222222222222222222222222222222222222",
+  "tree_identity":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "inventory_scope":"complete_recursive_tree",
+  "paths":["tokenizer_config.json"]
+}

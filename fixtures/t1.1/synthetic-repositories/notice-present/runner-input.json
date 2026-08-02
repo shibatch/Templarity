@@ -1,0 +1,16 @@
+{
+  "schema":"templarity.reference-runner-input.v1",
+  "compatibility_profile":"hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "template_path":"templates/admitted.jinja",
+  "conversations":[
+    [
+      {"role":"system","content":"Synthetic system"},
+      {"role":"user","content":"Snow: 雪"}
+    ]
+  ],
+  "tools":null,
+  "documents":null,
+  "add_generation_prompt":true,
+  "continue_final_message":false,
+  "template_kwargs":{}
+}

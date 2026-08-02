@@ -1,0 +1,18 @@
+{
+  "schema":"templarity.template-source-admission-policy.v1",
+  "semantic_version":1,
+  "scope":"development and publication admission only; not a runtime registry",
+  "allowed_spdx_licenses":["Apache-2.0"],
+  "excluded_repository_patterns":[
+    "^https://huggingface\\.co/meta-llama/Llama-3(?:[.-]|$)",
+    "^https://huggingface\\.co/google/gemma-3(?:[.-]|$)",
+    "^https://fixtures\\.templarity\\.dev/policy-excluded-family-a$"
+  ],
+  "qualification_only_exclusion":"https://fixtures.templarity.dev/policy-excluded-family-a",
+  "notice_candidate_rules":{
+    "repository_root_standard_notice_v1":["NOTICE","NOTICE.txt","NOTICE.md"]
+  },
+  "license_label_rule":"a repository or model-card label alone never establishes exact-file coverage",
+  "decision_rule":"mechanical checks verify recorded bytes and consistency; an explicit admission decision records policy judgment and is not inferred by tooling",
+  "failure_rule":"missing, mutable, malformed, ambiguous, inconsistent, non-allowlisted, gated, custom-licensed, or policy-excluded evidence is rejected before publication"
+}
