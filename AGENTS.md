@@ -79,6 +79,16 @@ applicable. Do not use community mirrors to fill gaps in gated official
 sources. Do not infer formatter equivalence from architecture names, visible
 syntax, or a shared raw hash without the required output and error fixtures.
 
+Apply the template-license gate in `doc/PROJECT_PLAN.md`, Section 7.4 before
+retaining model-specific source or generating fixtures. The initial allowlist
+is Apache-2.0 and requires proof that the exact file at the immutable revision
+is covered, plus attribution and `NOTICE` handling. Do not add native code,
+registry entries, raw identities, copied or reconstructed fixed strings, or
+oracle fixtures for gated, custom-license, non-allowlisted, or ambiguous
+sources. Llama 3.x and Gemma 3 are explicitly excluded; do not research their
+gated templates or claim official native or fallback support unless the user
+first requests an explicit policy change.
+
 Keep these conformance levels distinct:
 
 - exact rendered UTF-8 and structured error parity;
@@ -97,11 +107,12 @@ Record every external source that materially affects a frozen contract, using
 an immutable identity where one is available.
 
 Do not download model weights, run inference, access gated artifacts, copy
-model templates into this repository, or add runtime network access to
-Templarity or its worker. The initial worker protocol uses only a
-renderer-managed local process over inherited anonymous pipes. Model metadata
-must not select an endpoint, executable, command, argument, environment value,
-or network resource.
+non-allowlisted model templates into this repository, or add runtime network
+access to Templarity or its worker. An allowlisted template may be retained
+only through the provenance and notice process in Section 7.4. The initial
+worker protocol uses only a renderer-managed local process over inherited
+anonymous pipes. Model metadata must not select an endpoint, executable,
+command, argument, environment value, or network resource.
 
 ## Editing and implementation discipline
 

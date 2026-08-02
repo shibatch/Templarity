@@ -29,4 +29,7 @@ candidate C ABI, ownership/lifecycle/limits, registry configuration, fallback
 observations, and the managed local-worker protocol. T1 reference and registry
 tooling is the current next task.
 
-The project license and contribution policy remain open decisions.
+Templarity's own project license and contribution policy remain open decisions.
+Model-template material is governed separately by the Apache-2.0-only initial
+allowlist and exact file-level provenance policy in the project plan; Gemma 3
+and Llama 3.x are explicitly excluded from official support.

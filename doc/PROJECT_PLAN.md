@@ -363,6 +363,42 @@ authorization. Python fallback likewise
 requires the selected profile to recognize the identity and reproduce its
 pre-Jinja normalization.
 
+### 7.4 Template license eligibility
+
+Native implementation and distribution are independently gated by provenance
+and license eligibility. A template or formatter variant may enter the
+verified registry only when the exact source file at an immutable official
+revision is confirmed to be redistributable under a project-approved
+permissive open-source license. The initial allowlist contains Apache-2.0 only.
+Adding another license requires an explicit project-policy change; similarity
+to an allowlisted template, a model-card label, or a repository-wide license
+that does not clearly cover the exact file is not sufficient.
+
+Before model-specific implementation or fixture capture, the retained
+eligibility record must identify:
+
+- the official repository, immutable revision, and exact source path;
+- the exact source byte count and SHA-256 identity;
+- the license evidence that covers that file and revision;
+- required attribution, copyright, and `NOTICE` handling, including a recorded
+  absence when the upstream revision contains no applicable notice; and
+- the oracle and reference-environment provenance used for conformance.
+
+Only an eligible source may contribute model-specific native code, registry
+entries, raw identities, copied or reconstructed fixed strings, or oracle
+fixtures distributed by Templarity. Gated, custom-license, non-allowlisted, or
+license-ambiguous sources remain ineligible even if a contributor can access
+them. A generic caller-supplied template may still execute mechanically through
+the optional Python fallback when the frozen profile and request contract
+permit it, but that path is unqualified, unsupported, and must not be presented
+as official model support.
+
+Llama 3.x and Gemma 3 are explicitly excluded from Templarity's official
+support scope. The project does not access their gated template artifacts,
+implement dedicated formatters, publish their registry identities or fixtures,
+or make conformance claims for them. Reconsidering either family requires an
+explicit policy change before evidence acquisition or implementation begins.
+
 ## 8. Fallback policies
 
 The initial public policies are:
@@ -1146,6 +1182,13 @@ semantics may participate in a chat-specific model key.
 
 ### 15.3 Native formatter
 
+Before formatter conformance begins, verify that the registry candidate's
+official revision and exact path resolve to the recorded bytes, that the
+recorded license evidence covers that file, and that attribution and `NOTICE`
+handling match Section 7.4. Publication validation must reject missing or
+mismatched evidence, a license outside the allowlist, gated/custom-license
+material, and every policy-excluded family.
+
 For every registry entry, compare exact rendered bytes and error categories
 for:
 
@@ -1281,38 +1324,83 @@ Integration fixtures compare:
 
 ### Phase T1: Python reference and registry tooling — current next task
 
-- build the pinned reference environment;
-- capture exact rendered-byte, error, and token fixtures;
-- define raw and canonical identities;
-- generate inspectable registry entries;
-- implement offline canonical grouping without requiring it in the runtime.
+Planning estimate: four focused implementation sessions.
+
+1. Build the pinned reference runner and license/provenance admission checks;
+   reject retention or fixture capture unless the exact source file is eligible
+   under Section 7.4.
+2. Capture deterministic rendered-byte, structured-error, and host-tokenization
+   fixtures with complete request/result correlation.
+3. Implement raw-identity, canonicalization, AST-surface, and candidate-group
+   tooling without making canonical matching a runtime requirement.
+4. Generate and validate inspectable registry entries, manifests, and an
+   offline reproducibility report for the first allowlisted candidates.
 
 ### Phase T2: First verified native formatters
 
-- implement the structural formatters required by the first supported
-  text-only model families;
-- keep model constants in immutable registry parameters;
-- authorize native dispatch by verified raw identity, input-normalizer
-  identity, processor identity or null, and renderer-derived required
-  capabilities;
-- add exact differential conformance.
+Planning estimate: six to eight focused implementation sessions. The range
+allows the Qwen and Mistral tool/reasoning variants to split when their error
+surfaces do not share a clean implementation.
+
+1. Add the native build/test skeleton, bounded core types, formatter interface,
+   and common escaping/output helpers behind the candidate C ABI.
+2. Implement and differentially qualify the Tier 1 Mistral/Mixtral legacy
+   text formatter.
+3. Integrate immutable registry parameters and fail-closed dispatch using the
+   exact raw, normalizer, processor-or-null, profile, and capability tuple.
+4. Implement and qualify the allowlisted Qwen 3 non-thinking formatter group.
+5. Implement and qualify the Qwen 3 hybrid/forced-thinking formatter groups.
+6. Implement and qualify the Mistral v0.3/Mixtral/Nemo tools groups, splitting
+   this work into two sessions if the observable error behavior requires it.
+7. Run cross-formatter differential, bounds, sanitizer, malformed-input, and
+   portability hardening; use an eighth session if fixes materially change a
+   formatter or registry entry.
+
+Every native entry remains subject to Section 7.4. Gemma 4 and the optional
+GPT-OSS/Harmony adapter are later qualified tracks, not hidden additions to the
+initial T2 estimate.
 
 ### Phase T3: Optional Python worker
 
-- implement discovery and requirements-tuple-specific availability;
-- implement bounded IPC and handshake;
-- add lazy/eager startup, structured failure, and restart behavior;
-- implement `AllowPython` and development-only `CompareWithPython`;
-- do not treat library-owned formatters without authenticated template source,
-  including modern `mistral-common`, as ordinary Jinja fallback requests.
+Planning estimate: five to six focused implementation sessions.
+
+1. Package the pinned reference runtime as a separately discoverable worker
+   and implement non-probing tuple-specific availability.
+2. Implement process creation, inherited anonymous pipes, worker hello,
+   effective-limit validation, self-test, and readiness publication.
+3. Implement bounded frame encoding/decoding, schema validation, identity
+   correlation, and structured protocol failures.
+4. Implement the sequential queue, lazy/eager startup, timeouts, close/drain,
+   termination/reaping, observation invalidation, and restart rules.
+5. Integrate `AllowPython` and development-only `CompareWithPython`, including
+   exact native/fallback result and error comparison.
+6. When needed, use a separate hardening session for fault injection,
+   cross-platform process behavior, packaging boundaries, and security review.
+
+Do not treat library-owned formatters without authenticated template source,
+including modern `mistral-common`, as ordinary Jinja fallback requests. The
+generic worker rule in Section 7.4 does not create official support for a
+policy-excluded model.
 
 ### Phase T4: Independent packaging and release
 
-- publish the native runtime and registry;
-- publish the worker separately;
-- publish development validators and conformance fixtures;
-- verify native-only Windows packaging and Python-enabled packaging;
-- freeze the first stable C ABI only after independent consumers pass.
+Planning estimate: three to four focused implementation sessions.
+
+1. Add install/export metadata and verify independent native consumers against
+   the candidate ABI and registry.
+2. Produce and qualify native-only packages, including the Windows deployment
+   that has no Python dependency.
+3. Produce separately versioned worker and development-validator/fixture
+   packages with dependency locks, license files, attribution, `NOTICE`, and
+   SBOM/provenance material.
+4. If the release matrix cannot be completed with the packaging sessions, use
+   a final session for clean-machine qualification, compatibility review, and
+   the first stable C ABI decision.
+
+The current planning total for T1 through T4 is therefore approximately 18 to
+22 focused implementation sessions. Review-only follow-ups and each additional
+formatter family beyond the named initial T2 groups are extra work rather than
+being absorbed into these estimates.
 
 ### Phase T5: Vulformer integration
 
@@ -1350,6 +1438,12 @@ Integration fixtures compare:
   template identity, render-input normalizer identity, authenticated processor
   identity or null, and renderer-derived capabilities.
 - Raw and canonical hashes have different roles and are both retained.
+- Model-specific native code, registry entries, fixed strings, and fixtures
+  are distributed only for exact source files admitted by the permissive
+  license allowlist and complete immutable provenance record in Section 7.4.
+- The initial template-license allowlist is Apache-2.0. Llama 3.x and Gemma 3
+  are explicitly excluded from official support, evidence acquisition,
+  dedicated implementation, registry publication, and conformance claims.
 - The host authenticates sources and owns tokenization and inference.
 - Template selection follows the requested compatibility profile inside the
   renderer.
@@ -1377,7 +1471,8 @@ Integration fixtures compare:
 ## 18. Open decisions
 
 - Final package and library artifact names.
-- License and contribution policy.
+- Templarity's own source license and contribution policy. Template-source
+  eligibility is separately fixed by Section 7.4.
 - Initial template families and per-formatter supported capability sets.
 - Authenticated processor semantic manifests beyond the generic identity and
   media-annotation contract frozen by T0.2.
@@ -1394,6 +1489,10 @@ This audit is a design input, not the final initial-support decision. It asks
 whether representative official formatter variants can fit the boundary in
 Sections 5 and 11. It does not authorize any raw hash for production dispatch.
 No model weights were downloaded and no model inference was performed.
+
+Section 7.4 now supplies the independent license-eligibility decision. The
+Gemma 3 and Llama 3.x entries below are retained as a historical record of the
+audit, but they are policy-excluded rather than evidence-gated candidates.
 
 ### 19.1 Method and evidence rules
 
@@ -1446,8 +1545,11 @@ The classifications are:
   host-contract extension;
 - **C**: an adapter to an existing official native implementation should be
   evaluated;
-- **D**: retain the Python fallback for complete official behavior; and
-- **E**: insufficient official evidence to decide; and
+- **D**: retain the Python fallback for complete official behavior;
+- **E**: insufficient official evidence to decide;
+- **X**: explicitly excluded by project license policy; the audit record is
+  retained, but no further source acquisition or support work is authorized;
+  and
 - **O**: outside the initial template-source API; a future authenticated
   formatter-provider mode would require a separate design.
 
@@ -1457,7 +1559,9 @@ The classifications are:
 `chat_template.jinja`; `CTJSON` means `chat_template.json`. All accessible
 entries are single templates named here as `default`; none is a named template
 map. The license is repository provenance, not a conclusion about whether a
-template is separately copyrightable.
+template is separately copyrightable or an eligibility record under Section
+7.4. Each candidate still requires exact file-level coverage and obligation
+verification before Templarity retains source bytes or derived artifacts.
 
 | Exact official repository and observable variant | Immutable revision and source | Storage / owner | UTF-8 bytes | Renderer raw SHA-256 | License | Class |
 |---|---|---|---:|---|---|:---:|
@@ -1467,17 +1571,17 @@ template is separately copyrightable.
 | `Qwen/Qwen3-30B-A3B-Instruct-2507`, MoE non-thinking | [`0d7cf239.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507/blob/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe/tokenizer_config.json) | TC inline / tokenizer | 2,630 | `64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326` | Apache-2.0 | B |
 | `Qwen/Qwen3-4B-Thinking-2507`, dense forced-thinking | [`768f209d.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-4B-Thinking-2507/blob/768f209d9ea81521153ed38c47d515654e938aea/tokenizer_config.json) | TC inline / tokenizer | 4,049 | `3802169b2a02b81e6adb7ab4f64f91ff02db753c8c3a64a01c35192d3a61d8d7` | Apache-2.0 | B |
 | `Qwen/Qwen3-30B-A3B-Thinking-2507`, MoE forced-thinking | [`144afc2f.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-30B-A3B-Thinking-2507/blob/144afc2f379b542fdd4e85a1fcd5e1f79112d95d/tokenizer_config.json) | TC inline / tokenizer | 4,049 | `3802169b2a02b81e6adb7ab4f64f91ff02db753c8c3a64a01c35192d3a61d8d7` | Apache-2.0 | B |
-| `google/gemma-3-270m-it`, text-only | [`ac82b4e8.../chat_template.jinja`](https://huggingface.co/google/gemma-3-270m-it/blob/ac82b4e820549b854eebf28ce6dedaf9fdfa17b3/chat_template.jinja) | CTJ / tokenizer; gated HTTP 401 | unavailable | unavailable | Gemma | E |
-| `google/gemma-3-4b-it`, image-text | [`093f9f38.../chat_template.json`](https://huggingface.co/google/gemma-3-4b-it/blob/093f9f388b31de276ce2de164bdc2081324b9767/chat_template.json) | CTJSON / processor; gated HTTP 401 | unavailable | unavailable | Gemma | E |
+| `google/gemma-3-270m-it`, text-only | [`ac82b4e8.../chat_template.jinja`](https://huggingface.co/google/gemma-3-270m-it/blob/ac82b4e820549b854eebf28ce6dedaf9fdfa17b3/chat_template.jinja) | CTJ / tokenizer; gated HTTP 401 | unavailable | unavailable | Gemma | X |
+| `google/gemma-3-4b-it`, image-text | [`093f9f38.../chat_template.json`](https://huggingface.co/google/gemma-3-4b-it/blob/093f9f388b31de276ce2de164bdc2081324b9767/chat_template.json) | CTJSON / processor; gated HTTP 401 | unavailable | unavailable | Gemma | X |
 | `google/gemma-4-12B-it`, dense instruction | [`707f0a3b.../chat_template.jinja`](https://huggingface.co/google/gemma-4-12B-it/blob/707f0a3b8a3c7ad586ed01e27eafbad8a27dd0f7/chat_template.jinja) | CTJ / processor | 18,683 | `ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4` | Apache-2.0 | B |
 | `google/gemma-4-31B-it`, dense instruction | [`842da379.../chat_template.jinja`](https://huggingface.co/google/gemma-4-31B-it/blob/842da3794eaa0b77d5f08bae87a17459d91ff475/chat_template.jinja) | CTJ / processor | 18,683 | `ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4` | Apache-2.0 | B |
 | `google/gemma-4-26B-A4B-it`, MoE instruction | [`4d7ae498.../chat_template.jinja`](https://huggingface.co/google/gemma-4-26B-A4B-it/blob/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/chat_template.jinja) | CTJ / processor | 18,683 | `ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4` | Apache-2.0 | B |
 | `google/gemma-4-E2B-it`, MoE instruction | [`3e22461f.../chat_template.jinja`](https://huggingface.co/google/gemma-4-E2B-it/blob/3e22461f65e89153144f8adb70e3b8c2cc9845a7/chat_template.jinja) | CTJ / processor | 18,569 | `0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5` | Apache-2.0 | B |
 | `google/gemma-4-E4B-it`, MoE instruction | [`ee0ef602.../chat_template.jinja`](https://huggingface.co/google/gemma-4-E4B-it/blob/ee0ef6023621cff504d758262d4e04895a5af4a2/chat_template.jinja) | CTJ / processor | 18,569 | `0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5` | Apache-2.0 | B |
-| `meta-llama/Llama-3.1-8B-Instruct`, text/tools | [`0e9e39f2.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/blob/0e9e39f249a16976918f6564b8830bc894c89659/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.1 | E |
-| `meta-llama/Llama-3.2-3B-Instruct`, text | [`0cb88a4f.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/0cb88a4f764b7a12671c53f0838cd831a0843b95/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.2 | E |
-| `meta-llama/Llama-3.2-11B-Vision-Instruct`, image-text | [`9eb2daaa.../chat_template.json`](https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct/blob/9eb2daaa8597bf192a8b0e73f848f3a102794df5/chat_template.json) | CTJSON / processor; gated HTTP 401 | unavailable | unavailable | Llama 3.2 | E |
-| `meta-llama/Llama-3.3-70B-Instruct`, text/tools | [`6f6073b4.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct/blob/6f6073b423013f6a7d4d9f39144961bfbfbc386b/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.3 | E |
+| `meta-llama/Llama-3.1-8B-Instruct`, text/tools | [`0e9e39f2.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/blob/0e9e39f249a16976918f6564b8830bc894c89659/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.1 | X |
+| `meta-llama/Llama-3.2-3B-Instruct`, text | [`0cb88a4f.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/0cb88a4f764b7a12671c53f0838cd831a0843b95/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.2 | X |
+| `meta-llama/Llama-3.2-11B-Vision-Instruct`, image-text | [`9eb2daaa.../chat_template.json`](https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct/blob/9eb2daaa8597bf192a8b0e73f848f3a102794df5/chat_template.json) | CTJSON / processor; gated HTTP 401 | unavailable | unavailable | Llama 3.2 | X |
+| `meta-llama/Llama-3.3-70B-Instruct`, text/tools | [`6f6073b4.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct/blob/6f6073b423013f6a7d4d9f39144961bfbfbc386b/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.3 | X |
 | `mistralai/Mistral-7B-Instruct-v0.1`, legacy text | [`ec5deb64.../tokenizer_config.json`](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1/blob/ec5deb64f2c6e6fa90c1abf74a91d5c93a9669ca/tokenizer_config.json) | TC inline / tokenizer | 1,058 | `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596` | Apache-2.0 | A |
 | `mistralai/Mistral-7B-Instruct-v0.2`, legacy text | [`63a8b081.../tokenizer_config.json`](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2/blob/63a8b081895390a26e140280378bc85ec8bce07a/tokenizer_config.json) | TC inline / tokenizer | 1,058 | `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596` | Apache-2.0 | A |
 | `mistralai/Mixtral-8x7B-Instruct-v0.1`, legacy MoE text | [`eba92302.../tokenizer_config.json`](https://huggingface.co/mistralai/Mixtral-8x7B-Instruct-v0.1/blob/eba92302a2861cdc0098cc54bc9f17cb2c47eb61/tokenizer_config.json) | TC inline / tokenizer | 1,058 | `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596` | Apache-2.0 | A |
@@ -1569,8 +1673,10 @@ shows that image fetching, pan-and-scan crop-dependent text mutation, image
 placeholder expansion, tokenization, and tensor creation occur after Jinja
 when tokenization is requested. That supports the architectural boundary, but
 it cannot establish exact render-only behavior, hashes, roles, or errors.
-Both variants remain E until an authorized audit can retrieve the official
-files. The multimodal variant must not be inferred from the text-only variant.
+Both variants are now Class X under Section 7.4. The recorded evidence remains
+useful to the architectural boundary, but Templarity will not retrieve the
+gated templates, infer one variant from the other, or pursue implementation,
+registry, fixture, fallback-qualification, or conformance work for Gemma 3.
 
 #### Gemma 4 dense and MoE
 
@@ -1626,8 +1732,11 @@ ownership, and licenses but not the source bytes. Official Transformers
 `7881aad106405f2f63ad2e17895c68cdf78f6ebffa0cc5d587c855de4ca0b50b`)
 confirms that vision tile processing and cross-attention-mask construction are
 post-render host/processor work. It does not prove the gated templates'
-render-only contract. All four remain E rather than borrowing a community copy
-or assuming cross-version equivalence.
+render-only contract. All four are now Class X under Section 7.4. The historical
+processor finding remains an architectural input, but Templarity will not
+retrieve the gated templates, borrow a community copy, assume cross-version
+equivalence, or pursue implementation, registry, fixture,
+fallback-qualification, or conformance work for Llama 3.x.
 
 #### Mistral and Mixtral instruct variants
 
@@ -1895,8 +2004,8 @@ array never cause a text-only raw identity to be upgraded by similarity.
 
 Official implementation reuse follows this order:
 
-1. Prefer a small verified native formatter for an accessible raw identity
-   with complete rendered-byte and error fixtures.
+1. Apply Section 7.4 first, then prefer a small verified native formatter for
+   an eligible raw identity with complete rendered-byte and error fixtures.
 2. For an official native implementation such as Harmony Rust, evaluate a
    pinned adapter and license/ABI/update surface before reimplementation.
 3. Preserve the UTF-8 plus host-tokenization boundary. A token-producing
@@ -1914,9 +2023,11 @@ Official implementation reuse follows this order:
 
 These are candidate tiers, not a final support commitment.
 
-The inventory totals are A=3, B=14, C=2, D=0, E=6, and O=1 exact repository
-variants. Counts describe this bounded audit only; they are not product support
-counts.
+The inventory totals are A=3, B=14, C=2, D=0, E=0, X=6, and O=1 exact
+repository variants. Counts describe this bounded audit only; they are not
+product support counts. A, B, or C classification is necessary but not
+sufficient: Section 7.4 license admission still precedes every implementation
+or distribution decision.
 
 - **Tier 1 candidate:** the 1,058-byte Mistral/Mixtral legacy identity. It is
   Class A, has explicit role errors, a small surface, and three official raw
@@ -1928,9 +2039,11 @@ counts.
   placeholder annotations, and processor-contract fixtures exist. Its size is
   not a reason to defer it to Python.
 - **Adapter track:** GPT-OSS/Harmony, in parallel with an HF-Jinja oracle.
-- **Out-of-scope/evidence track:** modern library-owned Mistral Small remains
-  unsupported by the initial API; gated Gemma 3 and Llama 3.x remain
-  uncommitted until exact official source access is available.
+- **Out-of-scope API track:** modern library-owned Mistral Small remains
+  unsupported by the initial template-source API.
+- **Policy-excluded:** Gemma 3 and Llama 3.x are Class X. They are not an
+  evidence backlog, future support tier, or ordinary fallback qualification
+  target.
 
 ### 19.10 Concrete impact on T0-T6
 
@@ -1941,38 +2054,43 @@ counts.
   and processor identities, request/result correlation, bounds, and ownership.
   T0.3 froze errors/status, fallback states, capability bits, lifetime, limits,
   the candidate C ABI, and the managed-worker handshake/IPC contracts.
-- **T1:** make acquisition tooling require immutable revision/path/byte count/
-  raw hash/license; record HTTP access failures; add AST-surface reports;
-  generate fixtures for errors, undefined values, JSON ordering, time, and
-  render-only processor normalization. Label hash-sharing sets as candidate
-  structural groups until oracle proof exists.
+- **T1:** gate acquisition and fixture capture on the Section 7.4 allowlist;
+  record immutable revision/path/byte count/raw hash/license and notice
+  obligations; add AST-surface reports; generate fixtures for errors, undefined
+  values, JSON ordering, time, and render-only processor normalization. Label
+  hash-sharing sets as candidate structural groups until oracle proof exists.
 - **T2:** start with the Tier 1 candidate, then parameterized Qwen and Mistral
   Class B candidates. Native dispatch remains exact-raw,
   exact-input-normalizer, exact-processor-or-null, capability-gated, and
-  fail-closed. Do not add Gemma 3 or Llama identities from mirrors.
+  fail-closed. Do not acquire or add Gemma 3 or Llama 3.x source, identities,
+  constants, formatters, or fixtures.
 - **T3:** support profile-pinned Transformers/Jinja worker mode and pass an
   explicit date for deterministic GPT-OSS fallback. Do not add
   `mistral-common`; it has no template-source identity representable by the
-  initial request contract.
+  initial request contract. Mechanically rendering a caller-supplied unknown
+  template does not qualify or advertise support for its model family.
 - **T4:** keep Harmony adapter artifacts optional and separately versioned;
   publish their Rust/license/SBOM identity and verify that native-only packages
-  without the adapter or Python still work.
+  without the adapter or Python still work. Package only allowlisted template
+  material and carry all recorded attribution and `NOTICE` obligations.
 - **T5:** Vulformer supplies authenticated template, render-input normalizer,
   processor, tokenizer, and media identities; performs media loading and
   expansion; consumes placeholder annotations; retains response-parser
   metadata; and proves final token-ID parity. No Vulformer change is made by
   this audit.
 - **T6:** qualify Gemma 4 structured tools and image/video/audio occurrence
-  rendering before host expansion; add Gemma 3/Llama only after gated official
-  evidence; consider documents and response parsing as separate capabilities,
-  with response parsing remaining outside the renderer unless a future design
-  explicitly changes that non-goal.
+  rendering before host expansion; keep Gemma 3 and Llama 3.x excluded unless
+  Section 7.4 is explicitly changed first; consider documents and response
+  parsing as separate capabilities, with response parsing remaining outside
+  the renderer unless a future design explicitly changes that non-goal.
 
 ### 19.11 Unresolved evidence and open decisions
 
-- Authorized official access is needed to compute Gemma 3 and Llama 3.x exact
-  template bytes/hashes and audit their render-only errors. Until then they are
-  E, not fallback or native commitments.
+- Gemma 3 and Llama 3.x exact template bytes, hashes, and render-only errors
+  remain unknown in this historical audit. This is no longer an evidence task:
+  Section 7.4 classifies both families as X and prohibits gated-source
+  acquisition and model-specific support work unless the policy is explicitly
+  changed first.
 - T0.1 subsequently froze the audit source as profile
   `hf-transformers-b3a36037-cpython314-jinja316-v1`; exact environment and
   behavior evidence is in

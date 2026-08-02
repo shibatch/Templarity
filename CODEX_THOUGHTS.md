@@ -545,3 +545,46 @@ checks passed with GCC and Clang as C11 and G++ and Clang++ as C++20. The full
 frozen T0.1/T0.2 path diff remained empty, and JSON parsing plus
 `git diff --check` passed. No build or CTest applies because this remains a
 contract-only change with no build system or registered tests.
+
+## 2026-08-02: Template-license policy and T1-T4 session plan
+
+### Request and actions
+
+After T0.3 completion, the user requested a documentation-only policy change:
+do not implement or distribute model-specific Llama 3.x or Gemma 3 support,
+and record the earlier T1-T4 session planning at a useful level of detail.
+Added a normative exact-file license-admission gate with an initial Apache-2.0
+allowlist, immutable provenance and digest requirements, and attribution and
+`NOTICE` obligations. Distinguished mechanically rendering a caller-supplied
+template through the generic Python worker from qualified or advertised model
+support. Kept the Section 19 investigation facts while moving all six Gemma 3
+and Llama 3.x rows from evidence-insufficient Class E to policy-excluded Class
+X and removing them from future evidence and implementation tracks.
+
+Expanded T1 through T4 into a revisable planning estimate: four T1 sessions,
+six to eight T2 sessions, five to six T3 sessions, and three to four T4
+sessions, approximately 18 to 22 sessions in total. The estimate excludes
+review-only follow-ups and additional formatter families. Updated repository
+guidance and the README summary so later work cannot silently bypass or
+misdescribe the policy.
+
+### Problems and resolution
+
+The prior session-count discussion was not a strict commitment and its exact
+wording was not reliably recoverable. The user explicitly allowed correction,
+so the breakdown was recalibrated against the completed T0.3 contracts and
+made conditional where formatter error surfaces or release qualification can
+split the work. No frozen request/result, ABI/worker, schema, fixture, profile,
+or qualification artifact was edited.
+
+### Verification
+
+Compared the revised tree with the supplied T0.3 baseline and confirmed that
+only `AGENTS.md`, `README.md`, `doc/PROJECT_PLAN.md`, and this work log changed.
+Checked the complete tree for stale Gemma 3/Llama evidence-backlog wording,
+validated Markdown structure and repository-local links, parsed every JSON
+artifact, checked file modes and EOF newlines, and ran whitespace/error checks
+over the complete before/after diff. Recomputed and compared all unchanged-file
+hashes, including every frozen T0.1, T0.2, and T0.3 contract artifact. No build
+or CTest applies because this is a documentation-only change and the repository
+still has no runtime implementation or build system.
