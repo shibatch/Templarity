@@ -1,0 +1,1736 @@
+# Templarity
+
+## Draft status
+
+This document is an initial design draft. It records the intended boundary
+between an independent chat-template renderer project, Vulformer, and other
+possible host applications. The selected project name is Templarity. Package
+and executable names, numeric constants, compatibility-profile identifiers,
+JSON schemas, and the provisional C ABI are not yet frozen.
+
+The renderer is developed, versioned, tested, packaged, and released as a
+project independent of Vulformer. Vulformer may consume a released Templarity
+artifact through its stable API, but the renderer does not include Vulformer
+types or depend on Vulformer source.
+
+Development of this renderer may proceed in parallel with Vulformer's Q
+track. It does not change the Q-track order or completion conditions.
+
+## 1. Purpose
+
+Hugging Face chat-template behavior depends on a Python Jinja2 environment,
+Transformers-specific helpers, version-dependent template-selection rules,
+and exact whitespace and special-token behavior. Reimplementing an unrestricted
+Jinja environment inside an inference engine would create a large independent
+compatibility obligation.
+
+The renderer therefore provides one stable host API with two execution paths:
+
+- a verified native formatter selected by an authenticated template identity;
+- an optional Python/Jinja fallback for templates that have no verified native
+  implementation.
+
+Python is optional. A host distribution can ship only the native runtime and
+verified registry. If a compatible Python worker is separately available, the
+same renderer API can use it when the selected fallback policy permits.
+
+The renderer produces formatted UTF-8 and an explicit host-tokenization
+contract. Tokenization and inference remain the host's responsibility.
+
+## 2. Non-goals
+
+The initial project does not:
+
+- implement or claim compatibility with arbitrary general-purpose Jinja
+  applications;
+- embed a Python interpreter in Vulformer or another host;
+- require Python in every renderer or Vulformer distribution;
+- install Python, create a virtual environment, invoke `pip`, or download
+  dependencies at runtime;
+- accept model-supplied Python code;
+- tokenize text, load model weights, execute inference, or manage KV state;
+- infer a template from a model architecture name;
+- silently select a structurally similar native formatter for an unknown
+  template;
+- treat rendered-text equality as sufficient when final token IDs differ;
+- make worker availability part of inference admission after a request has
+  started executing.
+
+## 3. Project artifacts and packaging
+
+The independent project may publish the following separately versioned
+artifacts.
+
+### 3.1 Native runtime
+
+The native runtime contains:
+
+- the stable C API;
+- template identity and request validation;
+- the verified native formatter registry;
+- parameterized native formatter implementations;
+- optional client-side support for a separately installed Python worker;
+- structured fallback discovery, handshake, and status reporting.
+
+The native runtime itself has no Python, Jinja2, or Transformers link-time
+dependency. It does not embed a Python interpreter.
+
+### 3.2 Verified registry
+
+The registry records accepted template identities, compatibility profiles,
+capabilities, formatter parameters, provenance, and conformance evidence. It
+may be embedded in the native runtime or distributed as a separately
+authenticated immutable artifact.
+
+The initial registry update model is release-based. Remote registry updates
+and registry signing are separate decisions and are not required for the first
+implementation.
+
+### 3.3 Python reference and fallback worker
+
+The worker is an optional separate package. It contains the pinned Python,
+Jinja2, Transformers-compatible helpers, and the versioned worker protocol
+required by its declared compatibility profiles.
+
+It may be installed alongside a host, in a user-managed environment, or on a
+separate local service endpoint. It is not part of the mandatory native
+runtime package.
+
+### 3.4 Development tools
+
+Development-only tools generate and validate registry entries, oracle
+fixtures, canonical identities, and native/Python differential evidence.
+These tools may depend on Python even when the deployed native runtime does
+not.
+
+### 3.5 Expected deployment profiles
+
+```text
+Native distribution
+  Native runtime + verified registry
+  Known templates use native formatters
+  Unknown templates fail when no worker is available
+
+Python-enabled distribution
+  Native runtime + verified registry + separately installed worker
+  Known templates use native formatters
+  Unknown templates may use the worker under AllowPython
+
+Development qualification
+  Native runtime + registry + reference worker + fixture tools
+  CompareWithPython is available
+
+Raw host operation
+  No renderer
+  The host accepts already formatted text or tokens
+```
+
+A normal Windows Vulformer package is not required to bundle Python or the
+worker. Users may install a compatible worker separately if they need Python
+fallback.
+
+## 4. Compatibility profiles
+
+The renderer targets explicit versioned Hugging Face chat-template profiles,
+not an unversioned concept of Jinja compatibility.
+
+A compatibility profile identifies at least:
+
+- Python language/runtime assumptions relevant to the worker;
+- Jinja2 parsing, evaluation, undefined-value, whitespace, and error
+  semantics;
+- Transformers chat-template selection and rendering semantics;
+- the available globals, filters, tests, and helper functions;
+- JSON serialization behavior;
+- missing-variable and invalid-message behavior;
+- supported template and content capabilities;
+- the tokenization contract returned to the host.
+
+Changing observable behavior requires a new compatibility-profile identifier.
+A worker or registry entry that supports one profile is not assumed to support
+another.
+
+The first profile will pin exact reference versions before implementation.
+The version identifiers are deliberately left open in this draft.
+
+Environment-dependent helpers require an explicit contract. For example, a
+template that obtains the current time must either receive a bounded explicit
+time value in the request or be rejected by a profile that cannot make the
+behavior deterministic.
+
+## 5. Architectural boundary
+
+```text
+Host application
+  authenticated template bundle, input-normalizer identity,
+  structured messages, tools, special-token values
+          |
+          v
+Independent Renderer API
+  request validation, template resolution, identity, capability checks
+          |
+          +-- verified native formatter
+          |
+          +-- optional compatible Python worker
+          |
+          v
+Rendered UTF-8 + tokenization contract + renderer identity
+          |
+          v
+Host tokenizer
+          |
+          v
+Host inference runtime
+```
+
+The host authenticates model and tokenizer files and supplies their exact
+template sources and special-token values. The renderer does not open a model
+path or trust model-file paths supplied inside a render request.
+
+The renderer owns Hugging Face-compatible selection among supplied template
+candidates, such as an explicitly named template, `default`, or `tool_use`.
+The host must not duplicate these selection rules.
+
+The host owns tokenization because tokenizer implementations, vocabulary
+storage, added-token tables, and model package formats are outside the
+renderer. Integration conformance must nevertheless compare final token IDs,
+not only rendered bytes.
+
+## 6. Template bundles and request semantics
+
+### 6.1 Template bundle
+
+A render request supplies either:
+
+- one exact template source; or
+- a bounded map of named exact template sources.
+
+The host obtains these sources from authenticated model metadata or an
+authenticated template file. JSON string unescaping is allowed as part of the
+model-format parser, but the resulting template source must be passed without
+whitespace normalization.
+
+The renderer applies the requested compatibility profile's selection rules.
+An explicit template name, missing required default, ambiguous selection, or
+unsupported template-bundle shape produces a structured error.
+
+### 6.2 Render inputs
+
+The v1 request model uses the discriminated structured-content schema defined
+in Section 19.6 from its first release. It can represent:
+
+- ordered messages and roles;
+- content as either a UTF-8 string or an ordered list of typed text and media
+  blocks;
+- typed reasoning fields, tool definitions, tool calls, and tool results;
+- documents and future typed blocks without changing the outer envelope;
+- special-token names and values;
+- `add_generation_prompt`, `continue_final_message`, thinking controls,
+  reasoning effort, an explicit date, and other profile-defined options;
+- an authenticated `render_input_normalizer_identity` for any processor-side
+  normalization included in render-only equivalence;
+- the requested fallback policy and compatibility profile.
+
+The schema's ability to carry a field is distinct from formatter support.
+Structured content, reasoning, tools, documents, media kinds, and every option
+are separately declared capabilities. Supplying a value does not authorize a
+native formatter unless the matched registry entry verifies both that
+capability and the selected input normalizer. Unknown typed blocks fail
+capability gating rather than being silently reduced to strings.
+
+Media input carries only declarative data such as `media_id`, `media_kind`,
+source shape, and authenticated metadata. Placeholder occurrence, emitted
+literal, and UTF-8 output span are renderer-produced result data and are never
+accepted as caller assertions.
+
+### 6.3 System messages
+
+System-message content is request data and is not compiled into a formatter.
+The matched template and registry parameters determine whether system content
+is emitted in a separate block, merged with another turn, defaulted, or
+rejected.
+
+### 6.4 Bounds
+
+Renderer construction freezes implementation limits. At minimum, limits cover:
+
+- request JSON bytes;
+- template count and bytes per template;
+- message count;
+- role, content-block, content, media-metadata, and document counts and bytes;
+- tool count and serialized bytes;
+- special-token count and bytes;
+- rendered output bytes;
+- worker response bytes;
+- concurrent render operations;
+- queued worker operations.
+
+All size calculations use checked arithmetic. A permanent limit violation is
+reported before native formatting or worker submission.
+
+## 7. Template identity and native dispatch
+
+### 7.1 Raw identity
+
+`raw_hash` identifies the exact UTF-8 template source after model-container
+decoding and before template normalization. It is computed by the renderer
+with a collision-resistant cryptographic hash.
+
+The initial runtime authorizes native execution only through a verified raw
+identity. It never accepts a caller-supplied hash as proof of the supplied
+source.
+
+### 7.2 Canonical identity
+
+`canonical_hash` groups templates proven equivalent under a versioned
+canonicalization procedure. Canonicalization must preserve observable output,
+validation, and control flow, including literal whitespace, role rules,
+special tokens, default handling, generation prompts, tool branches,
+reasoning branches, and multimodal branches.
+
+The initial implementation may compute canonical identities only in
+development and registry-publication tools. In that form, multiple verified
+raw hashes can point to one canonical entry and native formatter.
+
+If runtime canonical matching is added later, the renderer must parse and
+compute the canonical identity itself. A caller-provided canonical hash never
+authorizes native execution.
+
+### 7.3 Registry lookup
+
+An initial native lookup key includes at least:
+
+```text
+compatibility_profile
+raw_hash
+render_input_normalizer_identity
+requested_capabilities
+registry_semantic_version
+```
+
+Each accepted entry records at least:
+
+- raw and canonical template identities;
+- canonicalizer version;
+- compatibility profile;
+- accepted render-input normalizer identity and its normalization semantics;
+- formatter implementation identifier;
+- immutable formatter parameters;
+- required special-token variables;
+- supported and exercised capabilities;
+- reference repository and immutable revision;
+- oracle fixture identity and provenance;
+- exact error and rendered-byte conformance evidence.
+
+Matching shape, model family, token names, or visible delimiters is not enough
+to authorize a native formatter.
+
+The host obtains the normalizer identity from authenticated processor/model
+metadata and supplies it with the request. The renderer validates it against
+the compatibility profile and registry entry and applies only the registered
+normalization semantics. A caller-selected name, processor family, or matching
+raw template cannot manufacture authorization. Python fallback likewise
+requires the selected profile to recognize the identity and reproduce its
+pre-Jinja normalization.
+
+## 8. Fallback policies
+
+The initial public policies are:
+
+- `NativeOnly`: use a verified native formatter or fail closed;
+- `AllowPython`: prefer a verified native formatter and otherwise use a
+  compatible available Python worker;
+- `CompareWithPython`: development-only execution of both paths with exact
+  result and error comparison.
+
+`AllowPython` does not mean that Python is mandatory. A native match succeeds
+without probing or starting the worker unless configuration explicitly
+requests eager worker readiness.
+
+Production never silently selects a different template or profile because a
+worker is unavailable.
+
+## 9. Python fallback availability
+
+The renderer, not Vulformer or another host, owns the complete determination
+of whether a suitable fallback environment is available. Availability is
+always queried for one complete fallback-requirements tuple:
+
+```text
+compatibility_profile
+render_input_normalizer_identity
+required_capability_bits
+```
+
+No availability observation for one tuple implies availability for another.
+
+### 9.1 Availability definition
+
+A Python executable in `PATH` is not sufficient evidence. A fallback is ready
+only when the renderer has established all of the following:
+
+- a configured or conventionally installed renderer worker can be started, or
+  an external worker endpoint can be reached;
+- the IPC protocol is compatible;
+- the worker declares the requested compatibility profile;
+- the worker declares the requested render-input normalizer identity for that
+  profile;
+- the worker supports every required capability bit for that exact profile and
+  normalizer combination;
+- the worker's reference-environment identity is accepted by that profile;
+- configured request and resource limits are accepted;
+- the bounded handshake and worker self-test succeed;
+- a usable persistent session is established.
+
+Availability is requirements-specific and may change during the renderer
+lifetime.
+
+### 9.2 Availability states
+
+The provisional state model is:
+
+```text
+Unknown
+Disabled
+NotConfigured
+NotInstalled
+StartFailed
+HandshakeFailed
+IncompatibleProtocol
+UnsupportedProfile
+UnsupportedNormalizer
+UnsupportedCapabilities
+Ready
+WorkerLost
+```
+
+Only `Ready` authorizes Python fallback for the exact queried requirements
+tuple. `UnsupportedProfile`, `UnsupportedNormalizer`, and
+`UnsupportedCapabilities` identify which requirement could not be satisfied;
+they do not authorize retry with a silently weakened normalizer or capability
+set. A valid requirements query returns a snapshot for non-ready operational
+states; those states are not themselves API-call failures.
+
+### 9.3 Discovery
+
+The final discovery order remains to be frozen. Candidate sources may include:
+
+1. an explicit worker executable or endpoint supplied in renderer
+   configuration;
+2. a standard worker installation owned by the renderer package;
+3. a renderer-specific Python module in a user-selected environment.
+
+Model metadata cannot select an executable, endpoint, Python environment, or
+worker arguments. The renderer does not execute arbitrary model-provided
+commands.
+
+Discovery and operational readiness are separate. A discovered executable is
+not `Ready` for a requirements tuple until handshake and self-test establish
+support for that exact tuple.
+
+### 9.4 Startup and restart
+
+The renderer may start the persistent worker eagerly through an explicit probe
+or lazily when `AllowPython` first requires it.
+
+If the worker is lost during a render, the initial policy fails that request
+with `WorkerLost` or `WorkerFailure`. It does not silently report the request
+as successful. The renderer may restore readiness for a subsequent request.
+Any retry of the same render must be explicit and must preserve deterministic
+input semantics.
+
+The renderer exposes current fallback state, the exact queried requirements,
+and stable structured diagnostics without exposing arbitrary worker stdout,
+environment variables, or host state.
+
+## 10. Python worker boundary
+
+The worker uses a bounded, versioned IPC protocol. The transport is a project
+decision; possible initial transports include inherited pipes for a managed
+local worker or a local authenticated endpoint for an externally managed
+worker.
+
+The handshake reports at least:
+
+- protocol version;
+- worker implementation version;
+- supported combinations of compatibility profile, render-input normalizer
+  identity, and capability bits;
+- reference Python, Jinja2, and Transformers identities;
+- supported capabilities;
+- accepted request and response limits.
+
+The worker must:
+
+- use the pinned sandboxed template environment for the selected profile;
+- treat templates, messages, tools, and metadata as untrusted input;
+- have bounded request, output, memory, and concurrency behavior;
+- perform no model-directed file, process, environment, or network access;
+- return structured errors;
+- remain reusable across requests;
+- support deterministic restart after process loss;
+- avoid exposing tracebacks or host paths through the stable public error
+  contract.
+
+The exact operating-system sandbox and process-resource policy is a packaging
+decision, but semantic input validation is required on every platform.
+
+## 11. Render result and tokenization contract
+
+A successful result contains at least:
+
+- rendered UTF-8 bytes;
+- backend used: native or Python;
+- selected template name, if applicable;
+- raw template hash;
+- canonical template hash and canonicalizer version, when known;
+- compatibility-profile identifier;
+- render-input normalizer identity actually applied;
+- registry semantic version;
+- native formatter and registry-entry identifiers, when applicable;
+- exercised capabilities;
+- tokenization contract.
+
+When rendering emits media placeholders, the tokenization contract also
+contains the ordered annotations defined in Section 19.7. Occurrence numbers,
+emitted literals, and UTF-8 spans are derived from the completed output by the
+renderer. They are not copied from request data. A successful result therefore
+binds the exact normalized input semantics, rendered bytes, and annotations
+used by the host processor.
+
+The tokenization contract contains at least:
+
+- whether the host tokenizer must add its ordinary special tokens;
+- required special-token names and exact values;
+- template-owned BOS/EOS behavior;
+- generation-prompt behavior relevant to tokenization;
+- any profile-specific tokenizer mode;
+- the authenticated tokenizer identity supplied by the host, when the profile
+  binds one.
+
+The renderer does not return token IDs in the initial API. The integration
+test passes the rendered bytes and tokenization contract to the host tokenizer
+and compares final IDs with the pinned reference environment.
+
+## 12. Error model
+
+Expected failures are structured and stable. The provisional categories are:
+
+```text
+InvalidArgument
+InvalidUtf8
+ResourceLimit
+UnsupportedProfile
+UnsupportedTemplate
+UnsupportedCapability
+MissingTemplate
+AmbiguousTemplate
+MissingVariable
+NativeFormatterFailure
+FallbackDisabled
+FallbackUnavailable
+WorkerStartFailure
+WorkerHandshakeFailure
+WorkerLost
+WorkerFailure
+TemplateFailure
+IncompatibleRegistry
+InternalFailure
+```
+
+Diagnostics are bounded UTF-8 strings. Stable behavior depends on the error
+category and detail code, not exact free-form diagnostic wording unless a
+fixture explicitly freezes it.
+
+Native and Python paths must agree on profile-defined template errors. A
+native invariant failure is not converted into an expected template error.
+
+## 13. Provisional public C API
+
+The following API illustrates the intended ownership and capability model. It
+is not yet an ABI commitment. The project name is Templarity and the
+`templarity_` prefix is provisional; numeric values are not yet frozen.
+
+### 13.1 Common types
+
+```c
+#include <stddef.h>
+#include <stdint.h>
+
+#define TEMPLARITY_API_VERSION 1u
+
+typedef struct templarity_renderer templarity_renderer;
+typedef struct templarity_render_result templarity_render_result;
+typedef struct templarity_fallback_snapshot templarity_fallback_snapshot;
+typedef struct templarity_error templarity_error;
+
+typedef struct templarity_string_view {
+    const char *data;
+    size_t size;
+} templarity_string_view;
+
+typedef int32_t templarity_status_code;
+enum {
+    TEMPLARITY_STATUS_OK = 0,
+    TEMPLARITY_STATUS_INVALID_ARGUMENT = 1,
+    TEMPLARITY_STATUS_RESOURCE_LIMIT = 2,
+    TEMPLARITY_STATUS_UNSUPPORTED_PROFILE = 3,
+    TEMPLARITY_STATUS_UNSUPPORTED_TEMPLATE = 4,
+    TEMPLARITY_STATUS_UNSUPPORTED_CAPABILITY = 5,
+    TEMPLARITY_STATUS_FALLBACK_DISABLED = 6,
+    TEMPLARITY_STATUS_FALLBACK_UNAVAILABLE = 7,
+    TEMPLARITY_STATUS_TEMPLATE_FAILURE = 8,
+    TEMPLARITY_STATUS_WORKER_FAILURE = 9,
+    TEMPLARITY_STATUS_INCOMPATIBLE_REGISTRY = 10,
+    TEMPLARITY_STATUS_OUT_OF_MEMORY = 11,
+    TEMPLARITY_STATUS_INTERNAL_FAILURE = 12
+};
+
+typedef int32_t templarity_fallback_policy;
+enum {
+    TEMPLARITY_FALLBACK_NATIVE_ONLY = 1,
+    TEMPLARITY_FALLBACK_ALLOW_PYTHON = 2,
+    TEMPLARITY_FALLBACK_COMPARE_WITH_PYTHON = 3
+};
+
+typedef int32_t templarity_backend;
+enum {
+    TEMPLARITY_BACKEND_NONE = 0,
+    TEMPLARITY_BACKEND_NATIVE = 1,
+    TEMPLARITY_BACKEND_PYTHON = 2
+};
+
+typedef int32_t templarity_fallback_state;
+enum {
+    TEMPLARITY_FALLBACK_STATE_UNKNOWN = 0,
+    TEMPLARITY_FALLBACK_STATE_DISABLED = 1,
+    TEMPLARITY_FALLBACK_STATE_NOT_CONFIGURED = 2,
+    TEMPLARITY_FALLBACK_STATE_NOT_INSTALLED = 3,
+    TEMPLARITY_FALLBACK_STATE_START_FAILED = 4,
+    TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED = 5,
+    TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL = 6,
+    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROFILE = 7,
+    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_NORMALIZER = 8,
+    TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_CAPABILITIES = 9,
+    TEMPLARITY_FALLBACK_STATE_READY = 10,
+    TEMPLARITY_FALLBACK_STATE_WORKER_LOST = 11
+};
+
+typedef struct templarity_fallback_requirements {
+    size_t struct_size;
+    uint32_t api_version;
+
+    templarity_string_view compatibility_profile;
+    templarity_string_view render_input_normalizer_identity;
+    uint64_t required_capability_bits;
+} templarity_fallback_requirements;
+```
+
+`templarity_fallback_requirements` is the complete availability lookup key.
+All three fields are required; an empty identity is valid only when the chosen
+profile explicitly defines it as its no-normalization identity. Capability bits
+mean capabilities required by the prospective request, not all capabilities
+the worker happens to advertise. Unknown bits fail validation rather than
+being ignored.
+
+### 13.2 Renderer configuration
+
+```c
+typedef int32_t templarity_worker_discovery;
+enum {
+    TEMPLARITY_WORKER_DISABLED = 0,
+    TEMPLARITY_WORKER_AUTO = 1,
+    TEMPLARITY_WORKER_EXPLICIT_EXECUTABLE = 2,
+    TEMPLARITY_WORKER_EXTERNAL_ENDPOINT = 3
+};
+
+typedef struct templarity_renderer_config {
+    size_t struct_size;
+    uint32_t api_version;
+
+    templarity_fallback_policy default_fallback_policy;
+    templarity_worker_discovery worker_discovery;
+
+    templarity_string_view registry_path;
+    templarity_string_view worker_executable;
+    templarity_string_view worker_endpoint;
+
+    uint64_t maximum_request_bytes;
+    uint64_t maximum_template_bytes;
+    uint64_t maximum_rendered_bytes;
+    uint64_t maximum_concurrent_renders;
+    uint64_t maximum_worker_queue_depth;
+} templarity_renderer_config;
+```
+
+Empty path and endpoint views request project-defined defaults. The final API
+must distinguish an embedded registry from an explicit authenticated registry
+artifact and must define how its digest is supplied or verified.
+
+Renderer creation deep-copies all configuration values. It performs complete
+native registry validation before publication. Worker startup may remain lazy
+unless an explicit probe is requested.
+
+### 13.3 Versioned render request
+
+Nested messages, tools, multimodal values, and future profile-defined inputs
+would make a fixed C union difficult to extend safely. The provisional C ABI
+therefore carries a versioned, bounded UTF-8 JSON request envelope while
+keeping lifecycle and ownership in typed C functions.
+
+```c
+typedef struct templarity_render_request {
+    size_t struct_size;
+    uint32_t api_version;
+
+    templarity_string_view request_json;
+    templarity_string_view compatibility_profile;
+    templarity_fallback_policy fallback_policy;
+} templarity_render_request;
+```
+
+An illustrative request is:
+
+```json
+{
+  "schema": "templarity.render-request.v1",
+  "template": {
+    "requested_name": null,
+    "candidates": [
+      {
+        "name": "default",
+        "source": "{% for message in messages %}...{% endfor %}"
+      },
+      {
+        "name": "tool_use",
+        "source": "{% for message in messages %}...{% endfor %}"
+      }
+    ]
+  },
+  "render_input_normalizer_identity": "transformers-processor-openai-media.v1",
+  "messages": [
+    {
+      "role": "system",
+      "content": [{"type": "text", "text": "You are a helpful assistant."}]
+    },
+    {
+      "role": "user",
+      "content": [{"type": "text", "text": "Hello"}]
+    }
+  ],
+  "tools": [],
+  "special_tokens": {
+    "bos_token": "<s>",
+    "eos_token": "</s>"
+  },
+  "tokenizer_identity": "sha256:example",
+  "options": {
+    "add_generation_prompt": true,
+    "continue_final_message": false
+  }
+}
+```
+
+The final schema must define duplicate-key rejection, numeric bounds, Unicode
+handling, missing versus null values, unknown-field behavior, and canonical
+fixture serialization. JSON member order does not affect rendering unless a
+profile explicitly exposes an ordered input object.
+
+### 13.4 Result information
+
+```c
+typedef struct templarity_render_result_info {
+    size_t struct_size;
+    uint32_t api_version;
+
+    templarity_backend backend;
+    uint64_t exercised_capability_bits;
+
+    templarity_string_view rendered_utf8;
+    templarity_string_view selected_template_name;
+    templarity_string_view raw_hash;
+    templarity_string_view canonical_hash;
+    templarity_string_view canonicalizer_version;
+    templarity_string_view compatibility_profile;
+    templarity_string_view render_input_normalizer_identity;
+    templarity_string_view registry_semantic_version;
+    templarity_string_view registry_entry_id;
+    templarity_string_view native_formatter_id;
+    templarity_string_view tokenization_contract_json;
+} templarity_render_result_info;
+```
+
+All views are borrowed from the immutable result and remain valid until the
+result is released. Empty views represent fields that are not applicable, not
+unknown ownership.
+
+### 13.5 Fallback information
+
+```c
+typedef struct templarity_fallback_info {
+    size_t struct_size;
+    uint32_t api_version;
+
+    templarity_fallback_state state;
+    templarity_fallback_requirements requirements;
+    templarity_string_view worker_protocol_version;
+    templarity_string_view worker_implementation_version;
+    templarity_string_view reference_environment_identity;
+    templarity_string_view diagnostic;
+} templarity_fallback_info;
+```
+
+The snapshot deep-copies and retains the exact requirements used for its
+query. It is operational state, not a permanent promise. A worker may be lost
+after a `Ready` observation, so every fallback render still handles worker
+loss explicitly. `Ready` applies only to `requirements` in that snapshot. All
+views in `templarity_fallback_info`, including nested requirements views, are
+borrowed from an immutable owned fallback snapshot and remain valid until that
+snapshot is released.
+
+### 13.6 Error information
+
+```c
+typedef struct templarity_error_info {
+    size_t struct_size;
+    uint32_t api_version;
+
+    templarity_status_code code;
+    int32_t detail_code;
+    templarity_fallback_state fallback_state;
+    templarity_string_view compatibility_profile;
+    templarity_string_view diagnostic;
+} templarity_error_info;
+```
+
+Errors are immutable owned objects rather than process-global or thread-local
+last-error buffers. This permits concurrent rendering without cross-request
+diagnostic aliasing.
+
+### 13.7 Lifecycle functions
+
+```c
+templarity_status_code templarity_renderer_create(
+    const templarity_renderer_config *config,
+    templarity_renderer **out_renderer,
+    templarity_error **out_error);
+
+void templarity_renderer_release(templarity_renderer *renderer);
+
+templarity_status_code templarity_renderer_probe_fallback(
+    templarity_renderer *renderer,
+    const templarity_fallback_requirements *requirements,
+    templarity_fallback_snapshot **out_snapshot,
+    templarity_error **out_error);
+
+templarity_status_code templarity_renderer_get_fallback_info(
+    const templarity_renderer *renderer,
+    const templarity_fallback_requirements *requirements,
+    templarity_fallback_snapshot **out_snapshot,
+    templarity_error **out_error);
+
+templarity_status_code templarity_fallback_snapshot_get_info(
+    const templarity_fallback_snapshot *snapshot,
+    templarity_fallback_info *out_info);
+
+void templarity_fallback_snapshot_release(templarity_fallback_snapshot *snapshot);
+
+templarity_status_code templarity_renderer_render(
+    templarity_renderer *renderer,
+    const templarity_render_request *request,
+    templarity_render_result **out_result,
+    templarity_error **out_error);
+
+templarity_status_code templarity_render_result_get_info(
+    const templarity_render_result *result,
+    templarity_render_result_info *out_info);
+
+void templarity_render_result_release(templarity_render_result *result);
+
+templarity_status_code templarity_error_get_info(
+    const templarity_error *error,
+    templarity_error_info *out_info);
+
+void templarity_error_release(templarity_error *error);
+```
+
+`templarity_renderer_probe_fallback` may perform discovery, startup,
+handshake, and self-test before returning a snapshot for the supplied
+requirements. `templarity_renderer_get_fallback_info` is non-probing: it does
+not start or contact a worker and returns the renderer's current observation
+for that same complete key, including `Unknown` when no observation exists.
+Implementations cache and compare availability by the complete requirements
+tuple, never by profile alone. Both functions deep-copy the requirements into
+the returned snapshot.
+
+For calls with `out_error`, success sets the error output to null. Failure sets
+the primary result or renderer output to null and returns one owned error. The
+final API must define behavior when an error object itself cannot be allocated;
+one option is a fixed allocation-free emergency status with no diagnostic.
+
+### 13.8 Threading and ownership
+
+The intended initial contract is:
+
+- one renderer may serve concurrent render calls;
+- configuration and registry state are immutable after creation;
+- each result and error has independent ownership;
+- result and error getters are thread-safe for immutable concurrent reads;
+- renderer release is not concurrent with calls using that renderer;
+- worker serialization and bounded queuing are owned internally by the
+  renderer;
+- native formatting and result construction complete before success is
+  returned;
+- the API performs no callback into host code during rendering.
+
+The final API must decide whether explicit close/drain is required before
+renderer release and how outstanding lazy worker startup interacts with
+shutdown.
+
+## 14. Vulformer integration contract
+
+Vulformer is one possible host and is not part of the renderer project.
+
+Vulformer may make renderer support optional at build or packaging time. When
+enabled, it pins the renderer API/ABI version, registry semantic identity, and
+artifact digest. It does not copy renderer implementation code into the
+Vulformer source tree.
+
+For structured chat, the intended pre-admission sequence is:
+
+1. authenticate model, tokenizer, template bundle, processor, render-input
+   normalizer, and special-token metadata;
+2. construct a bounded renderer request;
+3. render through the selected `NativeOnly` or `AllowPython` policy;
+4. validate the returned profile, template, normalizer, registry, processor,
+   and tokenization identities;
+5. tokenize the exact rendered UTF-8 using the authenticated host tokenizer
+   and returned tokenization contract;
+6. validate final token IDs, context length, and request capacities;
+7. allocate and retain all inference request authority;
+8. admit the inference request.
+
+Renderer, worker, template, and tokenization failures occur before inference
+admission. Once admitted, inference does not call the renderer or worker.
+
+Vulformer does not independently:
+
+- locate Python installations;
+- inspect Python package versions;
+- construct a Jinja environment;
+- start, handshake, monitor, or restart the fallback worker;
+- install or download renderer dependencies.
+
+It may query renderer fallback state and expose a host-level capability or
+diagnostic. Every such query constructs `templarity_fallback_requirements`
+from the authenticated compatibility profile and render-input normalizer plus
+the capabilities required by the prospective request. Vulformer does not cache
+or expose a profile-only `Ready` value. Inference support, template metadata
+presence, native renderability, and Python fallback availability for an exact
+requirements tuple are distinct states.
+
+At minimum, a future host integration should distinguish:
+
+```text
+NoTemplate
+NativeVerified
+PythonFallbackAvailable(requirements)
+PythonFallbackRequiredButUnavailable(requirements, fallback_state)
+UnsupportedProfile(requirements)
+UnsupportedNormalizer(requirements)
+UnsupportedCapabilities(requirements)
+```
+
+`PythonFallbackAvailable(requirements)` is emitted only from a `Ready`
+snapshot whose echoed requirements exactly equal the query. The unsupported
+states map from `UnsupportedProfile`, `UnsupportedNormalizer`, and
+`UnsupportedCapabilities` without dropping the requirements payload. All other
+non-ready fallback states map to
+`PythonFallbackRequiredButUnavailable(requirements, fallback_state)` when the
+request requires Python fallback.
+
+Worker availability is operational and does not by itself change model
+semantics. Template source identity, render-input normalizer identity,
+processor identity, tokenizer identity, compatibility profile, and registry
+semantics may participate in a chat-specific model key.
+
+## 15. Verification strategy
+
+### 15.1 Reference profile
+
+- pin the exact Python, Jinja2, and Transformers reference identities;
+- record the complete helper/filter/global surface;
+- freeze template selection and undefined/error behavior;
+- prove reference-environment reproducibility from a clean environment.
+
+### 15.2 Native formatter
+
+For every registry entry, compare exact rendered bytes and error categories
+for:
+
+- system message present and absent;
+- single-turn and multi-turn histories;
+- empty content, Unicode, embedded NUL rejection, and line breaks;
+- generation prompt enabled and disabled;
+- required and missing special-token variables;
+- every declared capability branch;
+- every accepted input-normalizer identity and normalized structured-content
+  shape, including same-raw-template/different-normalizer cases;
+- media annotation occurrence order, literal, and UTF-8 span without any
+  caller-supplied occurrence data;
+- malformed roles and message ordering;
+- exact boundary and one-over-limit inputs.
+
+Adding a raw or canonical identity without reference evidence is prohibited.
+
+### 15.3 Fallback discovery and worker
+
+- no worker installed;
+- configured executable missing;
+- process start failure;
+- wrong protocol;
+- correct protocol but unsupported compatibility profile;
+- supported profile with an unsupported render-input normalizer identity;
+- supported profile and normalizer with one or more unsupported required
+  capability bits;
+- exact supported and unsupported combinations where each individual field is
+  supported elsewhere, proving that support is not inferred independently;
+- zero, single, and multiple known required capability bits, plus rejection of
+  unknown bits;
+- incompatible reference identity;
+- limit disagreement;
+- successful handshake and render for the exact requirements tuple;
+- probe and non-probing get return snapshots echoing the complete queried
+  requirements without weakening or substituting fields;
+- non-probing get returns `Unknown` for an unobserved tuple and does not start
+  or contact the worker;
+- observations and caches for two tuples sharing a profile remain distinct;
+- `Ready` and each unsupported state map to the corresponding Vulformer state
+  with the identical requirements payload;
+- worker loss before, during, and after a request;
+- subsequent worker restart;
+- concurrent bounded requests and queue saturation;
+- no automatic installation, download, or arbitrary command execution.
+
+### 15.4 Canonicalization
+
+- equivalent syntax receives the same canonical identity;
+- observable whitespace and control-flow changes receive different identities;
+- parse failures and unsupported syntax fail closed;
+- canonicalizer-version changes cannot reuse an old lookup identity;
+- runtime never trusts a caller-provided canonical hash.
+
+### 15.5 Host tokenization
+
+Integration fixtures compare:
+
+- exact rendered bytes;
+- tokenization contract;
+- complete final token ID sequence;
+- BOS/EOS and generation-prompt behavior;
+- required special-token atomicity;
+- native and Python parity where both paths are eligible.
+
+### 15.6 C ABI and packaging
+
+- independent installed C and C++ consumers;
+- `templarity_fallback_requirements` struct-size/version checks and deep-copy
+  ownership through probe, get, and snapshot-info calls;
+- Debug and genuine release behavior;
+- sanitizer and concurrent ownership tests;
+- Windows native-only package with no Python dependency;
+- Python-enabled package with separately installed compatible worker;
+- missing worker does not break native rendering;
+- registry and worker version mismatch fail closed.
+
+## 16. Development order
+
+### Phase T0: Cross-project contract and reference profile
+
+- use the Templarity project name and provisional `templarity_` C prefix;
+- pin the first compatibility profile;
+- freeze the discriminated structured-content request schema, including
+  reasoning, tools, documents, media blocks, ordered objects, and options;
+- freeze result annotations and the authenticated
+  `render_input_normalizer_identity` contract;
+- freeze error, fallback, capability-gating, and tokenization semantics;
+- freeze bounds and host/renderer ownership;
+- define the initial request JSON schema and worker handshake.
+
+### Phase T1: Python reference and registry tooling
+
+- build the pinned reference environment;
+- capture exact rendered-byte, error, and token fixtures;
+- define raw and canonical identities;
+- generate inspectable registry entries;
+- implement offline canonical grouping without requiring it in the runtime.
+
+### Phase T2: First verified native formatters
+
+- implement the structural formatters required by the first supported
+  text-only model families;
+- keep model constants in immutable registry parameters;
+- authorize native dispatch by verified raw identity, input-normalizer
+  identity, and requested capabilities;
+- add exact differential conformance.
+
+### Phase T3: Optional Python worker
+
+- implement discovery and requirements-tuple-specific availability;
+- implement bounded IPC and handshake;
+- add lazy/eager startup, structured failure, and restart behavior;
+- implement `AllowPython` and development-only `CompareWithPython`;
+- do not treat library-owned formatters without authenticated template source,
+  including modern `mistral-common`, as ordinary Jinja fallback requests.
+
+### Phase T4: Independent packaging and release
+
+- publish the native runtime and registry;
+- publish the worker separately;
+- publish development validators and conformance fixtures;
+- verify native-only Windows packaging and Python-enabled packaging;
+- freeze the first stable C ABI only after independent consumers pass.
+
+### Phase T5: Vulformer integration
+
+- pin one stable renderer release;
+- add the thin host adapter;
+- bind authenticated template, render-input normalizer, processor, and
+  tokenizer identity;
+- implement pre-admission render and host tokenization;
+- prove final token-ID parity;
+- expose native, fallback-ready, fallback-unavailable, and unsupported states;
+- reuse the same path from future Web, compatibility, and language bindings.
+
+### Phase T6: Extended capabilities
+
+- qualify tools, reasoning, documents, and multimodal branches as separately
+  declared capabilities within the already-frozen v1 schema;
+- add additional compatibility profiles without changing old semantics;
+- consider runtime canonical matching only if exact raw registry expansion is
+  insufficient.
+
+## 17. Decisions retained by this draft
+
+- The renderer is a project independent of Vulformer.
+- The project name is Templarity and its provisional C prefix is
+  `templarity_`.
+- Python is optional rather than a mandatory renderer or Vulformer runtime
+  dependency.
+- One renderer API supports verified native execution and optional Python
+  fallback.
+- The renderer owns fallback environment discovery, handshake, availability,
+  worker lifecycle, and restart.
+- The renderer never installs or downloads Python dependencies at runtime.
+- A standard Windows Vulformer distribution need not bundle Python.
+- Native dispatch is fail-closed and initially authorized by exact raw
+  template identity, render-input normalizer identity, and requested
+  capabilities.
+- Raw and canonical hashes have different roles and are both retained.
+- The host authenticates sources and owns tokenization and inference.
+- Template selection follows the requested compatibility profile inside the
+  renderer.
+- The v1 envelope is structured-content capable even when an initial native
+  formatter supports only a subset of its fields.
+- Caller input never supplies placeholder occurrence numbers, emitted
+  literals, or output spans; those are renderer-produced annotations.
+- Library-owned formatters with no authenticated template source are outside
+  the initial API rather than being routed through ordinary Python fallback.
+- Rendering completes before inference admission.
+- Rendered-byte equality and final token-ID parity are both required.
+
+## 18. Open decisions
+
+- Final package, library, and executable names, and whether the provisional
+  `templarity_` C prefix changes before ABI freeze.
+- License and contribution policy.
+- First pinned Python, Jinja2, and Transformers compatibility profile.
+- Exact initial Jinja syntax, helper, filter, test, and global surface.
+- Initial template families and capability limits.
+- Stable identity format and authentication rules for render-input
+  normalizers and host processors.
+- Request JSON schema and unknown-field/versioning rules.
+- Worker transport and discovery precedence.
+- Whether an externally managed worker endpoint is supported initially.
+- Worker sandbox and per-platform resource controls.
+- Embedded versus separately authenticated registry packaging.
+- Registry signing and update policy.
+- Whether canonicalization remains publication-only or later enters runtime.
+- C ABI close/drain, emergency-error, allocator, and static/shared-library
+  details.
+- The exact Vulformer build-time and runtime integration options.
+- A future authenticated provider-mode request contract for library-owned
+  formatters without template source, if Templarity ever supports them.
+
+## 19. Supportability audit (2026-08-02)
+
+This audit is a design input, not the final initial-support decision. It asks
+whether representative official formatter variants can fit the boundary in
+Sections 5 and 11. It does not authorize any raw hash for production dispatch.
+No model weights were downloaded and no model inference was performed.
+
+### 19.1 Method and evidence rules
+
+The unit of study is an observable template or formatter variant, not a model
+architecture. Dense and MoE repositories are listed separately even when they
+currently carry byte-identical templates. Thinking, non-thinking, tools,
+structured content, multimodal content, and library-owned formatting are split
+when their inputs or output behavior differ.
+
+For each accessible Hugging Face repository, the audit:
+
+1. obtained the repository's immutable `sha` from the official Hugging Face
+   model API;
+2. fetched only the indicated small metadata or template file through
+   `resolve/<sha>/<path>`;
+3. decoded a JSON-held `chat_template` as JSON and hashed the resulting exact
+   UTF-8 template bytes, or hashed a standalone `.jinja` file directly;
+4. recorded `wc -c`-equivalent byte length and lowercase SHA-256; and
+5. inspected the official template and the pinned official implementation
+   source for selection, Jinja helpers, wrapper mutation, tokenization, and
+   multimodal processing.
+
+The raw hash is therefore the renderer-relevant hash from Section 7.1, not the
+hash of the containing `tokenizer_config.json`. All source links below contain
+an immutable revision. A gated file that returned HTTP 401 is recorded as
+unavailable; no community mirror was used. Identical hashes below establish
+only **candidate structural groups**. They are not verified canonical groups
+without oracle output and error evidence.
+
+The Transformers behavior reference is official source revision
+[`b3a36037d3feb22e3f0174b3dd4248fcc0f0f722`](https://github.com/huggingface/transformers/tree/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722),
+Apache-2.0. The principal reproducible sources are
+[`chat_template_utils.py`](https://github.com/huggingface/transformers/blob/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722/src/transformers/utils/chat_template_utils.py)
+(26,143 bytes, SHA-256
+`3125114cf05646e7bc526ec30a6838da15bc9aa4591e42527e1012eaca3d276d`),
+[`tokenization_utils_base.py`](https://github.com/huggingface/transformers/blob/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722/src/transformers/tokenization_utils_base.py)
+(182,540 bytes, SHA-256
+`97341112deb0fddb89aeba99289f30f75bdc126530e43e2544a673d0df826df3`),
+and
+[`processing_utils.py`](https://github.com/huggingface/transformers/blob/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722/src/transformers/processing_utils.py)
+(118,640 bytes, SHA-256
+`77386cb128481c3bc5bd330f6a6687d69822e9eacb8072d2f3c3fc930f426483`).
+These hashes identify the audit evidence; they are not model-template raw
+identities.
+
+The classifications are:
+
+- **A**: implementable natively with the current renderer contract;
+- **B**: implementable natively with only a forward-compatible JSON schema or
+  host-contract extension;
+- **C**: an adapter to an existing official native implementation should be
+  evaluated;
+- **D**: retain the Python fallback for complete official behavior; and
+- **E**: insufficient official evidence to decide; and
+- **O**: outside the initial template-source API; a future authenticated
+  formatter-provider mode would require a separate design.
+
+### 19.2 Exact candidate inventory
+
+`TC` means `tokenizer_config.json`; `CTJ` means standalone
+`chat_template.jinja`; `CTJSON` means `chat_template.json`. All accessible
+entries are single templates named here as `default`; none is a named template
+map. The license is repository provenance, not a conclusion about whether a
+template is separately copyrightable.
+
+| Exact official repository and observable variant | Immutable revision and source | Storage / owner | UTF-8 bytes | Renderer raw SHA-256 | License | Class |
+|---|---|---|---:|---|---|:---:|
+| `Qwen/Qwen3-8B`, dense hybrid thinking | [`b968826d.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-8B/blob/b968826d9c46dd6066d109eabc6255188de91218/tokenizer_config.json) | TC inline / tokenizer | 4,168 | `a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8` | Apache-2.0 | B |
+| `Qwen/Qwen3-30B-A3B`, MoE hybrid thinking | [`ad44e777.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/ad44e777bcd18fa416d9da3bd8f70d33ebb85d39/tokenizer_config.json) | TC inline / tokenizer | 4,168 | `a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8` | Apache-2.0 | B |
+| `Qwen/Qwen3-4B-Instruct-2507`, dense non-thinking | [`cdbee75f.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/blob/cdbee75f17c01a7cc42f958dc650907174af0554/tokenizer_config.json) | TC inline / tokenizer | 2,630 | `64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326` | Apache-2.0 | B |
+| `Qwen/Qwen3-30B-A3B-Instruct-2507`, MoE non-thinking | [`0d7cf239.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507/blob/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe/tokenizer_config.json) | TC inline / tokenizer | 2,630 | `64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326` | Apache-2.0 | B |
+| `Qwen/Qwen3-4B-Thinking-2507`, dense forced-thinking | [`768f209d.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-4B-Thinking-2507/blob/768f209d9ea81521153ed38c47d515654e938aea/tokenizer_config.json) | TC inline / tokenizer | 4,049 | `3802169b2a02b81e6adb7ab4f64f91ff02db753c8c3a64a01c35192d3a61d8d7` | Apache-2.0 | B |
+| `Qwen/Qwen3-30B-A3B-Thinking-2507`, MoE forced-thinking | [`144afc2f.../tokenizer_config.json`](https://huggingface.co/Qwen/Qwen3-30B-A3B-Thinking-2507/blob/144afc2f379b542fdd4e85a1fcd5e1f79112d95d/tokenizer_config.json) | TC inline / tokenizer | 4,049 | `3802169b2a02b81e6adb7ab4f64f91ff02db753c8c3a64a01c35192d3a61d8d7` | Apache-2.0 | B |
+| `google/gemma-3-270m-it`, text-only | [`ac82b4e8.../chat_template.jinja`](https://huggingface.co/google/gemma-3-270m-it/blob/ac82b4e820549b854eebf28ce6dedaf9fdfa17b3/chat_template.jinja) | CTJ / tokenizer; gated HTTP 401 | unavailable | unavailable | Gemma | E |
+| `google/gemma-3-4b-it`, image-text | [`093f9f38.../chat_template.json`](https://huggingface.co/google/gemma-3-4b-it/blob/093f9f388b31de276ce2de164bdc2081324b9767/chat_template.json) | CTJSON / processor; gated HTTP 401 | unavailable | unavailable | Gemma | E |
+| `google/gemma-4-12B-it`, dense instruction | [`707f0a3b.../chat_template.jinja`](https://huggingface.co/google/gemma-4-12B-it/blob/707f0a3b8a3c7ad586ed01e27eafbad8a27dd0f7/chat_template.jinja) | CTJ / processor | 18,683 | `ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4` | Apache-2.0 | B |
+| `google/gemma-4-31B-it`, dense instruction | [`842da379.../chat_template.jinja`](https://huggingface.co/google/gemma-4-31B-it/blob/842da3794eaa0b77d5f08bae87a17459d91ff475/chat_template.jinja) | CTJ / processor | 18,683 | `ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4` | Apache-2.0 | B |
+| `google/gemma-4-26B-A4B-it`, MoE instruction | [`4d7ae498.../chat_template.jinja`](https://huggingface.co/google/gemma-4-26B-A4B-it/blob/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/chat_template.jinja) | CTJ / processor | 18,683 | `ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4` | Apache-2.0 | B |
+| `google/gemma-4-E2B-it`, MoE instruction | [`3e22461f.../chat_template.jinja`](https://huggingface.co/google/gemma-4-E2B-it/blob/3e22461f65e89153144f8adb70e3b8c2cc9845a7/chat_template.jinja) | CTJ / processor | 18,569 | `0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5` | Apache-2.0 | B |
+| `google/gemma-4-E4B-it`, MoE instruction | [`ee0ef602.../chat_template.jinja`](https://huggingface.co/google/gemma-4-E4B-it/blob/ee0ef6023621cff504d758262d4e04895a5af4a2/chat_template.jinja) | CTJ / processor | 18,569 | `0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5` | Apache-2.0 | B |
+| `meta-llama/Llama-3.1-8B-Instruct`, text/tools | [`0e9e39f2.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct/blob/0e9e39f249a16976918f6564b8830bc894c89659/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.1 | E |
+| `meta-llama/Llama-3.2-3B-Instruct`, text | [`0cb88a4f.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/0cb88a4f764b7a12671c53f0838cd831a0843b95/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.2 | E |
+| `meta-llama/Llama-3.2-11B-Vision-Instruct`, image-text | [`9eb2daaa.../chat_template.json`](https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct/blob/9eb2daaa8597bf192a8b0e73f848f3a102794df5/chat_template.json) | CTJSON / processor; gated HTTP 401 | unavailable | unavailable | Llama 3.2 | E |
+| `meta-llama/Llama-3.3-70B-Instruct`, text/tools | [`6f6073b4.../tokenizer_config.json`](https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct/blob/6f6073b423013f6a7d4d9f39144961bfbfbc386b/tokenizer_config.json) | TC / tokenizer; gated HTTP 401 | unavailable | unavailable | Llama 3.3 | E |
+| `mistralai/Mistral-7B-Instruct-v0.1`, legacy text | [`ec5deb64.../tokenizer_config.json`](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1/blob/ec5deb64f2c6e6fa90c1abf74a91d5c93a9669ca/tokenizer_config.json) | TC inline / tokenizer | 1,058 | `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596` | Apache-2.0 | A |
+| `mistralai/Mistral-7B-Instruct-v0.2`, legacy text | [`63a8b081.../tokenizer_config.json`](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2/blob/63a8b081895390a26e140280378bc85ec8bce07a/tokenizer_config.json) | TC inline / tokenizer | 1,058 | `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596` | Apache-2.0 | A |
+| `mistralai/Mixtral-8x7B-Instruct-v0.1`, legacy MoE text | [`eba92302.../tokenizer_config.json`](https://huggingface.co/mistralai/Mixtral-8x7B-Instruct-v0.1/blob/eba92302a2861cdc0098cc54bc9f17cb2c47eb61/tokenizer_config.json) | TC inline / tokenizer | 1,058 | `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596` | Apache-2.0 | A |
+| `mistralai/Mistral-7B-Instruct-v0.3`, tools | [`c170c708.../tokenizer_config.json`](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3/blob/c170c708c41dac9275d15a8fff4eca08d52bab71/tokenizer_config.json) | TC inline / tokenizer | 3,959 | `e16746b40344d6c5b5265988e0328a0bf7277be86f1c335156eae07e29c82826` | Apache-2.0 | B |
+| `mistralai/Mixtral-8x22B-Instruct-v0.1`, MoE tools | [`cc88a6cc.../tokenizer_config.json`](https://huggingface.co/mistralai/Mixtral-8x22B-Instruct-v0.1/blob/cc88a6cc19fbd17d9f1c0ee0b0d70a748dce698d/tokenizer_config.json) | TC inline / tokenizer | 3,959 | `e16746b40344d6c5b5265988e0328a0bf7277be86f1c335156eae07e29c82826` | Apache-2.0 | B |
+| `mistralai/Mistral-Nemo-Instruct-2407`, Tekken tools | [`04d8a905.../tokenizer_config.json`](https://huggingface.co/mistralai/Mistral-Nemo-Instruct-2407/blob/04d8a90549d23fc6bd7f642064003592df51e9b3/tokenizer_config.json) | TC inline / tokenizer | 3,945 | `e4676cb56dffea7782fd3e2b577cfaf1e123537e6ef49b3ec7caa6c095c62272` | Apache-2.0 | B |
+| `mistralai/Mistral-Small-3.2-24B-Instruct-2506`, image/tools, official-library owned | [`95a6d26c...`](https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506/tree/95a6d26c4bfb886c58daf9d3f7332c857cb27b43) has `tekken.json` but no TC/CTJ/CTJSON | `mistral-common`, no raw Jinja identity | n/a | n/a | Apache-2.0 | O |
+| `openai/gpt-oss-20b`, HF Harmony Jinja | [`6cee5e81.../chat_template.jinja`](https://huggingface.co/openai/gpt-oss-20b/blob/6cee5e81ee83917806bbde320786a8fb61efebee/chat_template.jinja) | CTJ / tokenizer | 16,738 | `a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146` | Apache-2.0 | C |
+| `openai/gpt-oss-120b`, HF Harmony Jinja | [`b5c939de.../chat_template.jinja`](https://huggingface.co/openai/gpt-oss-120b/blob/b5c939de8f754692c1647ca79fbf85e8c1e70f8a/chat_template.jinja) | CTJ / tokenizer | 16,738 | `a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146` | Apache-2.0 | C |
+
+The Gemma 4 `-it-assistant` repositories were checked but are auxiliary
+assistant/draft model packages, not independent instruction prompt variants:
+for example
+[`google/gemma-4-12B-it-assistant@364bd03c...`](https://huggingface.co/google/gemma-4-12B-it-assistant/tree/364bd03c9952e5b7da73665ee30c9eccfc408345)
+has no chat-template file or `chat_template` member. It must inherit the
+authenticated target model's template and must never be used as a new raw
+identity. This is why these packages are not candidate rows.
+Quantized/QAT/GGUF repackaging repositories were likewise not treated as new
+formatter variants where the publisher provides no distinct prompt contract;
+the five core `-it` repositories above cover the currently published Gemma 4
+dense/MoE instruction formatter sources without multiplying weight-format
+variants.
+
+### 19.3 Template selection and profile dependence
+
+All accessible candidate templates above are single templates. Current
+Transformers tokenizer selection at the pinned revision nevertheless supports
+a template dictionary: an explicit name wins; otherwise non-null `tools`
+selects `tool_use` when present, then `default`, otherwise selection fails.
+Processor selection differs: it chooses `default` when present and does not
+implicitly choose `tool_use`. This difference is compatibility-profile data,
+not a host choice. Standalone CTJ/CTJSON loading and tokenizer-owned versus
+processor-owned precedence must also be frozen with the first profile.
+
+`render_jinja_template()` converts callable tools to JSON schema, validates
+that documents are dictionaries, deep-copies and marks the final field for
+`continue_final_message`, renders, then removes the marker and following
+suffix. `continue_final_message` is mutually exclusive with
+`add_generation_prompt`; a string selects a field such as
+`reasoning_content`. Native formatters must reproduce these wrapper errors,
+not only Jinja output. Production request JSON accepts tool schemas only; it
+does not accept executable callables.
+
+At the pinned revision the sandbox is Jinja2 >= 3.1
+`ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True)` with
+loop-control and generation-tracking extensions. Transformers overrides
+`tojson` with `json.dumps(ensure_ascii=False, indent=..., separators=...,
+sort_keys=...)`, supplies `raise_exception`, and supplies environment-dependent
+`strftime_now`. Normal Jinja `Undefined` behavior remains observable: some
+missing lookups stringify falsey or empty while arithmetic, concatenation, or
+an explicit `raise_exception` can fail. Malformed input behavior must therefore
+be fixture-qualified per raw identity.
+
+### 19.4 Per-variant findings
+
+#### Qwen 3 dense and MoE
+
+The six exact repositories form three candidate structural groups, each with
+the same raw bytes across the sampled dense/MoE pair. Architecture does not
+affect rendering in this evidence.
+
+- The hybrid template accepts `system`, `user`, `assistant`, and `tool`; string
+  content; `tools`; assistant `tool_calls`; tool results; assistant
+  `reasoning_content`; `add_generation_prompt`; and `enable_thinking`. It can
+  recover reasoning from `<think>...</think>` embedded in assistant content.
+- Instruct-2507 removes reasoning and `enable_thinking` branches but retains
+  tools, calls, and results. Thinking-2507 always opens `<think>` at the
+  generation prompt and retains reasoning-history handling.
+- None accepts general structured content: non-string content becomes empty.
+  `developer`, documents, and media are not special roles or inputs.
+- The Jinja surface is bounded: loops, reverse slices, assignment, conditionals,
+  `namespace` mutation, `defined`/`false`/`string` tests, `length` and `tojson`,
+  and string `split`/`strip`/prefix/suffix methods. There is no
+  `raise_exception` or `strftime_now`.
+
+Class B is based on complete behavior, not template complexity: the existing
+envelope needs typed reasoning, tool-call, and tool-result fields plus the
+`enable_thinking` option. After those additions, parameterized native
+formatters are plausible. No Python-only processing was found.
+
+#### Gemma 3 text and multimodal
+
+The official API exposed immutable revisions and exact paths, but anonymous
+access to both template sources returned HTTP 401. Official Transformers
+[`processing_gemma3.py`](https://github.com/huggingface/transformers/blob/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722/src/transformers/models/gemma3/processing_gemma3.py)
+(7,212 bytes, SHA-256
+`fc8f0e56849b46194c57613f51f5ae3da9c40b9d4ce02aef336c5d68cc9dbd0a`)
+shows that image fetching, pan-and-scan crop-dependent text mutation, image
+placeholder expansion, tokenization, and tensor creation occur after Jinja
+when tokenization is requested. That supports the architectural boundary, but
+it cannot establish exact render-only behavior, hashes, roles, or errors.
+Both variants remain E until an authorized audit can retrieve the official
+files. The multimodal variant must not be inferred from the text-only variant.
+
+#### Gemma 4 dense and MoE
+
+All currently published `-it` sizes were checked. There are two raw identities:
+12B/31B/26B-A4B share one, while E2B/E4B share another. The 114-byte difference
+changes observable whitespace and the non-thinking generation prompt, so these
+are only two candidate structural groups, not one canonical group.
+
+Both templates support `system` and `developer` as an initial instruction,
+`user`, `assistant`/model, `tool`, string or structured content, function
+declarations, calls and results, `reasoning`/`reasoning_content`,
+`enable_thinking`, `preserve_thinking`, `add_generation_prompt`, and
+image/image_url, video, audio/input_audio blocks. Documents are not consumed.
+The template emits literal `<|image|>`, `<|video|>`, or `<|audio|>` once per
+content block. Tool-call arguments must already be mappings; a string produces
+`raise_exception`.
+
+Its bounded but broad Jinja surface includes macros and assignment blocks,
+`namespace` mutation, range and forward scans, mapping/sequence/string/boolean/
+none/defined tests, `default`, `dictsort`, `length`, `list`, `map`, `trim`, and
+`upper`, plus recursive macro formatting. It uses `raise_exception`, not
+`tojson` or time. This is implementable as a purpose-built formatter; it does
+not imply implementing general Jinja.
+
+Official
+[`processing_gemma4.py`](https://github.com/huggingface/transformers/blob/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722/src/transformers/models/gemma4/processing_gemma4.py)
+(13,912 bytes, SHA-256
+`504d0edc6477731f825efb9bc077e0c99d9ae5cadc94f574bdee094f310d45eb`)
+performs media-dependent replacement after rendering. Image and video soft
+token counts depend on processed dimensions/metadata; audio count depends on
+the feature mask after convolution arithmetic. Pixel, video, and audio feature
+construction is processor/model work. The 12B repository selects the distinct
+official
+[`processing_gemma4_unified.py`](https://github.com/huggingface/transformers/blob/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722/src/transformers/models/gemma4_unified/processing_gemma4_unified.py)
+(14,528 bytes, SHA-256
+`8f63d7c0328b81d171ae304e326b92c7c9d415dd9c19574a3ba6cf5977a2b91d`),
+so a shared raw template does not imply a shared host processor contract. The
+tokenizer config also carries a response parser contract for thinking and tool
+calls. Response parsing is not prompt rendering and remains outside this
+renderer, but a host must retain that authenticated contract.
+
+Class B therefore requires structured content and placeholder annotations, not
+media I/O or tensor construction. Template length and multimodality are not
+fallback reasons.
+
+#### Llama 3.x text, tools, and vision
+
+The four official Meta repositories are gated, and every exact template file
+request returned HTTP 401. The public model API establishes revisions, paths,
+ownership, and licenses but not the source bytes. Official Transformers
+[`processing_mllama.py`](https://github.com/huggingface/transformers/blob/b3a36037d3feb22e3f0174b3dd4248fcc0f0f722/src/transformers/models/mllama/processing_mllama.py)
+(14,454 bytes, SHA-256
+`7881aad106405f2f63ad2e17895c68cdf78f6ebffa0cc5d587c855de4ca0b50b`)
+confirms that vision tile processing and cross-attention-mask construction are
+post-render host/processor work. It does not prove the gated templates'
+render-only contract. All four remain E rather than borrowing a community copy
+or assuming cross-version equivalence.
+
+#### Mistral and Mixtral instruct variants
+
+The legacy 1,058-byte identity supports one optional initial system string and
+alternating user/assistant strings, emits BOS and EOS itself, and explicitly
+raises on invalid alternation or roles. It ignores `add_generation_prompt` and
+has no tools, structured content, reasoning, documents, or media. This compact
+surface is Class A and is a strong first-native candidate.
+
+The v0.3/Mixtral-8x22 and Nemo identities add schemas, assistant tool calls,
+`tool`/`tool_results`, nine-character call-ID validation, `namespace`,
+`selectattr`, `tojson`, and mapping/string conversion. Whitespace differs
+between v0.3 and Nemo. Complete behavior is Class B because the envelope needs
+typed calls/results and must preserve JSON member order where the template
+iterates `.items()`. `add_generation_prompt` remains unused.
+
+Modern Mistral Small 3.2 publishes no HF Jinja source and directs formatting
+through official `mistral-common`, where normalization, validation, media, and
+tokenization are coupled. The official Python source reference is
+[`mistral-common@693adfb4...`](https://github.com/mistralai/mistral-common/tree/693adfb43bcb4d91d0ecf6d9a96a67f3d7723795),
+Apache-2.0; relevant files include
+[`instruct.py`](https://github.com/mistralai/mistral-common/blob/693adfb43bcb4d91d0ecf6d9a96a67f3d7723795/src/mistral_common/tokens/tokenizers/instruct.py)
+(57,169 bytes, SHA-256
+`7e9577814818f27fb4b85cd7b99f93e2191747f2952afe29f106426e2f9bc766`)
+and
+[`normalize.py`](https://github.com/mistralai/mistral-common/blob/693adfb43bcb4d91d0ecf6d9a96a67f3d7723795/src/mistral_common/protocol/instruct/normalize.py)
+(27,263 bytes, SHA-256
+`b35c14809c289b68b08c70e9db54f5d808907b9c50cc005cf777c53659a5c39c`).
+Because the initial API requires authenticated template source and authorizes
+dispatch by its renderer-computed raw identity, this complete library-owned
+variant is Class O. The ordinary Python/Jinja fallback cannot express it and
+must not synthesize a source or overload a compatibility profile to do so. Its
+official Jinja generator is useful future evidence, but generated structural
+similarity cannot authorize a native entry without an authenticated model-side
+raw identity and parity fixtures. Direct support would require a separately
+designed provider request carrying an authenticated
+`formatter_provider_identity`, with its own dispatch, versioning, capability,
+and result contracts.
+
+#### GPT-OSS and Harmony
+
+The two HF repositories share one Jinja identity. The template supports a
+generated system message, an initial system/developer instruction, user and
+assistant messages, analysis/commentary/final channels, function tools,
+built-in browser/Python tools, calls and results, `reasoning_effort`,
+`model_identity`, `add_generation_prompt`, and conversation-of-thought
+retention rules. It uses macros, `namespace`, mapping/iterable/string/none/
+defined tests, `join`, `length`, `tojson`, `raise_exception`, and
+`strftime_now("%Y-%m-%d")`. The last helper makes output environment-dependent
+unless the compatibility profile supplies an explicit date or freezes an
+equivalent clock contract.
+
+OpenAI's official
+[`harmony@abd677f7...`](https://github.com/openai/harmony/tree/abd677f7ac962629c808197caa1feb9e3e95d2b0)
+is Apache-2.0 and implements rendering and response parsing primarily in Rust.
+Its relevant exact sources are
+[`src/chat.rs`](https://github.com/openai/harmony/blob/abd677f7ac962629c808197caa1feb9e3e95d2b0/src/chat.rs)
+(17,376 bytes, SHA-256
+`f265e41650cef6bee887e7f21b52a73f92dbcc34b1e2c4150606fd537a7fdc8a`)
+and
+[`src/encoding.rs`](https://github.com/openai/harmony/blob/abd677f7ac962629c808197caa1feb9e3e95d2b0/src/encoding.rs)
+(66,027 bytes, SHA-256
+`788675d601fe782e0c9aa7b1111166498a3ab380ca885b7d164e27f7438184ed`).
+Harmony renders directly to tokens with its own tiktoken encoding and parses
+completion tokens; the HF Jinja path renders UTF-8 and lets the HF tokenizer
+run afterward. Canonical equivalence between these paths is **not** asserted.
+
+Class C means first evaluate a version-pinned Rust adapter, not automatically
+rewrite Harmony in C++. The current official API's token-returning boundary is
+not directly admissible in the production renderer. A development-only
+qualification adapter may render tokens, decode them, and compare those bytes
+and IDs with HF Jinja plus the host tokenizer, but it cannot authorize a
+production backend. Production reuse requires an official or jointly audited
+UTF-8 formatting surface that leaves tokenizer selection and token IDs with the
+host. Otherwise use a raw-identity-qualified HF formatter or the HF Jinja
+Python fallback; do not extend the stable renderer API to return tokens merely
+to accommodate Harmony.
+
+### 19.5 Render-only multimodal responsibility split
+
+The exact equivalence target for this project is the formatted string from
+`apply_chat_template(..., tokenize=False)`, including processor-side message
+normalization that occurs before Jinja. At the pinned Transformers revision,
+processor rendering normalizes OpenAI-style `image_url` blocks to HF-style
+`image` blocks even when `tokenize=False`. It does **not** load the referenced
+media in that mode.
+
+That normalization is part of dispatch identity, not an implicit consequence
+of `raw_hash`. The request carries an authenticated
+`render_input_normalizer_identity`; the registry binds the identity to exact
+normalization semantics, and the successful result reports the identity
+actually applied. Profiles with no pre-Jinja normalization use an explicit
+profile-defined `none` identity. This is required because Gemma 4 demonstrates
+that one raw template can be paired with distinct official processor
+implementations. A raw hash match with a missing or different normalizer
+identity fails closed.
+
+| Stage | Renderer | Host tokenizer/processor | Media subsystem / model |
+|---|---|---|---|
+| Validate roles, structured blocks, media kind and opaque identifier/annotation | yes | may revalidate | no |
+| Normalize `image_url` block shape when required by profile | yes | no | no |
+| Jinja emission of one authenticated literal placeholder per block | yes | no | no |
+| Open file, URL, base64 payload, or audio/video stream | never | processor only when requested | loader |
+| Determine crops, resized dimensions, frames, duration, or feature-mask length | no | yes | media processors |
+| Expand one annotation into dynamic soft-token placeholders | no | yes, under returned contract | no |
+| Tokenize UTF-8 and validate special-token atomicity/count | no | yes | no |
+| Construct pixel/audio/video tensors, masks, or model inputs | no | yes | processor/model |
+| Parse generated reasoning/tool responses | no | host/application | optional official parser |
+
+`load_audio_from_video=True` is especially outside render-only equivalence: with
+`tokenize=True`, Transformers loads audio and mutates the message by appending
+an audio block before Jinja. A host requesting that behavior must do the
+mutation before calling this renderer or use a host integration profile that
+defines the derived block. The renderer never opens the video.
+
+### 19.6 Forward structured-content schema
+
+The v1 schema freezes an extensible discriminated content model now, even if
+T2 initially enables only string content. A representative shape is:
+
+```json
+{
+  "render_input_normalizer_identity": "transformers-processor-openai-media.v1",
+  "messages": [
+    {
+      "role": "assistant",
+      "content": [{"type": "text", "text": "done"}],
+      "reasoning": {"content": "internal", "source_field": "reasoning_content"},
+      "tool_calls": [
+        {
+          "id": "abc123xyz",
+          "type": "function",
+          "function": {"name": "lookup", "arguments": {"q": "x"}}
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "abc123xyz",
+      "name": "lookup",
+      "content": [{"type": "text", "text": "result"}]
+    },
+    {
+      "role": "user",
+      "content": [
+        {"type": "text", "text": "describe"},
+        {
+          "type": "media",
+          "media_kind": "image",
+          "media_id": "request-local:0",
+          "source_shape": "image_url",
+          "metadata": {"width": null, "height": null}
+        }
+      ]
+    }
+  ],
+  "documents": [],
+  "options": {
+    "add_generation_prompt": true,
+    "continue_final_message": false,
+    "enable_thinking": false,
+    "preserve_thinking": false,
+    "reasoning_effort": "medium",
+    "model_identity": "authenticated-profile-value",
+    "current_date": "2026-08-02",
+    "builtin_tools": []
+  }
+}
+```
+
+The schema must distinguish absent, null, empty string, and empty list; retain
+the original reasoning field selected by a profile; reject duplicate JSON
+keys; and give ordered objects an explicit ordered-pairs representation when a
+template observes insertion order. `media_id` is opaque and cannot be a path or
+URL that the renderer dereferences. Media metadata is declarative host data,
+not permission to inspect media. Unknown block types fail capability gating
+rather than disappearing silently, except where a pinned template/profile
+explicitly verifies that behavior.
+
+The request never contains placeholder occurrence, literal, or output-span
+fields. Those values are determined only after normalization and rendering and
+appear in the result annotation below. A request that attempts to assert them
+is rejected as an unknown field under v1 rather than compared or trusted.
+
+### 19.7 Media placeholder and host-processor contract
+
+For each rendered media occurrence, the result's tokenization contract adds an
+ordered annotation with:
+
+- message and content-block index, opaque `media_id`, and media kind;
+- exact literal emitted by the template and its UTF-8 output span;
+- whether the literal must be an atomic tokenizer token;
+- expansion owner and pinned processor/tokenizer identity;
+- required authenticated metadata and whether counts are fixed or dynamic;
+- a profile-defined count-validation rule; and
+- a statement that the host must preserve occurrence order and reject
+  missing, extra, or mismatched media.
+
+The renderer does not return expanded placeholder text because that value can
+depend on decoded media. The host processor returns the expanded text/token
+IDs and media tensors together and verifies their counts. Final integration
+fixtures compare Jinja bytes before expansion, annotation order, expanded token
+IDs, and complete final model inputs as separate assertions.
+
+### 19.8 Formatter capability gating and reuse policy
+
+Native registry entries need capability bits finer than family names:
+
+```text
+StringContent StructuredContent System Developer
+GenerationPrompt ContinueFinalMessage
+ThinkingInput ThinkingOption ReasoningEffort
+ToolDefinitions ToolCalls ToolResults Documents
+ImagePlaceholder VideoPlaceholder AudioPlaceholder
+EnvironmentDate OrderedObjectObservation ResponseContract
+```
+
+Dispatch first matches profile, renderer-computed raw hash, authenticated
+render-input normalizer identity, requested capabilities, and registry semantic
+version, then proves that every input field and requested option is within the
+entry's supported set.
+An unused-but-supplied value is rejected unless the pinned profile and entry
+explicitly verify ignore semantics. `media_id`, structured blocks, or a tools
+array never cause a text-only raw identity to be upgraded by similarity.
+
+Official implementation reuse follows this order:
+
+1. Prefer a small verified native formatter for an accessible raw identity
+   with complete rendered-byte and error fixtures.
+2. For an official native implementation such as Harmony Rust, evaluate a
+   pinned adapter and license/ABI/update surface before reimplementation.
+3. Preserve the UTF-8 plus host-tokenization boundary. A token-producing
+   official API may be used for development qualification, but a production
+   adapter must expose formatting without making the renderer select a
+   tokenizer or own token IDs, and must report its implementation identity.
+4. Use the pinned Transformers/Jinja worker for unknown or unqualified raw
+   identities. Never translate community formatter code into a registry entry.
+5. Keep library-owned formatters without authenticated template source outside
+   the initial API. Supporting one later requires a distinct provider mode
+   keyed by an authenticated `formatter_provider_identity`; it is not an
+   ordinary Python/Jinja fallback or a synthetic raw-template match.
+
+### 19.9 Recommended implementation tiers
+
+These are candidate tiers, not a final support commitment.
+
+The inventory totals are A=3, B=14, C=2, D=0, E=6, and O=1 exact repository
+variants. Counts describe this bounded audit only; they are not product support
+counts.
+
+- **Tier 1 candidate:** the 1,058-byte Mistral/Mixtral legacy identity. It is
+  Class A, has explicit role errors, a small surface, and three official raw
+  repositories for differential evidence.
+- **Tier 2 candidates:** Qwen 3 Instruct-2507, Qwen hybrid/thinking, and
+  Mistral v0.3/Nemo after the common tool/reasoning schema is frozen. Their
+  accessible official sources make them suitable Class B native formatters.
+- **Tier 3 candidate:** Gemma 4 after structured content, ordered tool schemas,
+  placeholder annotations, and processor-contract fixtures exist. Its size is
+  not a reason to defer it to Python.
+- **Adapter track:** GPT-OSS/Harmony, in parallel with an HF-Jinja oracle.
+- **Out-of-scope/evidence track:** modern library-owned Mistral Small remains
+  unsupported by the initial API; gated Gemma 3 and Llama 3.x remain
+  uncommitted until exact official source access is available.
+
+### 19.10 Concrete impact on T0-T6
+
+- **T0:** pin Transformers/Jinja exact versions and selection separately for
+  tokenizer and processor; freeze the structured-content, reasoning, tool,
+  media annotation, ordered-object, explicit-date, and capability-bit schema;
+  freeze authenticated render-input normalizer identity in request, dispatch,
+  registry, and result; define profile errors for processor normalization and
+  continue-final-message.
+- **T1:** make acquisition tooling require immutable revision/path/byte count/
+  raw hash/license; record HTTP access failures; add AST-surface reports;
+  generate fixtures for errors, undefined values, JSON ordering, time, and
+  render-only processor normalization. Label hash-sharing sets as candidate
+  structural groups until oracle proof exists.
+- **T2:** start with the Tier 1 candidate, then parameterized Qwen and Mistral
+  Class B candidates. Native dispatch remains exact-raw,
+  exact-input-normalizer, capability-gated, and fail-closed. Do not add Gemma 3
+  or Llama identities from mirrors.
+- **T3:** support profile-pinned Transformers/Jinja worker mode and pass an
+  explicit date for deterministic GPT-OSS fallback. Do not add
+  `mistral-common`; it has no template-source identity representable by the
+  initial request contract.
+- **T4:** keep Harmony adapter artifacts optional and separately versioned;
+  publish their Rust/license/SBOM identity and verify that native-only packages
+  without the adapter or Python still work.
+- **T5:** Vulformer supplies authenticated template, render-input normalizer,
+  processor, tokenizer, and media identities; performs media loading and
+  expansion; consumes placeholder annotations; retains response-parser
+  metadata; and proves final token-ID parity. No Vulformer change is made by
+  this audit.
+- **T6:** qualify Gemma 4 structured tools and image/video/audio occurrence
+  rendering before host expansion; add Gemma 3/Llama only after gated official
+  evidence; consider documents and response parsing as separate capabilities,
+  with response parsing remaining outside the renderer unless a future design
+  explicitly changes that non-goal.
+
+### 19.11 Unresolved evidence and open decisions
+
+- Authorized official access is needed to compute Gemma 3 and Llama 3.x exact
+  template bytes/hashes and audit their render-only errors. Until then they are
+  E, not fallback or native commitments.
+- The first Transformers, Jinja2, and Python profile remains unpinned. The
+  audit revision documents current behavior but is not itself a released
+  compatibility profile.
+- Oracle tests must determine whether `continue_final_message` is useful and
+  identical for each raw template; textual presence of a field name is not
+  enough evidence.
+- Gemma 4's two hashes, the three Qwen hash pairs, the Mistral legacy triple,
+  the Mistral v0.3 pair, and the GPT-OSS pair are only candidate structural
+  groups pending exact output and error parity.
+- Harmony HF-Jinja versus Rust equivalence, deterministic current-date
+  injection, lossless token decode/re-tokenize behavior, error mapping, and
+  response parser ownership remain adapter blockers.
+- Modern `mistral-common` model-version selection and any generated Jinja/raw
+  identity binding need a dedicated audit before a native candidate exists.
+  Any direct library-owned path additionally requires a separately reviewed
+  authenticated `formatter_provider_identity` mode; it is not part of T0-T6.
+- The schema must decide whether ordered tool-schema objects use ordered pairs
+  universally or only in profiles whose templates observe insertion order.
+- Media metadata authentication, processor identity format, placeholder span
+  behavior after dynamic expansion, and final model-input fixture format remain
+  host-contract decisions.
+
+The audit finds no reason to expand the renderer's fundamental responsibility:
+it can remain a bounded UTF-8 renderer that never tokenizes, opens media, builds
+tensors, or performs inference. This draft now incorporates the required
+request/result schema and host-contract changes. An optional official
+native-adapter backend remains admissible only when it preserves the same UTF-8
+and host-tokenization boundary internally as well as externally.
