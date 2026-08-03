@@ -1297,6 +1297,52 @@ Integration fixtures compare:
 - missing worker does not break native rendering;
 - registry and worker version mismatch fail closed.
 
+### 15.8 Engineering trust, fault, and control-cost boundary
+
+Externally controlled templates, requests, registry data, worker responses,
+retained files, and publication destinations are untrusted at their actual
+ingress boundaries. The component that owns each ingress must perform its
+strict decoding, schema, identity, bounds, authority, and lifecycle checks
+before publishing authenticated typed facts to the rest of the pipeline.
+External rejection, T0.3 lifecycle handling, and worker process isolation are
+real boundaries and remain mandatory.
+
+Values produced within one authenticated single-process development-tool
+pipeline are not separate adversarial inputs at every internal call. Validate
+them once, retain their provenance, and carry them forward without repeated
+file reads, parsing, source reconstruction, hashing, schema traversal, or
+semantic validation unless a later boundary can independently alter them. A
+repository writer able to change implementation, verifiers, tests, manifests,
+and expected hashes is not a meaningful adversary against an in-repository
+self-check. Such a check may establish reproducibility or implementation
+correctness, but it must not be described as independent security protection.
+
+Before making a control a security requirement, its proposal must state the
+actor, protected asset, reachable input or authority boundary, plausible
+consequence, reason the existing boundary controls are insufficient, and
+expected production, CI, and maintenance cost. If those facts cannot be stated
+concretely, the control is not added as a security requirement. A control that
+adds measurable production latency, repeated filesystem access or parsing, or
+material qualification cost additionally requires a measurement and an
+explicit project-owner decision tied to the concrete threat or correctness
+property.
+
+Templarity does not add retry, rollback, compensating recovery, duplicate
+authoritative state, repeated validation, exhaustive internal-state mutation
+matrices, or defensive abstraction solely to survive its own implementation
+bugs. Fix the violated invariant or implementation instead. Internal failures
+continue to use the frozen T0.3 status, lifecycle, and worker-isolation rules;
+this engineering rule neither adds a process-fatal doctrine, suppresses a
+required failure result, nor expands recovery. Any such T0.3 change requires a
+separate project-owner-approved contract change.
+
+Complete environment-independent negative inventories run once. Additional
+qualified environments and hash seeds run only the positive environment
+authentication and deterministic recapture work that can vary with those
+configurations, unless a negative behavior itself is environment-dependent.
+Prefer deletion when a mechanism has no real boundary, consumer, or frozen
+contractual purpose; tests do not justify retaining dead defense-in-depth.
+
 ## 16. Development order
 
 ### Phase T0: Cross-project contract and reference profile
@@ -1358,10 +1404,11 @@ Planning estimate: four focused implementation sessions.
    development canonicalization, parser-bound AST-surface, and deterministic
    same-raw candidate-group tooling. Canonical and AST similarity remain
    publication evidence only and grant no runtime matching or native-dispatch
-   authority. The retained Mistral legacy group reconstructs each report from
-   its admitted source and correlates it with its T1.2 oracle before binding
-   only the exact shared raw identity and the T1.2 27-case exercised
-   equivalence.
+   authority. One authenticated analysis context validates and correlates each
+   admitted source with its T1.2 oracle once, then carries those facts through
+   report and candidate publication. Qualification independently reconstructs
+   the retained artifacts once. The Mistral legacy group binds only the exact
+   shared raw identity and the T1.2 27-case exercised equivalence.
 4. **Current next task:** generate and validate inspectable registry entries, manifests, and an
    offline reproducibility report for the first allowlisted candidates.
 

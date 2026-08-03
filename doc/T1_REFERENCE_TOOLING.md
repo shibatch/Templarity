@@ -262,6 +262,10 @@ parser, tool, contract, oracle, plan, and equivalence identity chain before
 publication. Contract authentication requires the complete ordered 32-path
 inventory and rejects missing, substituted, non-canonical, or repository-
 escaping paths even when an attacker recomputes the aggregate identity.
+One invocation-scoped analysis context authenticates the contract,
+parser/reference environment, policy, T1.2 evidence, and each source/admission/oracle
+correlation once per CLI invocation. Each template is then decoded, parsed,
+canonicalized, classified, and converted to a report once.
 
 The development canonicalizer is
 [`templarity-jinja-ast-canonicalizer-v1`](../contracts/t1.3/canonicalizer-v1.json).
@@ -273,7 +277,7 @@ string values, ordered fields and containers, control flow, names, calls,
 filters, tests, and special-token references remain represented. An unknown
 node, field, scalar, parser condition, or bound fails closed. The canonical
 identity hashes canonical JSON containing the canonicalizer version and exact
-contract identity, parser identity, profile identity, and typed AST root. It is
+canonicalizer identity, parser identity, profile identity, and typed AST root. It is
 a renderer/project-tool-computed publication identity, never caller authority
 or runtime lookup authority.
 
@@ -295,10 +299,14 @@ identity
 and carry the already authenticated T1.2 27-case rendered-byte and structured-
 error parity. Its canonical identity is
 `sha256:bfa54346f747e52c74c29c7e0b480b59fd1f0c692696de6429a2dba0cbebc4aa`.
-Before assigning that status, the candidate builder reconstructs every report
-from its authenticated admission and retained source, requires exact report
-equality, and correlates the admission, container, decoded-template, and
-repository identities with the corresponding T1.2 oracle.
+The candidate builder consumes only reports and typed source/evidence facts
+created by that analysis context. It performs no filesystem read, parser
+construction, admission revalidation, or report reconstruction. The full
+qualification separately reconstructs all retained reports and the candidate
+group once and compares their complete bytes. Canonical-identity tampering and
+a mutually consistent forged report tuple are retained as implementation-
+correctness tests at that qualification boundary, not as protection from a
+repository writer who can also change the verifier and expected hashes.
 This is a review input, not a registry entry, support claim, native formatter,
 complete proof, or dispatch authorization. A different raw identity remains
 `unverified_structural_candidate` regardless of canonical, AST, family,
@@ -321,19 +329,40 @@ Linux atomic no-replace directory publication. Existing or raced destinations,
 partial failures, mixed tuples, duplicate or missing members, stale evidence,
 and unsupported capabilities publish nothing.
 
-Run complete qualification in both reusable frozen environments and both hash
-seeds:
+Run the complete qualification once in frozen environment A with hash seed 1:
 
 ```sh
 env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
   tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
-  qualification/t1.3/verify.py
+  qualification/t1.3/verify.py --mode full
 ```
 
-The retained expected result covers seven contract/schema checks, 17 exact-fit
-bound paths, 134 frozen artifacts, nine fixture/qualification manifest
-artifacts, all 55 declared negative cases, four retained positive artifacts,
-and three order/hash-seed recapture checks. Every negative case executes. Draft
-2020-12 metaschema and instance validation runs independently with the retained
-T0.3 qualification `jsonschema` environment because the frozen T1 parser
-environments deliberately do not add that dependency.
+The retained full result covers seven contract/schema checks, 17 exact-fit
+bound paths, 134 frozen artifacts, ten fixture/qualification manifest
+artifacts, all 52 declared negative cases, four retained positive artifacts,
+one four-artifact independent reconstruction, a ten-call single-pass proof,
+two mode-selection rejections, and deterministic order/recapture checks. The
+three removed cases (`mixed-profile`, `mixed-normalizer`, and
+`unverified-cross-raw-promotion`) mutated values only between internal
+functions after their ingress validation; equivalent real boundary properties
+remain covered by profile/policy/source authentication and retained-artifact
+reconstruction.
+
+Run lightweight positive reproducibility in environment A with hash seed
+987654 and in environment B with hash seeds 1 and 987654:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=987654 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
+  qualification/t1.3/verify.py --mode reproducibility
+```
+
+Each reproducibility run authenticates its exact environment through the real
+CLI, regenerates all four output artifacts, and compares their complete bytes
+with the retained baseline. It does not execute the environment-independent
+negative inventory or repeat retained-artifact reconstruction. The mandatory
+closed `--mode` selection prevents an omitted or unknown mode from silently
+choosing the lighter gate. Draft 2020-12 metaschema and instance validation
+runs independently with the retained T0.3 qualification `jsonschema`
+environment because the frozen T1 parser environments deliberately do not add
+that dependency.

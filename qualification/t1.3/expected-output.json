@@ -1,13 +1,18 @@
 {
   "schema":"templarity.t1.3-qualification-output.v1",
+  "mode":"full",
   "checks":{
     "contracts":7,
     "exact_fit_bounds":17,
     "frozen_artifacts":134,
-    "manifests":9,
-    "negative_cases":55,
+    "manifests":10,
+    "mode_selection":2,
+    "negative_cases":52,
     "positive_artifacts":4,
-    "reproducibility":3
+    "reproducibility":2,
+    "residue":1,
+    "retained_reconstruction":4,
+    "single_pass_work":10
   },
   "result":"pass"
 }

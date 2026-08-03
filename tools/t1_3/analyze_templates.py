@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import ctypes
+from dataclasses import dataclass
 import errno
 import hashlib
 import inspect
@@ -76,6 +77,31 @@ REQUIRED_CONTRACT_PATHS = (
     "fixtures/t1.2/sources/mixtral-8x7b-instruct-v0.1/admission-record.json",
     "fixtures/t1.2/oracles/mixtral-8x7b-instruct-v0.1.json",
 )
+
+
+@dataclass(frozen=True)
+class SourceAnalysisInput:
+    policy: dict[str, Any]
+    source: dict[str, Any]
+    template: str
+    oracle: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class AnalysisContext:
+    contract_identity: str
+    contract_manifest: dict[str, Any]
+    bounds: dict[str, Any]
+    policy: dict[str, Any]
+    canonicalizer: dict[str, Any]
+    ctu: Any
+    jinja2: Any
+    parser_identity: str
+    parser_bytes: bytes
+    canonicalizer_bytes: bytes
+    requirements_context: dict[str, Any]
+    evidence: dict[str, Any]
+    sources: tuple[SourceAnalysisInput, ...]
 
 
 def load(path: Path) -> Any:
@@ -171,8 +197,9 @@ def verify_parser(parser_contract: dict[str, Any]) -> tuple[Any, Any, str]:
 def source_record(slug: str, expected: dict[str, Any], bounds: dict[str, Any]) -> tuple[dict[str, Any], str]:
     root = ROOT / "fixtures/t1.2/sources" / slug
     admission_path = root / "admission-record.json"
-    admission = load(admission_path)
-    if validate_record(admission, root) != admission_path.read_bytes():
+    admission_bytes = read_bounded_file(admission_path, 16 * 1024 * 1024)
+    admission = strict_json_bytes(admission_bytes)
+    if validate_record(admission, root) != admission_bytes:
         raise ContractError("admission record is not canonical")
     repository = admission["official_repository"]
     actual = {
@@ -437,13 +464,8 @@ def t1_2_evidence(policy: dict[str, Any]) -> tuple[dict[str, Any], dict[str, dic
     return {"plan":plan,"equivalence":equivalence}, oracles, [list(item) for item in sorted(capability_sets)]
 
 
-def validate_candidate_reports(
-    reports: list[dict[str, Any]],
-    policy: dict[str, Any],
-    oracles: dict[str, dict[str, Any]],
-    capability_sets: list[list[str]],
-) -> None:
-    contract_identity, _manifest = authenticated_contract()
+def create_analysis_context() -> AnalysisContext:
+    contract_identity, manifest = authenticated_contract()
     bounds = load(ROOT / "contracts/t1.3/bounds.json")
     parser_path = ROOT / "contracts/t1.3/parser-environment-v1.json"
     canonicalizer_path = ROOT / "contracts/t1.3/canonicalizer-v1.json"
@@ -451,26 +473,30 @@ def validate_candidate_reports(
     canonicalizer_bytes = canonicalizer_path.read_bytes()
     parser_contract = strict_json_bytes(parser_bytes)
     canonicalizer = strict_json_bytes(canonicalizer_bytes)
+    policy = load(ROOT / "contracts/t1.3/candidate-group-policy-v1.json")
     if parser_contract.get("schema") != "templarity.t1.3-parser-environment.v1":
         raise ContractError("parser contract version mismatch")
     if canonicalizer.get("schema") != "templarity.t1.3-development-canonicalizer.v1" or canonicalizer.get("version") != "templarity-jinja-ast-canonicalizer-v1":
         raise ContractError("canonicalizer version mismatch")
+    if policy.get("schema") != "templarity.t1.3-candidate-group-policy.v1" or policy.get("semantic_version") != 1:
+        raise ContractError("candidate policy version mismatch")
+    if policy.get("compatibility_profile") != PROFILE:
+        raise ContractError("candidate compatibility profile mismatch")
+    if policy.get("processor_identity") is not None:
+        raise ContractError("candidate processor requirement mismatch")
     ctu, jinja2, parser_identity = verify_parser(parser_contract)
-    context = {
+    facts, oracles, capability_sets = t1_2_evidence(policy)
+    requirements_context = {
         "compatibility_profile":policy["compatibility_profile"],
         "render_input_normalizer_identity":policy["render_input_normalizer_identity"],
         "processor_identity":policy["processor_identity"],
         "renderer_derived_capability_sets":capability_sets,
     }
-    expected_members = {member["slug"]:member for member in policy["members"]}
-    for report in reports:
-        try:
-            slug = report["source"]["slug"]
-            expected = expected_members[slug]
-            oracle = oracles[slug]
-        except (KeyError, TypeError) as error:
-            raise ContractError("candidate report structure mismatch") from error
+    sources = []
+    for expected in policy["members"]:
+        slug = expected["slug"]
         source, template = source_record(slug, expected, bounds)
+        oracle = oracles[slug]
         oracle_source = {
             "repository_url":source["repository_url"],
             "revision":source["revision"],
@@ -482,79 +508,51 @@ def validate_candidate_reports(
         }
         if oracle.get("source") != oracle_source:
             raise ContractError("T1.2 oracle source correlation mismatch")
-        rebuilt = make_report(
-            source,
-            template,
-            ctu,
-            jinja2,
-            parser_identity,
-            contract_identity,
-            bounds,
-            canonicalizer,
-            parser_bytes,
-            canonicalizer_bytes,
-            context,
-        )
-        if canonical_json_bytes(report, newline=True) != canonical_json_bytes(rebuilt, newline=True):
-            raise ContractError("candidate report does not match authenticated source analysis")
+        sources.append(SourceAnalysisInput(expected, source, template, oracle))
+    return AnalysisContext(
+        contract_identity=contract_identity,
+        contract_manifest=manifest,
+        bounds=bounds,
+        policy=policy,
+        canonicalizer=canonicalizer,
+        ctu=ctu,
+        jinja2=jinja2,
+        parser_identity=parser_identity,
+        parser_bytes=parser_bytes,
+        canonicalizer_bytes=canonicalizer_bytes,
+        requirements_context=requirements_context,
+        evidence={"facts":facts,"oracles":oracles},
+        sources=tuple(sources),
+    )
 
 
-def make_candidate_group(reports: list[dict[str, Any]], policy: dict[str, Any]) -> dict[str, Any]:
-    if len(reports) != len(policy["members"]):
-        raise ContractError("candidate member missing")
-    by_slug: dict[str, dict[str, Any]] = {}
-    for report in reports:
-        try:
-            slug = report["source"]["slug"]
-        except (KeyError, TypeError) as error:
-            raise ContractError("candidate report structure mismatch") from error
-        if slug in by_slug:
-            raise ContractError("duplicate candidate member")
-        by_slug[slug] = report
-    if set(by_slug) != {item["slug"] for item in policy["members"]}:
-        raise ContractError("candidate member inventory mismatch")
-    facts, oracles, capability_sets = t1_2_evidence(policy)
-    validate_candidate_reports(reports, policy, oracles, capability_sets)
-    contexts = [report["requirements_context"] for report in reports]
-    if any(context != contexts[0] for context in contexts[1:]):
-        raise ContractError("mixed candidate requirements tuple")
-    expected_context = {
-        "compatibility_profile":policy["compatibility_profile"],
-        "render_input_normalizer_identity":policy["render_input_normalizer_identity"],
-        "processor_identity":policy["processor_identity"],
-    }
-    if any(any(context[key] != value for key, value in expected_context.items()) for context in contexts):
-        raise ContractError("candidate requirements policy mismatch")
-    allowed = set(policy["allowed_capabilities"])
-    if any(not set(item) <= allowed for context in contexts for item in context["renderer_derived_capability_sets"]):
-        raise ContractError("unsupported candidate capability")
-    if any(context["renderer_derived_capability_sets"] != capability_sets for context in contexts):
-        raise ContractError("candidate capability evidence mismatch")
-    raw_ids = {report["source"]["raw_identity"] for report in reports}
+def make_candidate_group(reports: list[dict[str, Any]], context: AnalysisContext) -> dict[str, Any]:
+    policy = context.policy
+    facts = context.evidence["facts"]
+    oracles = context.evidence["oracles"]
+    by_slug = {report["source"]["slug"]:report for report in reports}
+    raw_ids = {item.source["raw_identity"] for item in context.sources}
     canonical_ids = {report["canonicalization"]["canonical_identity"] for report in reports}
     root_ids = {report["canonicalization"]["ast_root_identity"] for report in reports}
     parser_ids = {report["analysis_environment"]["parser_identity"] for report in reports}
     canonicalizer_ids = {report["canonicalization"]["canonicalizer_identity"] for report in reports}
-    if any(len(values) != 1 for values in (canonical_ids, root_ids, parser_ids, canonicalizer_ids)):
-        raise ContractError("mixed candidate analysis identities")
-    if len(raw_ids) != 1:
-        raise ContractError("unverified cross-raw promotion rejected")
+    if any(len(values) != 1 for values in (raw_ids, canonical_ids, root_ids, parser_ids, canonicalizer_ids)):
+        raise ContractError("candidate inputs do not establish one verified identity")
     members = []
-    for expected in sorted(policy["members"], key=lambda item: item["slug"]):
+    for item in sorted(context.sources, key=lambda value: value.policy["slug"]):
+        expected = item.policy
         slug = expected["slug"]
         report = by_slug[slug]
-        oracle = oracles[slug]
-        if any(report["source"][key] != expected[key] for key in ("repository_url","revision","tree_identity","source_path","admission_record_identity")):
-            raise ContractError("candidate source identity mismatch")
+        oracle = item.oracle
         members.append({
             "slug":slug,
             "repository_url":expected["repository_url"],
             "revision":expected["revision"],
             "tree_identity":expected["tree_identity"],
             "source_path":expected["source_path"],
-            "source_container_identity":report["source"]["source_container_identity"],
+            "source_container_identity":item.source["source_container_identity"],
             "admission_record_identity":expected["admission_record_identity"],
-            "raw_identity":report["source"]["raw_identity"],
+            "raw_identity":item.source["raw_identity"],
             "analysis_report_path":f"fixtures/t1.3/reports/{slug}.json",
             "analysis_report_identity":report["report_identity"],
             "oracle_record_path":f"fixtures/t1.2/oracles/{slug}.json",
@@ -567,7 +565,7 @@ def make_candidate_group(reports: list[dict[str, Any]], policy: dict[str, Any]) 
         "scope":policy["scope"],
         "status":policy["verified_status"],
         "basis":"same_exact_raw_identity_and_authenticated_exercised_oracle_parity",
-        "requirements_context":contexts[0],
+        "requirements_context":context.requirements_context,
         "canonicalization":{
             "canonicalizer_version":first["canonicalization"]["canonicalizer_version"],
             "canonicalizer_identity":next(iter(canonicalizer_ids)),
@@ -632,36 +630,10 @@ def analyze(
     require_environment()
     if output.exists():
         raise ContractError("analysis output already exists")
-    contract_identity, _manifest = authenticated_contract()
-    bounds = load(ROOT / "contracts/t1.3/bounds.json")
-    parser_path = ROOT / "contracts/t1.3/parser-environment-v1.json"
-    canonicalizer_path = ROOT / "contracts/t1.3/canonicalizer-v1.json"
-    policy = load(ROOT / "contracts/t1.3/candidate-group-policy-v1.json")
-    parser_bytes = parser_path.read_bytes()
-    canonicalizer_bytes = canonicalizer_path.read_bytes()
-    parser_contract = strict_json_bytes(parser_bytes)
-    canonicalizer = strict_json_bytes(canonicalizer_bytes)
-    if parser_contract.get("schema") != "templarity.t1.3-parser-environment.v1":
-        raise ContractError("parser contract version mismatch")
-    if canonicalizer.get("schema") != "templarity.t1.3-development-canonicalizer.v1" or canonicalizer.get("version") != "templarity-jinja-ast-canonicalizer-v1":
-        raise ContractError("canonicalizer version mismatch")
-    if policy.get("schema") != "templarity.t1.3-candidate-group-policy.v1" or policy.get("semantic_version") != 1:
-        raise ContractError("candidate policy version mismatch")
-    if policy.get("compatibility_profile") != PROFILE:
-        raise ContractError("candidate compatibility profile mismatch")
-    if policy.get("processor_identity") is not None:
-        raise ContractError("candidate processor requirement mismatch")
-    ctu, jinja2, parser_identity = verify_parser(parser_contract)
-    _facts, _oracles, capability_sets = t1_2_evidence(policy)
-    requirements_context = {
-        "compatibility_profile":policy["compatibility_profile"],
-        "render_input_normalizer_identity":policy["render_input_normalizer_identity"],
-        "processor_identity":policy["processor_identity"],
-        "renderer_derived_capability_sets":capability_sets,
-    }
-    expected = {item["slug"]:item for item in policy["members"]}
-    order = source_order if source_order is not None else list(expected)
-    if len(order) != bounds["source_count"] or set(order) != set(expected):
+    context = create_analysis_context()
+    sources = {item.policy["slug"]:item for item in context.sources}
+    order = source_order if source_order is not None else list(sources)
+    if len(order) != context.bounds["source_count"] or set(order) != set(sources):
         raise ContractError("analysis source inventory mismatch")
     scratch_parent = Path.home() / "tmp"
     scratch_parent.mkdir(parents=True, exist_ok=True)
@@ -672,19 +644,31 @@ def analyze(
     reports = []
     try:
         for index, slug in enumerate(order):
-            source, template = source_record(slug, expected[slug], bounds)
-            report = make_report(source, template, ctu, jinja2, parser_identity, contract_identity, bounds, canonicalizer, parser_bytes, canonicalizer_bytes, requirements_context)
+            item = sources[slug]
+            report = make_report(
+                item.source,
+                item.template,
+                context.ctu,
+                context.jinja2,
+                context.parser_identity,
+                context.contract_identity,
+                context.bounds,
+                context.canonicalizer,
+                context.parser_bytes,
+                context.canonicalizer_bytes,
+                context.requirements_context,
+            )
             reports.append(report)
             (reports_dir / f"{slug}.json").write_bytes(canonical_json_bytes(report, newline=True))
             if fail_after_reports is not None and index + 1 >= fail_after_reports:
                 raise ContractError("injected analysis failure")
-        group = make_candidate_group(reports, policy)
+        group = make_candidate_group(reports, context)
         group_bytes = canonical_json_bytes(group, newline=True)
-        require_maximum(len(group_bytes), bounds["candidate_group_json_bytes"], "candidate group byte limit exceeded")
+        require_maximum(len(group_bytes), context.bounds["candidate_group_json_bytes"], "candidate group byte limit exceeded")
         (stage / "candidate-group.json").write_bytes(group_bytes)
         output.parent.mkdir(parents=True, exist_ok=True)
         hook = (lambda: output.mkdir()) if race_destination else None
-        publish(stage, output, bounds["publication_directory_bytes"], hook)
+        publish(stage, output, context.bounds["publication_directory_bytes"], hook)
     finally:
         shutil.rmtree(work)
 

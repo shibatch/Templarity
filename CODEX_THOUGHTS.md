@@ -1243,3 +1243,66 @@ applicable three T0.3 checks were selected explicitly and passed. This
 repository still has no CMake project, Debug build, native test target, or
 CTest suite, so no Debug build or CTest invocation is applicable and there are
 no failed native tests to report.
+
+## 2026-08-03: PR #8 T1.3 single-pass simplification
+
+The project owner requested a pre-merge simplification that preserves T1.3
+scope while removing repeated validation between internal functions. I added
+the normative trust/fault/control-cost rule to `doc/PROJECT_PLAN.md` and its
+mandatory short form to `AGENTS.md`: validate externally mutable inputs at
+their ingress, carry authenticated facts forward, require a concrete actor,
+asset, boundary, consequence, insufficiency, and measured cost before adding a
+security control, and do not invent recovery for arbitrary internal bugs or
+reinterpret the frozen T0.3 lifecycle.
+
+The successful analysis path now constructs one invocation-scoped `AnalysisContext`.
+One CLI invocation authenticates the contract, parser environment, and T1.2
+evidence once; reads each of the three admissions/source containers once;
+constructs each report once; and builds the candidate without filesystem
+access, parser construction, source reconstruction, admission revalidation,
+or report regeneration. Qualification-only monkeypatch counters prove the
+exact 1/1/1/3/3/1 call pattern and forbid filesystem reads during candidate
+construction. Full qualification independently reconstructs the three
+reports and candidate once. The canonical-tamper and uniformly forged-report
+cases are implementation-correctness checks at this retained-artifact
+boundary, not claims of protection from a repository writer who can also
+change the verifier and hashes.
+
+The real manifest inventory/path, strict JSON/schema/bounds, source/admission/
+oracle correlation, failure-atomic no-replace publication, collision,
+residue, artifact-mode, and network-rejection boundaries remain. I removed
+the `mixed-profile`, `mixed-normalizer`, and
+`unverified-cross-raw-promotion` inventory cases because they mutated values
+only after ingress inside the single process; the negative inventory is now
+52. Full qualification is an explicit mandatory `--mode full`; the three
+other environment/hash combinations use explicit `--mode reproducibility`
+and execute only environment authentication and complete four-artifact
+positive recapture. Missing or unknown mode is rejected.
+
+Environment A/hash seed 1 full qualification passed 7 contract checks, 17
+exact-fit/one-over paths, 134 frozen artifacts, ten manifest artifacts, 52
+negatives, four positive artifacts, one four-artifact retained
+reconstruction, the ten-call single-pass proof, two mode-selection
+rejections, and two deterministic order/recapture checks. Lightweight
+reproducibility passed for A/987654, B/1, and B/987654, each matching all four
+retained artifacts. The complete T1.2 and T1.1 suites and the T0.1 31-check
+probe passed once in environment A; the T0.1 normalized identity remains
+`sha256:9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+Applicable T0.3 schema, manifest, and frozen-baseline checks passed. All 147
+selected retained T0.1--T1.2 paths are byte/path-identical to starting commit
+`7d4753a351a3c9e27408870c68713c0d12884731`. Strict JSON, Draft 2020-12,
+Python AST, shell syntax, Markdown links/final-newlines, artifact modes,
+generated residue, and `git diff --check` passed. There is still no CMake
+project, Debug build, or CTest suite, so no native build or CTest applies.
+
+The informational full-qualification wall time was 36.29 seconds before and
+19.01 seconds after; it is not a frozen gate. The T1.3 contract identity
+changed from
+`sha256:043d507a0900696ae9a2d02f5739849573e3eb50b867e034933267aee25e75ad`
+to
+`sha256:0b0725812feef10f6fc02d665e05fa47ab68e3852340b93a73ded43069b095a1`,
+and the candidate identity changed from
+`sha256:ac9e86f33362388371e8f5b2319aad69d6fae2570d84f59469628611883a67ae`
+to
+`sha256:cdabb90857fc36a0f4a0f812ad28a65bcd34d8170b271acbb876e876fda5a91c`.
+The raw, canonical, parser, and AST-root semantic identities are unchanged.

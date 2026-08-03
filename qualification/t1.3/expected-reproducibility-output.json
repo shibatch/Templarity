@@ -1,0 +1,10 @@
+{
+  "schema":"templarity.t1.3-qualification-output.v1",
+  "mode":"reproducibility",
+  "checks":{
+    "deterministic_recapture":1,
+    "environment_authentication":1,
+    "retained_artifact_matches":4
+  },
+  "result":"pass"
+}
