@@ -1,14 +1,42 @@
 {
-  "schema":"templarity.t1.1-qualification-evidence-manifest.v1",
-  "scope":"offline deterministic qualification tooling and expected observations",
+  "schema":"templarity.t1.1-qualification-evidence-manifest.v2",
+  "scope":"offline deterministic v2 qualification tooling and expected observations",
   "environment":"two independent reusable pip-free CPython 3.14.4 virtual environments under ~/venv/ reconstructed offline from the frozen T0.1 lock and exact 29-wheel cache; LC_ALL=C; TZ=UTC; PYTHONDONTWRITEBYTECODE=1; PYTHONHASHSEED=1 and 987654",
   "artifacts":[
-    {"path":"qualification/t1.1/environment-link.json","bytes":1188,"sha256":"1ac86f8f3543b3396f5e0fb0e329076190e13afa03aecedf49452ffa97e0b256"},
-    {"path":"qualification/t1.1/expected-output.json","bytes":345,"sha256":"612d1fe40fda4429a3892490fb990cec3e781058998910f26537326a8a18724c"},
-    {"path":"qualification/t1.1/expected-runner-output.json","bytes":725,"sha256":"a31d8287ee7e31739878fe53db1644ed533e00efa6a5307e905ff770d4fd4bdb"},
-    {"path":"qualification/t1.1/verify.py","bytes":31154,"sha256":"60fdbb93fd2fa1f7053f6751c17bc6254823a3d112ab6545e7fa7bb0da29355d"},
-    {"path":"tools/t1_1/admit_source.py","bytes":20309,"sha256":"20908adff68e59e429e6d386e81bca881cf345f00c77131f965374444b38a221"},
-    {"path":"tools/t1_1/common.py","bytes":8922,"sha256":"f7d9b3d9b4bd4750aca951a9bf66f6b345f2ccd932a9a0cc99fc7a1359b9ee08"},
-    {"path":"tools/t1_1/reference_runner.py","bytes":13047,"sha256":"f35af227d1f91775419065be781fb34ae04e52edf5d553e116ac17065735c7e7"}
+    {
+      "path":"qualification/t1.1/environment-link.json",
+      "bytes":1188,
+      "sha256":"1ac86f8f3543b3396f5e0fb0e329076190e13afa03aecedf49452ffa97e0b256"
+    },
+    {
+      "path":"qualification/t1.1/expected-output.json",
+      "bytes":345,
+      "sha256":"0470784e49baa814c4a630d046864cd02bb6a2dddf66bd46dedb107fb242cc93"
+    },
+    {
+      "path":"qualification/t1.1/expected-runner-output.json",
+      "bytes":725,
+      "sha256":"92aef06384e41d2fc55c5beb551df6d80068ef3091aa995287cff2183b7f1b61"
+    },
+    {
+      "path":"qualification/t1.1/verify.py",
+      "bytes":45557,
+      "sha256":"20b7a6ad72f2e034e5859af117a64323ae8bc136f8c5434ec50dd21807796abf"
+    },
+    {
+      "path":"tools/t1_1/admit_source.py",
+      "bytes":33321,
+      "sha256":"0e6ac4db552b4097961cfd9300895946e6d4dab952511e373a72192b2c13ba61"
+    },
+    {
+      "path":"tools/t1_1/common.py",
+      "bytes":8922,
+      "sha256":"f7d9b3d9b4bd4750aca951a9bf66f6b345f2ccd932a9a0cc99fc7a1359b9ee08"
+    },
+    {
+      "path":"tools/t1_1/reference_runner.py",
+      "bytes":13578,
+      "sha256":"8d7ce48f0a175216d68fa6718fd60a11f28533fb5ee972620610067de9b05d9e"
+    }
   ]
 }

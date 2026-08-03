@@ -4,6 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+from importlib import metadata
+import math
 import os
 from pathlib import Path
 import re
@@ -12,11 +15,17 @@ import tempfile
 from typing import Any
 from urllib.parse import urlsplit
 
+from huggingface_hub import ModelCard
+from huggingface_hub import repocard as hub_repocard
+import yaml
+
 from common import (
     ROOT,
     ContractError,
     canonical_json_bytes,
     checked_json_shape,
+    exercise_network_guard,
+    install_network_guard,
     read_bounded_file,
     require_exact_keys,
     require_relative_file,
@@ -29,11 +38,14 @@ from common import (
 
 
 PROFILE_ID = "hf-transformers-b3a36037-cpython314-jinja316-v1"
-ADMISSION_POLICY_SHA256 = "sha256:f636750b6cef873aa463dcafdc351e3c9b0703aa05c7f8f406adb2d829a1fdfb"
-DEVELOPMENT_BOUNDS_SHA256 = "sha256:14fa4db61f22142df3fdbd364ae33421c5876aa298c52a025ec516a19b5f2d0f"
-ADMISSION_SCHEMA_SHA256 = "sha256:42ac5e7596771575477c8500cef031500639023e49f50b01426e62d1bebdea70"
+ADMISSION_POLICY_SHA256 = "sha256:3c56554e037d49d2ca46c4a5adbfa18b3601c6de392bb538c7201b18e2508555"
+DEVELOPMENT_BOUNDS_SHA256 = "sha256:d2c3abf8778013afd854f4b16abdaefe281efb1875368b295117777cf1e36943"
+MODEL_CARD_PARSER_SHA256 = "sha256:9d74d1f6f3b8f39e941beb80ce03c1496be41b0b7e9e7499a95ff091d2e62fc6"
+REDISTRIBUTION_SHA256 = "sha256:6af1ef4e8b542e8cd6cccb57c91d813b32354824e6dd190d77177bda4cbe4b0f"
+APACHE_LICENSE_SHA256 = "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+ADMISSION_SCHEMA_SHA256 = "sha256:2cefdb543cd803d8025d8c3751e1230f825b5cc3d60cc8d3df9d192ee5c08648"
 TREE_EVIDENCE_SCHEMA_SHA256 = "sha256:a96f0a33d6a2e2f7d47dfc8a083a66a435bc7e095975989a770e7f746a63701c"
-ADMISSION_CONTRACT_IDENTITY = "sha256:a3b0f37f05d8df41cd36833c4c790247bd29e1a8a85d9ef5f3b97f3b14cb3f6c"
+ADMISSION_CONTRACT_IDENTITY = "sha256:2d8796d21fcff6d94aeacdef7b4cfefd0129e79dc23ac5d83e5302e532d4bbe0"
 SHA256_PATTERN = re.compile(r"sha256:[0-9a-f]{64}\Z")
 GIT_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 SERIALIZATION = {
@@ -41,16 +53,30 @@ SERIALIZATION = {
     "identity_payload":"canonical complete record excluding provenance_record_identity, without trailing newline",
     "final_newline":True,
 }
+_NETWORK_GUARD_INSTALLED = False
+
+
+def ensure_network_guard() -> None:
+    global _NETWORK_GUARD_INSTALLED
+    if not _NETWORK_GUARD_INSTALLED:
+        install_network_guard()
+        _NETWORK_GUARD_INSTALLED = True
 
 
 def load_policy_and_bounds() -> tuple[dict[str, Any], dict[str, int]]:
-    policy_bytes = (ROOT / "contracts/t1.1/admission-policy.json").read_bytes()
-    bounds_bytes = (ROOT / "contracts/t1.1/development-bounds.json").read_bytes()
-    schema_bytes = (ROOT / "schemas/templarity.template-source-admission.v1.schema.json").read_bytes()
+    policy_bytes = (ROOT / "contracts/t1.1/admission-policy-v2.json").read_bytes()
+    bounds_bytes = (ROOT / "contracts/t1.1/development-bounds-v2.json").read_bytes()
+    parser_bytes = (ROOT / "contracts/t1.1/model-card-parser-v2.json").read_bytes()
+    redistribution_bytes = (ROOT / "contracts/t1.1/apache-2.0-redistribution-v2.json").read_bytes()
+    apache_license_bytes = (ROOT / "LICENSES/Apache-2.0.txt").read_bytes()
+    schema_bytes = (ROOT / "schemas/templarity.template-source-admission.v2.schema.json").read_bytes()
     tree_schema_bytes = (ROOT / "schemas/templarity.repository-tree-evidence.v1.schema.json").read_bytes()
     if (
         sha256_bytes(policy_bytes) != ADMISSION_POLICY_SHA256
         or sha256_bytes(bounds_bytes) != DEVELOPMENT_BOUNDS_SHA256
+        or sha256_bytes(parser_bytes) != MODEL_CARD_PARSER_SHA256
+        or sha256_bytes(redistribution_bytes) != REDISTRIBUTION_SHA256
+        or sha256_bytes(apache_license_bytes) != APACHE_LICENSE_SHA256
         or sha256_bytes(schema_bytes) != ADMISSION_SCHEMA_SHA256
         or sha256_bytes(tree_schema_bytes) != TREE_EVIDENCE_SCHEMA_SHA256
     ):
@@ -59,15 +85,46 @@ def load_policy_and_bounds() -> tuple[dict[str, Any], dict[str, int]]:
     bounds = strict_json_bytes(bounds_bytes)["admission"]
     require_exact_keys(
         policy,
-        {"schema", "semantic_version", "scope", "allowed_spdx_licenses", "excluded_repository_patterns", "qualification_only_exclusion", "notice_candidate_rules", "license_label_rule", "decision_rule", "failure_rule"},
+        {"schema", "semantic_version", "scope", "allowed_spdx_licenses", "license_evidence_kinds", "repository_authority_classifications", "model_card_required_authority", "model_card_path", "model_card_declared_license", "root_license_candidates", "notice_candidate_rules", "excluded_repository_patterns", "qualification_only_exclusion", "license_declaration_rule", "root_license_rule", "human_judgment_rule", "decision_rule", "failure_rule"},
     )
     if (
-        policy["schema"] != "templarity.template-source-admission-policy.v1"
+        policy["schema"] != "templarity.template-source-admission-policy.v2"
         or type(policy["semantic_version"]) is not int
-        or policy["semantic_version"] != 1
+        or policy["semantic_version"] != 2
     ):
         raise ContractError("admission policy identity mismatch")
+    authenticate_model_card_parser(strict_json_bytes(parser_bytes))
+    redistribution = strict_json_bytes(redistribution_bytes)
+    if (
+        redistribution.get("spdx_identifier") != "Apache-2.0"
+        or redistribution.get("license_text", {}).get("sha256") != APACHE_LICENSE_SHA256.removeprefix("sha256:")
+    ):
+        raise ContractError("Apache-2.0 redistribution evidence mismatch")
     return policy, bounds
+
+
+def authenticate_model_card_parser(parser_contract: Any) -> None:
+    value = require_exact_keys(
+        parser_contract,
+        {"schema", "semantic_version", "scope", "library", "yaml_dependency", "installed_source_files", "authoritative_input", "metadata_rules", "primary_documentation"},
+    )
+    if value["schema"] != "templarity.t1.1-model-card-parser.v2" or value["semantic_version"] != 2:
+        raise ContractError("model-card parser contract mismatch")
+    try:
+        versions_match = (
+            metadata.version("huggingface_hub") == value["library"]["version"]
+            and metadata.version("PyYAML") == value["yaml_dependency"]["version"]
+        )
+    except metadata.PackageNotFoundError as error:
+        raise ContractError("model-card parser environment mismatch") from error
+    if not versions_match:
+        raise ContractError("model-card parser environment mismatch")
+    package_root = Path(hub_repocard.__file__).resolve().parent
+    for item in value["installed_source_files"]:
+        path = package_root.parent / item["path"]
+        data = read_bounded_file(path, 1048576)
+        if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+            raise ContractError("model-card parser implementation mismatch")
 
 
 def require_text(value: Any, bounds: dict[str, int]) -> str:
@@ -97,6 +154,16 @@ def verify_file_identity(root: Path, relative: Any, count: Any, identity: Any, m
 def identity_payload(record: dict[str, Any]) -> bytes:
     payload = {key: value for key, value in record.items() if key != "provenance_record_identity"}
     return canonical_json_bytes(payload, newline=False)
+
+
+def require_record_version(record: Any, semantic_version: int) -> None:
+    if (
+        not isinstance(record, dict)
+        or record.get("schema") != f"templarity.template-source-admission.v{semantic_version}"
+        or type(record.get("semantic_version")) is not int
+        or record["semantic_version"] != semantic_version
+    ):
+        raise ContractError("admission record version mismatch")
 
 
 def verify_source(
@@ -174,13 +241,144 @@ def verify_source(
     raise ContractError("source storage or decoding rule unsupported")
 
 
+class _UniqueSafeLoader(yaml.SafeLoader):
+    """Pinned SafeLoader with fail-closed duplicate mapping keys."""
+
+
+def _construct_unique_mapping(loader: yaml.SafeLoader, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+    mapping: dict[Any, Any] = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        try:
+            duplicate = key in mapping
+        except TypeError as error:
+            raise ContractError("model-card metadata key invalid") from error
+        if duplicate:
+            raise ContractError("duplicate model-card metadata key")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+_UniqueSafeLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _construct_unique_mapping,
+)
+
+
+def check_model_card_metadata_shape(value: Any, bounds: dict[str, int]) -> None:
+    stack: list[tuple[Any, int]] = [(value, 1)]
+    seen_containers: set[int] = set()
+    nodes = 0
+    while stack:
+        current, depth = stack.pop()
+        nodes += 1
+        if nodes > bounds["model_card_metadata_nodes"]:
+            raise ContractError("model-card metadata node limit exceeded")
+        if depth > bounds["model_card_metadata_nesting"]:
+            raise ContractError("model-card metadata nesting limit exceeded")
+        if isinstance(current, (dict, list)):
+            identity = id(current)
+            if identity in seen_containers:
+                raise ContractError("model-card metadata aliases are forbidden")
+            seen_containers.add(identity)
+        if isinstance(current, dict):
+            if any(not isinstance(key, str) or "\x00" in key for key in current):
+                raise ContractError("model-card metadata key invalid")
+            stack.extend((item, depth + 1) for item in current.values())
+        elif isinstance(current, list):
+            stack.extend((item, depth + 1) for item in current)
+        elif isinstance(current, str):
+            if "\x00" in current:
+                raise ContractError("model-card metadata string invalid")
+            try:
+                current.encode("utf-8")
+            except UnicodeEncodeError as error:
+                raise ContractError("model-card metadata string invalid") from error
+        elif isinstance(current, float):
+            if not math.isfinite(current):
+                raise ContractError("model-card metadata number invalid")
+        elif not isinstance(current, (int, bool, type(None))):
+            raise ContractError("model-card metadata value unsupported")
+
+
+def parse_model_card(readme_bytes: bytes, bounds: dict[str, int]) -> dict[str, Any]:
+    text = strict_utf8(readme_bytes)
+    match = hub_repocard.REGEX_YAML_BLOCK.search(text)
+    if match is None:
+        raise ContractError("model-card metadata missing")
+    try:
+        raw_metadata = yaml.load(match.group(2), Loader=_UniqueSafeLoader)
+    except ContractError:
+        raise
+    except (yaml.YAMLError, UnicodeError, ValueError, TypeError, RecursionError) as error:
+        raise ContractError("model-card metadata malformed") from error
+    if not isinstance(raw_metadata, dict):
+        raise ContractError("model-card metadata malformed")
+    check_model_card_metadata_shape(raw_metadata, bounds)
+    try:
+        card = ModelCard(text, ignore_metadata_errors=False)
+    except (yaml.YAMLError, UnicodeError, ValueError, TypeError, RecursionError) as error:
+        raise ContractError("model-card metadata malformed") from error
+    parsed = card.data.to_dict()
+    if not isinstance(parsed, dict):
+        raise ContractError("model-card metadata malformed")
+    return parsed
+
+
+def validate_repository_tree(
+    tree_record: Any,
+    repository: dict[str, Any],
+    evidence_root: Path,
+    bounds: dict[str, int],
+) -> list[str]:
+    evidence = require_exact_keys(tree_record, {"evidence_path", "evidence_bytes", "evidence_sha256"})
+    tree_data = verify_file_identity(
+        evidence_root,
+        evidence["evidence_path"],
+        evidence["evidence_bytes"],
+        evidence["evidence_sha256"],
+        bounds["evidence_file_bytes"],
+        utf8=True,
+    )
+    tree = require_exact_keys(
+        strict_json_bytes(tree_data, maximum_depth=bounds["json_nesting"], maximum_nodes=bounds["json_nodes"]),
+        {"schema", "repository_url", "revision", "tree_identity", "inventory_scope", "paths"},
+    )
+    if (
+        tree["schema"] != "templarity.repository-tree-evidence.v1"
+        or tree["repository_url"] != repository["url"]
+        or tree["revision"] != repository["revision"]
+        or tree["tree_identity"] != repository["tree_identity"]
+    ):
+        raise ContractError("repository tree evidence inconsistent")
+    if tree["inventory_scope"] != "complete_recursive_tree":
+        raise ContractError("repository tree inventory is not complete")
+    paths = tree["paths"]
+    if (
+        not isinstance(paths, list)
+        or any(not isinstance(item, str) for item in paths)
+        or not paths
+        or len(paths) > bounds["json_nodes"]
+        or len(set(paths)) != len(paths)
+    ):
+        raise ContractError("tree evidence path inventory invalid")
+    for path in paths:
+        require_relative_file(evidence_root, path)
+    if repository["source_path"] not in paths:
+        raise ContractError("repository tree inventory omits required evidence path")
+    return paths
+
+
 def validate_record(record: Any, evidence_root: Path) -> bytes:
+    ensure_network_guard()
     policy, bounds = load_policy_and_bounds()
     required = {
-        "schema", "semantic_version", "official_repository", "source", "license",
+        "schema", "semantic_version", "official_repository", "repository_authority",
+        "repository_tree", "source", "license", "license_review",
         "copyright_and_attribution", "notice", "access", "evidence_recording",
         "admission_decision", "reference_profile_identity", "serialization",
-        "admission_contract_identity", "provenance_record_identity",
+        "admission_contract_identity", "redistribution_obligations_identity",
+        "provenance_record_identity",
     }
     value = require_exact_keys(record, required)
     checked_json_shape(
@@ -188,12 +386,7 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
         maximum_depth=bounds["json_nesting"],
         maximum_nodes=bounds["json_nodes"],
     )
-    if (
-        value["schema"] != "templarity.template-source-admission.v1"
-        or type(value["semantic_version"]) is not int
-        or value["semantic_version"] != 1
-    ):
-        raise ContractError("admission record version mismatch")
+    require_record_version(value, 2)
     repository = require_exact_keys(value["official_repository"], {"url", "revision_kind", "revision", "tree_identity", "source_path"})
     url = require_text(repository["url"], bounds)
     try:
@@ -211,13 +404,126 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
     source_path = repository["source_path"]
     require_relative_file(evidence_root, source_path)
 
-    verify_source(value["source"], evidence_root, source_path, bounds)
+    authority = require_exact_keys(
+        value["repository_authority"],
+        {"classification", "repository_url", "revision", "reviewed_by", "decision_basis"},
+    )
+    if authority["classification"] not in policy["repository_authority_classifications"]:
+        raise ContractError("repository authority classification invalid")
+    if authority["repository_url"] != url or authority["revision"] != repository["revision"]:
+        raise ContractError("repository authority evidence inconsistent")
+    require_text(authority["reviewed_by"], bounds)
+    require_text(authority["decision_basis"], bounds)
 
-    license_record = require_exact_keys(value["license"], {"spdx_identifier", "evidence_path", "evidence_bytes", "evidence_sha256", "coverage_basis"})
+    access = require_exact_keys(value["access"], {"classification", "public", "gated"})
+    if (
+        access["classification"] != "public_ungated"
+        or access["public"] is not True
+        or access["gated"] is not False
+    ):
+        raise ContractError("source is not public and ungated")
+
+    verify_source(value["source"], evidence_root, source_path, bounds)
+    tree_paths = validate_repository_tree(
+        value["repository_tree"], repository, evidence_root, bounds
+    )
+
+    review = require_exact_keys(
+        value["license_review"],
+        {
+            "exact_file_coverage_decision", "conflicting_terms_decision",
+            "per_file_terms_decision", "reviewed_by", "basis",
+        },
+    )
+    if review["exact_file_coverage_decision"] != "approved":
+        raise ContractError("exact-file license coverage not approved")
+    if review["conflicting_terms_decision"] != "reviewed_no_conflict":
+        raise ContractError("conflicting license terms not cleared")
+    if review["per_file_terms_decision"] != "reviewed_no_conflict":
+        raise ContractError("per-file license terms not cleared")
+    require_text(review["reviewed_by"], bounds)
+    require_text(review["basis"], bounds)
+
+    license_value = value["license"]
+    if not isinstance(license_value, dict) or "evidence_kind" not in license_value:
+        raise ContractError("license evidence kind missing")
+    evidence_kind = license_value["evidence_kind"]
+    if evidence_kind not in policy["license_evidence_kinds"]:
+        raise ContractError("license evidence kind unsupported")
+    if evidence_kind == "in_tree_license_file":
+        license_record = require_exact_keys(
+            license_value,
+            {
+                "evidence_kind", "spdx_identifier", "evidence_path",
+                "evidence_bytes", "evidence_sha256", "coverage_basis",
+            },
+        )
+        verify_file_identity(
+            evidence_root,
+            license_record["evidence_path"],
+            license_record["evidence_bytes"],
+            license_record["evidence_sha256"],
+            bounds["evidence_file_bytes"],
+            utf8=True,
+        )
+        if license_record["evidence_path"] not in tree_paths:
+            raise ContractError("repository tree omits license evidence")
+    else:
+        license_record = require_exact_keys(
+            license_value,
+            {
+                "evidence_kind", "spdx_identifier", "model_card_path",
+                "model_card_bytes", "model_card_sha256", "repository_url",
+                "revision", "tree_identity", "declared_license", "coverage_basis",
+            },
+        )
+        if authority["classification"] != policy["model_card_required_authority"]:
+            raise ContractError("model-card route requires official publisher authority")
+        if (
+            license_record["repository_url"] != url
+            or license_record["revision"] != repository["revision"]
+            or license_record["tree_identity"] != repository["tree_identity"]
+        ):
+            raise ContractError("model-card repository identity inconsistent")
+        if license_record["model_card_path"] != policy["model_card_path"]:
+            raise ContractError("model-card path mismatch")
+        if license_record["model_card_path"] not in tree_paths:
+            raise ContractError("repository tree omits model-card evidence")
+        root_candidates = policy["root_license_candidates"]
+        if (
+            not isinstance(root_candidates, list)
+            or not 1 <= len(root_candidates) <= bounds["root_license_candidates"]
+            or any(not isinstance(item, str) for item in root_candidates)
+        ):
+            raise ContractError("root license candidate policy invalid")
+        if any(candidate in tree_paths for candidate in root_candidates):
+            raise ContractError("root license candidate forbids model-card route")
+        model_card_bytes = verify_file_identity(
+            evidence_root,
+            license_record["model_card_path"],
+            license_record["model_card_bytes"],
+            license_record["model_card_sha256"],
+            bounds["model_card_utf8_bytes"],
+            utf8=True,
+        )
+        metadata_value = parse_model_card(model_card_bytes, bounds)
+        if "license" not in metadata_value:
+            raise ContractError("model-card license metadata missing")
+        if not isinstance(metadata_value["license"], str):
+            raise ContractError("model-card license metadata must be a string")
+        declared_license = metadata_value["license"]
+        if declared_license != policy["model_card_declared_license"]:
+            raise ContractError("model-card license is outside the allowlist")
+        if license_record["declared_license"] != declared_license:
+            raise ContractError("recorded model-card license inconsistent")
+        if "license_name" in metadata_value:
+            raise ContractError("model-card license_name conflicts with standard license")
+        if "license_link" in metadata_value:
+            raise ContractError("model-card license_link conflicts with standard license")
+
     license_id = require_text(license_record["spdx_identifier"], bounds)
     if license_id not in policy["allowed_spdx_licenses"]:
         raise ContractError("license is outside the allowlist")
-    verify_file_identity(evidence_root, license_record["evidence_path"], license_record["evidence_bytes"], license_record["evidence_sha256"], bounds["evidence_file_bytes"], utf8=True)
     coverage = require_text(license_record["coverage_basis"], bounds)
     if source_path not in coverage:
         raise ContractError("license coverage basis does not name the exact source path")
@@ -238,27 +544,11 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
     if notice["status"] == "present":
         require_exact_keys(notice, {"status", "path", "bytes", "sha256", "handling"})
         verify_file_identity(evidence_root, notice["path"], notice["bytes"], notice["sha256"], bounds["evidence_file_bytes"], utf8=True)
+        if notice["path"] not in tree_paths:
+            raise ContractError("repository tree omits NOTICE evidence")
         require_text(notice["handling"], bounds)
     elif notice["status"] == "authenticated_absence":
-        require_exact_keys(notice, {"status", "tree_evidence_path", "tree_evidence_bytes", "tree_evidence_sha256", "notice_candidate_rule", "checked_notice_paths", "basis"})
-        tree_data = verify_file_identity(evidence_root, notice["tree_evidence_path"], notice["tree_evidence_bytes"], notice["tree_evidence_sha256"], bounds["evidence_file_bytes"], utf8=True)
-        tree = require_exact_keys(
-            strict_json_bytes(
-                tree_data,
-                maximum_depth=bounds["json_nesting"],
-                maximum_nodes=bounds["json_nodes"],
-            ),
-            {"schema", "repository_url", "revision", "tree_identity", "inventory_scope", "paths"},
-        )
-        if (
-            tree["schema"] != "templarity.repository-tree-evidence.v1"
-            or tree["repository_url"] != repository["url"]
-            or tree["revision"] != repository["revision"]
-            or tree["tree_identity"] != repository["tree_identity"]
-        ):
-            raise ContractError("notice absence tree evidence inconsistent")
-        if tree["inventory_scope"] != "complete_recursive_tree":
-            raise ContractError("notice absence inventory is not complete")
+        require_exact_keys(notice, {"status", "notice_candidate_rule", "checked_notice_paths", "basis"})
         candidate_rule = notice["notice_candidate_rule"]
         candidate_rules = policy["notice_candidate_rules"]
         if (
@@ -275,49 +565,31 @@ def validate_record(record: Any, evidence_root: Path) -> bytes:
             or len(set(checked)) != len(checked)
         ):
             raise ContractError("checked notice path set invalid")
-        tree_paths = tree["paths"]
-        if (
-            not isinstance(tree_paths, list)
-            or any(not isinstance(item, str) for item in tree_paths)
-            or not tree_paths
-            or len(tree_paths) > bounds["json_nodes"]
-            or len(set(tree_paths)) != len(tree_paths)
-        ):
-            raise ContractError("tree evidence path inventory invalid")
-        for tree_path in tree_paths:
-            require_relative_file(evidence_root, tree_path)
         for checked_path in checked:
             require_relative_file(evidence_root, checked_path)
             if checked_path in tree_paths:
                 raise ContractError("explicit notice absence contradicts tree evidence")
         if checked != candidate_rules[candidate_rule]:
             raise ContractError("notice candidate rule mismatch")
-        if source_path not in tree_paths or license_record["evidence_path"] not in tree_paths:
-            raise ContractError("notice absence inventory omits required evidence path")
         require_text(notice["basis"], bounds)
     else:
         raise ContractError("notice decision invalid")
 
-    access = require_exact_keys(value["access"], {"classification", "public", "gated"})
-    if (
-        access["classification"] != "public_ungated"
-        or access["public"] is not True
-        or access["gated"] is not False
-    ):
-        raise ContractError("source is not public and ungated")
     recording = require_exact_keys(value["evidence_recording"], {"recorded_by", "mechanical_scope"})
-    if recording != {"recorded_by":"templarity-admission-tool-v1", "mechanical_scope":"local exact-byte, path, access, allowlist, and record-consistency checks only"}:
+    if recording != {"recorded_by":"templarity-admission-tool-v2", "mechanical_scope":"local exact-byte, path, parser, access, allowlist, authority-record, human-decision, and record-consistency checks only"}:
         raise ContractError("mechanical evidence scope mismatch")
     decision = require_exact_keys(value["admission_decision"], {"decision", "policy_judgment", "legal_judgment_source"})
     if decision["decision"] != "admitted":
         raise ContractError("source is not explicitly admitted")
     require_text(decision["policy_judgment"], bounds)
-    if decision["legal_judgment_source"] != "explicit human record; never inferred by tooling from a repository label":
+    if decision["legal_judgment_source"] != "explicit human record; never inferred mechanically from repository metadata":
         raise ContractError("legal or policy judgment source missing")
     if value["reference_profile_identity"] != PROFILE_ID:
         raise ContractError("unsupported reference profile identity")
     if value["admission_contract_identity"] != ADMISSION_CONTRACT_IDENTITY:
         raise ContractError("admission contract identity mismatch")
+    if value["redistribution_obligations_identity"] != REDISTRIBUTION_SHA256:
+        raise ContractError("redistribution obligations identity mismatch")
     serialization = require_exact_keys(
         value["serialization"],
         {"canonicalization", "identity_payload", "final_newline"},
@@ -409,12 +681,21 @@ def publish_record(
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--record", required=True, type=Path)
-    parser.add_argument("--evidence-root", required=True, type=Path)
+    parser.add_argument("--record", type=Path)
+    parser.add_argument("--evidence-root", type=Path)
     parser.add_argument("--publish", type=Path)
+    parser.add_argument("--self-test-network-guard", action="store_true")
     args = parser.parse_args()
     sys.dont_write_bytecode = True
+    ensure_network_guard()
     try:
+        if args.self_test_network_guard:
+            if args.record is not None or args.evidence_root is not None or not exercise_network_guard():
+                raise ContractError("network guard self-test failed")
+            sys.stdout.write("PASS: admission network operation rejected\n")
+            return
+        if args.record is None or args.evidence_root is None:
+            raise ContractError("record and evidence root are required")
         bounds = load_policy_and_bounds()[1]
         record = strict_json_bytes(
             read_bounded_file(args.record, bounds["record_json_bytes"]),

@@ -67,12 +67,21 @@ helpers and runner source that produced it.
 
 ## Exact-file source admission
 
-The closed record shape is
-[`templarity.template-source-admission.v1.schema.json`](../schemas/templarity.template-source-admission.v1.schema.json),
+The current closed record shape is
+[`templarity.template-source-admission.v2.schema.json`](../schemas/templarity.template-source-admission.v2.schema.json),
 the mechanical policy is
-[`admission-policy.json`](../contracts/t1.1/admission-policy.json), and the
+[`admission-policy-v2.json`](../contracts/t1.1/admission-policy-v2.json), and the
 development bounds are
-[`development-bounds.json`](../contracts/t1.1/development-bounds.json).
+[`development-bounds-v2.json`](../contracts/t1.1/development-bounds-v2.json).
+V2 is a semantic migration. The byte-identical historical
+[`contract-manifest-v1.json`](../contracts/t1.1/contract-manifest-v1.json)
+retains and authenticates the v1 admission policy, development bounds,
+admission schema, tree-evidence schema, and their aggregate identity. The
+current [`contract-manifest-v2.json`](../contracts/t1.1/contract-manifest-v2.json)
+authenticates the v2 artifact set and binds its `supersedes_contract_identity`
+to the recomputed v1 identity. The current tool accepts only an explicitly
+versioned v2 record. A v1 record cannot be submitted under v2 semantics, and a
+v2 record fails the retained v1 version gate.
 Validate a candidate without publication:
 
 ```sh
@@ -92,17 +101,39 @@ scratch belong under `~/tmp/`; reusable virtual environments belong under
 `~/venv/`. Rejected source bytes and partial records are never retained in the
 repository.
 
-An admitted record binds an HTTPS official repository, immutable 40-hex Git
-revision and tree, repository-relative source path, Apache-2.0 evidence and
-exact-file coverage basis, attribution decision, present notice evidence or
-authenticated absence tied to the same repository/revision/tree, public
-ungated access, an explicit human admission decision, the frozen profile, the
-authenticated T1.1 admission-contract identity, serialization, and record
-identity. Authenticated absence uses the general closed
+An admitted record binds an HTTPS repository, immutable 40-hex Git revision
+and tree, repository-relative source path, a bounded human-reviewed repository
+authority classification, Apache-2.0 evidence and exact-file coverage basis,
+human coverage/conflict/per-file decisions, attribution decision, present
+notice evidence or authenticated absence tied to the same
+repository/revision/tree, public ungated access, an explicit human admission
+decision, the retained Apache-2.0 text and obligation identity, the frozen
+profile, the authenticated T1.1 admission-contract identity, serialization,
+and record identity. Authenticated absence uses the general closed
 [`repository-tree-evidence` schema](../schemas/templarity.repository-tree-evidence.v1.schema.json),
 not a synthetic-repository-only format. It must declare a complete recursive
-tree, include the exact source and license-evidence paths, and prove absence of
-the policy-derived root candidates `NOTICE`, `NOTICE.txt`, and `NOTICE.md`.
+tree, include the exact source and applicable evidence paths, and prove absence
+of the policy-derived root candidates `NOTICE`, `NOTICE.txt`, and `NOTICE.md`.
+
+The closed `license.evidence_kind` discriminator selects one of two routes.
+`in_tree_license_file` preserves the v1 exact-path, byte-count, SHA-256,
+allowlist, coverage, attribution, and NOTICE behavior. The
+`immutable_official_model_card_metadata` route requires an explicit
+`official_publisher_repository` human authority decision and binds exact local
+`README.md` bytes in the same immutable tree as the source. It uses the pinned
+`huggingface_hub` 1.26.0 `ModelCard` parser on those local strict-UTF-8 bytes;
+a duplicate-key guard uses the already pinned PyYAML `SafeLoader` before the
+official parser. It performs no Hub lookup and retains the original README,
+not reserialized YAML, as authority. Metadata must contain the exact string
+`license: apache-2.0`; missing, non-string, `other`, custom, ambiguous,
+conflicting `license_name`, or any `license_link` fails closed. Absence of
+`license_link` is valid for this standard SPDX license.
+
+The model-card route is forbidden if the complete tree contains `LICENSE`,
+`LICENSE.txt`, `LICENSE.md`, `COPYING`, `COPYING.txt`, or `COPYING.md`. The
+candidate must then use authenticated in-tree evidence or be rejected. A
+community mirror, fork, repack, copied card, different repository/revision/tree,
+or unknown authority cannot use publisher metadata.
 
 Two source storage forms are admitted. `standalone_utf8` binds the exact source
 file bytes after strict UTF-8 decoding without normalization.
@@ -124,13 +155,16 @@ relative paths, allowlist membership, access flags, consistency of the supplied
 evidence, explicit decisions, admission-contract identity, deterministic
 serialization, stable path-free CLI rejection, uniquely owned qualification
 scratch, and failure-atomic publication. It authenticates the exact
-policy, bounds, and schema bytes before admission. It cannot prove repository
-authenticity from local files, interpret a license, decide whether license text
-legally covers a file, or supply legal approval. Those judgments must be
-explicit evidence reviewed by a human; a repository or model-card license label
-is never admitted automatically. The initial allowlist is Apache-2.0 only.
-Policy-excluded, gated, custom, ambiguous, missing, mutable, or inconsistent
-evidence fails closed.
+policy, bounds, parser source, retained Apache-2.0 text, redistribution record,
+and schema bytes before admission. It cannot prove publisher authority from an
+organization name, interpret a license, decide whether repository-level
+metadata legally covers a file, or supply legal approval. Those judgments must
+be explicit evidence reviewed by a human. An unauthenticated, mutable,
+mirrored, copied, or unreviewed label is never admitted; immutable
+publisher-authored metadata establishes only the repository declaration under
+the v2 evidence and review requirements. The initial allowlist is Apache-2.0
+only. Policy-excluded, gated, custom, ambiguous, missing, mutable, or
+inconsistent evidence fails closed.
 
 ## Qualification
 
@@ -141,7 +175,8 @@ env -i LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
   "$QUALIFICATION_PYTHON" qualification/t1.1/verify.py
 ```
 
-The suite executes both positive admission records, the synthetic runner at
+The suite executes all three positive admission records, including standard
+Apache-2.0 model-card metadata without `license_link`, the synthetic runner at
 two hash seeds and by repetition, exact-fit bounds, every case declared in the
 negative inventory, environment linkage, manifest identities, the frozen T0
 baseline, and documentation hygiene. An empty selection is an error. The

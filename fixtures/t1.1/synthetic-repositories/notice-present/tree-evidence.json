@@ -1,0 +1,8 @@
+{
+  "schema":"templarity.repository-tree-evidence.v1",
+  "repository_url":"https://fixtures.templarity.dev/synthetic-notice-present",
+  "revision":"1111111111111111111111111111111111111111",
+  "tree_identity":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "inventory_scope":"complete_recursive_tree",
+  "paths":["LICENSE.fixture","NOTICE.fixture","runner-input.json","templates/admitted.jinja","tree-evidence.json"]
+}
