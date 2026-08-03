@@ -189,12 +189,6 @@ def candidate_case(case_id: str, base: publisher.AuthenticatedContext, scratch: 
         group["members"].append(deepcopy(group["members"][0]))
     elif case_id == "missing-provenance":
         group["members"].pop()
-    elif case_id == "duplicate-future-lookup-key":
-        manifest = load(ROOT / "fixtures/t1.4/package-manifest.json")
-        manifest["registry_candidate_entries"] = 2
-        manifest["artifacts"].append(deepcopy(manifest["artifacts"][0]))
-        validate_schema("templarity.t1.4-package-manifest.v1.schema.json", manifest, scratch, expect_success=False)
-        return
     elif case_id == "capability-tuple-one-over":
         group["requirements_context"]["renderer_derived_capability_sets"].append(["StringContent"])
     else:
@@ -206,7 +200,7 @@ def _observation_inputs() -> list[tuple[Path, bytes]]:
     return [(path, path.read_bytes()) for path in OBSERVATION_FILES]
 
 
-def report_case(case_id: str, bounds: dict[str, Any]) -> None:
+def report_case(case_id: str, package: publisher.GeneratedPackage) -> None:
     inputs = _observation_inputs()
     if case_id == "report-missing-configuration":
         inputs.pop()
@@ -214,6 +208,23 @@ def report_case(case_id: str, bounds: dict[str, Any]) -> None:
         inputs.append(inputs[0])
     elif case_id == "report-duplicate-configuration":
         inputs[-1] = inputs[0]
+    elif case_id == "report-noncanonical-observation":
+        value = strict_json_bytes(inputs[-1][1])
+        inputs[-1] = (inputs[-1][0], json.dumps(value, indent=2, sort_keys=True).encode("utf-8") + b"\n")
+    elif case_id in {
+        "report-synchronized-unknown-field", "report-synchronized-contract-forgery",
+        "report-synchronized-output-forgery", "report-observation-type",
+    }:
+        mutated = []
+        for path, data in inputs:
+            value = strict_json_bytes(data)
+            if case_id == "report-synchronized-unknown-field": value["unknown"] = "self-consistent"
+            elif case_id == "report-synchronized-contract-forgery": value["t1_4_contract_identity"] = "sha256:" + "1" * 64
+            elif case_id == "report-synchronized-output-forgery": value["artifacts"][0]["sha256"] = "2" * 64
+            else: value["semantic_version"] = True
+            value["observation_identity"] = record_identity(value, "observation_identity")
+            mutated.append((path, canonical_json_bytes(value, newline=True)))
+        inputs = mutated
     else:
         value = strict_json_bytes(inputs[-1][1])
         if case_id == "report-unknown-configuration": value["environment_slot"] = "C"
@@ -225,7 +236,7 @@ def report_case(case_id: str, bounds: dict[str, Any]) -> None:
         if case_id != "report-bad-observation-identity":
             value["observation_identity"] = record_identity(value, "observation_identity")
         inputs[-1] = (inputs[-1][0], canonical_json_bytes(value, newline=True))
-    expect_rejection(lambda: report_builder.make_report(inputs, bounds))
+    expect_rejection(lambda: report_builder.make_report(inputs, package))
 
 
 def schema_case(case_id: str, scratch: Path) -> None:
@@ -235,6 +246,12 @@ def schema_case(case_id: str, scratch: Path) -> None:
         return
     if case_id == "invalid-utf8":
         expect_rejection(lambda: strict_json_bytes(b'"\xff"'))
+        return
+    if case_id == "duplicate-future-lookup-key":
+        manifest = load(ROOT / "fixtures/t1.4/package-manifest.json")
+        manifest["registry_candidate_entries"] = 2
+        manifest["artifacts"].append(deepcopy(manifest["artifacts"][0]))
+        validate_schema("templarity.t1.4-package-manifest.v1.schema.json", manifest, scratch, expect_success=False)
         return
     if case_id == "candidate-unknown-field": candidate["unknown"] = 1
     elif case_id == "affirmative-native-formatter-status": candidate["publication_state"]["native_formatter"] = "implemented"
@@ -284,7 +301,7 @@ def check_negative_cases(scratch: Path, context: publisher.AuthenticatedContext,
         elif category == "contract": mutate_contract_case(case_id, case_scratch)
         elif category == "upstream": mutate_upstream_case(case_id, case_scratch)
         elif category == "candidate": candidate_case(case_id, context, case_scratch)
-        elif category == "report": report_case(case_id, context.bounds)
+        elif category == "report": report_case(case_id, package)
         elif category == "publication": publication_case(case_id, package, case_scratch)
         else: raise QualificationError("unknown negative category")
         counts[category] = counts.get(category, 0) + 1
@@ -295,12 +312,80 @@ def check_negative_cases(scratch: Path, context: publisher.AuthenticatedContext,
     return len(executed), counts
 
 
-def check_bounds(bounds: dict[str, Any]) -> int:
-    numeric = [key for key, value in bounds.items() if key != "schema" and type(value) is int]
-    for key in numeric:
-        publisher.require_maximum(bounds[key], bounds[key], key)
-        expect_rejection(lambda key=key: publisher.require_maximum(bounds[key] + 1, bounds[key], key))
-    return len(numeric)
+def _write_clone_bound(root: Path, name: str, maximum: int) -> None:
+    bounds_path = root / "contracts/t1.4/bounds.json"
+    bounds = load(ROOT / "contracts/t1.4/bounds.json")
+    bounds[name] = maximum
+    bounds_path.write_bytes(canonical_json_bytes(bounds, newline=True))
+    manifest_path = root / "contracts/t1.4/contract-manifest.json"
+    manifest = load(manifest_path)
+    for entry in manifest["artifacts"]:
+        data = (root / entry["path"]).read_bytes()
+        entry["bytes"] = len(data)
+        entry["sha256"] = hashlib.sha256(data).hexdigest()
+    listing = b"".join(
+        (entry["path"] + "\0" + entry["sha256"] + "\n").encode("utf-8")
+        for entry in manifest["artifacts"]
+    )
+    manifest["contract_identity"] = sha256_bytes(listing)
+    manifest_path.write_bytes(canonical_json_bytes(manifest, newline=True))
+
+
+def _minimum_generate_bound(root: Path, name: str, current: int) -> int:
+    lower, upper = 0, current
+    while lower < upper:
+        middle = (lower + upper) // 2
+        _write_clone_bound(root, name, middle)
+        try:
+            publisher.generate_package(root)
+        except ContractError:
+            lower = middle + 1
+        else:
+            upper = middle
+    return lower
+
+
+def _exercise_generation_bound(root: Path, name: str, current: int) -> None:
+    exact = current if name in {"contract_artifacts", "provenance_members", "upstream_files"} else _minimum_generate_bound(root, name, current)
+    if exact <= 0:
+        raise QualificationError("invalid exact generation bound")
+    _write_clone_bound(root, name, exact)
+    publisher.generate_package(root)
+    _write_clone_bound(root, name, exact - 1)
+    expect_rejection(lambda: publisher.generate_package(root))
+
+
+def check_bounds(package: publisher.GeneratedPackage, scratch: Path) -> int:
+    root = clone_repository(scratch, "bounds-root")
+    generation_bounds = (
+        "aggregate_input_bytes", "candidate_json_bytes", "capabilities_per_tuple",
+        "capability_tuples", "contract_artifacts", "json_depth", "json_nodes",
+        "manifest_artifacts", "manifest_path_utf8_bytes", "package_manifest_json_bytes",
+        "provenance_members", "registry_candidate_entries", "string_utf8_bytes",
+        "upstream_files",
+    )
+    for name in generation_bounds:
+        _exercise_generation_bound(root, name, package.context.bounds[name])
+
+    observation = make_observation(package, "A", True)
+    observation_size = len(canonical_json_bytes(observation, newline=True))
+    exact_observation = replace(package.context, bounds={**package.context.bounds, "observation_json_bytes": observation_size})
+    make_observation(replace(package, context=exact_observation), "A", True)
+    over_observation = replace(package.context, bounds={**package.context.bounds, "observation_json_bytes": observation_size - 1})
+    expect_rejection(lambda: make_observation(replace(package, context=over_observation), "A", True))
+
+    inputs = _observation_inputs()
+    report = report_builder.make_report(inputs, package)
+    report_size = len(canonical_json_bytes(report, newline=True))
+    exact_report = replace(package.context, bounds={**package.context.bounds, "reproducibility_report_json_bytes": report_size})
+    report_builder.make_report(inputs, replace(package, context=exact_report))
+    over_report = replace(package.context, bounds={**package.context.bounds, "reproducibility_report_json_bytes": report_size - 1})
+    expect_rejection(lambda: report_builder.make_report(inputs, replace(package, context=over_report)))
+
+    publication_size = sum(map(len, package.artifacts.values()))
+    publisher.publish_artifacts(package.artifacts, scratch / "exact-publication-bound", publication_size)
+    expect_rejection(lambda: publisher.publish_artifacts(package.artifacts, scratch / "over-publication-bound", publication_size - 1))
+    return len(generation_bounds) + 3
 
 
 def check_retained(package: publisher.GeneratedPackage) -> int:
@@ -312,7 +397,7 @@ def check_retained(package: publisher.GeneratedPackage) -> int:
     if candidate["record_identity"] != record_identity(candidate, "record_identity") or manifest["package_identity"] != record_identity(manifest, "package_identity"):
         raise QualificationError("retained package semantic identity mismatch")
     observations = _observation_inputs()
-    report = report_builder.make_report(observations, package.context.bounds)
+    report = report_builder.make_report(observations, package)
     if canonical_json_bytes(report, newline=True) != (ROOT / "qualification/t1.4/reproducibility-report.json").read_bytes():
         raise QualificationError("retained reproducibility report mismatch")
     return 3
@@ -382,7 +467,7 @@ def full_qualification(scratch: Path) -> dict[str, Any]:
     negative_total, negative_categories = check_negative_cases(scratch / "negatives", package.context, package)
     checks = {
         "schemas_and_instances": check_schemas(scratch / "schemas"),
-        "bounds_exact_and_one_over": check_bounds(package.context.bounds),
+        "bounds_exact_and_one_over": check_bounds(package, scratch / "bounds"),
         "single_pass_direct_reads": direct_reads,
         "retained_reconstruction": check_retained(package),
         "negative_cases": negative_total,

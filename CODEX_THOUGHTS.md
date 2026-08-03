@@ -1420,3 +1420,42 @@ conclusions are unchanged. `doc/ARCHITECTURE.md`, `doc/ROADMAP.md`, and
 repository still has no native implementation, CMake project, Debug build, or
 CTest suite, so no native build or CTest invocation applies and there were no
 failed native tests to record.
+
+## 2026-08-03: T1.4 real-boundary qualification follow-up
+
+The user supplied the PR review's two blocking findings and requested the
+T1.4 follow-up without changing the accepted candidate design. I replaced the
+simulated maximum-comparator loop with exact-fit and one-over checks through
+the real contract/upstream authentication, context aggregation, candidate and
+package construction/serialization, observation construction, report
+construction, and atomic package-publication paths. The qualification now
+finds each effective generation boundary against a refreshed contract closure
+in an isolated repository copy, then proves that exact value succeeds and the
+next input fails. The 17-bound inventory and all publisher/contract semantics
+remain unchanged.
+
+The report builder now generates the current authenticated package once and
+requires each external observation to have canonical bytes with one final
+newline, the exact closed field/type shape, the current contract, publisher,
+profile, environment-lock and T1.3 identities, and the exact current candidate
+and package bytes, hashes, and semantic identities. I added synchronized
+substitution, unknown-field, type, and non-canonical negative cases. I also
+reclassified `duplicate-future-lookup-key` as the package-schema test it
+actually is. This yields 39 negatives: 7 strict JSON/schema, 4 contract, 6
+upstream, 3 candidate, 13 report, and 6 publication cases. No A/B security or
+cryptographic distinction was introduced.
+
+The first full run after the code change reached the manifest gate and failed
+as expected because the qualification evidence manifest still described the
+old tooling bytes; I updated that retained evidence and the expected counts.
+The deadline-wrapped environment-A/seed-1 T1.4 full qualification then passed
+all recorded gates, including 17 real exact/one-over bounds, 39 negatives, 12
+manifest artifacts, and 155 frozen T0.1-T1.3 artifacts. The independently
+invoked deadline-wrapped report CLI also reproduced the retained report byte
+for byte. Candidate, package, four observation, report, contract, and
+publisher identities remain unchanged. I inspected `doc/PROJECT_PLAN.md` and
+found its authoritative design and Section 19 conclusions current; only the
+qualification details in `doc/T1_REFERENCE_TOOLING.md` required revision.
+`doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent. There
+is still no native build system or CTest suite, so no Debug build or CTest was
+applicable and there were no failed native tests.

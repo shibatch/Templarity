@@ -455,10 +455,13 @@ observed candidate file SHA-256
 and package-manifest file SHA-256
 `d1ad24c298783ff2fe1daff16227c517ab50bfc79d0682c6dbff5a1dff3fc90e`.
 
-The report builder accepts only those four slot/seed combinations. It rejects
-omissions, duplicates, unknown or failed observations, mixed contract or
-upstream identities, invalid observation identities, and any output-byte/hash
-disagreement. The retained report identity is
+The report builder reconstructs the current authenticated publisher package
+once and accepts only canonical, closed, typed observations for those four
+slot/seed combinations. It rejects omissions, duplicates, unknown or failed
+observations, non-canonical bytes, mixed or synchronized substitutions of the
+contract, profile, environment lock, publisher, or upstream identities,
+invalid observation identities, and any artifact disagreement with the
+current candidate and package output. The retained report identity is
 `sha256:5b1f09bf371d9797f0d8ffc243288f07a34a85fd3b07d803d219c77109f9a0e0`.
 It proves reproducible evidence publication only, not native formatting,
 native/Python parity, token-ID parity, support, runtime lookup, or dispatch
@@ -477,14 +480,17 @@ env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
 ```
 
 The full result validates all four schemas against the Draft 2020-12
-metaschema and seven retained instances, all 17 exact-fit/one-over bounds, 19
-unique direct reads, one retained candidate/package/report reconstruction, 12
-manifest artifacts, all 34 real-boundary negative cases, atomic publication
-and modes, network rejection, mode selection, residue hygiene, and 155 frozen
-T0.1-T1.3 artifacts. Negative categories are six strict JSON/schema, four
-contract, six upstream, four candidate/package, eight report-ingress, and six
-publication cases. The other three environment/seed configurations perform
-only positive publication and observation capture.
+metaschema and seven retained instances, all 17 exact-fit/one-over bounds
+through their actual authentication, construction, serialization, report, and
+publication owners, 19 unique direct reads, one retained
+candidate/package/report reconstruction, 12 manifest artifacts, all 39
+real-boundary negative cases, atomic publication and modes, network rejection,
+mode selection, residue hygiene, and 155 frozen T0.1-T1.3 artifacts. Negative
+categories are seven strict JSON/schema, four contract, six upstream, three
+candidate construction, 13 report-ingress, and six publication cases. The
+other three environment/seed configurations perform only positive publication
+and observation capture; the A/B labels make no cryptographic or security
+distinction.
 
 Proportionate regression runs T1.3 `--mode full` once in environment A at seed
 1 and the selected T0.3 schema, capability, manifest, and frozen-baseline
