@@ -72,6 +72,15 @@ def clone_repository(scratch: Path, name: str) -> Path:
     return destination
 
 
+def validate_generated_residue(root: Path) -> None:
+    for path in root.rglob("*"):
+        relative = path.relative_to(root)
+        if ".git" in relative.parts:
+            continue
+        if "__pycache__" in relative.parts or path.suffix in {".pyc", ".pyo", ".whl"}:
+            raise QualificationError(f"generated residue retained: {relative.as_posix()}")
+
+
 def run_cli(root: Path, output: Path, *, seed: str = "1", extra: list[str] | None = None) -> subprocess.CompletedProcess[bytes]:
     environment = os.environ.copy()
     environment.update(LC_ALL="C", TZ="UTC", PYTHONDONTWRITEBYTECODE="1", PYTHONHASHSEED=seed)
@@ -132,6 +141,15 @@ def entry_mutation(case_id: str, scratch: Path) -> None:
     elif case_id == "aggregate-contract-identity-mismatch":
         value = json.loads(manifest.read_text()); value["contract_identity"] = "sha256:" + "0" * 64
         manifest.write_bytes(canonical(value, newline=True))
+    elif case_id == "missing-required-contract-artifact":
+        value = json.loads(manifest.read_text()); value["artifacts"].pop(3)
+        manifest.write_bytes(canonical(value, newline=True)); rewrite_manifest_identity_only(root)
+    elif case_id == "manifest-path-escape":
+        value = json.loads(manifest.read_text()); value["artifacts"][3]["path"] = "../../Templarity_T1.3_next_session_prompt.md"
+        manifest.write_bytes(canonical(value, newline=True)); rewrite_manifest_identity_only(root)
+    elif case_id == "candidate-group-byte-one-over":
+        exact = len((root / "fixtures/t1.3/candidate-group.json").read_bytes()) - 1
+        mutate_json(bounds, lambda value: value.__setitem__("candidate_group_json_bytes", exact))
     elif case_id in {"source-container-byte-one-over","source-json-depth-one-over","source-json-node-one-over","decoded-template-byte-one-over","repository-url-byte-one-over","source-path-byte-one-over","identity-byte-one-over"}:
         original = json.loads(source.read_text())
         depth, nodes = json_shape(original)
@@ -158,7 +176,7 @@ def entry_mutation(case_id: str, scratch: Path) -> None:
         mutate_json(bounds, lambda value: value.__setitem__(field, exact[case_id]))
     else:
         raise QualificationError("unknown entry mutation")
-    if case_id not in {"tool-identity-mismatch","aggregate-contract-identity-mismatch"}:
+    if case_id not in {"tool-identity-mismatch","aggregate-contract-identity-mismatch","missing-required-contract-artifact","manifest-path-escape"}:
         refresh_manifest(root)
     output = scratch / ("output-" + case_id)
     result = run_cli(root, output)
@@ -271,21 +289,29 @@ def candidate_negative(case_id: str) -> None:
             tool.ROOT = original_root; shutil.rmtree(scratch)
         return
     elif case_id == "unverified-cross-raw-promotion": reports[0]["source"]["raw_identity"] = "sha256:" + "0" * 64
+    elif case_id == "uniform-fake-report-identities":
+        for report in reports:
+            report["source"]["raw_identity"] = "sha256:" + "0" * 64
+            report["source"]["source_container_identity"] = "sha256:" + "1" * 64
+            report["canonicalization"]["canonical_identity"] = "sha256:" + "2" * 64
+            report["canonicalization"]["ast_root_identity"] = "sha256:" + "3" * 64
+            payload = {key:value for key,value in report.items() if key != "report_identity"}
+            report["report_identity"] = digest(canonical(payload))
     else: raise QualificationError("unknown candidate negative")
     expect_rejection(lambda: tool.make_candidate_group(reports, policy))
 
 
 def other_negative(case_id: str, scratch: Path) -> None:
     if case_id == "canonical-identity-mismatch":
-        report = deepcopy(load(ROOT / "fixtures/t1.3/reports/mistral-7b-instruct-v0.1.json")); report["canonicalization"]["canonical_identity"] = "sha256:" + "0" * 64
-        expect_rejection(lambda: (_ for _ in ()).throw(QualificationError()) if report["report_identity"] != digest(canonical({key:value for key,value in report.items() if key != "report_identity"})) else None)
+        reports, _ = validate_retained()
+        reports[0]["canonicalization"]["canonical_identity"] = "sha256:" + "0" * 64
+        payload = {key:value for key,value in reports[0].items() if key != "report_identity"}
+        reports[0]["report_identity"] = digest(canonical(payload))
+        expect_rejection(lambda: tool.make_candidate_group(reports, load(ROOT / "contracts/t1.3/candidate-group-policy-v1.json")))
     elif case_id == "report-byte-one-over":
         template = json.loads((ROOT / "fixtures/t1.2/sources/mistral-7b-instruct-v0.1/tokenizer_config.json").read_text())["chat_template"]
         report = make_direct_report(template); bounds = deepcopy(load(ROOT / "contracts/t1.3/bounds.json")); bounds["report_json_bytes"] = len(canonical(report, True)) - 1
         expect_rejection(lambda: make_direct_report(template, bounds=bounds))
-    elif case_id == "candidate-group-byte-one-over":
-        reports, _ = validate_retained(); group = tool.make_candidate_group(reports, load(ROOT / "contracts/t1.3/candidate-group-policy-v1.json"))
-        expect_rejection(lambda: tool.require_maximum(len(canonical(group, True)), len(canonical(group, True)) - 1, "candidate group byte limit exceeded"))
     elif case_id == "publication-directory-byte-one-over":
         stage = scratch / "publication-stage"; stage.mkdir(); (stage / "a").write_bytes(b"x")
         expect_rejection(lambda: tool.publish(stage, scratch / "publication-output", 0))
@@ -307,7 +333,7 @@ def other_negative(case_id: str, scratch: Path) -> None:
         if result.returncode == 0 or b"network operation rejected" not in result.stderr: raise QualificationError("network guard failed")
     elif case_id == "generated-residue-rejection":
         residue = scratch / "residue"; residue.mkdir(); (residue / "bad.pyc").write_bytes(b"x")
-        expect_rejection(lambda: (_ for _ in ()).throw(tool.ContractError("generated residue")) if list(residue.rglob("*.pyc")) else None)
+        expect_rejection(lambda: validate_generated_residue(residue))
     else: raise QualificationError("unknown other negative")
 
 
@@ -316,9 +342,9 @@ def check_negative_cases(scratch: Path) -> int:
     cases = inventory["cases"]
     if not cases or len({case["id"] for case in cases}) != len(cases):
         raise QualificationError("negative inventory empty or duplicated")
-    entry = {"malformed-container-json","duplicate-container-key","invalid-container-utf8","container-bom","missing-chat-template","non-string-chat-template","source-container-identity-mismatch","decoded-raw-identity-mismatch","admission-record-identity-mismatch","compatibility-profile-mismatch","parser-contract-identity-mismatch","parser-module-identity-mismatch","tool-identity-mismatch","aggregate-contract-identity-mismatch","canonicalizer-version-mismatch","source-container-byte-one-over","source-json-depth-one-over","source-json-node-one-over","decoded-template-byte-one-over","repository-url-byte-one-over","source-path-byte-one-over","identity-byte-one-over"}
+    entry = {"malformed-container-json","duplicate-container-key","invalid-container-utf8","container-bom","missing-chat-template","non-string-chat-template","source-container-identity-mismatch","decoded-raw-identity-mismatch","admission-record-identity-mismatch","compatibility-profile-mismatch","parser-contract-identity-mismatch","parser-module-identity-mismatch","tool-identity-mismatch","aggregate-contract-identity-mismatch","missing-required-contract-artifact","manifest-path-escape","canonicalizer-version-mismatch","source-container-byte-one-over","source-json-depth-one-over","source-json-node-one-over","decoded-template-byte-one-over","repository-url-byte-one-over","source-path-byte-one-over","identity-byte-one-over","candidate-group-byte-one-over"}
     ast = {"unknown-ast-node","unknown-ast-field","unsupported-ast-scalar","ast-depth-one-over","ast-node-one-over","ast-field-one-over","ast-string-count-one-over","ast-string-byte-one-over","surface-occurrence-one-over"}
-    candidate = {"duplicate-candidate-member","missing-candidate-member","mixed-profile","mixed-normalizer","mixed-processor","unsupported-capability","stale-capture-plan-identity","missing-oracle-evidence","stale-oracle-identity","stale-equivalence-identity","unverified-cross-raw-promotion"}
+    candidate = {"duplicate-candidate-member","missing-candidate-member","mixed-profile","mixed-normalizer","mixed-processor","unsupported-capability","stale-capture-plan-identity","missing-oracle-evidence","stale-oracle-identity","stale-equivalence-identity","unverified-cross-raw-promotion","uniform-fake-report-identities"}
     executed = set()
     for case in cases:
         case_id = case["id"]
@@ -424,6 +450,7 @@ def check_frozen() -> int:
 
 def main() -> None:
     tool.require_environment()
+    validate_generated_residue(ROOT)
     scratch_parent = Path.home() / "tmp"; scratch_parent.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="templarity-t1.3-qualification-", dir=scratch_parent))
     try:

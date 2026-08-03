@@ -1194,3 +1194,52 @@ qualification, and I reran that exact configuration with the correct variable
 successfully. Imports before that gate created Python caches in the three T1
 tool directories; the final residue check found them, and I removed those exact
 generated directories before repeating the clean final gate.
+
+## 2026-08-03: PR #8 T1.3 authentication follow-up
+
+The follow-up review demonstrated three fail-open qualification gaps. The
+T1.3 contract authenticator accepted any self-consistent artifact list rather
+than the frozen inventory, the candidate builder trusted mutually consistent
+report fields without reconstructing them from T1.2 evidence, and three
+negative cases simulated rejection instead of invoking their named boundary.
+
+I froze the ordered 32-path contract inventory in the analysis tool and now
+require every manifest path to be a canonical, root-contained repository-
+relative file before checking its exact bytes and SHA-256. The candidate
+builder now reopens each admission and source, reconstructs the complete
+analysis report under the authenticated parser and canonicalizer, requires
+exact report equality, and correlates repository, admission, container, and
+decoded-template identities with the corresponding T1.2 oracle. The contract
+identity is now
+`sha256:043d507a0900696ae9a2d02f5739849573e3eb50b867e034933267aee25e75ad`;
+the raw, canonical, parser, and AST-root identities remain unchanged. The
+regenerated candidate record identity is
+`sha256:ac9e86f33362388371e8f5b2319aad69d6fae2570d84f59469628611883a67ae`.
+
+The negative inventory now has 55 cases. It executes missing-manifest-member,
+manifest-path-escape, and uniformly forged report-tuple attacks. The canonical
+identity mutation is passed to the real candidate builder with a recomputed
+report identity; the candidate byte one-over case runs the complete CLI and
+publication path; and generated residue is passed to the same repository
+residue validator used by the positive qualification gate. No frozen
+T0.1--T1.2 artifact, Section 19 conclusion, T1.3 semantic scope, runtime
+authority, registry entry, model asset, inference path, or network behavior
+changed. `doc/PROJECT_PLAN.md` was updated only to describe the strengthened
+current T1.3 evidence boundary; its phase order and next task remain current.
+
+All four T1.3 environment/seed combinations passed with expected counts
+7/17/134/9/55/4/3. T1.2 passed in both frozen CPython environments, T1.1
+passed in environment A and then environment B, both T0.1 probes passed 31
+checks with normalized identity
+`sha256:9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`,
+and the applicable T0.3 schema, manifest, and frozen-baseline checks passed.
+The first concurrent T1.1-B run failed because the two independent suites
+observe a shared `~/tmp/templarity-t1.1-publication-*` namespace and mistook
+the other suite's active scratch file for residue; its isolated rerun passed.
+An initial T0.3 attempt with the frozen T1 environment failed at import because
+that environment deliberately omits `jsonschema`; a full system-environment
+attempt then reached the known historical phase-status assertion, so the
+applicable three T0.3 checks were selected explicitly and passed. This
+repository still has no CMake project, Debug build, native test target, or
+CTest suite, so no Debug build or CTest invocation is applicable and there are
+no failed native tests to report.

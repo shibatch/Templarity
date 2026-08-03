@@ -23,6 +23,7 @@ from common import (  # type: ignore[import-not-found]
     canonical_json_bytes,
     install_network_guard,
     read_bounded_file,
+    require_relative_file,
     sha256_bytes,
     strict_json_bytes,
 )
@@ -41,6 +42,40 @@ GROUP_LIMITATIONS = [
     "equivalence is limited to the exact retained T1.2 27-case plan and outcomes",
     "unexercised inputs and every different raw identity remain unverified",
 ]
+REQUIRED_CONTRACT_PATHS = (
+    "contracts/t1.3/bounds.json",
+    "contracts/t1.3/parser-environment-v1.json",
+    "contracts/t1.3/canonicalizer-v1.json",
+    "contracts/t1.3/candidate-group-policy-v1.json",
+    "schemas/templarity.t1.3-template-analysis.v1.schema.json",
+    "schemas/templarity.t1.3-candidate-group.v1.schema.json",
+    "tools/t1_3/analyze_templates.py",
+    "profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/profile.json",
+    "profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/environment-lock.json",
+    "tools/t1_1/common.py",
+    "tools/t1_1/admit_source.py",
+    "tools/t1_1/reference_runner.py",
+    "tools/t1_2/capture_oracles.py",
+    "contracts/t1.1/contract-manifest-v2.json",
+    "contracts/t1.2/contract-manifest.json",
+    "contracts/t1.2/capture-plan.json",
+    "fixtures/t1.2/equivalence-report.json",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.1/README.md",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.1/tokenizer_config.json",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.1/tree-evidence.json",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.1/admission-record.json",
+    "fixtures/t1.2/oracles/mistral-7b-instruct-v0.1.json",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.2/README.md",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.2/tokenizer_config.json",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.2/tree-evidence.json",
+    "fixtures/t1.2/sources/mistral-7b-instruct-v0.2/admission-record.json",
+    "fixtures/t1.2/oracles/mistral-7b-instruct-v0.2.json",
+    "fixtures/t1.2/sources/mixtral-8x7b-instruct-v0.1/README.md",
+    "fixtures/t1.2/sources/mixtral-8x7b-instruct-v0.1/tokenizer_config.json",
+    "fixtures/t1.2/sources/mixtral-8x7b-instruct-v0.1/tree-evidence.json",
+    "fixtures/t1.2/sources/mixtral-8x7b-instruct-v0.1/admission-record.json",
+    "fixtures/t1.2/oracles/mixtral-8x7b-instruct-v0.1.json",
+)
 
 
 def load(path: Path) -> Any:
@@ -66,17 +101,31 @@ def authenticated_contract() -> tuple[str, dict[str, Any]]:
     manifest = load(ROOT / "contracts/t1.3/contract-manifest.json")
     if manifest.get("schema") != "templarity.t1.3-contract-manifest.v1":
         raise ContractError("T1.3 contract manifest version mismatch")
-    paths: set[str] = set()
-    for item in manifest.get("artifacts", []):
-        if set(item) != {"path", "bytes", "sha256"} or item["path"] in paths:
+    artifacts = manifest.get("artifacts")
+    if not isinstance(artifacts, list) or len(artifacts) != len(REQUIRED_CONTRACT_PATHS):
+        raise ContractError("T1.3 contract manifest inventory mismatch")
+    paths: list[str] = []
+    for item in artifacts:
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"path", "bytes", "sha256"}
+            or type(item["bytes"]) is not int
+            or item["bytes"] < 0
+            or not isinstance(item["sha256"], str)
+            or len(item["sha256"]) != 64
+            or any(character not in "0123456789abcdef" for character in item["sha256"])
+        ):
             raise ContractError("T1.3 contract manifest inventory mismatch")
-        paths.add(item["path"])
-        data = read_bounded_file(ROOT / item["path"], 100 * 1024 * 1024)
+        path = require_relative_file(ROOT, item["path"])
+        paths.append(item["path"])
+        data = read_bounded_file(path, 100 * 1024 * 1024)
         if len(data) != item["bytes"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
             raise ContractError("T1.3 contract artifact mismatch")
+    if tuple(paths) != REQUIRED_CONTRACT_PATHS:
+        raise ContractError("T1.3 contract manifest inventory mismatch")
     listing = b"".join(
         (item["path"] + "\0" + item["sha256"] + "\n").encode("utf-8")
-        for item in manifest["artifacts"]
+        for item in artifacts
     )
     identity = sha256_bytes(listing)
     if manifest.get("contract_identity") != identity:
@@ -388,17 +437,84 @@ def t1_2_evidence(policy: dict[str, Any]) -> tuple[dict[str, Any], dict[str, dic
     return {"plan":plan,"equivalence":equivalence}, oracles, [list(item) for item in sorted(capability_sets)]
 
 
+def validate_candidate_reports(
+    reports: list[dict[str, Any]],
+    policy: dict[str, Any],
+    oracles: dict[str, dict[str, Any]],
+    capability_sets: list[list[str]],
+) -> None:
+    contract_identity, _manifest = authenticated_contract()
+    bounds = load(ROOT / "contracts/t1.3/bounds.json")
+    parser_path = ROOT / "contracts/t1.3/parser-environment-v1.json"
+    canonicalizer_path = ROOT / "contracts/t1.3/canonicalizer-v1.json"
+    parser_bytes = parser_path.read_bytes()
+    canonicalizer_bytes = canonicalizer_path.read_bytes()
+    parser_contract = strict_json_bytes(parser_bytes)
+    canonicalizer = strict_json_bytes(canonicalizer_bytes)
+    if parser_contract.get("schema") != "templarity.t1.3-parser-environment.v1":
+        raise ContractError("parser contract version mismatch")
+    if canonicalizer.get("schema") != "templarity.t1.3-development-canonicalizer.v1" or canonicalizer.get("version") != "templarity-jinja-ast-canonicalizer-v1":
+        raise ContractError("canonicalizer version mismatch")
+    ctu, jinja2, parser_identity = verify_parser(parser_contract)
+    context = {
+        "compatibility_profile":policy["compatibility_profile"],
+        "render_input_normalizer_identity":policy["render_input_normalizer_identity"],
+        "processor_identity":policy["processor_identity"],
+        "renderer_derived_capability_sets":capability_sets,
+    }
+    expected_members = {member["slug"]:member for member in policy["members"]}
+    for report in reports:
+        try:
+            slug = report["source"]["slug"]
+            expected = expected_members[slug]
+            oracle = oracles[slug]
+        except (KeyError, TypeError) as error:
+            raise ContractError("candidate report structure mismatch") from error
+        source, template = source_record(slug, expected, bounds)
+        oracle_source = {
+            "repository_url":source["repository_url"],
+            "revision":source["revision"],
+            "tree_identity":source["tree_identity"],
+            "source_path":source["source_path"],
+            "source_container_identity":source["source_container_identity"],
+            "decoded_template_identity":source["raw_identity"],
+            "admission_record_identity":source["admission_record_identity"],
+        }
+        if oracle.get("source") != oracle_source:
+            raise ContractError("T1.2 oracle source correlation mismatch")
+        rebuilt = make_report(
+            source,
+            template,
+            ctu,
+            jinja2,
+            parser_identity,
+            contract_identity,
+            bounds,
+            canonicalizer,
+            parser_bytes,
+            canonicalizer_bytes,
+            context,
+        )
+        if canonical_json_bytes(report, newline=True) != canonical_json_bytes(rebuilt, newline=True):
+            raise ContractError("candidate report does not match authenticated source analysis")
+
+
 def make_candidate_group(reports: list[dict[str, Any]], policy: dict[str, Any]) -> dict[str, Any]:
     if len(reports) != len(policy["members"]):
         raise ContractError("candidate member missing")
     by_slug: dict[str, dict[str, Any]] = {}
     for report in reports:
-        slug = report["source"]["slug"]
+        try:
+            slug = report["source"]["slug"]
+        except (KeyError, TypeError) as error:
+            raise ContractError("candidate report structure mismatch") from error
         if slug in by_slug:
             raise ContractError("duplicate candidate member")
         by_slug[slug] = report
     if set(by_slug) != {item["slug"] for item in policy["members"]}:
         raise ContractError("candidate member inventory mismatch")
+    facts, oracles, capability_sets = t1_2_evidence(policy)
+    validate_candidate_reports(reports, policy, oracles, capability_sets)
     contexts = [report["requirements_context"] for report in reports]
     if any(context != contexts[0] for context in contexts[1:]):
         raise ContractError("mixed candidate requirements tuple")
@@ -409,7 +525,6 @@ def make_candidate_group(reports: list[dict[str, Any]], policy: dict[str, Any]) 
     }
     if any(any(context[key] != value for key, value in expected_context.items()) for context in contexts):
         raise ContractError("candidate requirements policy mismatch")
-    facts, oracles, capability_sets = t1_2_evidence(policy)
     allowed = set(policy["allowed_capabilities"])
     if any(not set(item) <= allowed for context in contexts for item in context["renderer_derived_capability_sets"]):
         raise ContractError("unsupported candidate capability")

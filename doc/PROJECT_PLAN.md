@@ -1358,8 +1358,10 @@ Planning estimate: four focused implementation sessions.
    development canonicalization, parser-bound AST-surface, and deterministic
    same-raw candidate-group tooling. Canonical and AST similarity remain
    publication evidence only and grant no runtime matching or native-dispatch
-   authority. The retained Mistral legacy group binds only the exact shared raw
-   identity and the T1.2 27-case exercised equivalence.
+   authority. The retained Mistral legacy group reconstructs each report from
+   its admitted source and correlates it with its T1.2 oracle before binding
+   only the exact shared raw identity and the T1.2 27-case exercised
+   equivalence.
 4. **Current next task:** generate and validate inspectable registry entries, manifests, and an
    offline reproducibility report for the first allowlisted candidates.
 

@@ -259,7 +259,9 @@ UTF-8 decoding, selects the string `chat_template` member, and recomputes the
 decoded UTF-8 byte count and raw SHA-256. It verifies the complete admission,
 repository URL, immutable revision/tree, source path, container, profile,
 parser, tool, contract, oracle, plan, and equivalence identity chain before
-publication.
+publication. Contract authentication requires the complete ordered 32-path
+inventory and rejects missing, substituted, non-canonical, or repository-
+escaping paths even when an attacker recomputes the aggregate identity.
 
 The development canonicalizer is
 [`templarity-jinja-ast-canonicalizer-v1`](../contracts/t1.3/canonicalizer-v1.json).
@@ -293,6 +295,10 @@ identity
 and carry the already authenticated T1.2 27-case rendered-byte and structured-
 error parity. Its canonical identity is
 `sha256:bfa54346f747e52c74c29c7e0b480b59fd1f0c692696de6429a2dba0cbebc4aa`.
+Before assigning that status, the candidate builder reconstructs every report
+from its authenticated admission and retained source, requires exact report
+equality, and correlates the admission, container, decoded-template, and
+repository identities with the corresponding T1.2 oracle.
 This is a review input, not a registry entry, support claim, native formatter,
 complete proof, or dispatch authorization. A different raw identity remains
 `unverified_structural_candidate` regardless of canonical, AST, family,
@@ -326,7 +332,7 @@ env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
 
 The retained expected result covers seven contract/schema checks, 17 exact-fit
 bound paths, 134 frozen artifacts, nine fixture/qualification manifest
-artifacts, all 52 declared negative cases, four retained positive artifacts,
+artifacts, all 55 declared negative cases, four retained positive artifacts,
 and three order/hash-seed recapture checks. Every negative case executes. Draft
 2020-12 metaschema and instance validation runs independently with the retained
 T0.3 qualification `jsonschema` environment because the frozen T1 parser
