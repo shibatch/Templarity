@@ -21,6 +21,8 @@ Project documents:
 - [Current T1.1 v2 contract manifest](contracts/t1.1/contract-manifest-v2.json)
 - [T1.2 oracle-capture contract manifest](contracts/t1.2/contract-manifest.json)
 - [T1.2 retained fixture manifest](fixtures/t1.2/fixture-manifest.json)
+- [T1.3 identity and candidate-tooling contract manifest](contracts/t1.3/contract-manifest.json)
+- [T1.3 retained fixture manifest](fixtures/t1.3/fixture-manifest.json)
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
@@ -38,8 +40,10 @@ authenticated in-tree license or qualifying exact immutable official
 model-card metadata; both routes retain explicit human coverage and conflict
 decisions. T1.2 admits three exact Mistral/Mixtral legacy revisions and retains
 deterministic rendered-byte, structured-error, host-tokenization, correlation,
-and exercised-scope equivalence fixtures. Raw-identity, canonicalization,
-AST-surface, and candidate-group tooling is the current T1 next task.
+and exercised-scope equivalence fixtures. T1.3 adds bounded raw-identity,
+development canonicalization, parser-bound AST-surface, and same-raw
+candidate-group tooling. Inspectable registry entries, manifests, and the
+offline reproducibility report are the current T1 next task.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

@@ -1115,3 +1115,82 @@ required status 124. I then reran all four T1.2 environment/seed combinations,
 both T1.1 and T0.1 environment checks, and the applicable T0.3 checks through
 the retained wrapper; all passed with the same counts and identities reported
 above.
+
+## 2026-08-03: T1.3 identity and candidate-group tooling
+
+The user requested the next T1 development session after PR #7. I first
+confirmed through GitHub and a fresh `main` fetch that PR #7 was merged and
+that merged `main` contains `b1c446c4f3eeceb530a84c98f326b7e04e2fe0a4`.
+I fast-forwarded local `main` without rewriting history and created the focused
+`t1.3-template-identity-candidate-tooling` branch.
+
+I added closed T1.3 bounds, parser-environment, conservative versioned AST
+canonicalizer, and candidate-group policy contracts; two Draft 2020-12
+schemas; one bounded offline failure-atomic analysis tool; three retained
+source-specific reports; one same-raw candidate group; complete manifests; and
+a 52-case executed negative inventory. The tool strictly reopens the admitted
+T1.2 containers and records, recomputes the 1,058-byte raw template identity,
+uses the frozen Transformers-created Jinja parser environment, rejects unknown
+AST nodes, fields, scalars, and bounds, and keeps direct surface observations
+separate from derived classifications. Canonical and AST identities are bound
+to the exact parser/profile/canonicalizer environment and grant no registry or
+runtime authority. The candidate builder is order-independent, rejects mixed
+requirements tuples and cross-raw promotion, and authenticates the exact T1.2
+27-case plan, all three oracle identities, and the exercised equivalence
+report.
+
+The first tool execution failed closed before publication because I used the
+wrong existing admission field name for decoded byte count; I corrected it to
+`decoded_utf8_bytes`. The next execution exposed the `ToolResults` capability
+derived by the retained unsupported-role error request. I added that fact to
+the exercised capability allowlist without turning it into a success-support
+claim. A later adversarial review added per-report requirements contexts,
+exact-fit execution for AST/report/group/publication bounds, strict distinct
+occurrence shapes in the report schema, and an actual count of 134 compared
+frozen artifacts. The retained raw identity is
+`sha256:796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596`,
+the canonical identity is
+`sha256:bfa54346f747e52c74c29c7e0b480b59fd1f0c692696de6429a2dba0cbebc4aa`,
+and the AST-root identity is
+`sha256:e5a68fa9dd1a8b01b06d01bdb58ae07b0d039723aeac29bac59d500159e05737`.
+
+The completed T1.3 qualification passed seven contract/schema checks,
+17 exact-fit bound paths, 134 frozen artifacts, nine manifest artifacts, all
+52 negative cases, four retained positive artifacts, and three deterministic
+order/hash-seed checks. I updated `doc/PROJECT_PLAN.md` only after that pass:
+T1.3 is complete and inspectable registry entries, manifests, and the offline
+reproducibility report are now the current next task. No production renderer,
+registry entry, native formatter, runtime canonical matching, model source,
+tokenizer asset, weight, inference, network authority, build system, or CTest
+suite was added.
+
+Final T1.3 qualification passed in both reusable CPython 3.14 environments
+with both `PYTHONHASHSEED=1` and `987654`, for four complete runs. Every run
+executed all 52 negative cases and reported the frozen expected
+7/17/134/9/52/4/3 counts. The complete T1.2 and T1.1 suites passed in both
+environments; both T0.1 probes passed 31 checks with normalized identity
+`sha256:9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`;
+and the applicable T0.3 schema, manifest, and frozen-baseline checks passed.
+The deadline wrapper normal and status-124 paths passed. Independent static
+verification strictly parsed all 15 T1.3 JSON files, validated both schemas
+against Draft 2020-12 and all four retained instances, parsed both Python
+files, checked shell syntax, Markdown links and final newlines, artifact modes,
+generated residue, frozen paths, and `git diff --check`.
+
+The first T1.2 regression attempt found the `__pycache__` created by my early
+explicit syntax compilation; I removed that exact generated directory and
+reran the complete regression successfully. The first T1.1 regression then
+rejected a new command example containing `$HOME/tmp/`, because its historical
+documentation guard permits only the project-standard `~/tmp/` spelling. I
+corrected the example and reran T1.1 successfully in both environments. No
+failed native test exists to report: this repository still has no native
+implementation, CMake build, or CTest suite.
+
+The final adversarial inventory review added a separately executed missing-
+oracle-evidence case, raising the negative total from 51 to 52; all four T1.3
+environment/seed runs passed again. One attempted seed-987654 invocation
+misspelled `PYTHONDONTWRITEBYTECODE`; the environment gate rejected it before
+qualification, and I reran that exact configuration with the correct variable
+successfully. Imports before that gate created Python caches in the three T1
+tool directories; the final residue check found them, and I removed those exact
+generated directories before repeating the clean final gate.

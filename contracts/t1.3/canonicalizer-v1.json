@@ -1,0 +1,33 @@
+{
+  "schema":"templarity.t1.3-development-canonicalizer.v1",
+  "version":"templarity-jinja-ast-canonicalizer-v1",
+  "scope":"development and registry publication only; never caller authority, runtime lookup authority, native dispatch authority, or semantic equivalence proof",
+  "serialization":"strict UTF-8 canonical JSON with lexicographically sorted object keys, minimal separators, literal Unicode, no trailing newline",
+  "preimage_fields":["schema","canonicalizer_identity","canonicalizer_version","parser_identity","profile_identity","root"],
+  "node_encoding":"object containing exact node class name and ordered fields array in the parser-declared field order",
+  "container_encoding":"list and tuple are distinct typed ordered values",
+  "scalar_encoding":"null, Boolean, signed 64-bit integer, and UTF-8 string are distinct typed values; all other scalar types fail closed",
+  "unknown_behavior":"unknown node, field, scalar, container, parser condition, or configured bound fails before publication",
+  "observable_preservation":["literal output and whitespace","string values","ordered node fields and containers","node types","control flow","role checks","special-token references","default and undefined tests","generation and continuation references","calls","filters","tests","extension-produced nodes"],
+  "allowed_nodes":{
+    "Add":["left","right"],
+    "And":["left","right"],
+    "Assign":["target","node"],
+    "Call":["node","args","kwargs","dyn_args","dyn_kwargs"],
+    "Compare":["expr","ops"],
+    "Const":["value"],
+    "For":["target","iter","body","else_","test","recursive"],
+    "Getattr":["node","attr","ctx"],
+    "Getitem":["node","arg","ctx"],
+    "If":["test","body","elif_","else_"],
+    "Mod":["left","right"],
+    "Name":["name","ctx"],
+    "Operand":["op","expr"],
+    "Output":["nodes"],
+    "Slice":["start","stop","step"],
+    "Template":["body"],
+    "Test":["node","name","args","kwargs","dyn_args","dyn_kwargs"]
+  },
+  "control_flow_nodes":["And","Compare","For","If","Test"],
+  "special_token_variables":["bos_token","eos_token"]
+}

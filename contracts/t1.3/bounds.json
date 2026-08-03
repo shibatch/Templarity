@@ -1,0 +1,20 @@
+{
+  "schema":"templarity.t1.3-development-bounds.v1",
+  "source_count":3,
+  "source_container_bytes":1048576,
+  "source_json_depth":64,
+  "source_json_nodes":100000,
+  "decoded_template_utf8_bytes":4194304,
+  "identity_utf8_bytes":512,
+  "repository_url_utf8_bytes":2048,
+  "source_path_utf8_bytes":4096,
+  "ast_depth":128,
+  "ast_nodes":100000,
+  "ast_fields":1000000,
+  "ast_scalar_strings":100000,
+  "ast_scalar_string_utf8_bytes":4194304,
+  "surface_occurrences":100000,
+  "report_json_bytes":8388608,
+  "candidate_group_json_bytes":2097152,
+  "publication_directory_bytes":27262976
+}

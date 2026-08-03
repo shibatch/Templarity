@@ -1354,9 +1354,13 @@ Planning estimate: four focused implementation sessions.
    then captured deterministic rendered-byte, structured-error, and
    host-tokenization fixtures with complete request/result correlation and
    exercised-scope equivalence evidence.
-3. **Current next task:** implement raw-identity, canonicalization, AST-surface, and candidate-group
-   tooling without making canonical matching a runtime requirement.
-4. Generate and validate inspectable registry entries, manifests, and an
+3. **Complete (T1.3):** implemented bounded raw-identity, versioned
+   development canonicalization, parser-bound AST-surface, and deterministic
+   same-raw candidate-group tooling. Canonical and AST similarity remain
+   publication evidence only and grant no runtime matching or native-dispatch
+   authority. The retained Mistral legacy group binds only the exact shared raw
+   identity and the T1.2 27-case exercised equivalence.
+4. **Current next task:** generate and validate inspectable registry entries, manifests, and an
    offline reproducibility report for the first allowlisted candidates.
 
 ### Phase T2: First verified native formatters
@@ -2115,7 +2119,9 @@ or distribution decision.
   record publisher authority, immutable revision/tree/path/byte count/raw hash,
   human coverage/conflict/per-file decisions, license, attribution, and notice
   obligations; T1.2 retained the exact Mistral legacy request/result and error
-  fixtures; next add AST-surface reports and raw/canonical identity tooling;
+  fixtures; T1.3 retained parser-bound AST-surface reports, versioned
+  raw/canonical identities, and a same-raw candidate group without granting
+  runtime authority;
   generate fixtures for errors, undefined
   values, JSON ordering, time, and render-only processor normalization. Label
   hash-sharing sets as candidate structural groups until oracle proof exists.
@@ -2161,9 +2167,9 @@ or distribution decision.
   This result is limited to the retained raw identity and exercised fixtures.
 - Gemma 4's two hashes, the three Qwen hash pairs, the Mistral v0.3 pair, and
   the GPT-OSS pair are only candidate structural groups pending exact output
-  and error parity. The Mistral legacy triple has exact parity evidence for
-  the retained T1.2 27-case plan, but remains limited to that exercised scope
-  until the next raw-identity/canonicalization/AST candidate-group work.
+  and error parity. T1.3 records the Mistral legacy triple as a same-raw group
+  with exact parity evidence for only the retained T1.2 27-case plan; its
+  canonical and AST identities do not broaden that exercised scope.
 - Harmony HF-Jinja versus Rust equivalence, deterministic current-date
   injection, lossless token decode/re-tokenize behavior, error mapping, and
   response parser ownership remain adapter blockers.

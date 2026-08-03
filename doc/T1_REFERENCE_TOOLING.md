@@ -249,3 +249,85 @@ tests failure atomicity, atomic no-replace publication and a raced destination,
 rejects incomplete deterministic environments and network access, verifies
 all manifests and correlations, proves frozen T0/T1.1 paths unchanged, and
 rejects generated Python, tokenizer, and model residue.
+
+## T1.3 identity, AST-surface, and candidate tooling
+
+T1.3 applies only to the three admitted T1.2 sources. The offline
+[`analyze_templates.py`](../tools/t1_3/analyze_templates.py) entry point starts
+from each exact retained `tokenizer_config.json`, runs strict duplicate-key and
+UTF-8 decoding, selects the string `chat_template` member, and recomputes the
+decoded UTF-8 byte count and raw SHA-256. It verifies the complete admission,
+repository URL, immutable revision/tree, source path, container, profile,
+parser, tool, contract, oracle, plan, and equivalence identity chain before
+publication.
+
+The development canonicalizer is
+[`templarity-jinja-ast-canonicalizer-v1`](../contracts/t1.3/canonicalizer-v1.json).
+It parses through the frozen Transformers-created immutable sandbox
+environment, then encodes only explicitly allowed Jinja node classes and their
+declared field order. Nodes, lists, tuples, null, Boolean, signed integers, and
+UTF-8 strings have distinct typed encodings. Literal output and whitespace,
+string values, ordered fields and containers, control flow, names, calls,
+filters, tests, and special-token references remain represented. An unknown
+node, field, scalar, parser condition, or bound fails closed. The canonical
+identity hashes canonical JSON containing the canonicalizer version and exact
+contract identity, parser identity, profile identity, and typed AST root. It is
+a renderer/project-tool-computed publication identity, never caller authority
+or runtime lookup authority.
+
+Each closed
+[`template-analysis` report](../schemas/templarity.t1.3-template-analysis.v1.schema.json)
+records source facts, raw identity, authenticated parser/profile context,
+canonical and AST-root identities, exact renderer-derived T1.2 capability
+sets, ordered direct AST observations, and separately sorted derived name,
+filter, and test classifications. It retains identities and bounded typed
+surface values rather than a second template source. Empty unsupported and
+unresolved arrays are affirmative results of the closed allowlist, not a claim
+about a different template or parser.
+
+The retained
+[`candidate group`](../fixtures/t1.3/candidate-group.json) has status
+`verified_same_raw_exercised_equivalence`: all three exact revisions share raw
+identity
+`sha256:796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596`
+and carry the already authenticated T1.2 27-case rendered-byte and structured-
+error parity. Its canonical identity is
+`sha256:bfa54346f747e52c74c29c7e0b480b59fd1f0c692696de6429a2dba0cbebc4aa`.
+This is a review input, not a registry entry, support claim, native formatter,
+complete proof, or dispatch authorization. A different raw identity remains
+`unverified_structural_candidate` regardless of canonical, AST, family,
+delimiter, literal, or node-surface similarity until separate exact output and
+error evidence is authenticated; the T1.3 publication tool rejects an attempt
+to promote it with the current evidence.
+
+Generate a new failure-atomic report directory below `~/tmp/`:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
+  tools/t1_3/analyze_templates.py \
+  --output ~/tmp/templarity-t1.3-analysis
+```
+
+The destination must not exist. The tool stages all three reports and the
+candidate record below `~/tmp/`, enforces exact and aggregate bounds, and uses
+Linux atomic no-replace directory publication. Existing or raced destinations,
+partial failures, mixed tuples, duplicate or missing members, stale evidence,
+and unsupported capabilities publish nothing.
+
+Run complete qualification in both reusable frozen environments and both hash
+seeds:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
+  qualification/t1.3/verify.py
+```
+
+The retained expected result covers seven contract/schema checks, 17 exact-fit
+bound paths, 134 frozen artifacts, nine fixture/qualification manifest
+artifacts, all 52 declared negative cases, four retained positive artifacts,
+and three order/hash-seed recapture checks. Every negative case executes. Draft
+2020-12 metaschema and instance validation runs independently with the retained
+T0.3 qualification `jsonschema` environment because the frozen T1 parser
+environments deliberately do not add that dependency.

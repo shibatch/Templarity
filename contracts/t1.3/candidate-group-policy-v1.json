@@ -1,0 +1,18 @@
+{
+  "schema":"templarity.t1.3-candidate-group-policy.v1",
+  "semantic_version":1,
+  "scope":"deterministic development review input only; not a registry entry, support claim, native formatter, runtime lookup, dispatch authorization, or complete semantic proof",
+  "compatibility_profile":"hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "render_input_normalizer_identity":"urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "processor_identity":null,
+  "allowed_capabilities":["StringContent","NullContent","System","GenerationPrompt","ContinueFinalMessage","ToolResults"],
+  "members":[
+    {"slug":"mistral-7b-instruct-v0.1","repository_url":"https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1","revision":"ec5deb64f2c6e6fa90c1abf74a91d5c93a9669ca","tree_identity":"c76145aab07b7d7d48c0629ce91a0d9417272212","source_path":"tokenizer_config.json","admission_record_identity":"sha256:bfcbdbaacc92a31678ba023bec9a130e9c507739082a5713b42da2022cafb9e8"},
+    {"slug":"mistral-7b-instruct-v0.2","repository_url":"https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2","revision":"63a8b081895390a26e140280378bc85ec8bce07a","tree_identity":"017a4d34ac79aabb5bd83822de4f9d8934c33c99","source_path":"tokenizer_config.json","admission_record_identity":"sha256:e2199ad7be20f05f91187db745778d19549d1ad3101621b5aabeba77a9a2f528"},
+    {"slug":"mixtral-8x7b-instruct-v0.1","repository_url":"https://huggingface.co/mistralai/Mixtral-8x7B-Instruct-v0.1","revision":"eba92302a2861cdc0098cc54bc9f17cb2c47eb61","tree_identity":"ede5dcb5374426065937f21ec484831d45c03a89","source_path":"tokenizer_config.json","admission_record_identity":"sha256:183c19340e0809b0c87b49c79d15e13e917f496d9444e19f651a5cc022cf1296"}
+  ],
+  "equivalence_evidence":{"capture_plan_path":"contracts/t1.2/capture-plan.json","capture_plan_identity":"sha256:ad5bc1572e4d9274117027c8d4b0e74a8b31344f35db108465134f13b3fea46d","equivalence_report_path":"fixtures/t1.2/equivalence-report.json","equivalence_report_identity":"sha256:f2138eeb2d2496fcd1fc7397aa4946d7f1ab24facb561f0c82a16aec6b47f7d7","case_count":27,"required_result":"equivalent_within_exercised_scope"},
+  "verified_status":"verified_same_raw_exercised_equivalence",
+  "cross_raw_status":"unverified_structural_candidate",
+  "promotion_rule":"different raw identities remain unverified regardless of matching canonical or AST identities until separately authenticated exact rendered-byte and structured-error parity evidence is supplied"
+}
