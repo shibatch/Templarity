@@ -823,7 +823,8 @@ explicit human authority classification, and human exact-file coverage,
 conflict, and per-file review. Complete-tree validation refuses the model-card
 route when any documented root license candidate exists. The record also
 binds the retained standard Apache-2.0 text and redistribution-obligation
-record. Historical v1 contract files remain byte-identical and auditable; the
+record. The historical v1 policy, bounds, admission schema, and tree-evidence
+schema remain byte-identical and auditable; the
 current validator and manifest use a distinct v2 schema, semantic version, and
 aggregate identity.
 
@@ -908,3 +909,34 @@ results, and recursive metadata is an executed negative. The subsequent
 complete diff re-review found no remaining blocker or material concern. Two
 review/fix/re-review cycles were required; no finding was intentionally
 deferred.
+
+## 2026-08-03: T1.1 v1 historical-manifest follow-up
+
+The user requested one narrowly scoped correction to the open T1.1 v2 pull
+request: retain and mechanically verify the preceding merged T1.1 v1 contract
+manifest without changing v2 semantics, the 84-case negative inventory,
+Section 19, or T1.2 state. I copied the 904-byte
+`contracts/t1.1/contract-manifest.json` from merged `main` byte-for-byte to the
+unambiguous historical path `contract-manifest-v1.json`; its SHA-256 is
+`c385eef64608218b2b0bc36b4095fbc4e4bb2304ab62ce6ff50d54c01831fcef`.
+I moved the current manifest to the unambiguous
+`contract-manifest-v2.json` path and updated its consumers and documentation.
+
+The qualification now authenticates the exact historical manifest bytes,
+checks all four v1 artifact byte counts and SHA-256 values, recomputes v1
+contract identity
+`sha256:a3b0f37f05d8df41cd36833c4c790247bd29e1a8a85d9ef5f3b97f3b14cb3f6c`,
+recomputes the v2 identity, and requires the v2
+`supersedes_contract_identity` to equal the computed v1 identity. I removed the
+unused legacy identity constant from the admission tool; historical identity
+authority now resides in the retained manifest plus qualification checks.
+
+Both complete T1.1 qualification runs passed in the existing retained CPython
+3.14 environments: environment A with hash seed 1 and environment B with hash
+seed 987654. Each run reported 50 manifest artifact checks, 84 unchanged
+negative cases, three positive admissions, six contract checks, four runner
+checks, three reproducibility checks, four environment-link checks, 73 frozen
+baseline files, and five documentation checks. No CMake build or CTest applies
+because this follow-up changes only Python qualification, manifests, links,
+and documentation in a repository with no native implementation or build
+system.

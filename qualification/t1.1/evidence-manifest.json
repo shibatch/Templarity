@@ -11,7 +11,7 @@
     {
       "path":"qualification/t1.1/expected-output.json",
       "bytes":345,
-      "sha256":"89e349ade71e663e8ee7ece44b76ebb8748c1e1f19a7d0d6c21864877436ffac"
+      "sha256":"0470784e49baa814c4a630d046864cd02bb6a2dddf66bd46dedb107fb242cc93"
     },
     {
       "path":"qualification/t1.1/expected-runner-output.json",
@@ -20,13 +20,13 @@
     },
     {
       "path":"qualification/t1.1/verify.py",
-      "bytes":43912,
-      "sha256":"eb28b093902103a71d04d6fa5bcd8245e97b694bfc4d31239e6a09a3a7af96a4"
+      "bytes":45557,
+      "sha256":"20b7a6ad72f2e034e5859af117a64323ae8bc136f8c5434ec50dd21807796abf"
     },
     {
       "path":"tools/t1_1/admit_source.py",
-      "bytes":33432,
-      "sha256":"3b4dbc1e8b2f1466c425066ee5613c5022b088e4548b2593cc3ab5611d4a25b3"
+      "bytes":33321,
+      "sha256":"0e6ac4db552b4097961cfd9300895946e6d4dab952511e373a72192b2c13ba61"
     },
     {
       "path":"tools/t1_1/common.py",

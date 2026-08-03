@@ -40,6 +40,9 @@ BASE_COMMIT = "2cd67ab91cd1e783a9ae1ee64d9250c07fb42c0a"
 # SHA-256 of the per-file SHA-256 listing sorted by repository-relative UTF-8
 # path bytes. This definition is independent of the invoking locale.
 FROZEN_AGGREGATE = "ae5bb201fa8bc91cb3f72b8f076d57a06457e1b558713ba67996fd61b3a63f18"
+HISTORICAL_V1_MANIFEST_BYTES = 904
+HISTORICAL_V1_MANIFEST_SHA256 = "c385eef64608218b2b0bc36b4095fbc4e4bb2304ab62ce6ff50d54c01831fcef"
+HISTORICAL_V1_CONTRACT_IDENTITY = "sha256:a3b0f37f05d8df41cd36833c4c790247bd29e1a8a85d9ef5f3b97f3b14cb3f6c"
 CHECK_NAMES = (
     "contracts", "admission_positive", "runner_positive", "negative_cases",
     "reproducibility", "environment_link", "manifests", "frozen_baseline",
@@ -745,17 +748,47 @@ def check_environment_link(_state: dict[str, Any]) -> int:
 def check_manifests(_state: dict[str, Any]) -> int:
     fixture = load("fixtures/t1.1/fixture-manifest.json")
     evidence = load("qualification/t1.1/evidence-manifest.json")
-    contract = load("contracts/t1.1/contract-manifest.json")
-    entries = fixture["artifacts"] + evidence["artifacts"] + contract["artifacts"]
-    paths = [entry["path"] for entry in entries]
-    if len(paths) != len(set(paths)):
-        raise AssertionError("duplicate T1.1 manifest artifact")
+    historical_path = "contracts/t1.1/contract-manifest-v1.json"
+    if file_identity(historical_path) != (
+        HISTORICAL_V1_MANIFEST_BYTES,
+        HISTORICAL_V1_MANIFEST_SHA256,
+    ):
+        raise AssertionError("historical T1.1 v1 manifest bytes changed")
+    historical = load(historical_path)
+    current = load("contracts/t1.1/contract-manifest-v2.json")
+    if historical["schema"] != "templarity.t1.1-contract-manifest.v1":
+        raise AssertionError("historical T1.1 v1 manifest schema mismatch")
+    if current["schema"] != "templarity.t1.1-contract-manifest.v2" or current["semantic_version"] != 2:
+        raise AssertionError("current T1.1 v2 manifest version mismatch")
+
+    non_contract_entries = fixture["artifacts"] + evidence["artifacts"]
+    for group in (non_contract_entries, historical["artifacts"], current["artifacts"]):
+        paths = [entry["path"] for entry in group]
+        if len(paths) != len(set(paths)):
+            raise AssertionError("duplicate T1.1 manifest artifact")
+    entries = non_contract_entries + historical["artifacts"] + current["artifacts"]
     for entry in entries:
         if file_identity(entry["path"]) != (entry["bytes"], entry["sha256"]):
             raise AssertionError(f"T1.1 artifact identity mismatch: {entry['path']}")
-    identity_input = b"".join((entry["path"] + "\0" + entry["sha256"] + "\n").encode() for entry in contract["artifacts"])
-    if contract["contract_identity"] != sha256_bytes(identity_input):
-        raise AssertionError("T1.1 contract identity mismatch")
+
+    historical_input = b"".join(
+        (entry["path"] + "\0" + entry["sha256"] + "\n").encode()
+        for entry in historical["artifacts"]
+    )
+    historical_identity = sha256_bytes(historical_input)
+    if (
+        historical_identity != HISTORICAL_V1_CONTRACT_IDENTITY
+        or historical["contract_identity"] != historical_identity
+    ):
+        raise AssertionError("historical T1.1 v1 contract identity mismatch")
+    current_input = b"".join(
+        (entry["path"] + "\0" + entry["sha256"] + "\n").encode()
+        for entry in current["artifacts"]
+    )
+    if current["contract_identity"] != sha256_bytes(current_input):
+        raise AssertionError("current T1.1 v2 contract identity mismatch")
+    if current["supersedes_contract_identity"] != historical_identity:
+        raise AssertionError("T1.1 v2 supersedes identity mismatch")
     return len(entries)
 
 

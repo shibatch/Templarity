@@ -73,10 +73,15 @@ the mechanical policy is
 [`admission-policy-v2.json`](../contracts/t1.1/admission-policy-v2.json), and the
 development bounds are
 [`development-bounds-v2.json`](../contracts/t1.1/development-bounds-v2.json).
-V2 is a semantic migration: the historical v1 files and identity remain in
-Git, but the current tool accepts only an explicitly versioned v2 record. A v1
-record cannot be submitted under v2 semantics, and a v2 record fails the
-retained v1 version gate.
+V2 is a semantic migration. The byte-identical historical
+[`contract-manifest-v1.json`](../contracts/t1.1/contract-manifest-v1.json)
+retains and authenticates the v1 admission policy, development bounds,
+admission schema, tree-evidence schema, and their aggregate identity. The
+current [`contract-manifest-v2.json`](../contracts/t1.1/contract-manifest-v2.json)
+authenticates the v2 artifact set and binds its `supersedes_contract_identity`
+to the recomputed v1 identity. The current tool accepts only an explicitly
+versioned v2 record. A v1 record cannot be submitted under v2 semantics, and a
+v2 record fails the retained v1 version gate.
 Validate a candidate without publication:
 
 ```sh

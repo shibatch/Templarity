@@ -5,7 +5,7 @@
     "documentation": 5,
     "environment_link": 4,
     "frozen_baseline": 73,
-    "manifests": 46,
+    "manifests": 50,
     "negative_cases": 84,
     "reproducibility": 3,
     "runner_positive": 4

@@ -17,7 +17,8 @@ Project documents:
 - [Candidate public C header](include/templarity/templarity.h)
 - [T0.3 contract manifest](contracts/t0.3/contract-manifest.json)
 - [T1.1 reference and admission tooling](doc/T1_REFERENCE_TOOLING.md)
-- [T1.1 contract manifest](contracts/t1.1/contract-manifest.json)
+- [Historical T1.1 v1 contract manifest](contracts/t1.1/contract-manifest-v1.json)
+- [Current T1.1 v2 contract manifest](contracts/t1.1/contract-manifest-v2.json)
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
