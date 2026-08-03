@@ -228,6 +228,13 @@ cases. The tokenizer identity authenticates the separate
 [`development-tokenizer-contract.json`](../contracts/t1.2/development-tokenizer-contract.json).
 That contract is configuration-correlation evidence only, not a complete
 tokenizer asset, behavior, vocabulary, merge table, or token-ID identity.
+Its identity is SHA-256 over the exact retained UTF-8 file bytes, including
+formatting and the final newline; it is not a canonical-JSON identity.
+Each planned error records the exact expected exception type and message. The
+capture tool catches only the pinned reference render call and retains an error
+only on a complete expectation match. Observation decoding, result
+construction, and result validation occur outside that exception boundary, so
+their unexpected `TypeError` or other failures stop capture as internal faults.
 
 Run the complete T1.2 qualification from either frozen environment:
 

@@ -1068,3 +1068,50 @@ schema and every embedded frozen T0.2 request/result also passed Draft 2020-12
 validation with the frozen schema resources registered locally. No Debug build
 or CTest applies because this repository still has no native implementation or
 CMake build.
+
+## 2026-08-03: T1.2 final pre-merge review follow-up
+
+The reviewer found two final precision issues. The development tokenizer
+contract said its identity used canonical contract bytes, while the code and
+record actually hashed the pretty-printed retained file bytes. I changed the
+normative basis to the exact retained UTF-8 file bytes, including indentation
+and final newline, and qualification now requires that wording. The resulting
+development identity is
+`urn:templarity:tokenizer:sha256:66d2fcdc8531e059a7dcb03c043c5ee8addacb7eede360db3ea0942a0e1b3801`.
+
+I also narrowed the exception boundary to only
+`reference_runner.run()`. Every planned error now carries the exact exception
+type and message, and capture retains it only on a complete match; an
+unexpected exception is re-raised. Observation decoding, result construction,
+and result validation run outside the catch. Qualification injects a
+post-render `TypeError` from result construction and requires that it escape
+instead of becoming `reference_template_error`. This changes contract, plan,
+and oracle identities but does not change the admitted sources, exercised
+outputs, Section 19 findings, or frozen T0/T1.1 artifacts.
+
+Final T1.2 qualification passed in both reusable CPython 3.14 environments
+with `PYTHONHASHSEED=1` and `987654`, for four complete runs. Each run checked
+three admissions, 81 oracle outcomes, 43 negative cases, eight reproducibility
+outcomes, 26 manifest artifacts, and all other expected T1.2 categories.
+Complete T1.1 qualification passed in both environments with its frozen 84-case
+negative inventory, both T0.1 probes passed all 31 checks with normalized hash
+`9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`,
+and the applicable T0.3 schema, manifest, and frozen-baseline checks passed.
+Strict parsing of all 21 T1.2 JSON files, Python syntax compilation, Markdown
+link/final-newline review, executable-mode review, frozen-path comparison, and
+`git diff --check` also passed. I inspected `doc/PROJECT_PLAN.md`; these two
+precision corrections do not change its implementation boundary, milestone
+status, or next target. This repository has no `doc/ARCHITECTURE.md`,
+`doc/ROADMAP.md`, `doc/CODEMAP.md`, native implementation, CMake build, or
+CTest suite, so no Debug build or CTest invocation applies.
+
+At the project owner's direction, I copied Vulformer's
+`tools/run_with_deadline.sh` into this repository byte for byte and retained
+its executable mode. Both copies have SHA-256
+`ef14f16d1b53caf96f83c5a586024d8a7380d2db9e4f55343136831947ec9d92`.
+The wrapper's normal path returned success, and a deliberately non-terminating
+shell command reached the one-second internal deadline and returned the
+required status 124. I then reran all four T1.2 environment/seed combinations,
+both T1.1 and T0.1 environment checks, and the applicable T0.3 checks through
+the retained wrapper; all passed with the same counts and identities reported
+above.

@@ -117,6 +117,8 @@ def validate_oracle(value: Any, slug: str, raw: bytes | None = None, *, record_l
             error = outcome["error"]
             if error["category"] != "reference_template_error" or not isinstance(error["exception_type"], str) or not error["exception_type"] or not isinstance(error["message"], str) or not error["message"] or len(error["message"].encode()) > 4096:
                 raise ContractError("structured error mismatch")
+            if planned.get("expected_error") != {"exception_type":error["exception_type"],"message":error["message"]}:
+                raise ContractError("structured error differs from capture plan")
     payload = {key:item for key,item in value.items() if key != "record_identity"}
     if value["record_identity"] != sha256_bytes(canonical_json_bytes(payload, newline=False)):
         raise ContractError("record identity mismatch")
@@ -137,8 +139,11 @@ def check_contracts() -> int:
         raise AssertionError("T1.2 bounds or plan mismatch")
     if plan["schema"] != "templarity.t1.2-capture-plan.v2" or plan["development_tokenizer_identity"] != expected_tokenizer:
         raise AssertionError("capture plan or development tokenizer identity mismatch")
-    if "not a complete tokenizer asset" not in tokenizer_contract["scope"]:
+    if tokenizer_contract["identity_basis"] != "exact retained UTF-8 file bytes, including indentation and final newline" or "not a complete tokenizer asset" not in tokenizer_contract["scope"]:
         raise AssertionError("development tokenizer identity scope ambiguous")
+    for case in plan["cases"]:
+        if (case["expected"] == "error") != (set(case.get("expected_error", {})) == {"exception_type","message"}):
+            raise AssertionError("capture plan error expectation mismatch")
     if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema" or schema.get("additionalProperties") is not False or set(schema["required"]) != set(schema["properties"]):
         raise AssertionError("oracle schema is not closed and fully required")
     refs = json.dumps(schema)
@@ -340,7 +345,19 @@ def check_reproducibility(scratch: Path) -> int:
         else: raise AssertionError("capture accepted incomplete environment")
     finally:
         os.environ["PYTHONDONTWRITEBYTECODE"] = original
-    return 7
+    original_make_result = capture_oracles.make_result
+    def fail_after_render(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
+        raise TypeError("injected post-render failure")
+    capture_oracles.make_result = fail_after_render
+    try:
+        try: capture_oracles.capture(scratch / "post-render-failure")
+        except TypeError as error:
+            if str(error) != "injected post-render failure":
+                raise
+        else: raise AssertionError("post-render TypeError was normalized")
+    finally:
+        capture_oracles.make_result = original_make_result
+    return 8
 
 
 def check_network() -> int:

@@ -3,11 +3,11 @@
   "semantic_version":2,
   "scope":"The three exact admitted revisions share one decoded raw template identity and produced byte-identical success/error outcomes for the 27-case T1.2 capture plan only. This is fixture evidence, not a canonicalization rule, registry entry, runtime dispatch authority, complete tokenizer identity, or claim beyond the exercised cases.",
   "decoded_template_identity":"sha256:796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596",
-  "capture_plan_identity":"sha256:3fb0602ebb1e5c8705ce509f208cb51ed5ec870ab722a10b29b92775e166f9e9",
+  "capture_plan_identity":"sha256:ad5bc1572e4d9274117027c8d4b0e74a8b31344f35db108465134f13b3fea46d",
   "members":[
-    {"repository_url":"https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1","revision":"ec5deb64f2c6e6fa90c1abf74a91d5c93a9669ca","oracle_path":"fixtures/t1.2/oracles/mistral-7b-instruct-v0.1.json","oracle_record_identity":"sha256:4747c27d43b89c0886bc09c70a955437713fac816091776f9a2c1a36f7a7d239"},
-    {"repository_url":"https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2","revision":"63a8b081895390a26e140280378bc85ec8bce07a","oracle_path":"fixtures/t1.2/oracles/mistral-7b-instruct-v0.2.json","oracle_record_identity":"sha256:b9af965fe9c5644f89dee2e401ae5526553426186985aad9a39d01d11af31567"},
-    {"repository_url":"https://huggingface.co/mistralai/Mixtral-8x7B-Instruct-v0.1","revision":"eba92302a2861cdc0098cc54bc9f17cb2c47eb61","oracle_path":"fixtures/t1.2/oracles/mixtral-8x7b-instruct-v0.1.json","oracle_record_identity":"sha256:e438a57861daa961066fee6c461a9a36fdf915cb8ed973be882ef7f77c0e89b0"}
+    {"repository_url":"https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1","revision":"ec5deb64f2c6e6fa90c1abf74a91d5c93a9669ca","oracle_path":"fixtures/t1.2/oracles/mistral-7b-instruct-v0.1.json","oracle_record_identity":"sha256:db29ea33b874fbf85e288f2fbd50732f3dc16035bdd12c59c5a3bdd45ccc3fe3"},
+    {"repository_url":"https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2","revision":"63a8b081895390a26e140280378bc85ec8bce07a","oracle_path":"fixtures/t1.2/oracles/mistral-7b-instruct-v0.2.json","oracle_record_identity":"sha256:fc518759118e827cc2099431aa094f53e559fbe51441c612b13720a2c1acabe1"},
+    {"repository_url":"https://huggingface.co/mistralai/Mixtral-8x7B-Instruct-v0.1","revision":"eba92302a2861cdc0098cc54bc9f17cb2c47eb61","oracle_path":"fixtures/t1.2/oracles/mixtral-8x7b-instruct-v0.1.json","oracle_record_identity":"sha256:1f4774d40c7e6a064e64f5ae37111398c912a9d290363bdc7e3a7d820ee09532"}
   ],
   "exercised_case_ids":["user","system-user","user-assistant","system-multiturn","empty-user-content","unicode-user-content","generation-prompt-false","generation-prompt-true","system-only","continue-final-enabled","continue-final-disabled","continue-final-null","missing-bos-token","null-bos-token","empty-bos-token","missing-eos-token","null-eos-token","empty-eos-token","missing-user-content","null-user-content","missing-system-content","null-system-content","missing-assistant-content","null-assistant-content","assistant-first","two-users","unsupported-role"],
   "result":"equivalent_within_exercised_scope"

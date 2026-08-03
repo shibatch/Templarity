@@ -278,31 +278,28 @@ def capture_source(slug: str, plan: dict[str, Any], plan_identity: str, contract
         input_path = scratch / "runner-input.json"
         input_path.write_bytes(canonical_json_bytes(runner_request(request), newline=True))
         try:
-            observation = strict_json_bytes(reference_runner.run(input_path, scratch))
-            result = make_result(request, observation["rendered"][0], raw_hash)
-            validate_result(result, request, rendered_limit=bounds["rendered_utf8_bytes"])
-            outcome: dict[str, Any] = {
-                "kind":"success",
-                "result":result,
-                "result_identity":sha256_bytes(canonical_json_bytes(result, newline=False)),
-            }
+            raw_observation = reference_runner.run(input_path, scratch)
         except Exception as error:
-            if isinstance(error, ContractError):
-                raise
             exception_type = type(error).__module__ + "." + type(error).__name__
-            if exception_type not in {
-                "builtins.TypeError",
-                "jinja2.exceptions.TemplateError",
-                "jinja2.exceptions.UndefinedError",
-            }:
+            expected_error = case.get("expected_error")
+            if expected_error != {"exception_type":exception_type,"message":str(error)}:
                 raise
-            outcome = {
+            outcome: dict[str, Any] = {
                 "kind":"error",
                 "error":{
                     "category":"reference_template_error",
                     "exception_type":exception_type,
                     "message":str(error),
                 },
+            }
+        else:
+            observation = strict_json_bytes(raw_observation)
+            result = make_result(request, observation["rendered"][0], raw_hash)
+            validate_result(result, request, rendered_limit=bounds["rendered_utf8_bytes"])
+            outcome = {
+                "kind":"success",
+                "result":result,
+                "result_identity":sha256_bytes(canonical_json_bytes(result, newline=False)),
             }
         if outcome["kind"] != case["expected"]:
             raise ContractError(f"unexpected outcome for {case['id']}")
