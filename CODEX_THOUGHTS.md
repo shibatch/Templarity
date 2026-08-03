@@ -1306,3 +1306,10 @@ and the candidate identity changed from
 to
 `sha256:cdabb90857fc36a0f4a0f812ad28a65bcd34d8170b271acbb876e876fda5a91c`.
 The raw, canonical, parser, and AST-root semantic identities are unchanged.
+
+## 2026-08-03: PR #8 repository-integrity wording follow-up
+
+Clarified that T1.3 manifest path validation is a repository-integrity and
+reproducibility check, not an independent security boundary against a writer
+who can also change the repository. This documentation-only correction changes
+no contract, artifact identity, qualification result, or implementation.

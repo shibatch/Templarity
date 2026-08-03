@@ -261,7 +261,9 @@ repository URL, immutable revision/tree, source path, container, profile,
 parser, tool, contract, oracle, plan, and equivalence identity chain before
 publication. Contract authentication requires the complete ordered 32-path
 inventory and rejects missing, substituted, non-canonical, or repository-
-escaping paths even when an attacker recomputes the aggregate identity.
+escaping paths, including self-consistent mutated manifests. This is a
+repository-integrity and reproducibility check, not an independent security
+boundary against a repository writer.
 One invocation-scoped analysis context authenticates the contract,
 parser/reference environment, policy, T1.2 evidence, and each source/admission/oracle
 correlation once per CLI invocation. Each template is then decoded, parsed,
