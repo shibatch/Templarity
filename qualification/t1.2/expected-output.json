@@ -2,16 +2,16 @@
   "checks": {
     "admissions": 3,
     "bounds": 8,
-    "contracts": 3,
+    "contracts": 5,
     "equivalence": 3,
     "frozen_artifacts": 118,
-    "manifests": 25,
-    "negative_cases": 28,
+    "manifests": 26,
+    "negative_cases": 43,
     "network_rejection": 3,
-    "oracles": 36,
-    "reproducibility": 5,
+    "oracles": 81,
+    "reproducibility": 7,
     "residue": 2
   },
   "result": "pass",
-  "schema": "templarity.t1.2-qualification-output.v1"
+  "schema": "templarity.t1.2-qualification-output.v2"
 }

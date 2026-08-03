@@ -203,24 +203,31 @@ allowlist.
 Only after all three records passed `admit_source.py` did the repository retain
 the evidence and invoke
 [`capture_oracles.py`](../tools/t1_2/capture_oracles.py). Capture is offline,
-locale/timezone fixed, network guarded, bounded, and failure-atomic: it stages
-the complete three-record directory below `~/tmp/` and renames it into a
-previously absent destination only after every case succeeds. It neither loads
+locale/timezone/hash-seed/bytecode fixed, network guarded, bounded, and
+failure-atomic: it stages the complete three-record directory below `~/tmp/`
+and publishes it with Linux `renameat2(RENAME_NOREPLACE)` only after every case
+succeeds. A destination created after preflight is never replaced. It neither loads
 tokenizer assets nor downloads model weights, runs inference, or performs Hub
 access.
 
-The 12-case AST-derived plan covers initial-system selection, the user and
+The 27-case AST-derived plan covers initial-system selection, the user and
 assistant branches, first-user behavior with and without a system message,
 multi-turn alternation, empty and Unicode content, absent/false/true generation
 prompt states, the empty loop after a system-only request, both alternation
-guard failures, and the explicit unsupported-role failure. Every retained
-record contains the complete logical request and identity, profile,
-normalizer, null processor, exact source/admission correlation, rendered UTF-8
-bytes or structured reference error, and host-tokenization contract. The
+guard failures, the explicit unsupported-role failure, enabled/disabled/null
+`continue_final_message`, missing/null/empty BOS and EOS values, and
+missing/null user, system, and assistant content. Every retained case embeds the complete frozen
+`templarity.render-request.v1`; every success embeds the complete frozen
+`templarity.render-result.v1`. The wrapper separately retains request/result
+identities, outer profile/fallback policy, exact source/admission correlation,
+or a structured reference error. The
 shared raw template produced equivalent outcomes for the exercised plan; the
 [`equivalence report`](../fixtures/t1.2/equivalence-report.json) expressly does
 not create a canonicalization rule, registry entry, or claim beyond those
-cases.
+cases. The tokenizer identity authenticates the separate
+[`development-tokenizer-contract.json`](../contracts/t1.2/development-tokenizer-contract.json).
+That contract is configuration-correlation evidence only, not a complete
+tokenizer asset, behavior, vocabulary, merge table, or token-ID identity.
 
 Run the complete T1.2 qualification from either frozen environment:
 
@@ -229,8 +236,9 @@ env -i LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
   "$QUALIFICATION_PYTHON" qualification/t1.2/verify.py
 ```
 
-The suite revalidates all admissions, recaptures all 36 source/case outcomes,
+The suite revalidates all admissions, recaptures all 81 source/case outcomes,
 checks exact and one-over bounds, executes every negative-inventory case,
-tests failure atomicity and collision refusal, rejects network access, verifies
+tests failure atomicity, atomic no-replace publication and a raced destination,
+rejects incomplete deterministic environments and network access, verifies
 all manifests and correlations, proves frozen T0/T1.1 paths unchanged, and
 rejects generated Python, tokenizer, and model residue.

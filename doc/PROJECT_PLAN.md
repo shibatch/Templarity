@@ -1607,10 +1607,14 @@ retained from that stopped attempt. T1.2 subsequently recorded the project
 owner's exact-revision human coverage, conflict, per-file, attribution, and
 admission decisions in three v2 records. Each record passed the admission tool
 before its source evidence was retained. The admitted sources then produced a
-12-case AST-derived matrix per repository: nine rendered-byte observations and
-three structured errors, each with complete logical-request, profile,
-normalizer, null-processor, source, admission, and host-tokenization
-correlation. The common raw identity produced byte-identical outcomes over
+27-case AST-derived matrix per repository: seventeen complete T0.2 successful
+results and ten structured reference errors. Each case embeds a complete
+frozen T0.2 request plus outer profile/fallback context; each success embeds a
+complete frozen T0.2 result. The matrix covers continuation behavior and
+missing/null/empty template-visible values in addition to all output and
+explicit-error branches. A separate development-only tokenizer contract makes
+clear that fixture correlation does not authenticate a complete tokenizer
+asset or behavior. The common raw identity produced byte-identical outcomes over
 that exercised scope. No weights, tokenizer assets, token IDs, inference,
 runtime implementation, registry entry, or broader license-policy decision
 was added.
@@ -2151,13 +2155,14 @@ or distribution decision.
   `hf-transformers-b3a36037-cpython314-jinja316-v1`; exact environment and
   behavior evidence is in
   [`REFERENCE_PROFILE_QUALIFICATION.md`](REFERENCE_PROFILE_QUALIFICATION.md).
-- Oracle tests must determine whether `continue_final_message` is useful and
-  identical for each raw template; textual presence of a field name is not
-  enough evidence.
+- T1.2 established for the Mistral legacy raw identity that enabled
+  content-field continuation removes the final EOS suffix, while disabled and
+  null continuation match ordinary rendering across all three exact revisions.
+  This result is limited to the retained raw identity and exercised fixtures.
 - Gemma 4's two hashes, the three Qwen hash pairs, the Mistral v0.3 pair, and
   the GPT-OSS pair are only candidate structural groups pending exact output
   and error parity. The Mistral legacy triple has exact parity evidence for
-  the retained T1.2 12-case plan, but remains limited to that exercised scope
+  the retained T1.2 27-case plan, but remains limited to that exercised scope
   until the next raw-identity/canonicalization/AST candidate-group work.
 - Harmony HF-Jinja versus Rust equivalence, deterministic current-date
   injection, lossless token decode/re-tokenize behavior, error mapping, and

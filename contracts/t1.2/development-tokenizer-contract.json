@@ -1,0 +1,9 @@
+{
+  "schema":"templarity.t1.2-development-tokenizer-contract.v1",
+  "semantic_version":1,
+  "scope":"T1.2 host-tokenization fixture correlation only; this is not a complete tokenizer asset, tokenizer behavior, vocabulary, merge table, token-ID, model-input, registry, or runtime identity",
+  "identity_basis":"canonical bytes of this contract",
+  "source_container_identity":"sha256:475361439e5c012de9dffdedc416a66a50f1a29f7aa80b375ba014fb13d6bb8a",
+  "source_path":"tokenizer_config.json",
+  "qualification_rule":"the three admitted exact revisions have this identical source container; fixtures may correlate host-tokenization obligations to this development contract but must not infer tokenizer behavior or token IDs"
+}

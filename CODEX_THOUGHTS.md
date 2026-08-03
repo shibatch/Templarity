@@ -1015,3 +1015,56 @@ README evidence files. Editing them would invalidate their admitted byte
 identities, so I added a narrow Git whitespace attribute for only those
 retained immutable README paths. No evidence byte changed, and the final diff
 check then passed.
+
+## 2026-08-03: T1.2 PR #7 correlation and capture follow-up
+
+The reviewer identified four substantive gaps in the first T1.2 revision. The
+fixture wrapper used a reduced T1.2-only request/result shape instead of the
+frozen T0.2 contracts; the matrix omitted continuation and missing/null/empty
+template-visible states; boundary checks exercised only a generic comparison;
+and ordinary `rename` could replace an empty directory created after the
+preflight check. The reviewer also noted that the capture API itself did not
+enforce the hash-seed and bytecode environment requirements.
+
+I migrated the capture plan and oracle schema to v2. Every case now embeds a
+complete `templarity.render-request.v1`, outer profile and fallback policy,
+and its exact identity. Every successful case embeds a complete
+`templarity.render-result.v1` and identity; errors retain a bounded structured
+reference exception. The wrapper schema directly references the frozen T0.2
+request and result schemas instead of duplicating them. A new development-only
+tokenizer contract replaces the ambiguous container-hash identity. Its scope
+explicitly excludes complete tokenizer assets, behavior, vocabulary, merges,
+token IDs, model input, registry, and runtime authority.
+
+The plan now has 27 cases per source. Added observations cover enabled,
+disabled, and null `continue_final_message`; missing, null, and empty BOS/EOS;
+and missing/null user, system, and assistant content. Missing system content
+renders as empty under the pinned Jinja undefined behavior, while null system
+content and missing/null assistant content fail. Enabled content continuation removes the
+final EOS, while disabled and null continuation match normal output. Missing
+EOS/content raises stable Jinja undefined errors, null EOS/content raises
+stable type errors, and missing/null/empty BOS behavior is retained exactly.
+Across the three revisions the resulting 81 request/outcome pairs remain
+byte-equivalent within the exercised scope.
+
+Qualification now sends exact-fit and one-over content through the real T0.2
+request validator, rendered bytes through the real result validator, a padded
+valid oracle through actual canonical serialization, and exact/over staged
+directories through actual publication. Publication uses Linux
+`renameat2(RENAME_NOREPLACE)`; an injected destination race proves that the
+newly created empty directory survives and capture fails. The capture boundary
+also rejects missing `PYTHONHASHSEED` or `PYTHONDONTWRITEBYTECODE` in addition
+to locale/timezone drift. No T0.1-T0.3 or T1.1 artifact was changed.
+
+The final follow-up suite passed in both reusable CPython environments with
+both allowed hash seeds. Each T1.2 run validated three admissions, 81
+source/case observations, eight real-path boundary outcomes, all 43 negative
+cases, seven recapture/failure/collision/environment outcomes, 26 manifest
+artifacts, three equivalence members, 118 frozen artifacts, and residue
+hygiene. Complete T1.1 qualification retained its expected
+50/84/3/6/4/3/4/73/5 counts in both environments. Both 31-check T0.1 probes and
+the applicable T0.3 schema/manifest/frozen checks passed. The v2 wrapper
+schema and every embedded frozen T0.2 request/result also passed Draft 2020-12
+validation with the frozen schema resources registered locally. No Debug build
+or CTest applies because this repository still has no native implementation or
+CMake build.

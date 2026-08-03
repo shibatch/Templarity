@@ -3,7 +3,7 @@
   "semantic_version":1,
   "scope":"offline T1.2 oracle capture and qualification only; not production ABI limits",
   "sources":3,
-  "cases_per_source":12,
+  "cases_per_source":27,
   "messages_per_case":4,
   "message_content_utf8_bytes":4096,
   "rendered_utf8_bytes":65536,
