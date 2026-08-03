@@ -368,3 +368,127 @@ choosing the lighter gate. Draft 2020-12 metaschema and instance validation
 runs independently with the retained T0.3 qualification `jsonschema`
 environment because the frozen T1 parser environments deliberately do not add
 that dependency.
+
+## T1.4 inspectable registry-candidate publication
+
+T1.4 publishes a development review package, not the accepted registry defined
+by `PROJECT_PLAN.md` Section 7.3. The closed
+[`registry-candidate` schema](../schemas/templarity.t1.4-registry-candidate.v1.schema.json)
+has exactly one state: `development_registry_candidate_only`. That state says
+the native formatter is not implemented, native conformance is not performed,
+final token-ID evidence is unavailable, and runtime dispatch authority is
+none. The shape has no formatter identifier, immutable formatter parameters,
+supported-capability set, implementation identity, runtime lookup data, or
+affirmative conformance field.
+
+The retained candidate has one entry for raw identity
+`sha256:796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596`
+and three ordered provenance members: the exact admitted Mistral 7B Instruct
+v0.1, Mistral 7B Instruct v0.2, and Mixtral 8x7B Instruct v0.1 revisions. It
+binds the shared canonical, parser, and AST-root identities as publication
+evidence, the authenticated `none-v1` normalizer contract, processor identity
+null, the nine renderer-derived capability tuples exercised by T1.2, and the
+exact capture-plan, equivalence, oracle, admission, and T1.3 report identities.
+The `ToolResults` tuple remains an exercised error request; it is not a native
+support claim. Direct AST surface and special-token references are retained as
+observations only, not formatter requirements.
+
+The candidate record identity is
+`sha256:28cbe015d6e3b86e4d977aabfaf47d03599994d851478c8f2374f1bb61e250dc`.
+The package-manifest identity is
+`sha256:928f79559cb102b35b4f1c9327630492198ce6d1c3ca6f5e5f6640016190565e`.
+Both retained files use canonical UTF-8 JSON with sorted keys, minimal
+separators, literal Unicode, and one final newline. A record identity hashes
+the canonical object without its identity field and without that newline.
+
+Three separate acyclic authentication closures are retained:
+
+- [`contracts/t1.4/contract-manifest.json`](../contracts/t1.4/contract-manifest.json)
+  authenticates bounds, policy, four schemas, and the publisher. Its aggregate
+  identity is
+  `sha256:36cc7e91b410624dc5a95c83b924e88a40564b596f30e369b91dbb8a5c3ac9e3`;
+- [`fixtures/t1.4/package-manifest.json`](../fixtures/t1.4/package-manifest.json)
+  authenticates the one candidate record and explicitly reports one entry and
+  three provenance members; and
+- [`qualification/t1.4/evidence-manifest.json`](../qualification/t1.4/evidence-manifest.json)
+  authenticates qualification tooling, expected output, the negative
+  inventory, four observations, the package manifest, contract manifest, and
+  offline reproducibility report.
+
+The publisher identity is
+`sha256:a50a7747792eb02e94f749c18f958f60bca1124a210b3c9a328e517ee8bd6b8b`.
+One invocation-scoped context reads each directly consumed retained artifact
+once. It chains through the exact T1.3 contract, fixture, and qualification
+manifests and candidate identity; reads the three analysis reports once; and
+authenticates the normalizer and capability contracts. It neither reopens the
+T1.2 source/oracle bodies nor reparses Jinja, reruns admission, repeats human
+review, or reconstructs T1.3 reports. The complete two-file package is staged
+below `~/tmp/` with mode 0644 and published as one Linux atomic no-replace
+directory. Existing and raced destinations, partial writes, path escapes,
+network operations, and bound violations publish nothing.
+
+Publish a scratch package from either frozen environment:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
+  tools/t1_4/publish_registry_candidate.py \
+  --output ~/tmp/templarity-t1.4-candidate-package
+```
+
+The output path must not exist. It contains repository-relative
+`fixtures/t1.4/registry-candidate.json` and
+`fixtures/t1.4/package-manifest.json` paths so retained manifest paths remain
+canonical and unambiguous.
+
+## T1.4 reproducibility and qualification matrix
+
+Qualification captured exactly four normalized positive observations: slots A
+and B at `PYTHONHASHSEED=1` and `987654`. Each actual interpreter authenticated
+the same frozen profile identity
+`sha256:e6a05ffb15f48240bd650eccc43ea3dafa203ddcc72bd6f2cf1015f3484f628c`
+and environment-lock identity
+`sha256:676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49`.
+No absolute interpreter or virtual-environment path is retained. All four runs
+observed candidate file SHA-256
+`98b0b4a8ef7143667bb661f6e0943a9081cdcb09865d366fbbe0cef654db944b`
+and package-manifest file SHA-256
+`d1ad24c298783ff2fe1daff16227c517ab50bfc79d0682c6dbff5a1dff3fc90e`.
+
+The report builder accepts only those four slot/seed combinations. It rejects
+omissions, duplicates, unknown or failed observations, mixed contract or
+upstream identities, invalid observation identities, and any output-byte/hash
+disagreement. The retained report identity is
+`sha256:5b1f09bf371d9797f0d8ffc243288f07a34a85fd3b07d803d219c77109f9a0e0`.
+It proves reproducible evidence publication only, not native formatting,
+native/Python parity, token-ID parity, support, runtime lookup, or dispatch
+conformance.
+
+Each of the four positive observation commands uses `--mode observation`, the
+appropriate A/B interpreter and seed, an explicit slot, and a unique output
+below `~/tmp/`. Full environment-independent qualification runs once in A at
+seed 1:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m \
+  ~/venv/templarity-hf-b3a36037-cpython314-a/bin/python \
+  qualification/t1.4/verify.py --mode full
+```
+
+The full result validates all four schemas against the Draft 2020-12
+metaschema and seven retained instances, all 17 exact-fit/one-over bounds, 19
+unique direct reads, one retained candidate/package/report reconstruction, 12
+manifest artifacts, all 34 real-boundary negative cases, atomic publication
+and modes, network rejection, mode selection, residue hygiene, and 155 frozen
+T0.1-T1.3 artifacts. Negative categories are six strict JSON/schema, four
+contract, six upstream, four candidate/package, eight report-ingress, and six
+publication cases. The other three environment/seed configurations perform
+only positive publication and observation capture.
+
+Proportionate regression runs T1.3 `--mode full` once in environment A at seed
+1 and the selected T0.3 schema, capability, manifest, and frozen-baseline
+checks. T1.4 changes no T1.3 shared dependency, so it does not repeat the three
+T1.3 lightweight configurations or the complete T1.1/T1.2 suites. The
+repository still has no native implementation, CMake project, or CTest suite;
+no Debug build or CTest applies to T1.4.
