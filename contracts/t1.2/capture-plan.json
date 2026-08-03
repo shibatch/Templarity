@@ -1,0 +1,22 @@
+{
+  "schema":"templarity.t1.2-capture-plan.v1",
+  "semantic_version":1,
+  "compatibility_profile":"hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "render_input_normalizer_identity":"urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f",
+  "processor_identity":null,
+  "special_tokens":[{"name":"bos_token","value":"<s>","atomic":true},{"name":"eos_token","value":"</s>","atomic":true}],
+  "cases":[
+    {"id":"user","messages":[{"role":"user","content":"Hello"}],"options":{},"expected":"success","covers":["initial system false","user branch","loop first without system"]},
+    {"id":"system-user","messages":[{"role":"system","content":"Be concise."},{"role":"user","content":"Hello"}],"options":{},"expected":"success","covers":["initial system true","loop first with system","system separator"]},
+    {"id":"user-assistant","messages":[{"role":"user","content":"Hello"},{"role":"assistant","content":"Hi"}],"options":{},"expected":"success","covers":["assistant branch","eos expansion"]},
+    {"id":"system-multiturn","messages":[{"role":"system","content":"Be concise."},{"role":"user","content":"One"},{"role":"assistant","content":"Two"},{"role":"user","content":"Three"}],"options":{},"expected":"success","covers":["system plus alternating multi-turn","non-first user branch"]},
+    {"id":"empty-user-content","messages":[{"role":"user","content":""}],"options":{},"expected":"success","covers":["present empty string content"]},
+    {"id":"unicode-user-content","messages":[{"role":"user","content":"Snow: 雪; café; 😀"}],"options":{},"expected":"success","covers":["UTF-8 rendered-byte observation"]},
+    {"id":"generation-prompt-false","messages":[{"role":"user","content":"Hello"}],"options":{"add_generation_prompt":false},"expected":"success","covers":["generation prompt explicitly false"]},
+    {"id":"generation-prompt-true","messages":[{"role":"user","content":"Hello"}],"options":{"add_generation_prompt":true},"expected":"success","covers":["generation prompt explicitly true and observably ignored"]},
+    {"id":"system-only","messages":[{"role":"system","content":"Be concise."}],"options":{},"expected":"success","covers":["empty loop after initial system","bos-only output"]},
+    {"id":"assistant-first","messages":[{"role":"assistant","content":"Hi"}],"options":{},"expected":"error","covers":["alternation guard error at even index"]},
+    {"id":"two-users","messages":[{"role":"user","content":"One"},{"role":"user","content":"Two"}],"options":{},"expected":"error","covers":["alternation guard error at odd index"]},
+    {"id":"unsupported-role","messages":[{"role":"user","content":"One"},{"role":"tool","content":"Two"}],"options":{},"expected":"error","covers":["unsupported-role explicit error branch after alternation guard"]}
+  ]
+}

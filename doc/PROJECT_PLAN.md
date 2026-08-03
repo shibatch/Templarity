@@ -1350,10 +1350,11 @@ Planning estimate: four focused implementation sessions.
    authority, coverage, conflict, and per-file review. The retained
    qualification uses only project-owned synthetic sources and adds no model
    support claim or runtime requirement.
-2. **Current next task (T1.2):** capture deterministic rendered-byte,
-   structured-error, and host-tokenization fixtures with complete
-   request/result correlation for sources that separately pass admission.
-3. Implement raw-identity, canonicalization, AST-surface, and candidate-group
+2. **Complete (T1.2):** admitted three exact Mistral/Mixtral legacy revisions,
+   then captured deterministic rendered-byte, structured-error, and
+   host-tokenization fixtures with complete request/result correlation and
+   exercised-scope equivalence evidence.
+3. **Current next task:** implement raw-identity, canonicalization, AST-surface, and candidate-group
    tooling without making canonical matching a runtime requirement.
 4. Generate and validate inspectable registry entries, manifests, and an
    offline reproducibility report for the first allowlisted candidates.
@@ -1601,11 +1602,18 @@ The public, ungated official repositories and immutable commit/tree pairs were
 as were the decoded templates (1,058 bytes, raw SHA-256
 `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596`).
 Each complete tree lacked a root `LICENSE` and root `NOTICE` candidate, while
-the exact immutable model card declared `license: apache-2.0`. No source or
-derived fixture, model weight, tokenizer bundle, inference result, admission
-record, commit, or pull request was retained from that stopped attempt. These
-facts do not admit the candidates; T1.2 may resume only by creating and
-validating v2 records after this revised policy is qualified.
+the exact immutable model card declared `license: apache-2.0`. No artifact was
+retained from that stopped attempt. T1.2 subsequently recorded the project
+owner's exact-revision human coverage, conflict, per-file, attribution, and
+admission decisions in three v2 records. Each record passed the admission tool
+before its source evidence was retained. The admitted sources then produced a
+12-case AST-derived matrix per repository: nine rendered-byte observations and
+three structured errors, each with complete logical-request, profile,
+normalizer, null-processor, source, admission, and host-tokenization
+correlation. The common raw identity produced byte-identical outcomes over
+that exercised scope. No weights, tokenizer assets, token IDs, inference,
+runtime implementation, registry entry, or broader license-policy decision
+was added.
 
 | Exact official repository and observable variant | Immutable revision and source | Storage / owner | UTF-8 bytes | Renderer raw SHA-256 | License | Class |
 |---|---|---|---:|---|---|:---:|
@@ -2102,7 +2110,9 @@ or distribution decision.
   use the versioned in-tree or qualifying immutable model-card evidence route;
   record publisher authority, immutable revision/tree/path/byte count/raw hash,
   human coverage/conflict/per-file decisions, license, attribution, and notice
-  obligations; add AST-surface reports; generate fixtures for errors, undefined
+  obligations; T1.2 retained the exact Mistral legacy request/result and error
+  fixtures; next add AST-surface reports and raw/canonical identity tooling;
+  generate fixtures for errors, undefined
   values, JSON ordering, time, and render-only processor normalization. Label
   hash-sharing sets as candidate structural groups until oracle proof exists.
 - **T2:** start with the Tier 1 candidate, then parameterized Qwen and Mistral
@@ -2144,9 +2154,11 @@ or distribution decision.
 - Oracle tests must determine whether `continue_final_message` is useful and
   identical for each raw template; textual presence of a field name is not
   enough evidence.
-- Gemma 4's two hashes, the three Qwen hash pairs, the Mistral legacy triple,
-  the Mistral v0.3 pair, and the GPT-OSS pair are only candidate structural
-  groups pending exact output and error parity.
+- Gemma 4's two hashes, the three Qwen hash pairs, the Mistral v0.3 pair, and
+  the GPT-OSS pair are only candidate structural groups pending exact output
+  and error parity. The Mistral legacy triple has exact parity evidence for
+  the retained T1.2 12-case plan, but remains limited to that exercised scope
+  until the next raw-identity/canonicalization/AST candidate-group work.
 - Harmony HF-Jinja versus Rust equivalence, deterministic current-date
   injection, lossless token decode/re-tokenize behavior, error mapping, and
   response parser ownership remain adapter blockers.

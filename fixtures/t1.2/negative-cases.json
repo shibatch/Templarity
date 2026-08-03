@@ -1,0 +1,33 @@
+{
+  "schema":"templarity.t1.2-negative-inventory.v1",
+  "cases":[
+    "unknown-top-level-field",
+    "missing-top-level-field",
+    "wrong-schema",
+    "wrong-semantic-version",
+    "repository-revision-mismatch",
+    "repository-tree-mismatch",
+    "source-container-identity-mismatch",
+    "decoded-template-identity-mismatch",
+    "admission-identity-mismatch",
+    "capture-profile-mismatch",
+    "capture-environment-mismatch",
+    "capture-contract-mismatch",
+    "capture-plan-mismatch",
+    "capture-tool-mismatch",
+    "case-count-under",
+    "duplicate-case-id",
+    "request-identity-mismatch",
+    "processor-non-null",
+    "normalizer-mismatch",
+    "tokenizer-identity-mismatch",
+    "required-capabilities-mismatch",
+    "content-one-over",
+    "rendered-byte-count-mismatch",
+    "rendered-digest-mismatch",
+    "error-category-mismatch",
+    "error-message-mismatch",
+    "record-identity-mismatch",
+    "noncanonical-record"
+  ]
+}

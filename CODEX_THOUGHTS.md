@@ -940,3 +940,78 @@ baseline files, and five documentation checks. No CMake build or CTest applies
 because this follow-up changes only Python qualification, manifests, links,
 and documentation in a repository with no native implementation or build
 system.
+
+## 2026-08-03: T1.2 admitted Mistral legacy oracle fixtures
+
+The user supplied an explicit project-owner policy decision for exactly three
+immutable official Mistral AI revisions. I reacquired only the immutable
+README, tokenizer configuration, and complete recursive tree identities below
+`~/tmp/`; no weight, tokenizer model, gated artifact, or inference input was
+downloaded. Before retaining source bytes, I constructed one v2 admission
+record per revision with the supplied authority, exact-file coverage,
+conflict, per-file, attribution, copyright, policy-judgment, and final
+admission decisions. All three records passed failure-atomic publication
+through `admit_source.py`. The Apache-2.0 allowlist was not changed.
+
+After admission, I retained the exact README and `tokenizer_config.json`, tree
+evidence, and published records. I added a bounded 12-case AST-derived capture
+plan and failure-atomic offline capture tool. The plan exercises both initial
+system paths, every output branch, first/non-first user behavior, assistant
+EOS behavior, empty and Unicode content, generation-prompt presence states,
+the system-only empty loop, both alternation failures, and the explicit
+unsupported-role failure. Each of the three oracle records correlates the
+complete logical request, profile, no-op normalizer, null processor, tokenizer
+configuration identity, exact source and admission identities, rendered bytes
+or structured error, and host-tokenization contract. The three equal raw
+templates produced equal results for all 12 cases; the retained equivalence
+report limits that conclusion to the exercised scope and grants no runtime or
+canonical matching authority.
+
+I added closed, versioned T1.2 bounds, plan, oracle schema, contract/fixture/
+qualification manifests, a 28-case executed negative inventory, exact/one-over
+bounds checks, deterministic recapture, failure-injection and collision tests,
+network rejection, frozen-artifact checks, and residue rejection. No native
+source, build configuration, registry, fallback worker, tokenizer asset,
+token ID, model weight, or inference path was added. `doc/ARCHITECTURE.md`,
+`doc/ROADMAP.md`, and `doc/CODEMAP.md` do not exist in this repository; I
+inspected and updated the authoritative Templarity boundary and next target in
+`doc/PROJECT_PLAN.md` instead. No Debug build or CTest is applicable because
+this repository still has no native implementation or CMake build.
+
+The first adversarial review found that oracle cases did not explicitly retain
+the renderer-derived capability tuple, and that capture recorded but did not
+authenticate its plan/bounds identities or enforce final record/directory byte
+bounds. I added deterministic capability derivation and correlation, fixed
+plan/bounds authentication, both publication-size checks, and an executed
+capability-mismatch negative. This raised the negative inventory from 26 to 27
+cases and required a complete oracle and manifest recapture.
+
+The second adversarial review found that the capture records authenticated the
+plan, tool, environment, and T1.1 contract separately but did not bind the
+aggregate T1.2 contract identity. The tool now authenticates every artifact in
+the T1.2 contract manifest, recomputes its aggregate identity, and records that
+identity in every oracle. I added a contract-mismatch negative and executable
+exact-fit/one-over checks for message, rendered, record, and capture-directory
+byte bounds. This raised the inventory to 28 cases and again required complete
+recapture. The subsequent re-review found no deferred issue.
+
+Final verification passed in both reusable CPython 3.14 environments at both
+`PYTHONHASHSEED=1` and `987654`. Every T1.2 run revalidated three admissions,
+36 source/case outcomes, eight boundary checks, all 28 negative cases, five
+reproducibility/failure-atomic checks, three network rejections, 25 manifest
+artifacts, three equivalence members, 118 frozen artifacts, and residue
+hygiene. Complete T1.1 qualification passed in both environments with the
+unchanged 50/84/3/6/4/3/4/73/5 expected counts. Both T0.1 probes passed 31
+checks with normalized identity
+`sha256:9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`;
+applicable T0.3 schema, manifest, and frozen-baseline checks also passed. All
+21 T1.2 JSON artifacts passed duplicate-key parsing, the oracle schema passed
+Draft 2020-12 metaschema validation and validated all three records, Python
+AST parsing, Markdown links/newlines, non-executable artifact modes, frozen
+byte comparison, residue checks, and `git diff --check` passed.
+
+The final staged diff exposed upstream trailing spaces in the three exact
+README evidence files. Editing them would invalidate their admitted byte
+identities, so I added a narrow Git whitespace attribute for only those
+retained immutable README paths. No evidence byte changed, and the final diff
+check then passed.

@@ -1,0 +1,29 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://schemas.templarity.dev/templarity.t1.2-oracle-record.v1.schema.json",
+  "title":"Templarity T1.2 exact-source oracle record v1",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["schema","semantic_version","source","capture","cases","record_identity"],
+  "properties":{
+    "schema":{"const":"templarity.t1.2-oracle-record.v1"},
+    "semantic_version":{"const":1},
+    "source":{"$ref":"#/$defs/source"},
+    "capture":{"$ref":"#/$defs/capture"},
+    "cases":{"type":"array","minItems":12,"maxItems":12,"items":{"$ref":"#/$defs/case"}},
+    "record_identity":{"$ref":"#/$defs/sha"}
+  },
+  "$defs":{
+    "sha":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+    "identity":{"type":"string","minLength":1,"maxLength":512,"pattern":"^[^\\u0000]+$"},
+    "source":{"type":"object","additionalProperties":false,"required":["repository_url","revision","tree_identity","source_path","source_container_identity","decoded_template_identity","admission_record_identity"],"properties":{"repository_url":{"type":"string","format":"uri"},"revision":{"type":"string","pattern":"^[0-9a-f]{40}$"},"tree_identity":{"type":"string","pattern":"^[0-9a-f]{40}$"},"source_path":{"const":"tokenizer_config.json"},"source_container_identity":{"$ref":"#/$defs/sha"},"decoded_template_identity":{"$ref":"#/$defs/sha"},"admission_record_identity":{"$ref":"#/$defs/sha"}}},
+    "capture":{"type":"object","additionalProperties":false,"required":["compatibility_profile","reference_environment_identity","t1_1_contract_identity","t1_2_contract_identity","capture_plan_identity","capture_tool_identity"],"properties":{"compatibility_profile":{"const":"hf-transformers-b3a36037-cpython314-jinja316-v1"},"reference_environment_identity":{"$ref":"#/$defs/sha"},"t1_1_contract_identity":{"$ref":"#/$defs/sha"},"t1_2_contract_identity":{"$ref":"#/$defs/sha"},"capture_plan_identity":{"$ref":"#/$defs/sha"},"capture_tool_identity":{"$ref":"#/$defs/sha"}}},
+    "message":{"type":"object","additionalProperties":false,"required":["role","content"],"properties":{"role":{"type":"string","minLength":1,"maxLength":256},"content":{"type":"string","maxLength":4096}}},
+    "special":{"type":"object","additionalProperties":false,"required":["name","value","atomic"],"properties":{"name":{"enum":["bos_token","eos_token"]},"value":{"type":"string"},"atomic":{"const":true}}},
+    "request":{"type":"object","additionalProperties":false,"required":["schema","compatibility_profile","render_input_normalizer_identity","processor_identity","messages","special_tokens","tokenizer_identity","options"],"properties":{"schema":{"const":"templarity.t1.2-logical-render-request.v1"},"compatibility_profile":{"const":"hf-transformers-b3a36037-cpython314-jinja316-v1"},"render_input_normalizer_identity":{"$ref":"#/$defs/identity"},"processor_identity":{"type":"null"},"messages":{"type":"array","minItems":1,"maxItems":4,"items":{"$ref":"#/$defs/message"}},"special_tokens":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/special"}},"tokenizer_identity":{"$ref":"#/$defs/identity"},"options":{"type":"object","additionalProperties":false,"properties":{"add_generation_prompt":{"type":"boolean"}}}}},
+    "tokenization":{"type":"object","additionalProperties":false,"required":["schema","tokenizer_identity","add_special_tokens","template_owns_bos","template_owns_eos","generation_prompt_applied","required_special_tokens","tokenizer_mode","media_annotations"],"properties":{"schema":{"const":"templarity.tokenization-contract.v1"},"tokenizer_identity":{"$ref":"#/$defs/identity"},"add_special_tokens":{"const":false},"template_owns_bos":{"const":true},"template_owns_eos":{"const":true},"generation_prompt_applied":{"const":false},"required_special_tokens":{"type":"array","minItems":2,"maxItems":2,"items":{"$ref":"#/$defs/special"}},"tokenizer_mode":{"type":"null"},"media_annotations":{"type":"array","maxItems":0}}},
+    "success":{"type":"object","additionalProperties":false,"required":["kind","rendered_utf8","rendered_utf8_bytes","rendered_sha256","tokenization_contract"],"properties":{"kind":{"const":"success"},"rendered_utf8":{"type":"string","maxLength":65536},"rendered_utf8_bytes":{"type":"integer","minimum":0,"maximum":65536},"rendered_sha256":{"$ref":"#/$defs/sha"},"tokenization_contract":{"$ref":"#/$defs/tokenization"}}},
+    "error":{"type":"object","additionalProperties":false,"required":["kind","category","exception_type","message"],"properties":{"kind":{"const":"error"},"category":{"const":"reference_template_error"},"exception_type":{"const":"jinja2.exceptions.TemplateError"},"message":{"enum":["After the optional system message, conversation roles must alternate user/assistant/user/assistant/...","Only user and assistant roles are supported, with the exception of an initial optional system message!"]}}},
+    "case":{"type":"object","additionalProperties":false,"required":["id","covers","logical_request","logical_request_identity","required_capabilities","outcome"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9-]+$"},"covers":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},"logical_request":{"$ref":"#/$defs/request"},"logical_request_identity":{"$ref":"#/$defs/sha"},"required_capabilities":{"type":"array","minItems":1,"maxItems":4,"uniqueItems":true,"items":{"enum":["StringContent","System","GenerationPrompt","ToolResults"]}},"outcome":{"oneOf":[{"$ref":"#/$defs/success"},{"$ref":"#/$defs/error"}]}}}
+  }
+}

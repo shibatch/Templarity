@@ -1,0 +1,12 @@
+{
+  "schema":"templarity.t1.2-development-bounds.v1",
+  "semantic_version":1,
+  "scope":"offline T1.2 oracle capture and qualification only; not production ABI limits",
+  "sources":3,
+  "cases_per_source":12,
+  "messages_per_case":4,
+  "message_content_utf8_bytes":4096,
+  "rendered_utf8_bytes":65536,
+  "record_json_bytes":262144,
+  "capture_directory_bytes":1048576
+}
