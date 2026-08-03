@@ -1,8 +1,9 @@
 # Templarity
 
 Templarity is an independent, bounded Hugging Face chat-template renderer
-project. T1 reference and registry tooling is the current phase; no production
-renderer has been implemented.
+project. Phase T1 reference and registry-candidate tooling is complete; T2.1,
+the native build/test skeleton and bounded core interfaces, is the current
+next task. No production renderer has been implemented.
 
 Project documents:
 
@@ -23,6 +24,9 @@ Project documents:
 - [T1.2 retained fixture manifest](fixtures/t1.2/fixture-manifest.json)
 - [T1.3 identity and candidate-tooling contract manifest](contracts/t1.3/contract-manifest.json)
 - [T1.3 retained fixture manifest](fixtures/t1.3/fixture-manifest.json)
+- [T1.4 registry-candidate contract manifest](contracts/t1.4/contract-manifest.json)
+- [T1.4 retained candidate-package manifest](fixtures/t1.4/package-manifest.json)
+- [T1.4 offline reproducibility report](qualification/t1.4/reproducibility-report.json)
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
@@ -42,8 +46,12 @@ decisions. T1.2 admits three exact Mistral/Mixtral legacy revisions and retains
 deterministic rendered-byte, structured-error, host-tokenization, correlation,
 and exercised-scope equivalence fixtures. T1.3 adds bounded raw-identity,
 development canonicalization, parser-bound AST-surface, and same-raw
-candidate-group tooling. Inspectable registry entries, manifests, and the
-offline reproducibility report are the current T1 next task.
+candidate-group tooling. T1.4 publishes one closed development-only registry
+candidate for that shared raw identity, with three ordered provenance members,
+separate contract/package/qualification manifests, and a four-configuration
+offline reproducibility report. It adds no formatter identifier, supported-
+capability claim, native conformance, runtime registry loader, or dispatch
+authority.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

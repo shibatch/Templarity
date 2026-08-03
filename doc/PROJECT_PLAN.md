@@ -85,6 +85,13 @@ capabilities, formatter parameters, provenance, and conformance evidence. It
 may be embedded in the native runtime or distributed as a separately
 authenticated immutable artifact.
 
+The retained T1.4 `registry-candidate` package is a development review artifact,
+not this verified registry. Its closed candidate-only discriminator records
+that no native formatter exists, native conformance has not been performed,
+and no runtime or dispatch authority exists. Promotion to an accepted entry
+requires every Section 7.3 field and the later T2 native evidence; T1.4 does
+not reserve a formatter identifier or final runtime registry format.
+
 The initial registry update model is release-based. Remote registry updates
 and registry signing are separate decisions and are not required for the first
 implementation.
@@ -318,6 +325,13 @@ compute the canonical identity itself. A caller-provided canonical hash never
 authorizes native execution.
 
 ### 7.3 Registry lookup
+
+This section defines accepted native runtime entries. The T1.4 development
+registry-candidate schema is deliberately separate and cannot represent an
+accepted, loadable, or dispatch-authorized entry. Its exercised capability
+tuples, parser-bound surface observations, and special-token references are
+review evidence only; they are not supported capabilities, formatter
+requirements, immutable parameters, or conformance results.
 
 An initial native lookup key includes at least:
 
@@ -1195,6 +1209,13 @@ semantics may participate in a chat-specific model key.
 
 ### 15.3 Native formatter
 
+Before T2 native conformance, qualification of a T1.4 registry candidate must
+instead prove its closed candidate-only state, one-entry/three-provenance-
+member correlation, exact retained evidence identities, deterministic package
+bytes, and absence of affirmative formatter, supported-capability,
+conformance, token-ID, runtime-lookup, or dispatch claims. This publication
+qualification does not satisfy any native formatter check below.
+
 Before formatter conformance begins, verify that the registry candidate's
 official revision and exact path resolve to the recorded bytes, that the
 recorded license evidence covers that file, and that attribution and `NOTICE`
@@ -1384,7 +1405,7 @@ contractual purpose; tests do not justify retaining dead defense-in-depth.
   machine-readable numeric/limit/state contracts, fixtures, and offline
   qualification evidence.
 
-### Phase T1: Python reference and registry tooling — current phase
+### Phase T1: Python reference and registry tooling — complete
 
 Planning estimate: four focused implementation sessions.
 
@@ -1409,10 +1430,21 @@ Planning estimate: four focused implementation sessions.
    report and candidate publication. Qualification independently reconstructs
    the retained artifacts once. The Mistral legacy group binds only the exact
    shared raw identity and the T1.2 27-case exercised equivalence.
-4. **Current next task:** generate and validate inspectable registry entries, manifests, and an
-   offline reproducibility report for the first allowlisted candidates.
+4. **Complete (T1.4):** published one closed, inspectable development-only
+   registry candidate for the shared Mistral/Mixtral legacy raw identity, with
+   three ordered provenance members, separate acyclic contract/package/
+   qualification manifests, and an offline report built from exactly four
+   environment-slot/hash-seed observations. Exercised capabilities remain
+   separate from support claims; no formatter identity, immutable parameters,
+   native conformance, token-ID evidence, runtime lookup, or dispatch authority
+   was added.
 
 ### Phase T2: First verified native formatters
+
+Current phase. **Current next task: T2.1**, the native build/test skeleton,
+bounded core types, formatter interface, and common escaping/output helpers
+behind the frozen candidate ABI. T1.4 candidate publication is review input
+for this work and is not an accepted registry entry.
 
 Planning estimate: six to eight focused implementation sessions. The range
 allows the Qwen and Mistral tool/reasoning variants to split when their error
@@ -2170,7 +2202,9 @@ or distribution decision.
   obligations; T1.2 retained the exact Mistral legacy request/result and error
   fixtures; T1.3 retained parser-bound AST-surface reports, versioned
   raw/canonical identities, and a same-raw candidate group without granting
-  runtime authority;
+  runtime authority; T1.4 retained one inspectable development-only candidate
+  with three provenance members and a four-observation offline reproducibility
+  report, still without native, accepted-registry, or dispatch authority;
   generate fixtures for errors, undefined
   values, JSON ordering, time, and render-only processor normalization. Label
   hash-sharing sets as candidate structural groups until oracle proof exists.

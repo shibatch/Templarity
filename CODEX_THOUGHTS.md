@@ -1313,3 +1313,198 @@ Clarified that T1.3 manifest path validation is a repository-integrity and
 reproducibility check, not an independent security boundary against a writer
 who can also change the repository. This documentation-only correction changes
 no contract, artifact identity, qualification result, or implementation.
+
+## 2026-08-03: T1.4 inspectable registry-candidate publication
+
+The user requested the final Phase T1 task from merged PR #8. I confirmed PR
+#8 was merged, fetched `origin/main`, verified that its `d184ad22179ca7aba379d5a36995443dcf7a9c63`
+tip contains both required T1.3 commits, fast-forwarded local `main`, and
+created `t1.4-inspectable-registry-publication`. Before editing, I recomputed
+the frozen T1.3 contract, fixture, qualification, candidate-file, and semantic
+identities; all matched the supplied values. I inspected all existing project
+documents and the complete T0.2, T0.3, and T1.1-T1.3 tooling boundaries.
+
+I added a closed T1.4 contract, policy, 17 development bounds, four Draft
+2020-12 schemas, a bounded offline publisher, one retained registry-candidate
+record, a separate package manifest, four normalized positive observations, a
+qualification-owned report builder, the retained reproducibility report, a
+34-case real-boundary negative inventory, and a separate qualification
+evidence manifest. The candidate contains one shared raw-identity entry and
+three ordered exact-revision provenance members. Its discriminator states
+that the native formatter is not implemented, native conformance was not
+performed, final token-ID evidence is unavailable, and runtime dispatch
+authority is none. Exercised capability tuples and direct T1.3 surface
+observations remain explicitly separate from native support or formatter
+requirements.
+
+The publisher builds one invocation-scoped authenticated context. It reads 19
+unique direct artifacts exactly once: the T1.4 manifest and seven-artifact
+contract closure, plus eleven immediate upstream files covering the three
+T1.3 manifests, candidate group, three reports, normalizer manifest/contract,
+and capability manifest/vocabulary. It uses the retained environment verifier
+but does not reacquire a source, rerun admission, reopen oracle bodies,
+reconstruct reports, or parse Jinja. It stages canonical 0644 files below
+`~/tmp/` and publishes the complete repository-relative package directory with
+Linux atomic no-replace semantics.
+
+Early smoke runs failed closed four times before publication. I initially
+counted ten direct upstream files instead of eleven, treated older T0.2/T0.3
+manifest metadata as forbidden rather than validating their required tuple,
+set the aggregate input bound for upstream bytes without the T1.4 contract
+closure, and compared parser/raw identities in the T1.3 report's
+canonicalization object even though the frozen report stores them in its
+environment and source sections. I corrected the exact inventory, separated
+closed T1.4 entries from metadata-bearing frozen entries, raised the measured
+all-input bound to 131,072 bytes, and correlated each frozen identity at its
+authoritative location. A schema review then corrected the frozen equivalence
+result spelling and retained special-token occurrence `context`. No failed
+smoke created an output or publication residue.
+
+I captured exactly four positive observations using the reusable frozen
+CPython environments: A/1, A/987654, B/1, and B/987654. Every run published
+candidate identity
+`sha256:28cbe015d6e3b86e4d977aabfaf47d03599994d851478c8f2374f1bb61e250dc`
+and package identity
+`sha256:928f79559cb102b35b4f1c9327630492198ce6d1c3ca6f5e5f6640016190565e`.
+The candidate and package files were byte-identical in all four runs. I then
+ran the report builder once over those four retained observations. The report
+identity is
+`sha256:5b1f09bf371d9797f0d8ffc243288f07a34a85fd3b07d803d219c77109f9a0e0`;
+the final T1.4 contract identity is
+`sha256:36cc7e91b410624dc5a95c83b924e88a40564b596f30e369b91dbb8a5c3ac9e3`,
+and publisher identity is
+`sha256:a50a7747792eb02e94f749c18f958f60bca1124a210b3c9a328e517ee8bd6b8b`.
+
+Environment A/seed 1 full qualification passed 11 schema/metaschema and
+retained-instance checks, all 17 exact/one-over bounds, 19 single-pass direct
+reads, one candidate/package/report retained reconstruction, 12 manifest
+artifacts, three mode-selection rejections, atomic publication/mode checks,
+network and residue gates, all 34 negatives, and 155 frozen artifacts. The
+negative categories are six strict JSON/schema, four contract, six immediate
+upstream, four candidate/package, eight report-ingress, and six publication
+cases. During self-review I removed a second package reconstruction that had
+existed only for single-pass counting and changed the duplicate-future-key
+case to exercise the one-entry package schema rather than duplicate a
+provenance member; the final full run passed after both fixes.
+
+A final bound audit then made the one-entry maximum and package/observation/
+report JSON shape and string bounds explicit at their construction boundaries.
+That changed the T1.4 contract and publisher identities, so I discarded the
+preliminary observations and captured the final four configurations again
+before rebuilding the retained report. I misspelled
+`PYTHONDONTWRITEBYTECODE` for the first B/987654 attempt; the environment gate
+rejected it before observation or publication. The correctly spelled rerun
+passed. That rejected import created three `__pycache__` directories, which
+the final residue gate found; I removed only those generated directories and
+the complete final full qualification then passed with the same expected
+counts.
+
+The required T1.3 full regression passed once in environment A/seed 1 with its
+frozen 7/17/134/10/52/4/2 and single-pass counts. The selected T0.3 schema,
+capability, manifest, and frozen-baseline checks passed with counts 5/22/30/10.
+My first T0.3 command mistakenly repeated the abbreviated `--check` option, so
+`argparse` retained only the last selection; I did not count that run and
+reran the correct comma-separated `--checks` selection successfully. Exact
+Git comparison found no path or byte change under all frozen T0.1-T1.3
+selections.
+
+Final static verification strictly parsed and canonical-byte-checked all 17
+T1.4 JSON files, parsed all three Python files, validated the four schemas and
+seven retained instances with Draft 2020-12, checked shell syntax, Markdown
+links and final newlines, modes, generated residue, and `git diff --check`.
+I updated `PROJECT_PLAN.md`, `T1_REFERENCE_TOOLING.md`, `AGENTS.md`, and the
+README only after the implementation and qualification passed: T1.4 and Phase
+T1 are complete, and T2.1 is now the current next task. Section 19's research
+conclusions are unchanged. `doc/ARCHITECTURE.md`, `doc/ROADMAP.md`, and
+`doc/CODEMAP.md` remain absent by project design and were not created. This
+repository still has no native implementation, CMake project, Debug build, or
+CTest suite, so no native build or CTest invocation applies and there were no
+failed native tests to record.
+
+## 2026-08-03: T1.4 real-boundary qualification follow-up
+
+The user supplied the PR review's two blocking findings and requested the
+T1.4 follow-up without changing the accepted candidate design. I replaced the
+simulated maximum-comparator loop with exact-fit and one-over checks through
+the real contract/upstream authentication, context aggregation, candidate and
+package construction/serialization, observation construction, report
+construction, and atomic package-publication paths. The qualification now
+finds each effective generation boundary against a refreshed contract closure
+in an isolated repository copy, then proves that exact value succeeds and the
+next input fails. The 17-bound inventory and all publisher/contract semantics
+remain unchanged.
+
+The report builder now generates the current authenticated package once and
+requires each external observation to have canonical bytes with one final
+newline, the exact closed field/type shape, the current contract, publisher,
+profile, environment-lock and T1.3 identities, and the exact current candidate
+and package bytes, hashes, and semantic identities. I added synchronized
+substitution, unknown-field, type, and non-canonical negative cases. I also
+reclassified `duplicate-future-lookup-key` as the package-schema test it
+actually is. This yields 39 negatives: 7 strict JSON/schema, 4 contract, 6
+upstream, 3 candidate, 13 report, and 6 publication cases. No A/B security or
+cryptographic distinction was introduced.
+
+The first full run after the code change reached the manifest gate and failed
+as expected because the qualification evidence manifest still described the
+old tooling bytes; I updated that retained evidence and the expected counts.
+The deadline-wrapped environment-A/seed-1 T1.4 full qualification then passed
+all recorded gates, including 17 real exact/one-over bounds, 39 negatives, 12
+manifest artifacts, and 155 frozen T0.1-T1.3 artifacts. The independently
+invoked deadline-wrapped report CLI also reproduced the retained report byte
+for byte. Candidate, package, four observation, report, contract, and
+publisher identities remain unchanged. I inspected `doc/PROJECT_PLAN.md` and
+found its authoritative design and Section 19 conclusions current; only the
+qualification details in `doc/T1_REFERENCE_TOOLING.md` required revision.
+`doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent. There
+is still no native build system or CTest suite, so no Debug build or CTest was
+applicable and there were no failed native tests.
+
+## 2026-08-03: T1.4 pre-read resource-bound follow-up
+
+The user supplied a further PR review identifying that repository artifacts
+and report observations were stat-checked only after `Path.read_bytes()` had
+already allocated their complete contents. I reused the frozen
+`read_bounded_file()` helper at both actual file-ingress boundaries. The T1.4
+invocation reader now applies fixed 64 KiB per-file and aggregate bootstrap
+ceilings while authenticating its contract closure. After the bounds are
+authenticated, it rejects each upstream file from its stat size when the file
+exceeds either its manifest-declared size or the remaining aggregate capacity.
+The report CLI similarly applies the authenticated observation byte bound
+before reading each caller-supplied observation.
+
+Qualification adds four explicit pre-read checks. Sparse one-over files avoid
+allocating the rejected payloads, and a qualification-only `Path.read_bytes()`
+mock turns any accidental read into a test failure. These checks cover the
+bootstrap file ceiling, authenticated manifest-declared size, remaining
+authenticated aggregate capacity, and report observation ceiling. No retry,
+recovery framework, or A/B security distinction was added.
+
+Because the publisher bytes changed, I refreshed the T1.4 contract closure and
+captured all four observations through their deadline-wrapped A/1, A/987654,
+B/1, and B/987654 CLI invocations. I rebuilt the report through its
+deadline-wrapped CLI and ran deadline-wrapped environment-A/seed-1 full T1.4
+qualification. All four captures passed with the unchanged candidate identity
+`sha256:28cbe015d6e3b86e4d977aabfaf47d03599994d851478c8f2374f1bb61e250dc`
+and package identity
+`sha256:928f79559cb102b35b4f1c9327630492198ce6d1c3ca6f5e5f6640016190565e`.
+Full qualification passed 17 real bound paths, four pre-read file bounds, 39
+negative cases, 12 manifest artifacts, and 155 frozen artifacts. The new
+contract identity is
+`sha256:0d1b974f3f40d70ac54a58e94d6cc82716442b66506c66b24493e96aba14a8f3`,
+publisher identity is
+`sha256:504e2de6ad9ea93da62c8d7551c492b1ef6db24ea10bded9286ec235ec26e9f6`,
+and report identity is
+`sha256:c4a50872dd944278485c42a5b62de718fc33466d7f413aaa1319eeca8923a9df`.
+
+Final inspection passed Python AST parsing, canonical T1.4 JSON, all contract,
+package, and evidence manifest byte/hash checks, aggregate contract identity,
+documentation final newlines, generated-residue hygiene, and
+`git diff --check`. Frozen T0.1-T1.3 paths remain byte-identical to the T1.4
+base, and the retained candidate/package files remain byte-identical to the
+previous PR head. I inspected `doc/PROJECT_PLAN.md`; its implementation phase
+and Section 19 research conclusions remain current, while only
+`doc/T1_REFERENCE_TOOLING.md` required updated boundary and identity details.
+`doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent. There
+is still no native build system or CTest suite, so no Debug build or CTest was
+applicable and there were no failed native tests.

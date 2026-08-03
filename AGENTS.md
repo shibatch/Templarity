@@ -4,12 +4,17 @@ These instructions apply to the entire repository.
 
 ## Project status
 
-Templarity is in the T1 reference and registry tooling phase. The repository
+Templarity has completed the T1 reference and registry-candidate tooling phase.
+The current next task is T2.1, the native build/test skeleton and bounded core
+interfaces behind the frozen candidate ABI. The repository
 contains the design contract in `doc/PROJECT_PLAN.md` and development-only
 Python qualification tooling for the frozen reference profile and source
-admission. It does not yet contain a production implementation, build system,
-or registered CTest suite. Do not infer a production implementation language,
-dependency, package layout, or CI platform from qualification tooling.
+admission, oracle evidence, identity analysis, and candidate publication. It
+does not yet contain a production implementation, build system, or registered
+CTest suite. The retained T1.4 registry candidate has no native formatter,
+accepted-registry, runtime lookup, or dispatch authority. Do not infer a
+production implementation language, dependency, package layout, or CI
+platform from qualification tooling.
 
 ## Authoritative documentation
 
