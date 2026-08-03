@@ -4,9 +4,11 @@
 
 T1.1 provides development and publication tooling only. It does not add a
 production renderer, registry, Python worker, fallback implementation, public
-ABI, model-support claim, or runtime dependency. The runner executes only a
-project-owned synthetic template during this phase; model-specific oracle
-fixtures remain T1.2 work.
+ABI, native formatter, or runtime dependency. T1.1 qualification executes
+project-owned synthetic templates. T1.2 separately retains admission-gated
+oracle fixtures for three exact Mistral/Mixtral legacy revisions; this is
+development evidence, not runtime dispatch authority or a general family
+support claim.
 
 The tooling consumes the frozen
 `hf-transformers-b3a36037-cpython314-jinja316-v1` profile without changing it.
@@ -182,3 +184,68 @@ negative inventory, environment linkage, manifest identities, the frozen T0
 baseline, and documentation hygiene. An empty selection is an error. The
 expected normalized outputs and all retained synthetic material are covered by
 the T1.1 manifests.
+
+## T1.2 exact-source oracle capture
+
+T1.2 applies the project owner's explicit policy decision only to the three
+immutable revisions listed in
+[`capture-plan.json`](../contracts/t1.2/capture-plan.json): Mistral 7B Instruct
+v0.1, Mistral 7B Instruct v0.2, and Mixtral 8x7B Instruct v0.1. Each published
+v2 admission record binds the official repository URL, commit, tree, complete
+tree inventory, exact `README.md` and `tokenizer_config.json` bytes, decoded
+template identity, Apache-2.0 redistribution record, and the supplied human
+coverage, conflict, per-file, attribution, and final-admission decisions. The
+privacy-policy text in `extra_gated_description` is recorded as reviewed and
+treated by that exact-revision decision as an access/data-handling notice, not
+a conflicting redistribution term. This does not expand the Apache-2.0-only
+allowlist.
+
+Only after all three records passed `admit_source.py` did the repository retain
+the evidence and invoke
+[`capture_oracles.py`](../tools/t1_2/capture_oracles.py). Capture is offline,
+locale/timezone/hash-seed/bytecode fixed, network guarded, bounded, and
+failure-atomic: it stages the complete three-record directory below `~/tmp/`
+and publishes it with Linux `renameat2(RENAME_NOREPLACE)` only after every case
+succeeds. A destination created after preflight is never replaced. It neither loads
+tokenizer assets nor downloads model weights, runs inference, or performs Hub
+access.
+
+The 27-case AST-derived plan covers initial-system selection, the user and
+assistant branches, first-user behavior with and without a system message,
+multi-turn alternation, empty and Unicode content, absent/false/true generation
+prompt states, the empty loop after a system-only request, both alternation
+guard failures, the explicit unsupported-role failure, enabled/disabled/null
+`continue_final_message`, missing/null/empty BOS and EOS values, and
+missing/null user, system, and assistant content. Every retained case embeds the complete frozen
+`templarity.render-request.v1`; every success embeds the complete frozen
+`templarity.render-result.v1`. The wrapper separately retains request/result
+identities, outer profile/fallback policy, exact source/admission correlation,
+or a structured reference error. The
+shared raw template produced equivalent outcomes for the exercised plan; the
+[`equivalence report`](../fixtures/t1.2/equivalence-report.json) expressly does
+not create a canonicalization rule, registry entry, or claim beyond those
+cases. The tokenizer identity authenticates the separate
+[`development-tokenizer-contract.json`](../contracts/t1.2/development-tokenizer-contract.json).
+That contract is configuration-correlation evidence only, not a complete
+tokenizer asset, behavior, vocabulary, merge table, or token-ID identity.
+Its identity is SHA-256 over the exact retained UTF-8 file bytes, including
+formatting and the final newline; it is not a canonical-JSON identity.
+Each planned error records the exact expected exception type and message. The
+capture tool catches only the pinned reference render call and retains an error
+only on a complete expectation match. Observation decoding, result
+construction, and result validation occur outside that exception boundary, so
+their unexpected `TypeError` or other failures stop capture as internal faults.
+
+Run the complete T1.2 qualification from either frozen environment:
+
+```sh
+env -i LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
+  "$QUALIFICATION_PYTHON" qualification/t1.2/verify.py
+```
+
+The suite revalidates all admissions, recaptures all 81 source/case outcomes,
+checks exact and one-over bounds, executes every negative-inventory case,
+tests failure atomicity, atomic no-replace publication and a raced destination,
+rejects incomplete deterministic environments and network access, verifies
+all manifests and correlations, proves frozen T0/T1.1 paths unchanged, and
+rejects generated Python, tokenizer, and model residue.

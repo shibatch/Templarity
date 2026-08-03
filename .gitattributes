@@ -1,0 +1,2 @@
+# Retained immutable upstream evidence must remain byte-for-byte exact.
+fixtures/t1.2/sources/*/README.md whitespace=-blank-at-eol
