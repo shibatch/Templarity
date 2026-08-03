@@ -1115,3 +1115,201 @@ required status 124. I then reran all four T1.2 environment/seed combinations,
 both T1.1 and T0.1 environment checks, and the applicable T0.3 checks through
 the retained wrapper; all passed with the same counts and identities reported
 above.
+
+## 2026-08-03: T1.3 identity and candidate-group tooling
+
+The user requested the next T1 development session after PR #7. I first
+confirmed through GitHub and a fresh `main` fetch that PR #7 was merged and
+that merged `main` contains `b1c446c4f3eeceb530a84c98f326b7e04e2fe0a4`.
+I fast-forwarded local `main` without rewriting history and created the focused
+`t1.3-template-identity-candidate-tooling` branch.
+
+I added closed T1.3 bounds, parser-environment, conservative versioned AST
+canonicalizer, and candidate-group policy contracts; two Draft 2020-12
+schemas; one bounded offline failure-atomic analysis tool; three retained
+source-specific reports; one same-raw candidate group; complete manifests; and
+a 52-case executed negative inventory. The tool strictly reopens the admitted
+T1.2 containers and records, recomputes the 1,058-byte raw template identity,
+uses the frozen Transformers-created Jinja parser environment, rejects unknown
+AST nodes, fields, scalars, and bounds, and keeps direct surface observations
+separate from derived classifications. Canonical and AST identities are bound
+to the exact parser/profile/canonicalizer environment and grant no registry or
+runtime authority. The candidate builder is order-independent, rejects mixed
+requirements tuples and cross-raw promotion, and authenticates the exact T1.2
+27-case plan, all three oracle identities, and the exercised equivalence
+report.
+
+The first tool execution failed closed before publication because I used the
+wrong existing admission field name for decoded byte count; I corrected it to
+`decoded_utf8_bytes`. The next execution exposed the `ToolResults` capability
+derived by the retained unsupported-role error request. I added that fact to
+the exercised capability allowlist without turning it into a success-support
+claim. A later adversarial review added per-report requirements contexts,
+exact-fit execution for AST/report/group/publication bounds, strict distinct
+occurrence shapes in the report schema, and an actual count of 134 compared
+frozen artifacts. The retained raw identity is
+`sha256:796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596`,
+the canonical identity is
+`sha256:bfa54346f747e52c74c29c7e0b480b59fd1f0c692696de6429a2dba0cbebc4aa`,
+and the AST-root identity is
+`sha256:e5a68fa9dd1a8b01b06d01bdb58ae07b0d039723aeac29bac59d500159e05737`.
+
+The completed T1.3 qualification passed seven contract/schema checks,
+17 exact-fit bound paths, 134 frozen artifacts, nine manifest artifacts, all
+52 negative cases, four retained positive artifacts, and three deterministic
+order/hash-seed checks. I updated `doc/PROJECT_PLAN.md` only after that pass:
+T1.3 is complete and inspectable registry entries, manifests, and the offline
+reproducibility report are now the current next task. No production renderer,
+registry entry, native formatter, runtime canonical matching, model source,
+tokenizer asset, weight, inference, network authority, build system, or CTest
+suite was added.
+
+Final T1.3 qualification passed in both reusable CPython 3.14 environments
+with both `PYTHONHASHSEED=1` and `987654`, for four complete runs. Every run
+executed all 52 negative cases and reported the frozen expected
+7/17/134/9/52/4/3 counts. The complete T1.2 and T1.1 suites passed in both
+environments; both T0.1 probes passed 31 checks with normalized identity
+`sha256:9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`;
+and the applicable T0.3 schema, manifest, and frozen-baseline checks passed.
+The deadline wrapper normal and status-124 paths passed. Independent static
+verification strictly parsed all 15 T1.3 JSON files, validated both schemas
+against Draft 2020-12 and all four retained instances, parsed both Python
+files, checked shell syntax, Markdown links and final newlines, artifact modes,
+generated residue, frozen paths, and `git diff --check`.
+
+The first T1.2 regression attempt found the `__pycache__` created by my early
+explicit syntax compilation; I removed that exact generated directory and
+reran the complete regression successfully. The first T1.1 regression then
+rejected a new command example containing `$HOME/tmp/`, because its historical
+documentation guard permits only the project-standard `~/tmp/` spelling. I
+corrected the example and reran T1.1 successfully in both environments. No
+failed native test exists to report: this repository still has no native
+implementation, CMake build, or CTest suite.
+
+The final adversarial inventory review added a separately executed missing-
+oracle-evidence case, raising the negative total from 51 to 52; all four T1.3
+environment/seed runs passed again. One attempted seed-987654 invocation
+misspelled `PYTHONDONTWRITEBYTECODE`; the environment gate rejected it before
+qualification, and I reran that exact configuration with the correct variable
+successfully. Imports before that gate created Python caches in the three T1
+tool directories; the final residue check found them, and I removed those exact
+generated directories before repeating the clean final gate.
+
+## 2026-08-03: PR #8 T1.3 authentication follow-up
+
+The follow-up review demonstrated three fail-open qualification gaps. The
+T1.3 contract authenticator accepted any self-consistent artifact list rather
+than the frozen inventory, the candidate builder trusted mutually consistent
+report fields without reconstructing them from T1.2 evidence, and three
+negative cases simulated rejection instead of invoking their named boundary.
+
+I froze the ordered 32-path contract inventory in the analysis tool and now
+require every manifest path to be a canonical, root-contained repository-
+relative file before checking its exact bytes and SHA-256. The candidate
+builder now reopens each admission and source, reconstructs the complete
+analysis report under the authenticated parser and canonicalizer, requires
+exact report equality, and correlates repository, admission, container, and
+decoded-template identities with the corresponding T1.2 oracle. The contract
+identity is now
+`sha256:043d507a0900696ae9a2d02f5739849573e3eb50b867e034933267aee25e75ad`;
+the raw, canonical, parser, and AST-root identities remain unchanged. The
+regenerated candidate record identity is
+`sha256:ac9e86f33362388371e8f5b2319aad69d6fae2570d84f59469628611883a67ae`.
+
+The negative inventory now has 55 cases. It executes missing-manifest-member,
+manifest-path-escape, and uniformly forged report-tuple attacks. The canonical
+identity mutation is passed to the real candidate builder with a recomputed
+report identity; the candidate byte one-over case runs the complete CLI and
+publication path; and generated residue is passed to the same repository
+residue validator used by the positive qualification gate. No frozen
+T0.1--T1.2 artifact, Section 19 conclusion, T1.3 semantic scope, runtime
+authority, registry entry, model asset, inference path, or network behavior
+changed. `doc/PROJECT_PLAN.md` was updated only to describe the strengthened
+current T1.3 evidence boundary; its phase order and next task remain current.
+
+All four T1.3 environment/seed combinations passed with expected counts
+7/17/134/9/55/4/3. T1.2 passed in both frozen CPython environments, T1.1
+passed in environment A and then environment B, both T0.1 probes passed 31
+checks with normalized identity
+`sha256:9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`,
+and the applicable T0.3 schema, manifest, and frozen-baseline checks passed.
+The first concurrent T1.1-B run failed because the two independent suites
+observe a shared `~/tmp/templarity-t1.1-publication-*` namespace and mistook
+the other suite's active scratch file for residue; its isolated rerun passed.
+An initial T0.3 attempt with the frozen T1 environment failed at import because
+that environment deliberately omits `jsonschema`; a full system-environment
+attempt then reached the known historical phase-status assertion, so the
+applicable three T0.3 checks were selected explicitly and passed. This
+repository still has no CMake project, Debug build, native test target, or
+CTest suite, so no Debug build or CTest invocation is applicable and there are
+no failed native tests to report.
+
+## 2026-08-03: PR #8 T1.3 single-pass simplification
+
+The project owner requested a pre-merge simplification that preserves T1.3
+scope while removing repeated validation between internal functions. I added
+the normative trust/fault/control-cost rule to `doc/PROJECT_PLAN.md` and its
+mandatory short form to `AGENTS.md`: validate externally mutable inputs at
+their ingress, carry authenticated facts forward, require a concrete actor,
+asset, boundary, consequence, insufficiency, and measured cost before adding a
+security control, and do not invent recovery for arbitrary internal bugs or
+reinterpret the frozen T0.3 lifecycle.
+
+The successful analysis path now constructs one invocation-scoped `AnalysisContext`.
+One CLI invocation authenticates the contract, parser environment, and T1.2
+evidence once; reads each of the three admissions/source containers once;
+constructs each report once; and builds the candidate without filesystem
+access, parser construction, source reconstruction, admission revalidation,
+or report regeneration. Qualification-only monkeypatch counters prove the
+exact 1/1/1/3/3/1 call pattern and forbid filesystem reads during candidate
+construction. Full qualification independently reconstructs the three
+reports and candidate once. The canonical-tamper and uniformly forged-report
+cases are implementation-correctness checks at this retained-artifact
+boundary, not claims of protection from a repository writer who can also
+change the verifier and hashes.
+
+The real manifest inventory/path, strict JSON/schema/bounds, source/admission/
+oracle correlation, failure-atomic no-replace publication, collision,
+residue, artifact-mode, and network-rejection boundaries remain. I removed
+the `mixed-profile`, `mixed-normalizer`, and
+`unverified-cross-raw-promotion` inventory cases because they mutated values
+only after ingress inside the single process; the negative inventory is now
+52. Full qualification is an explicit mandatory `--mode full`; the three
+other environment/hash combinations use explicit `--mode reproducibility`
+and execute only environment authentication and complete four-artifact
+positive recapture. Missing or unknown mode is rejected.
+
+Environment A/hash seed 1 full qualification passed 7 contract checks, 17
+exact-fit/one-over paths, 134 frozen artifacts, ten manifest artifacts, 52
+negatives, four positive artifacts, one four-artifact retained
+reconstruction, the ten-call single-pass proof, two mode-selection
+rejections, and two deterministic order/recapture checks. Lightweight
+reproducibility passed for A/987654, B/1, and B/987654, each matching all four
+retained artifacts. The complete T1.2 and T1.1 suites and the T0.1 31-check
+probe passed once in environment A; the T0.1 normalized identity remains
+`sha256:9be4d35a6f675c81cdb2060410a3d604a38fc70d01d337fca32317d2660418d0`.
+Applicable T0.3 schema, manifest, and frozen-baseline checks passed. All 147
+selected retained T0.1--T1.2 paths are byte/path-identical to starting commit
+`7d4753a351a3c9e27408870c68713c0d12884731`. Strict JSON, Draft 2020-12,
+Python AST, shell syntax, Markdown links/final-newlines, artifact modes,
+generated residue, and `git diff --check` passed. There is still no CMake
+project, Debug build, or CTest suite, so no native build or CTest applies.
+
+The informational full-qualification wall time was 36.29 seconds before and
+19.01 seconds after; it is not a frozen gate. The T1.3 contract identity
+changed from
+`sha256:043d507a0900696ae9a2d02f5739849573e3eb50b867e034933267aee25e75ad`
+to
+`sha256:0b0725812feef10f6fc02d665e05fa47ab68e3852340b93a73ded43069b095a1`,
+and the candidate identity changed from
+`sha256:ac9e86f33362388371e8f5b2319aad69d6fae2570d84f59469628611883a67ae`
+to
+`sha256:cdabb90857fc36a0f4a0f812ad28a65bcd34d8170b271acbb876e876fda5a91c`.
+The raw, canonical, parser, and AST-root semantic identities are unchanged.
+
+## 2026-08-03: PR #8 repository-integrity wording follow-up
+
+Clarified that T1.3 manifest path validation is a repository-integrity and
+reproducibility check, not an independent security boundary against a writer
+who can also change the repository. This documentation-only correction changes
+no contract, artifact identity, qualification result, or implementation.

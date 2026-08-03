@@ -249,3 +249,122 @@ tests failure atomicity, atomic no-replace publication and a raced destination,
 rejects incomplete deterministic environments and network access, verifies
 all manifests and correlations, proves frozen T0/T1.1 paths unchanged, and
 rejects generated Python, tokenizer, and model residue.
+
+## T1.3 identity, AST-surface, and candidate tooling
+
+T1.3 applies only to the three admitted T1.2 sources. The offline
+[`analyze_templates.py`](../tools/t1_3/analyze_templates.py) entry point starts
+from each exact retained `tokenizer_config.json`, runs strict duplicate-key and
+UTF-8 decoding, selects the string `chat_template` member, and recomputes the
+decoded UTF-8 byte count and raw SHA-256. It verifies the complete admission,
+repository URL, immutable revision/tree, source path, container, profile,
+parser, tool, contract, oracle, plan, and equivalence identity chain before
+publication. Contract authentication requires the complete ordered 32-path
+inventory and rejects missing, substituted, non-canonical, or repository-
+escaping paths, including self-consistent mutated manifests. This is a
+repository-integrity and reproducibility check, not an independent security
+boundary against a repository writer.
+One invocation-scoped analysis context authenticates the contract,
+parser/reference environment, policy, T1.2 evidence, and each source/admission/oracle
+correlation once per CLI invocation. Each template is then decoded, parsed,
+canonicalized, classified, and converted to a report once.
+
+The development canonicalizer is
+[`templarity-jinja-ast-canonicalizer-v1`](../contracts/t1.3/canonicalizer-v1.json).
+It parses through the frozen Transformers-created immutable sandbox
+environment, then encodes only explicitly allowed Jinja node classes and their
+declared field order. Nodes, lists, tuples, null, Boolean, signed integers, and
+UTF-8 strings have distinct typed encodings. Literal output and whitespace,
+string values, ordered fields and containers, control flow, names, calls,
+filters, tests, and special-token references remain represented. An unknown
+node, field, scalar, parser condition, or bound fails closed. The canonical
+identity hashes canonical JSON containing the canonicalizer version and exact
+canonicalizer identity, parser identity, profile identity, and typed AST root. It is
+a renderer/project-tool-computed publication identity, never caller authority
+or runtime lookup authority.
+
+Each closed
+[`template-analysis` report](../schemas/templarity.t1.3-template-analysis.v1.schema.json)
+records source facts, raw identity, authenticated parser/profile context,
+canonical and AST-root identities, exact renderer-derived T1.2 capability
+sets, ordered direct AST observations, and separately sorted derived name,
+filter, and test classifications. It retains identities and bounded typed
+surface values rather than a second template source. Empty unsupported and
+unresolved arrays are affirmative results of the closed allowlist, not a claim
+about a different template or parser.
+
+The retained
+[`candidate group`](../fixtures/t1.3/candidate-group.json) has status
+`verified_same_raw_exercised_equivalence`: all three exact revisions share raw
+identity
+`sha256:796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596`
+and carry the already authenticated T1.2 27-case rendered-byte and structured-
+error parity. Its canonical identity is
+`sha256:bfa54346f747e52c74c29c7e0b480b59fd1f0c692696de6429a2dba0cbebc4aa`.
+The candidate builder consumes only reports and typed source/evidence facts
+created by that analysis context. It performs no filesystem read, parser
+construction, admission revalidation, or report reconstruction. The full
+qualification separately reconstructs all retained reports and the candidate
+group once and compares their complete bytes. Canonical-identity tampering and
+a mutually consistent forged report tuple are retained as implementation-
+correctness tests at that qualification boundary, not as protection from a
+repository writer who can also change the verifier and expected hashes.
+This is a review input, not a registry entry, support claim, native formatter,
+complete proof, or dispatch authorization. A different raw identity remains
+`unverified_structural_candidate` regardless of canonical, AST, family,
+delimiter, literal, or node-surface similarity until separate exact output and
+error evidence is authenticated; the T1.3 publication tool rejects an attempt
+to promote it with the current evidence.
+
+Generate a new failure-atomic report directory below `~/tmp/`:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
+  tools/t1_3/analyze_templates.py \
+  --output ~/tmp/templarity-t1.3-analysis
+```
+
+The destination must not exist. The tool stages all three reports and the
+candidate record below `~/tmp/`, enforces exact and aggregate bounds, and uses
+Linux atomic no-replace directory publication. Existing or raced destinations,
+partial failures, mixed tuples, duplicate or missing members, stale evidence,
+and unsupported capabilities publish nothing.
+
+Run the complete qualification once in frozen environment A with hash seed 1:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=1 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
+  qualification/t1.3/verify.py --mode full
+```
+
+The retained full result covers seven contract/schema checks, 17 exact-fit
+bound paths, 134 frozen artifacts, ten fixture/qualification manifest
+artifacts, all 52 declared negative cases, four retained positive artifacts,
+one four-artifact independent reconstruction, a ten-call single-pass proof,
+two mode-selection rejections, and deterministic order/recapture checks. The
+three removed cases (`mixed-profile`, `mixed-normalizer`, and
+`unverified-cross-raw-promotion`) mutated values only between internal
+functions after their ingress validation; equivalent real boundary properties
+remain covered by profile/policy/source authentication and retained-artifact
+reconstruction.
+
+Run lightweight positive reproducibility in environment A with hash seed
+987654 and in environment B with hash seeds 1 and 987654:
+
+```sh
+env LC_ALL=C TZ=UTC PYTHONHASHSEED=987654 PYTHONDONTWRITEBYTECODE=1 \
+  tools/run_with_deadline.sh 10m "$QUALIFICATION_PYTHON" \
+  qualification/t1.3/verify.py --mode reproducibility
+```
+
+Each reproducibility run authenticates its exact environment through the real
+CLI, regenerates all four output artifacts, and compares their complete bytes
+with the retained baseline. It does not execute the environment-independent
+negative inventory or repeat retained-artifact reconstruction. The mandatory
+closed `--mode` selection prevents an omitted or unknown mode from silently
+choosing the lighter gate. Draft 2020-12 metaschema and instance validation
+runs independently with the retained T0.3 qualification `jsonschema`
+environment because the frozen T1 parser environments deliberately do not add
+that dependency.

@@ -71,6 +71,27 @@ responses as untrusted input. Preserve bounded inputs and outputs, checked
 arithmetic, deterministic behavior, structured errors, and fail-closed
 identity/capability checks in all future implementation work.
 
+## Trust boundaries and control cost
+
+Follow the normative engineering rule in `doc/PROJECT_PLAN.md`, Section 15.8.
+Validate externally controlled data once at its actual ingress boundary and
+carry authenticated typed facts through a single-process pipeline; do not
+reparse, rehash, reconstruct, or semantically revalidate internally produced
+values without a later independently mutable boundary. Before adding a
+security or recovery control, identify the concrete actor, asset, reachable
+authority boundary, consequence, insufficiency of existing controls, and
+runtime/CI/maintenance cost. A repository writer is not an independent
+adversary to an in-repository self-check.
+
+Do not add retries, rollback, duplicate authoritative state, exhaustive
+internal-bug mutation matrices, or measurable repeated work solely as
+"defense in depth." Fix the invariant, preserve the frozen T0.3 lifecycle and
+worker-isolation results, and require explicit project-owner approval plus a
+measurement before accepting material production or qualification cost.
+Environment-independent negative inventories run once; other environment/hash
+configurations perform only the positive environment and reproducibility work
+that depends on them.
+
 ## Evidence and conformance
 
 Changes to compatibility claims or registry eligibility require reproducible
