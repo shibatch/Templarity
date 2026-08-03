@@ -46,6 +46,15 @@ def expect_rejection(operation: Callable[[], Any]) -> None:
     raise QualificationError("operation unexpectedly succeeded")
 
 
+def expect_rejection_before_read(operation: Callable[[], Any]) -> None:
+    with mock.patch.object(Path, "read_bytes", side_effect=QualificationError("read_bytes reached")):
+        try:
+            operation()
+        except ContractError:
+            return
+    raise QualificationError("file was not rejected before read_bytes")
+
+
 def record_identity(value: dict[str, Any], field: str) -> str:
     return sha256_bytes(canonical_json_bytes({key: item for key, item in value.items() if key != field}, newline=False))
 
@@ -388,6 +397,43 @@ def check_bounds(package: publisher.GeneratedPackage, scratch: Path) -> int:
     return len(generation_bounds) + 3
 
 
+def check_pre_read_file_bounds(package: publisher.GeneratedPackage, scratch: Path) -> int:
+    scratch.mkdir(parents=True, exist_ok=True)
+
+    bootstrap = scratch / "bootstrap-one-over.json"
+    with bootstrap.open("wb") as stream:
+        stream.truncate(publisher.BOOTSTRAP_FILE_BYTES + 1)
+    bootstrap_reader = publisher.InvocationReader(scratch)
+    expect_rejection_before_read(lambda: bootstrap_reader.read(bootstrap.name))
+
+    declared = scratch / "declared-size-one-over.json"
+    with declared.open("wb") as stream:
+        stream.truncate(5)
+    declared_reader = publisher.InvocationReader(scratch)
+    declared_reader.set_authenticated_aggregate_maximum(100)
+    expect_rejection_before_read(lambda: declared_reader.read(declared.name, 4))
+
+    prefix = scratch / "aggregate-prefix.json"
+    prefix.write_bytes(b"null")
+    aggregate = scratch / "aggregate-one-over.json"
+    with aggregate.open("wb") as stream:
+        stream.truncate(7)
+    aggregate_reader = publisher.InvocationReader(scratch)
+    aggregate_reader.set_authenticated_aggregate_maximum(10)
+    aggregate_reader.read(prefix.name, 4)
+    expect_rejection_before_read(lambda: aggregate_reader.read(aggregate.name))
+
+    observation = scratch / "observation-one-over.json"
+    with observation.open("wb") as stream:
+        stream.truncate(package.context.bounds["observation_json_bytes"] + 1)
+    expect_rejection_before_read(
+        lambda: report_builder.read_observations(
+            [observation], package.context.bounds["observation_json_bytes"]
+        )
+    )
+    return 4
+
+
 def check_retained(package: publisher.GeneratedPackage) -> int:
     for relative, expected in package.artifacts.items():
         actual = (ROOT / relative).read_bytes()
@@ -421,9 +467,9 @@ def check_manifests() -> int:
 def generate_single_pass_package() -> tuple[publisher.GeneratedPackage, int]:
     calls: list[str] = []
     original = publisher.InvocationReader.read
-    def counted(reader: publisher.InvocationReader, relative: str) -> bytes:
+    def counted(reader: publisher.InvocationReader, relative: str, maximum: int | None = None) -> bytes:
         calls.append(relative)
-        return original(reader, relative)
+        return original(reader, relative, maximum)
     with mock.patch.object(publisher.InvocationReader, "read", counted):
         package = publisher.generate_package()
     if len(calls) != 19 or len(set(calls)) != 19:
@@ -468,6 +514,7 @@ def full_qualification(scratch: Path) -> dict[str, Any]:
     checks = {
         "schemas_and_instances": check_schemas(scratch / "schemas"),
         "bounds_exact_and_one_over": check_bounds(package, scratch / "bounds"),
+        "pre_read_file_bounds": check_pre_read_file_bounds(package, scratch / "pre-read"),
         "single_pass_direct_reads": direct_reads,
         "retained_reconstruction": check_retained(package),
         "negative_cases": negative_total,

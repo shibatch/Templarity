@@ -10,7 +10,6 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
-import stat
 import sys
 import tempfile
 from typing import Any, Callable
@@ -22,6 +21,7 @@ from common import (  # type: ignore[import-not-found]
     canonical_json_bytes,
     checked_json_shape,
     install_network_guard,
+    read_bounded_file,
     require_relative_file,
     sha256_bytes,
     strict_json_bytes,
@@ -44,6 +44,8 @@ PACKAGE_PATHS = (
     "fixtures/t1.4/registry-candidate.json",
     "fixtures/t1.4/package-manifest.json",
 )
+BOOTSTRAP_FILE_BYTES = 64 * 1024
+BOOTSTRAP_AGGREGATE_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -77,20 +79,26 @@ class InvocationReader:
         self.root = root
         self.seen: set[str] = set()
         self.total_bytes = 0
+        self.aggregate_maximum = BOOTSTRAP_AGGREGATE_BYTES
+        self.bootstrap = True
 
-    def read(self, relative: str) -> bytes:
+    def set_authenticated_aggregate_maximum(self, maximum: int) -> None:
+        if type(maximum) is not int or maximum < self.total_bytes:
+            raise ContractError("aggregate input byte limit exceeded")
+        self.aggregate_maximum = maximum
+        self.bootstrap = False
+
+    def read(self, relative: str, maximum: int | None = None) -> bytes:
         if relative in self.seen:
             raise ContractError("repository artifact read more than once")
         path = require_relative_file(self.root, relative)
-        try:
-            info = path.stat()
-            if not stat.S_ISREG(info.st_mode):
-                raise ContractError("repository artifact is not a regular file")
-            data = path.read_bytes()
-        except OSError as error:
-            raise ContractError("repository artifact unavailable") from error
-        if len(data) != info.st_size:
-            raise ContractError("repository artifact changed while reading")
+        remaining = self.aggregate_maximum - self.total_bytes
+        ceiling = min(remaining, BOOTSTRAP_FILE_BYTES) if self.bootstrap else remaining
+        if maximum is not None:
+            if type(maximum) is not int or maximum < 0:
+                raise ContractError("invalid repository artifact byte limit")
+            ceiling = min(ceiling, maximum)
+        data = read_bounded_file(path, ceiling)
         self.seen.add(relative)
         self.total_bytes += len(data)
         return data
@@ -150,7 +158,7 @@ def authenticate_contract(root: Path, reader: InvocationReader) -> tuple[dict[st
     for raw_entry in entries:
         entry = _manifest_entry(raw_entry, 160, closed=True)
         paths.append(entry["path"])
-        data = reader.read(entry["path"])
+        data = reader.read(entry["path"], entry["bytes"])
         _verify_expected_bytes(data, entry)
         artifact_bytes[entry["path"]] = data
     if tuple(paths) != CONTRACT_PATHS or len(set(paths)) != len(paths):
@@ -202,7 +210,7 @@ def authenticate_inputs(
     if len(ordered) != bounds["upstream_files"] or len({item["path"] for item in ordered}) != len(ordered):
         raise ContractError("upstream file inventory mismatch")
     for expected in ordered:
-        data = reader.read(expected["path"])
+        data = reader.read(expected["path"], expected["bytes"])
         _verify_expected_bytes(data, expected)
         upstream_data[expected["path"]] = data
 
@@ -283,9 +291,10 @@ def create_context(root: Path = ROOT) -> AuthenticatedContext:
     reader = InvocationReader(root)
     _manifest, contract_artifacts, contract_identity, tool_identity = authenticate_contract(root, reader)
     bounds = strict_json_bytes(contract_artifacts["contracts/t1.4/bounds.json"])
-    policy = strict_json_bytes(contract_artifacts["contracts/t1.4/registry-candidate-policy-v1.json"])
     if bounds.get("schema") != "templarity.t1.4-development-bounds.v1" or bounds.get("contract_artifacts") != len(CONTRACT_PATHS):
         raise ContractError("T1.4 bounds contract mismatch")
+    reader.set_authenticated_aggregate_maximum(bounds["aggregate_input_bytes"])
+    policy = strict_json_bytes(contract_artifacts["contracts/t1.4/registry-candidate-policy-v1.json"])
     if policy.get("schema") != "templarity.t1.4-registry-candidate-policy.v1" or policy.get("semantic_version") != 1:
         raise ContractError("T1.4 candidate policy mismatch")
     reference_runner.verify_environment()

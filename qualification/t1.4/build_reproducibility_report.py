@@ -14,7 +14,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "t1_4"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "t1_1"))
 
-from common import ContractError, canonical_json_bytes, install_network_guard, require_exact_keys, sha256_bytes, strict_json_bytes  # type: ignore[import-not-found]
+from common import ContractError, canonical_json_bytes, install_network_guard, read_bounded_file, require_exact_keys, sha256_bytes, strict_json_bytes  # type: ignore[import-not-found]
 import publish_registry_candidate as publisher  # type: ignore[import-not-found]
 
 
@@ -250,6 +250,21 @@ def publish_report(report: dict[str, Any], output: Path) -> None:
         shutil.rmtree(work)
 
 
+def read_observations(paths: list[Path], maximum: int) -> list[tuple[Path, bytes]]:
+    inputs = []
+    seen: set[Path] = set()
+    for path in paths:
+        try:
+            resolved = path.resolve(strict=True)
+        except OSError as error:
+            raise ContractError("invalid observation path") from error
+        if resolved in seen:
+            raise ContractError("duplicate observation path")
+        seen.add(resolved)
+        inputs.append((path, read_bounded_file(resolved, maximum)))
+    return inputs
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--observation", type=Path, action="append", required=True)
@@ -259,15 +274,8 @@ def main() -> None:
     publisher.require_environment()
     install_network_guard()
     package = publisher.generate_package()
-    inputs = []
-    seen: set[Path] = set()
-    for path in args.observation:
-        resolved = path.resolve(strict=True)
-        if resolved in seen or not resolved.is_file():
-            raise ContractError("duplicate or invalid observation path")
-        seen.add(resolved)
-        inputs.append((path, path.read_bytes()))
     try:
+        inputs = read_observations(args.observation, package.context.bounds["observation_json_bytes"])
         publish_report(make_report(inputs, package), args.output)
         print("PASS: four observations agree byte for byte")
     except ContractError as error:

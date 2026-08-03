@@ -406,7 +406,7 @@ Three separate acyclic authentication closures are retained:
 - [`contracts/t1.4/contract-manifest.json`](../contracts/t1.4/contract-manifest.json)
   authenticates bounds, policy, four schemas, and the publisher. Its aggregate
   identity is
-  `sha256:36cc7e91b410624dc5a95c83b924e88a40564b596f30e369b91dbb8a5c3ac9e3`;
+  `sha256:0d1b974f3f40d70ac54a58e94d6cc82716442b66506c66b24493e96aba14a8f3`;
 - [`fixtures/t1.4/package-manifest.json`](../fixtures/t1.4/package-manifest.json)
   authenticates the one candidate record and explicitly reports one entry and
   three provenance members; and
@@ -416,9 +416,13 @@ Three separate acyclic authentication closures are retained:
   offline reproducibility report.
 
 The publisher identity is
-`sha256:a50a7747792eb02e94f749c18f958f60bca1124a210b3c9a328e517ee8bd6b8b`.
+`sha256:504e2de6ad9ea93da62c8d7551c492b1ef6db24ea10bded9286ec235ec26e9f6`.
 One invocation-scoped context reads each directly consumed retained artifact
-once. It chains through the exact T1.3 contract, fixture, and qualification
+once. Before authenticating the retained bounds, each file and the aggregate
+contract closure have fixed 64 KiB bootstrap ceilings. After authentication,
+each upstream file is rejected from its stat size before reading when it
+exceeds either its manifest size or the remaining aggregate capacity. The
+publisher chains through the exact T1.3 contract, fixture, and qualification
 manifests and candidate identity; reads the three analysis reports once; and
 authenticates the normalizer and capability contracts. It neither reopens the
 T1.2 source/oracle bodies nor reparses Jinja, reruns admission, repeats human
@@ -461,8 +465,10 @@ slot/seed combinations. It rejects omissions, duplicates, unknown or failed
 observations, non-canonical bytes, mixed or synchronized substitutions of the
 contract, profile, environment lock, publisher, or upstream identities,
 invalid observation identities, and any artifact disagreement with the
-current candidate and package output. The retained report identity is
-`sha256:5b1f09bf371d9797f0d8ffc243288f07a34a85fd3b07d803d219c77109f9a0e0`.
+current candidate and package output. The report CLI also rejects an
+observation from its stat size before reading when it exceeds the authenticated
+observation bound. The retained report identity is
+`sha256:c4a50872dd944278485c42a5b62de718fc33466d7f413aaa1319eeca8923a9df`.
 It proves reproducible evidence publication only, not native formatting,
 native/Python parity, token-ID parity, support, runtime lookup, or dispatch
 conformance.
@@ -485,7 +491,8 @@ through their actual authentication, construction, serialization, report, and
 publication owners, 19 unique direct reads, one retained
 candidate/package/report reconstruction, 12 manifest artifacts, all 39
 real-boundary negative cases, atomic publication and modes, network rejection,
-mode selection, residue hygiene, and 155 frozen T0.1-T1.3 artifacts. Negative
+four pre-read file-bound rejections, mode selection, residue hygiene, and 155
+frozen T0.1-T1.3 artifacts. Negative
 categories are seven strict JSON/schema, four contract, six upstream, three
 candidate construction, 13 report-ingress, and six publication cases. The
 other three environment/seed configurations perform only positive publication

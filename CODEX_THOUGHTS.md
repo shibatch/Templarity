@@ -1459,3 +1459,52 @@ qualification details in `doc/T1_REFERENCE_TOOLING.md` required revision.
 `doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent. There
 is still no native build system or CTest suite, so no Debug build or CTest was
 applicable and there were no failed native tests.
+
+## 2026-08-03: T1.4 pre-read resource-bound follow-up
+
+The user supplied a further PR review identifying that repository artifacts
+and report observations were stat-checked only after `Path.read_bytes()` had
+already allocated their complete contents. I reused the frozen
+`read_bounded_file()` helper at both actual file-ingress boundaries. The T1.4
+invocation reader now applies fixed 64 KiB per-file and aggregate bootstrap
+ceilings while authenticating its contract closure. After the bounds are
+authenticated, it rejects each upstream file from its stat size when the file
+exceeds either its manifest-declared size or the remaining aggregate capacity.
+The report CLI similarly applies the authenticated observation byte bound
+before reading each caller-supplied observation.
+
+Qualification adds four explicit pre-read checks. Sparse one-over files avoid
+allocating the rejected payloads, and a qualification-only `Path.read_bytes()`
+mock turns any accidental read into a test failure. These checks cover the
+bootstrap file ceiling, authenticated manifest-declared size, remaining
+authenticated aggregate capacity, and report observation ceiling. No retry,
+recovery framework, or A/B security distinction was added.
+
+Because the publisher bytes changed, I refreshed the T1.4 contract closure and
+captured all four observations through their deadline-wrapped A/1, A/987654,
+B/1, and B/987654 CLI invocations. I rebuilt the report through its
+deadline-wrapped CLI and ran deadline-wrapped environment-A/seed-1 full T1.4
+qualification. All four captures passed with the unchanged candidate identity
+`sha256:28cbe015d6e3b86e4d977aabfaf47d03599994d851478c8f2374f1bb61e250dc`
+and package identity
+`sha256:928f79559cb102b35b4f1c9327630492198ce6d1c3ca6f5e5f6640016190565e`.
+Full qualification passed 17 real bound paths, four pre-read file bounds, 39
+negative cases, 12 manifest artifacts, and 155 frozen artifacts. The new
+contract identity is
+`sha256:0d1b974f3f40d70ac54a58e94d6cc82716442b66506c66b24493e96aba14a8f3`,
+publisher identity is
+`sha256:504e2de6ad9ea93da62c8d7551c492b1ef6db24ea10bded9286ec235ec26e9f6`,
+and report identity is
+`sha256:c4a50872dd944278485c42a5b62de718fc33466d7f413aaa1319eeca8923a9df`.
+
+Final inspection passed Python AST parsing, canonical T1.4 JSON, all contract,
+package, and evidence manifest byte/hash checks, aggregate contract identity,
+documentation final newlines, generated-residue hygiene, and
+`git diff --check`. Frozen T0.1-T1.3 paths remain byte-identical to the T1.4
+base, and the retained candidate/package files remain byte-identical to the
+previous PR head. I inspected `doc/PROJECT_PLAN.md`; its implementation phase
+and Section 19 research conclusions remain current, while only
+`doc/T1_REFERENCE_TOOLING.md` required updated boundary and identity details.
+`doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent. There
+is still no native build system or CTest suite, so no Debug build or CTest was
+applicable and there were no failed native tests.
