@@ -4,17 +4,16 @@ These instructions apply to the entire repository.
 
 ## Project status
 
-Templarity has completed the T1 reference and registry-candidate tooling phase.
-The current next task is T2.1, the native build/test skeleton and bounded core
-interfaces behind the frozen candidate ABI. The repository
-contains the design contract in `doc/PROJECT_PLAN.md` and development-only
+Templarity has completed the T1 reference and registry-candidate tooling phase
+and the T2.1 native skeleton. The current next task is T2.2, implementation and
+differential qualification of the Mistral/Mixtral legacy text formatter. The
+repository contains the design contract in `doc/PROJECT_PLAN.md`, a portable
+C++17 core behind the frozen candidate C ABI, and development-only
 Python qualification tooling for the frozen reference profile and source
-admission, oracle evidence, identity analysis, and candidate publication. It
-does not yet contain a production implementation, build system, or registered
-CTest suite. The retained T1.4 registry candidate has no native formatter,
-accepted-registry, runtime lookup, or dispatch authority. Do not infer a
-production implementation language, dependency, package layout, or CI
-platform from qualification tooling.
+admission, oracle evidence, identity analysis, and candidate publication. The
+native CMake build has four registered CTest smoke/core tests. The retained
+T1.4 registry candidate has no native formatter, accepted-registry status,
+runtime lookup, or dispatch authority.
 
 ## Authoritative documentation
 
@@ -42,7 +41,9 @@ record the user request, material actions, unexpected problems, their
 resolution, and verification performed. Do not use it as a second design
 specification or roadmap.
 
-`doc/ARCHITECTURE.md` and `doc/ROADMAP.md` do not currently exist. Do not copy
+`doc/CODEMAP.md` maps native production modules to ownership and direct tests.
+Read and update it when adding or moving production source. `doc/ARCHITECTURE.md`
+and `doc/ROADMAP.md` do not currently exist. Do not copy
 Vulformer versions into this repository. If the project later splits current
 implementation status or the roadmap out of the design document, create
 Templarity-specific files and update this section in the same change.
@@ -184,9 +185,11 @@ Match verification to the repository state and the change:
 - Source, build, generated-artifact, or CI changes: run the smallest relevant
   build and focused tests first, then the complete locally available suite.
   Record exact commands and outcomes in `CODEX_THOUGHTS.md`.
-- Once the repository provides canonical build/test wrapper scripts, use them
-  rather than inventing parallel commands in this file. Every test invocation
-  must fail when it selects zero tests.
+- Configure native builds through CMake and run configuration, build, and test
+  commands through `tools/run_with_deadline.sh`. Run every CTest invocation
+  with `-j "$(nproc)"` and `--no-tests=error`. The retained deadline script
+  must not be rewritten. Do not add build-directory locking or Ninja-log
+  maintenance without a demonstrated concurrent writer.
 - Do not report tests, CI, external checks, or platform coverage as passing
   unless they were actually run and inspected.
 
