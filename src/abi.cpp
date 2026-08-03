@@ -19,6 +19,7 @@ struct templarity_fallback_snapshot {};
 struct templarity_error {
   templarity_status_code status;
   templarity_detail_code detail;
+  templarity_information_state registry_semantic_identity_state;
   std::size_t diagnostic_size;
   char diagnostic[160];
 };
@@ -242,9 +243,10 @@ Status validate_config(const templarity_renderer_config *config) noexcept {
   return templarity::core::kOk;
 }
 
-templarity_status_code
-publish_error(Status status, const char *diagnostic, templarity_error **out_error,
-              std::size_t maximum = sizeof(templarity_error::diagnostic)) noexcept {
+templarity_status_code publish_error(
+    Status status, const char *diagnostic, templarity_error **out_error,
+    std::size_t maximum = sizeof(templarity_error::diagnostic),
+    templarity_information_state registry_state = TEMPLARITY_INFORMATION_NOT_APPLICABLE) noexcept {
   if (out_error == nullptr) {
     return status.code;
   }
@@ -254,6 +256,7 @@ publish_error(Status status, const char *diagnostic, templarity_error **out_erro
   }
   error->status = status.code;
   error->detail = status.detail;
+  error->registry_semantic_identity_state = registry_state;
   const std::size_t length = std::strlen(diagnostic);
   error->diagnostic_size = std::min({length, sizeof(error->diagnostic), maximum});
   std::memcpy(error->diagnostic, diagnostic, error->diagnostic_size);
@@ -285,17 +288,19 @@ templarity_renderer_create(const templarity_renderer_config *config,
                            templarity_renderer **out_renderer, templarity_error **out_error) {
   begin_error(out_error);
   if (out_renderer == nullptr) {
-    return publish_error(kNullPointer, "renderer output is required", out_error);
+    return publish_error(kNullPointer, "renderer output is required", out_error,
+                         sizeof(templarity_error::diagnostic), TEMPLARITY_INFORMATION_UNKNOWN);
   }
   *out_renderer = nullptr;
   const Status status = validate_config(config);
   if (!status.ok()) {
-    return publish_error(status, "renderer configuration rejected", out_error);
+    return publish_error(status, "renderer configuration rejected", out_error,
+                         sizeof(templarity_error::diagnostic), TEMPLARITY_INFORMATION_UNKNOWN);
   }
   const std::size_t diagnostic_maximum = static_cast<std::size_t>(
       config->limits.diagnostic_bytes == 0 ? 4096 : config->limits.diagnostic_bytes);
   return publish_error(kRegistrySemantics, "accepted registry is not implemented in T2.1",
-                       out_error, diagnostic_maximum);
+                       out_error, diagnostic_maximum, TEMPLARITY_INFORMATION_UNKNOWN);
 }
 
 templarity_status_code TEMPLARITY_CALL templarity_renderer_close(templarity_renderer *renderer,
@@ -319,13 +324,16 @@ templarity_status_code TEMPLARITY_CALL templarity_renderer_release(templarity_re
   templarity_status_code TEMPLARITY_CALL name input_parameters {                                   \
     begin_error(out_error);                                                                        \
     if (out_handle == nullptr) {                                                                   \
-      return publish_error(kNullPointer, "primary output is required", out_error);                 \
+      return publish_error(kNullPointer, "primary output is required", out_error,                  \
+                           sizeof(templarity_error::diagnostic), TEMPLARITY_INFORMATION_UNKNOWN);  \
     }                                                                                              \
     *out_handle = nullptr;                                                                         \
     if (!(input_check)) {                                                                          \
-      return publish_error(kNullPointer, "required handle is null", out_error);                    \
+      return publish_error(kNullPointer, "required handle is null", out_error,                     \
+                           sizeof(templarity_error::diagnostic), TEMPLARITY_INFORMATION_UNKNOWN);  \
     }                                                                                              \
-    return publish_error(kRegistrySemantics, "operation is unavailable before T2.2", out_error);   \
+    return publish_error(kRegistrySemantics, "operation is unavailable before T2.2", out_error,    \
+                         sizeof(templarity_error::diagnostic), TEMPLARITY_INFORMATION_UNKNOWN);    \
   }
 
 TEMPLARITY_NULL_PRIMARY(templarity_renderer_create_requirements, templarity_fallback_requirements,
@@ -414,7 +422,7 @@ templarity_status_code TEMPLARITY_CALL templarity_error_get_info(const templarit
   value.status = error->status;
   value.detail = error->detail;
   value.fallback_state = TEMPLARITY_FALLBACK_STATE_UNKNOWN;
-  value.registry_semantic_identity.state = TEMPLARITY_INFORMATION_NOT_APPLICABLE;
+  value.registry_semantic_identity.state = error->registry_semantic_identity_state;
   value.diagnostic = {error->diagnostic, error->diagnostic_size};
   *out_info = value;
   return TEMPLARITY_STATUS_OK;

@@ -1,5 +1,9 @@
 #include <templarity/templarity.h>
 
+#if defined(TEMPLARITY_EXPECT_SHARED_USE) && !defined(TEMPLARITY_SHARED_USE)
+#error "shared C++ consumer did not receive TEMPLARITY_SHARED_USE"
+#endif
+
 int main() {
   templarity_error *error = nullptr;
   const auto status = templarity_renderer_close(nullptr, &error);

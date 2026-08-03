@@ -30,13 +30,16 @@ class EchoFormatter final : public templarity::core::Formatter {
 public:
   templarity::core::Status format(const templarity::core::ValidatedRenderInput &input,
                                   templarity::core::BoundedOutput &output) const noexcept override {
-    for (std::size_t index = 0; index < input.message_count; ++index) {
-      const auto append = output.append(input.messages[index].content);
-      if (!append.ok()) {
-        return append;
-      }
+    if (input.message_count != 3 || input.special_token_count != 3 ||
+        input.messages[0].content.presence() != templarity::core::Presence::kAbsent ||
+        input.messages[1].content.presence() != templarity::core::Presence::kNull ||
+        input.messages[2].content.presence() != templarity::core::Presence::kValue ||
+        input.special_tokens[0].value.presence() != templarity::core::Presence::kAbsent ||
+        input.special_tokens[1].value.presence() != templarity::core::Presence::kNull ||
+        input.special_tokens[2].value.presence() != templarity::core::Presence::kValue) {
+      return {TEMPLARITY_STATUS_INTERNAL_FAILURE, TEMPLARITY_DETAIL_INTERNAL_INVARIANT};
     }
-    return templarity::core::kOk;
+    return output.append(input.messages[2].content.value());
   }
 };
 
@@ -107,6 +110,8 @@ void output_tests() {
 
   templarity::core::ValidatedUtf8View role;
   templarity::core::ValidatedUtf8View content;
+  templarity::core::ValidatedUtf8View token_name;
+  templarity::core::ValidatedUtf8View empty_token;
   check(
       templarity::core::validate_utf8("user", 4, templarity::core::NullPolicy::kReject, role).ok(),
       "synthetic role validates once at ingress");
@@ -115,13 +120,26 @@ void output_tests() {
                                         templarity::core::NullPolicy::kAllow, content)
             .ok(),
         "synthetic content validates once at ingress");
-  const templarity::core::ValidatedTextMessage messages[] = {{role, false, content}};
-  const templarity::core::ValidatedRenderInput input{messages, 1, false, false};
+  check(
+      templarity::core::validate_utf8("token", 5, templarity::core::NullPolicy::kReject, token_name)
+          .ok(),
+      "synthetic token name validates once at ingress");
+  check(templarity::core::validate_utf8("", 0, templarity::core::NullPolicy::kAllow, empty_token)
+            .ok(),
+        "empty special-token value remains a validated value");
+  using Optional = templarity::core::ValidatedOptionalUtf8;
+  const templarity::core::ValidatedTextMessage messages[] = {
+      {role, Optional::absent()}, {role, Optional::null()}, {role, Optional::value(content)}};
+  const templarity::core::ValidatedSpecialToken special_tokens[] = {
+      {token_name, Optional::absent()},
+      {token_name, Optional::null()},
+      {token_name, Optional::value(empty_token)}};
+  const templarity::core::ValidatedRenderInput input{messages, 3, special_tokens, 3, false, false};
   templarity::core::BoundedOutput formatter_output(32);
   check(EchoFormatter().format(input, formatter_output).ok(),
         "formatter consumes already typed synthetic message facts");
-  check(formatter_output.bytes() == messages[0].content.bytes(),
-        "formatter preserves synthetic untrusted bytes without model fixtures");
+  check(formatter_output.bytes() == messages[2].content.value().bytes(),
+        "formatter preserves presence and synthetic untrusted bytes without hidden ingress");
 }
 
 } // namespace

@@ -47,8 +47,11 @@ void creation_and_error_tests() {
             info.detail == TEMPLARITY_DETAIL_REGISTRY_SEMANTICS &&
             info.fallback_state == TEMPLARITY_FALLBACK_STATE_UNKNOWN &&
             info.has_fallback_requirements == 0 && info.fallback_requirements == nullptr &&
-            info.diagnostic.data != nullptr && info.diagnostic.size != 0,
-        "error exposes stable status, detail, ownership, and bounded diagnostic");
+            info.registry_semantic_identity.state == TEMPLARITY_INFORMATION_UNKNOWN &&
+            info.registry_semantic_identity.value.data == nullptr &&
+            info.registry_semantic_identity.value.size == 0 && info.diagnostic.data != nullptr &&
+            info.diagnostic.size != 0,
+        "create error exposes unknown registry identity and bounded owned diagnostic");
   templarity_error_release(error);
   templarity_error_release(nullptr);
 

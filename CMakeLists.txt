@@ -46,7 +46,10 @@ set_target_properties(templarity PROPERTIES
   VISIBILITY_INLINES_HIDDEN YES
 )
 if(TEMPLARITY_BUILD_SHARED)
-  target_compile_definitions(templarity PRIVATE TEMPLARITY_SHARED_BUILD)
+  target_compile_definitions(templarity
+    PRIVATE TEMPLARITY_SHARED_BUILD
+    INTERFACE TEMPLARITY_SHARED_USE
+  )
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -71,6 +74,11 @@ if(BUILD_TESTING)
   add_executable(templarity_cpp_smoke tests/cpp_smoke.cpp)
   target_compile_features(templarity_cpp_smoke PRIVATE cxx_std_17)
   target_link_libraries(templarity_cpp_smoke PRIVATE Templarity::templarity)
+
+  if(TEMPLARITY_BUILD_SHARED)
+    target_compile_definitions(templarity_c11_smoke PRIVATE TEMPLARITY_EXPECT_SHARED_USE)
+    target_compile_definitions(templarity_cpp_smoke PRIVATE TEMPLARITY_EXPECT_SHARED_USE)
+  endif()
 
   add_test(NAME TemplarityCoreTest COMMAND templarity_core_tests)
   add_test(NAME TemplarityAbiTest COMMAND templarity_abi_tests)

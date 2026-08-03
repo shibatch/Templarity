@@ -186,10 +186,10 @@ Match verification to the repository state and the change:
   build and focused tests first, then the complete locally available suite.
   Record exact commands and outcomes in `CODEX_THOUGHTS.md`.
 - Configure native builds through CMake and run configuration, build, and test
-  commands through `tools/run_with_deadline.sh`. Run every build through
-  `tools/build_with_lock.sh`; run every CTest invocation with
-  `-j "$(nproc)"` and `--no-tests=error`. The retained deadline script must
-  not be rewritten.
+  commands through `tools/run_with_deadline.sh`. Run every CTest invocation
+  with `-j "$(nproc)"` and `--no-tests=error`. The retained deadline script
+  must not be rewritten. Do not add build-directory locking or Ninja-log
+  maintenance without a demonstrated concurrent writer.
 - Do not report tests, CI, external checks, or platform coverage as passing
   unless they were actually run and inspected.
 

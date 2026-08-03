@@ -1,5 +1,9 @@
 #include <templarity/templarity.h>
 
+#if defined(TEMPLARITY_EXPECT_SHARED_USE) && !defined(TEMPLARITY_SHARED_USE)
+#error "shared C consumer did not receive TEMPLARITY_SHARED_USE"
+#endif
+
 int main(void) {
   templarity_renderer *renderer = (templarity_renderer *)(uintptr_t)1;
   templarity_error *error = (templarity_error *)(uintptr_t)1;

@@ -35,7 +35,7 @@ The native library builds offline with CMake and has no external dependencies:
 ```sh
 tools/run_with_deadline.sh 10m \
   cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
-tools/run_with_deadline.sh 10m tools/build_with_lock.sh build-debug
+tools/run_with_deadline.sh 10m cmake --build build-debug
 tools/run_with_deadline.sh 10m \
   ctest --test-dir build-debug -j "$(nproc)" \
   --output-on-failure --no-tests=error

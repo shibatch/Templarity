@@ -4,19 +4,49 @@
 #include "bounded_output.h"
 
 #include <cstddef>
-#include <string_view>
 
 namespace templarity::core {
 
+enum class Presence { kAbsent, kNull, kValue };
+
+class ValidatedOptionalUtf8 {
+public:
+  static constexpr ValidatedOptionalUtf8 absent() noexcept {
+    return ValidatedOptionalUtf8(Presence::kAbsent, {});
+  }
+  static constexpr ValidatedOptionalUtf8 null() noexcept {
+    return ValidatedOptionalUtf8(Presence::kNull, {});
+  }
+  static constexpr ValidatedOptionalUtf8 value(ValidatedUtf8View value) noexcept {
+    return ValidatedOptionalUtf8(Presence::kValue, value);
+  }
+
+  constexpr Presence presence() const noexcept { return presence_; }
+  constexpr ValidatedUtf8View value() const noexcept { return value_; }
+
+private:
+  constexpr ValidatedOptionalUtf8(Presence presence, ValidatedUtf8View value) noexcept
+      : presence_(presence), value_(value) {}
+
+  Presence presence_;
+  ValidatedUtf8View value_;
+};
+
 struct ValidatedTextMessage {
   ValidatedUtf8View role;
-  bool content_is_null;
-  ValidatedUtf8View content;
+  ValidatedOptionalUtf8 content;
+};
+
+struct ValidatedSpecialToken {
+  ValidatedUtf8View name;
+  ValidatedOptionalUtf8 value;
 };
 
 struct ValidatedRenderInput {
   const ValidatedTextMessage *messages;
   std::size_t message_count;
+  const ValidatedSpecialToken *special_tokens;
+  std::size_t special_token_count;
   bool add_generation_prompt;
   bool continue_final_message;
 };

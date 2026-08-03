@@ -1470,8 +1470,9 @@ surfaces do not share a clean implementation.
 
 1. **Complete (T2.1):** added an offline CMake/CTest skeleton, portable C++17
    checked arithmetic, strict UTF-8 ingress validation, failure-atomic bounded
-   output, typed status/detail propagation, a formatter interface over
-   validated facts, and fail-closed candidate-ABI entry points. No formatter,
+   output, typed status/detail propagation, a formatter interface preserving
+   validated Absent/Null/Value content and named special-token facts, and
+   fail-closed candidate-ABI entry points. No formatter,
    accepted registry, dispatch authority, worker, or filesystem/network lookup
    was added.
 2. Implement and differentially qualify the Tier 1 Mistral/Mixtral legacy
