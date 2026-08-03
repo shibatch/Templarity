@@ -1,0 +1,79 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(Templarity VERSION 0.1.0 LANGUAGES C CXX)
+
+include(CTest)
+
+option(TEMPLARITY_BUILD_SHARED "Build Templarity as a shared library" OFF)
+
+set(TEMPLARITY_LIBRARY_TYPE STATIC)
+if(TEMPLARITY_BUILD_SHARED)
+  set(TEMPLARITY_LIBRARY_TYPE SHARED)
+endif()
+
+add_library(templarity_core_objects OBJECT
+  src/bounded_output.cpp
+  src/utf8.cpp
+)
+target_compile_features(templarity_core_objects PUBLIC cxx_std_17)
+target_include_directories(templarity_core_objects
+  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
+  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+set_target_properties(templarity_core_objects PROPERTIES
+  CXX_EXTENSIONS OFF
+  CXX_VISIBILITY_PRESET hidden
+  POSITION_INDEPENDENT_CODE YES
+  VISIBILITY_INLINES_HIDDEN YES
+)
+
+add_library(templarity ${TEMPLARITY_LIBRARY_TYPE}
+  src/abi.cpp
+  $<TARGET_OBJECTS:templarity_core_objects>
+)
+add_library(Templarity::templarity ALIAS templarity)
+
+target_compile_features(templarity PUBLIC cxx_std_17)
+target_include_directories(templarity
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+set_target_properties(templarity PROPERTIES
+  CXX_EXTENSIONS OFF
+  CXX_VISIBILITY_PRESET hidden
+  VISIBILITY_INLINES_HIDDEN YES
+)
+if(TEMPLARITY_BUILD_SHARED)
+  target_compile_definitions(templarity PRIVATE TEMPLARITY_SHARED_BUILD)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+  target_compile_options(templarity PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+  target_compile_options(templarity_core_objects PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+endif()
+
+if(BUILD_TESTING)
+  add_executable(templarity_core_tests tests/core_tests.cpp)
+  target_compile_features(templarity_core_tests PRIVATE cxx_std_17)
+  target_include_directories(templarity_core_tests PRIVATE src)
+  target_link_libraries(templarity_core_tests PRIVATE templarity_core_objects)
+
+  add_executable(templarity_abi_tests tests/abi_tests.cpp)
+  target_compile_features(templarity_abi_tests PRIVATE cxx_std_17)
+  target_link_libraries(templarity_abi_tests PRIVATE Templarity::templarity)
+
+  add_executable(templarity_c11_smoke tests/c11_smoke.c)
+  set_target_properties(templarity_c11_smoke PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+  target_link_libraries(templarity_c11_smoke PRIVATE Templarity::templarity)
+
+  add_executable(templarity_cpp_smoke tests/cpp_smoke.cpp)
+  target_compile_features(templarity_cpp_smoke PRIVATE cxx_std_17)
+  target_link_libraries(templarity_cpp_smoke PRIVATE Templarity::templarity)
+
+  add_test(NAME TemplarityCoreTest COMMAND templarity_core_tests)
+  add_test(NAME TemplarityAbiTest COMMAND templarity_abi_tests)
+  add_test(NAME TemplarityC11LinkedSmoke COMMAND templarity_c11_smoke)
+  add_test(NAME TemplarityCppLinkedSmoke COMMAND templarity_cpp_smoke)
+endif()

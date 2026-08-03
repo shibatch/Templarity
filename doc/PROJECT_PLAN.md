@@ -1320,6 +1320,24 @@ Integration fixtures compare:
 
 ### 15.8 Engineering trust, fault, and control-cost boundary
 
+The production actor addressed by the native request core is a malicious or
+abusive chatbot user whose messages, roles, tool payloads, metadata, and other
+logical request values reach Templarity through the host. The protected assets
+are process memory safety, bounded CPU and memory consumption, renderer
+availability, and request/result correlation and rendered-output integrity.
+That user does not by default control the authenticated template, registry,
+renderer configuration, executable path, or local filesystem. A host that
+delegates any of those authorities creates a separate ingress boundary and is
+responsible for treating it as such.
+
+T2.1 owns checked arithmetic, pre-allocation limits, strict UTF-8 validation at
+required external string ingress, deterministic status/detail propagation,
+failure-atomic bounded output, and work bounded by accepted input/output
+limits. It validates those facts once and carries typed views into formatters.
+Worker isolation and sandboxing, process deadlines, package hardening,
+registry signing, remote-update policy, and host-integration security remain
+deferred to their applicable later phases.
+
 Externally controlled templates, requests, registry data, worker responses,
 retained files, and publication destinations are untrusted at their actual
 ingress boundaries. The component that owns each ingress must perform its
@@ -1441,17 +1459,21 @@ Planning estimate: four focused implementation sessions.
 
 ### Phase T2: First verified native formatters
 
-Current phase. **Current next task: T2.1**, the native build/test skeleton,
-bounded core types, formatter interface, and common escaping/output helpers
-behind the frozen candidate ABI. T1.4 candidate publication is review input
-for this work and is not an accepted registry entry.
+Current phase. **T2.1 is complete. Current next task: T2.2**, implementation
+and differential qualification of the Tier 1 Mistral/Mixtral legacy text
+formatter. T1.4 candidate publication remains review input and is not an
+accepted registry entry.
 
 Planning estimate: six to eight focused implementation sessions. The range
 allows the Qwen and Mistral tool/reasoning variants to split when their error
 surfaces do not share a clean implementation.
 
-1. Add the native build/test skeleton, bounded core types, formatter interface,
-   and common escaping/output helpers behind the candidate C ABI.
+1. **Complete (T2.1):** added an offline CMake/CTest skeleton, portable C++17
+   checked arithmetic, strict UTF-8 ingress validation, failure-atomic bounded
+   output, typed status/detail propagation, a formatter interface over
+   validated facts, and fail-closed candidate-ABI entry points. No formatter,
+   accepted registry, dispatch authority, worker, or filesystem/network lookup
+   was added.
 2. Implement and differentially qualify the Tier 1 Mistral/Mixtral legacy
    text formatter.
 3. Integrate immutable registry parameters and fail-closed dispatch using the

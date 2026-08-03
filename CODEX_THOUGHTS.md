@@ -1508,3 +1508,81 @@ and Section 19 research conclusions remain current, while only
 `doc/ARCHITECTURE.md` and `doc/ROADMAP.md` remain intentionally absent. There
 is still no native build system or CTest suite, so no Debug build or CTest was
 applicable and there were no failed native tests.
+
+## 2026-08-03: T2.1 native core skeleton
+
+The user requested T2.1 after the reviewed T1.4 work merged. I fetched and
+fast-forwarded `main` to merge commit
+`4dc8072bd28ddf1cf4a77e356927c3427f9201bb`, verified that reviewed commit
+`3c63d414a6c4cc1b47259a448db23a12f196ea4f` is its ancestor, confirmed a clean
+tree, and created `t2.1-native-core-skeleton`. The supplied T1.4 contract,
+publisher, candidate, package, and report identities matched the merged tree.
+I read the candidate ABI and the affected T0.2/T0.3/T1.4 design and evidence
+before implementation and found no frozen-contract contradiction.
+
+I added an offline CMake/CTest project with a static-library default and a
+shared-library option, four registered tests, a build-directory lock wrapper,
+and a native source map. The portable C++17 core contains checked unsigned add
+and multiply, strict single-pass UTF-8 validation with explicit embedded-NUL
+policy, typed status/detail propagation, a failure-atomic bounded byte-output
+builder, and a narrow formatter interface that accepts already validated
+facts. The C ABI implementation supplies every frozen public symbol but does
+not fabricate a renderer: it performs the structure, configuration, logical
+and operational limit, UTF-8, ownership, and primary-output behavior fixed by
+T0.3, then fails valid renderer creation with
+`IncompatibleRegistry/RegistrySemantics` because T2.1 has no accepted registry.
+No formatter, model material, registry lookup, dispatch, worker, filesystem or
+environment lookup, process handling, or runtime network access was added.
+
+The project plan now identifies the concrete production actor as a malicious
+or abusive chatbot user whose logical request values arrive through the host,
+the protected memory/resource/availability/correlation assets, the native
+controls owned by T2.1, and later security work that remains deferred. README,
+AGENTS, the source map, and the T2 phase status now describe T2.1 as complete
+and T2.2 as the next task. Section 19's research conclusions and all frozen
+T0.1--T1.4 normative artifacts remain unchanged. `doc/ARCHITECTURE.md` and
+`doc/ROADMAP.md` remain intentionally absent; `doc/PROJECT_PLAN.md` continues
+to hold this repository's authoritative implementation phase and threat
+boundary.
+
+### Problems and resolution
+
+The first Debug compilation exposed that the typed UTF-8 view needed a default
+state for failure-atomic output assignment; I added the empty private state and
+rebuilt. An early Release `TemplarityCoreTest` failed because the test kept
+views into temporary strings whose lifetimes had ended; I retained the test
+strings for the full formatter call. The first sanitizer configuration mixed
+GNU C with Clang C++, and `TemplarityC11LinkedSmoke` rejected the incompatible
+AddressSanitizer runtimes. I did not count that run; a clean configuration with
+Clang 21 for both languages passed all tests. An early shared-library symbol
+inspection found two internal C++ output/UTF-8 symbols; hidden visibility was
+applied to the object-library sources, after which only the 16 candidate C ABI
+symbols were exported. I also rewrote the logical-limit macro into one stable
+entry per line after the formatter exposed a non-idempotent dense macro layout.
+
+The first final T1.4 qualification stopped at its residue gate because earlier
+`--help` inspection without `PYTHONDONTWRITEBYTECODE` had created exactly three
+`__pycache__` directories. I dry-run inspected and removed only those generated
+directories, then reran with the frozen environment controls; the complete
+qualification passed. No frozen artifact was edited in resolving the issue.
+
+### Verification
+
+Clean deadline-wrapped Debug configure and locked build succeeded, followed by
+`ctest --test-dir build-debug -j "$(nproc)" --output-on-failure
+--no-tests=error`: 4/4 tests passed. A clean shared Release configure and
+locked build passed the same 4/4 tests. `nm -D --defined-only` reported exactly
+the 16 `templarity_*` C symbols and no internal C++ export. A clean Clang 21.1.8
+Debug build with AddressSanitizer and UndefinedBehaviorSanitizer enabled for C
+and C++ passed 4/4 tests, including the linked C11 and C++ consumers.
+
+Deadline-wrapped environment-A/seed-1 T1.4 full qualification passed 17 real
+exact/one-over bounds, four pre-read bounds, 39 negative cases, 12 manifests,
+and 155 frozen artifacts. The applicable T0.3 selection passed five schemas,
+22 capabilities, 30 manifest entries, and ten frozen-baseline groups. An exact
+Git path/byte comparison against merge commit `4dc8072` found all 192 retained
+T0.1--T1.4 paths present and byte-identical. Clang formatting, shell syntax,
+project Markdown links and final newlines, prohibited runtime-surface search,
+generated-residue inspection, and `git diff --check` passed. The one known
+upstream-retained fixture README without a final newline was excluded from the
+project-document newline check and remained byte-identical to the baseline.

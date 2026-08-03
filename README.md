@@ -1,9 +1,10 @@
 # Templarity
 
 Templarity is an independent, bounded Hugging Face chat-template renderer
-project. Phase T1 reference and registry-candidate tooling is complete; T2.1,
-the native build/test skeleton and bounded core interfaces, is the current
-next task. No production renderer has been implemented.
+project. Phase T1 reference and registry-candidate tooling and T2.1's native
+build/test skeleton and bounded core interfaces are complete. T2.2, the first
+verified Mistral/Mixtral legacy text formatter, is the current next task. No
+production formatter or accepted runtime registry has been implemented.
 
 Project documents:
 
@@ -27,6 +28,18 @@ Project documents:
 - [T1.4 registry-candidate contract manifest](contracts/t1.4/contract-manifest.json)
 - [T1.4 retained candidate-package manifest](fixtures/t1.4/package-manifest.json)
 - [T1.4 offline reproducibility report](qualification/t1.4/reproducibility-report.json)
+- [Native source map](doc/CODEMAP.md)
+
+The native library builds offline with CMake and has no external dependencies:
+
+```sh
+tools/run_with_deadline.sh 10m \
+  cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+tools/run_with_deadline.sh 10m tools/build_with_lock.sh build-debug
+tools/run_with_deadline.sh 10m \
+  ctest --test-dir build-debug -j "$(nproc)" \
+  --output-on-failure --no-tests=error
+```
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
@@ -52,6 +65,12 @@ separate contract/package/qualification manifests, and a four-configuration
 offline reproducibility report. It adds no formatter identifier, supported-
 capability claim, native conformance, runtime registry loader, or dispatch
 authority.
+
+T2.1 adds portable C++17 checked arithmetic, strict UTF-8 ingress handling,
+failure-atomic bounded output construction, typed internal status propagation,
+and a formatter interface over validated facts. The frozen C ABI is linkable
+from C11 and C++, but renderer creation deliberately fails closed because no
+accepted registry entry or native formatter exists yet.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial
