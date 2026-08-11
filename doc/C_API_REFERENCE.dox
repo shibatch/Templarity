@@ -108,7 +108,7 @@
 /** @var TEMPLARITY_STATUS_INVALID_ARGUMENT @brief A C argument or ABI value is invalid. */
 /** @var TEMPLARITY_STATUS_INVALID_UTF8 @brief Text is not valid field-permitted UTF-8. */
 /** @var TEMPLARITY_STATUS_INVALID_REQUEST @brief Strict JSON, schema, or request semantics failed. */
-/** @var TEMPLARITY_STATUS_RESOURCE_LIMIT @brief A stable logical or operational bound was exceeded. */
+/** @var TEMPLARITY_STATUS_RESOURCE_LIMIT @brief A stable logical bound was exceeded. */
 /** @var TEMPLARITY_STATUS_UNSUPPORTED_PROFILE @brief The exact compatibility profile is unsupported. */
 /** @var TEMPLARITY_STATUS_UNSUPPORTED_TEMPLATE @brief No authorized backend supports the template. */
 /** @var TEMPLARITY_STATUS_UNSUPPORTED_NORMALIZER @brief The exact normalizer is unsupported. */
@@ -123,7 +123,7 @@
 /** @var TEMPLARITY_STATUS_TEMPLATE_FAILURE @brief The selected template intentionally failed. */
 /** @var TEMPLARITY_STATUS_WORKER_FAILURE @brief An admitted worker operation failed. */
 /** @var TEMPLARITY_STATUS_INCOMPATIBLE_REGISTRY @brief Registry source, digest, or semantics are incompatible. */
-/** @var TEMPLARITY_STATUS_QUEUE_SATURATED @brief A bounded renderer or worker queue has no capacity. */
+/** @var TEMPLARITY_STATUS_QUEUE_SATURATED @brief Concurrent request admission or the worker queue has no remaining capacity. */
 /** @var TEMPLARITY_STATUS_RENDERER_CLOSED @brief Renderer state rejects a new operation. */
 /** @var TEMPLARITY_STATUS_CONFORMANCE_MISMATCH @brief Native and reference outcomes disagree. */
 /** @var TEMPLARITY_STATUS_OUT_OF_MEMORY @brief Required allocation failed. */
@@ -282,7 +282,7 @@
 /** @var TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_NORMALIZER @brief The exact normalizer is unsupported after profile match. */
 /** @var TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROCESSOR @brief The processor identity or null is unsupported after earlier matches. */
 /** @var TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_CAPABILITIES @brief The complete derived capability set is unsupported. */
-/** @var TEMPLARITY_FALLBACK_STATE_READY @brief A live authenticated session advertises the exact tuple. */
+/** @var TEMPLARITY_FALLBACK_STATE_READY @brief A live session that passed handshake and self-test advertises the exact tuple. */
 /** @var TEMPLARITY_FALLBACK_STATE_WORKER_LOST @brief The previously supporting session was lost. */
 /** @} */
 
@@ -472,7 +472,7 @@
 /** @var uint64_t templarity_fallback_info::observation_generation @brief Renderer-local publication generation; zero only for unretained Unknown. */
 /** @var templarity_information_string templarity_fallback_info::worker_session_identity @brief Available established worker-session identity or Unknown. */
 /** @var templarity_information_string templarity_fallback_info::worker_protocol_identity @brief Available accepted protocol identity or Unknown. */
-/** @var templarity_information_string templarity_fallback_info::worker_implementation_identity @brief Available authenticated worker implementation identity or Unknown. */
+/** @var templarity_information_string templarity_fallback_info::worker_implementation_identity @brief Available worker-reported implementation identity accepted during handshake, or Unknown. */
 /** @var templarity_information_string templarity_fallback_info::reference_environment_identity @brief Available authenticated reference-environment identity or Unknown. */
 /** @var templarity_string_view templarity_fallback_info::diagnostic @brief Bounded human-readable UTF-8; prose is not stable. */
 

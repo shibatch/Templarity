@@ -2632,3 +2632,17 @@ frozen contract inputs are unchanged. Standard Doxygen is not installed in
 the available environment, so HTML generation and Doxygen warning inspection
 were not run; no generator was installed and no generated HTML was committed.
 No build or CTest was run for this documentation-only follow-up.
+
+The pre-merge review found two wording problems in the external reference. I
+corrected `ResourceLimit` to cover a stable logical bound only; operational
+limit configuration remains `InvalidArgument/InvalidLimitConfiguration`. I
+also described `QueueSaturated` as concurrent request admission or worker-queue
+capacity rather than inventing a renderer queue. Finally, I removed excessive
+authentication language from Ready and `worker_implementation_identity`: Ready
+now means a live session that passed handshake and self-test, and the identity
+is explicitly worker-reported and accepted during handshake. Searches found no
+remaining instances of the superseded wording in the new API documents.
+External-reference coverage, Doxygen comment/group balance, final newline, and
+`git diff --check` passed. The focused prose-only correction did not require
+C11 example recompilation, a native build, CTest, package regeneration, or a
+Doxygen generation run.
