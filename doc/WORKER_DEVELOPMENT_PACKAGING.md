@@ -1,6 +1,6 @@
 # Worker and development candidate packages
 
-T4.3 defines two candidate distribution boundaries, independently versioned
+T4.3 qualified two candidate distribution boundaries, independently versioned
 from each other and from the native library:
 
 - `templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz`
@@ -80,4 +80,5 @@ non-regular/wheel-lock failures. The extracted-tree driver is
 [`qualify_development_bundle.py`](../tools/t4_3/qualify_development_bundle.py).
 
 Stable ABI, SONAME/SOVERSION, compatibility policy, and final release naming
-remain T4.4 decisions.
+remain T4.4 decisions. T4.4 clean-machine qualification, compatibility review,
+and the first stable C ABI decision are the current next task.

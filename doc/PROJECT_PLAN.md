@@ -16,7 +16,9 @@ install trees are qualified through relocated independent C11/C++ consumers.
 The project owner selected BSL-1.0 for Templarity-created material and adopted
 the contribution policy in `CONTRIBUTING.md`. T4.2 native-only package
 qualification is complete through the Linux x86_64 static/shared archives, and
-T4.3 worker/development package qualification is the current next task.
+T4.3 worker/development package qualification is complete. T4.4 clean-machine
+qualification, compatibility review, and the first stable C ABI decision are
+the current next task.
 Windows build, package, extraction, PE, and runtime qualification have not been
 performed. By project-owner decision, Windows support belongs to a future
 Windows integration phase coordinated with Vulformer rather than to T4.2.
@@ -1658,8 +1660,9 @@ policy-excluded model.
 
 ### Phase T4: Independent packaging and release
 
-Current phase. **T4.1 and T4.2 are complete. T4.3 worker/development package
-qualification is the current next task.** T4.2 completion is based on the
+Current phase. **T4.1, T4.2, and T4.3 are complete. T4.4 clean-machine
+qualification, compatibility review, and the first stable C ABI decision are
+the current next task.** T4.2 completion is based on the
 qualified Linux x86_64 static/shared native-only packages. Windows build,
 package, extraction, PE, and runtime qualification were not performed; by
 project-owner decision, Windows support moves to a future integration phase
@@ -1685,12 +1688,16 @@ Planning estimate: three to four focused implementation sessions.
    inspection, and execution were not performed and are not qualified. By
    project-owner decision, they belong to the future Vulformer integration
    phase and are not unfinished T4.2 work.
-3. **Current next task (T4.3):** produce separately versioned worker and
-   development-validator/fixture packages with dependency locks, license files,
-   attribution, `NOTICE`, and SBOM/provenance material.
-4. If the release matrix cannot be completed with the packaging sessions, use
-   a final session for clean-machine qualification, compatibility review, and
-   the first stable C ABI decision.
+3. **Complete (T4.3):** produced independently versioned Linux x86_64 / CPython
+   3.14.4 worker and development-validator/fixture candidate packages with
+   exact offline wheelhouses and hash-locks, license and NOTICE evidence, SPDX
+   2.3 JSON SBOMs, unsigned provenance, closed manifests, fresh-environment
+   worker qualification, and repository-free development qualification. The
+   worker, protocol, profile, requirements tuples, and 17-success/10-error
+   behavior were unchanged; the native-only packages remain Python-free.
+4. **Current next task (T4.4):** perform clean-machine qualification,
+   compatibility review, and the first stable C ABI decision. Stable release
+   naming and SONAME/SOVERSION remain undecided.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional

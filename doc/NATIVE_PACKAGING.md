@@ -69,8 +69,12 @@ requirement to a C consumer.
 
 ## Independent Python-related packages
 
-The T4.3 worker and development-validator/fixture candidates are separate
-packages, not additions to either native-only archive. Their versions advance
+The qualified T4.3 worker and development-validator/fixture candidates are
+separate packages, not additions to either native-only archive. Their versions advance
 independently from the native package. The native inventory remains eight
 files and still contains no Python, worker, wheel, fixture, SBOM, or
 provenance. See [Worker and development candidate packages](WORKER_DEVELOPMENT_PACKAGING.md).
+
+T4.3 qualification used Linux x86_64 and external CPython 3.14.4. It did not
+qualify Windows, change either T4.2 package implementation, decide stable
+release naming, or decide stable ABI/SONAME/SOVERSION policy.

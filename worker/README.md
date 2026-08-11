@@ -30,7 +30,7 @@ renderer and worker never invoke an installer. Deployment provisions those
 dependencies before selecting the executable. Qualification verifies the
 retained package identity and that separately provisioned environment.
 
-T4.3 packages this unchanged wheel with the complete exact reference
+T4.3 qualified this unchanged wheel with the complete exact reference
 wheelhouse and a `pip --require-hashes` lock in an independently versioned
 Linux x86_64 / CPython 3.14.4 worker archive. Installation from that archive is
 an offline deployment operation; it does not add installation, environment
