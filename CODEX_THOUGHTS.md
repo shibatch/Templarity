@@ -2181,3 +2181,44 @@ and `git diff --check` passed. Section 19 retained SHA-256
 `ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
 No build or qualification suite was rerun for this documentation-only status
 decision.
+
+## 2026-08-11: T4.3 worker/development candidate packaging implementation
+
+The user requested T4.3 from merged PR #14: independently versioned Linux
+x86_64 / CPython 3.14.4 worker and development-validator/fixture bundles,
+offline qualification, native regressions, documentation, commit, and PR. I
+confirmed `origin/main` at merge commit
+`8910d05363ca470926cc673eb1f27902db75e350`, T4.2 complete, T4.3 current,
+Windows moved to the future Vulformer integration phase, and a clean worktree,
+then created `t4.3-worker-development-packages`.
+
+I acquired the 28 frozen runtime wheels and five frozen T0.3 qualification
+wheels with their existing `--require-hashes` locks. Exact wheel bytes,
+METADATA, RECORD, embedded license files, and NOTICE names were inspected.
+The `mdurl`, `shellingham`, and `tokenizers` wheels omit license files, so I
+authenticated the corresponding official PyPI sdists by exact SHA-256 and
+retained their exact license members; no bundled wheel had an upstream NOTICE.
+All identified dependency licenses permit redistribution, and no custom,
+unknown, or conflicting term blocked packaging.
+
+The official Transformers checkout was authenticated at commit
+`b3a36037d3feb22e3f0174b3dd4248fcc0f0f722`, tree
+`28cbc41359c860a1e1727958ca5037d2abf3a01b`, including the frozen semantic
+source files and Apache-2.0 license. An offline CPython 3.14.4 build environment
+using setuptools 80.9.0, wheel 0.45.1, and packaging 26.2 produced
+`transformers-5.15.0.dev0-py3-none-any.whl` and the unchanged
+`templarity_worker-0.1.0-py3-none-any.whl`. The initial worker build left
+setuptools residue under `worker/`; I verified the exact generated paths and
+moved them to trash. No worker source, worker descriptor, protocol, native
+source, ABI, or frozen T0.1--T1.4 artifact was changed.
+
+I added bounded offline assembly/verification tooling, an explicit dependency
+and license descriptor, focused closed-archive qualification, an extracted
+development-tree driver, and package documentation. The builder hashes large
+artifacts by streaming, selects only fixed repository roots and exact locked
+wheels, rejects non-regular input, writes deterministic regular-file-only
+archives without overwrite, and publishes partial output only under a hidden
+scratch name. Manifests avoid self-reference; SPDX 2.3 JSON and provenance are
+explicitly unsigned evidence rather than runtime or registry authority.
+Qualification and final archive identities are recorded in the following
+entry after they are run.

@@ -30,6 +30,15 @@ renderer and worker never invoke an installer. Deployment provisions those
 dependencies before selecting the executable. Qualification verifies the
 retained package identity and that separately provisioned environment.
 
+T4.3 packages this unchanged wheel with the complete exact reference
+wheelhouse and a `pip --require-hashes` lock in an independently versioned
+Linux x86_64 / CPython 3.14.4 worker archive. Installation from that archive is
+an offline deployment operation; it does not add installation, environment
+creation, `PATH` search, or network behavior to the worker. The companion
+development bundle depends on the exact worker archive and does not duplicate
+its runtime wheels. See
+[`doc/WORKER_DEVELOPMENT_PACKAGING.md`](../doc/WORKER_DEVELOPMENT_PACKAGING.md).
+
 The worker performs no model loading, tokenizer loading, inference, endpoint
 selection, runtime installation, filesystem lookup selected by request or
 model data, environment-variable lookup, or network access. Its only runtime

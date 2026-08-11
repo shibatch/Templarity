@@ -1,0 +1,53 @@
+{
+  "schema": "templarity.t4.3-package-inputs.v1",
+  "package_version": "0.1.0",
+  "platform": "linux-x86_64-cpython314",
+  "python": "3.14.4",
+  "profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "transformers": {
+    "repository": "https://github.com/huggingface/transformers.git",
+    "commit": "b3a36037d3feb22e3f0174b3dd4248fcc0f0f722",
+    "tree": "28cbc41359c860a1e1727958ca5037d2abf3a01b",
+    "version": "5.15.0.dev0",
+    "license": "Apache-2.0",
+    "retained_source_files": [
+      {"path": "LICENSE", "bytes": 11418, "sha256": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049"},
+      {"path": "pyproject.toml", "bytes": 6238, "sha256": "664853c1634a81a724b796beb78c93ec35bea93347d74ded440425df630c02e4"},
+      {"path": "setup.py", "bytes": 12999, "sha256": "9fcd7544d873564e80e07a62a1521e57107a86ef8136b61565c322cb89b540ea"},
+      {"path": "src/transformers/__init__.py", "bytes": 41741, "sha256": "ef4501a91ea73c54e6cf7957ce4bd466b332c0458e8eb45dec5178e652300e3f"},
+      {"path": "src/transformers/utils/chat_template_utils.py", "bytes": 26143, "sha256": "3125114cf05646e7bc526ec30a6838da15bc9aa4591e42527e1012eaca3d276d"},
+      {"path": "src/transformers/utils/generic.py", "bytes": 42839, "sha256": "b60d9ecbbaeadb084134dda4a9b92419d35d22af6bc882e062fd530f4e47a4e1"},
+      {"path": "src/transformers/utils/import_utils.py", "bytes": 120482, "sha256": "e318738bfb300c41a34b687ce59243737fd3dd7c285549b61fd4a5c7bcb177f9"}
+    ]
+  },
+  "build_tools": [
+    {"name": "setuptools", "version": "80.9.0", "filename": "setuptools-80.9.0-py3-none-any.whl", "sha256": "062d34222ad13e0cc312a4c02d73f059e86a4acbfbdea8f8f76b28c99f306922"},
+    {"name": "wheel", "version": "0.45.1", "filename": "wheel-0.45.1-py3-none-any.whl", "sha256": "708e7481cc80179af0e556bbf0cc00b8444c7321e2700b8d8580231d13017248"},
+    {"name": "packaging", "version": "26.2", "filename": "packaging-26.2-py3-none-any.whl", "sha256": "5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e"}
+  ],
+  "license_expressions": {
+    "annotated-doc": "MIT", "anyio": "MIT", "attrs": "MIT", "certifi": "MPL-2.0",
+    "click": "BSD-3-Clause", "filelock": "MIT", "fsspec": "BSD-3-Clause", "h11": "MIT",
+    "hf-xet": "Apache-2.0", "httpcore": "BSD-3-Clause", "httpx": "BSD-3-Clause",
+    "huggingface-hub": "Apache-2.0", "idna": "BSD-3-Clause", "jinja2": "BSD-3-Clause",
+    "jsonschema": "MIT", "jsonschema-specifications": "MIT", "markdown-it-py": "MIT",
+    "markupsafe": "BSD-3-Clause", "mdurl": "MIT",
+    "numpy": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "packaging": "Apache-2.0 OR BSD-2-Clause", "pygments": "BSD-2-Clause", "pyyaml": "MIT",
+    "referencing": "MIT", "regex": "Apache-2.0 AND CNRI-Python", "rich": "MIT",
+    "rpds-py": "MIT", "safetensors": "Apache-2.0", "shellingham": "ISC",
+    "tokenizers": "Apache-2.0", "tqdm": "MPL-2.0 AND MIT", "typer": "MIT",
+    "typing-extensions": "PSF-2.0"
+  },
+  "supplemental_license_sources": {
+    "mdurl": {"filename": "mdurl-0.1.2.tar.gz", "sha256": "bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba", "url": "https://files.pythonhosted.org/packages/d6/54/cfe61301667036ec958cb99bd3efefba235e65cdeb9c84d24a8293ba1d90/mdurl-0.1.2.tar.gz", "member": "mdurl-0.1.2/LICENSE"},
+    "shellingham": {"filename": "shellingham-1.5.4.tar.gz", "sha256": "8dbca0739d487e5bd35ab3ca4b36e11c4078f3a234bfce294b0a0291363404de", "url": "https://files.pythonhosted.org/packages/58/15/8b3609fd3830ef7b27b655beb4b4e9c62313a4e8da8c676e142cc210d58e/shellingham-1.5.4.tar.gz", "member": "shellingham-1.5.4/LICENSE"},
+    "tokenizers": {"filename": "tokenizers-0.22.2.tar.gz", "sha256": "473b83b915e547aa366d1eee11806deaf419e17be16310ac0a14077f1e28f917", "url": "https://files.pythonhosted.org/packages/73/6f/f80cfef4a312e1fb34baf7d85c72d4411afde10978d4657f8cdd811d3ccc/tokenizers-0.22.2.tar.gz", "member": "tokenizers-0.22.2/tokenizers/LICENSE"}
+  },
+  "development_source_roots": [
+    "AGENTS.md", "CODEX_THOUGHTS.md", "CONTRIBUTING.md", "COPYRIGHT.txt", "LICENSE_1_0.txt", "LICENSES/Apache-2.0.txt", "README.md",
+    "contracts", "doc", "fixtures", "include/templarity/templarity.h", "packaging/t4.3", "profiles", "qualification", "schemas",
+    "tools/run_with_deadline.sh", "tools/t1_1", "tools/t1_2", "tools/t1_3", "tools/t1_4", "tools/t4_3", "worker"
+  ],
+  "development_excludes": ["qualification/t4.1"]
+}

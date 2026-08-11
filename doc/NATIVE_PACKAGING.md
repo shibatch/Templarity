@@ -66,3 +66,11 @@ target_link_libraries(consumer PRIVATE Templarity::templarity)
 The static target supplies its required system link dependencies. The shared
 target supplies `TEMPLARITY_SHARED_USE`. Neither target exposes a C++17
 requirement to a C consumer.
+
+## Independent Python-related packages
+
+The T4.3 worker and development-validator/fixture candidates are separate
+packages, not additions to either native-only archive. Their versions advance
+independently from the native package. The native inventory remains eight
+files and still contains no Python, worker, wheel, fixture, SBOM, or
+provenance. See [Worker and development candidate packages](WORKER_DEVELOPMENT_PACKAGING.md).

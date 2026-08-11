@@ -40,6 +40,7 @@ Project documents:
 - [T3.5 public-ABI oracle qualification](qualification/t3.5/verify.py)
 - [Native source map](doc/CODEMAP.md)
 - [Native-only package notes](doc/NATIVE_PACKAGING.md)
+- [Worker/development package notes](doc/WORKER_DEVELOPMENT_PACKAGING.md)
 - [Contribution policy](CONTRIBUTING.md)
 
 The native library builds offline with CMake and has no external dependencies:
