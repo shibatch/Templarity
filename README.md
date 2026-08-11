@@ -3,9 +3,10 @@
 Templarity is an independent, bounded Hugging Face chat-template renderer
 project. Phase T1 reference and registry-candidate tooling and T2.1's native
 build/test skeleton and bounded core interfaces are complete. The remaining T2
-native-formatter work is paused while T3 implements the optional compatible
-Python worker path; T3.1 is the current next task. No production formatter,
-worker, or accepted native registry entry has been implemented.
+native-formatter work is paused. T3.1--T3.3 now provide the first integrated,
+single-request Python-worker path; T3.4 lifecycle and concurrency hardening is
+the current next task. No production native formatter or accepted native
+registry entry has been implemented.
 
 Project documents:
 
@@ -29,6 +30,7 @@ Project documents:
 - [T1.4 registry-candidate contract manifest](contracts/t1.4/contract-manifest.json)
 - [T1.4 retained candidate-package manifest](fixtures/t1.4/package-manifest.json)
 - [T1.4 offline reproducibility report](qualification/t1.4/reproducibility-report.json)
+- [T3.3 worker package](worker/README.md)
 - [Native source map](doc/CODEMAP.md)
 
 The native library builds offline with CMake and has no external dependencies:
@@ -44,8 +46,9 @@ tools/run_with_deadline.sh 10m \
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
-and a platform-specific qualification lock. It does not implement a renderer,
-worker, formatter, tokenizer, or inference integration.
+and a platform-specific qualification lock. T3.3 packages a separately
+installed worker for that exact profile; the profile itself remains evidence,
+not a formatter, tokenizer, or inference integration.
 
 T0.2 freezes the logical request, successful result, host-tokenization,
 normalizer, processor identity, capability, correlation, bounds, and
@@ -70,16 +73,21 @@ authority.
 T2.1 adds portable C++17 checked arithmetic, strict UTF-8 ingress handling,
 failure-atomic bounded output construction, typed internal status propagation,
 and a formatter interface over validated facts. The frozen C ABI is linkable
-from C11 and C++, but renderer creation deliberately fails closed because no
-accepted registry entry or native formatter exists yet.
+from C11 and C++. An authenticated entry-free ProjectDefault registry now
+permits renderer creation while continuing to authorize no native lookup or
+dispatch.
 
 T3 now precedes the remaining T2 work so that a Python-enabled installation can
-become useful before native formatters are available. T3.1 will add the common
-bounded request front end and an authenticated entry-free ProjectDefault
-registry. That registry will permit renderer creation but authorize no native
-formatter or dispatch. Rendering will still require a separately installed,
-profile-compatible worker selected through the frozen discovery contract;
-the presence of an arbitrary system Python alone is not sufficient.
+become useful before native formatters are available. T3.1--T3.3 add the common
+bounded request front end, immutable requirements, entry-free registry,
+renderer lifecycle, exact worker package and deterministic discovery, bounded
+local process/pipe protocol, tuple-specific probe, and the first synchronous
+`AllowPython` render. Rendering requires the separately installed exact worker
+selected through PackageRelative or ExplicitExecutable discovery; an arbitrary
+system Python is never searched or accepted. The executable worker path is
+currently qualified on Linux x86_64. T3.4 remains responsible for complete
+queue/concurrency management, operation deadlines, restart policy, and
+WorkerLost recovery; T2.2 and T2.3 remain paused, not cancelled.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

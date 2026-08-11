@@ -1657,3 +1657,90 @@ final newlines passed, with the three already retained upstream model-card
 README newline exceptions remaining byte-identical, and the no-index Git diff
 check reported no whitespace errors. No build or CTest run applies to this
 documentation-only phase reorder.
+
+## 2026-08-11: Integrated T3.1--T3.3 Python-worker vertical slice
+
+The user supplied the T3.1 implementation brief, then the project owner
+resolved the reachable-ABI phase-boundary ambiguity in `reply199.txt`: T3.1,
+T3.2, and T3.3 had to ship together so entry-free renderer creation, exact
+worker discovery, probe, and the first `AllowPython` render obey the already
+frozen T0.3 meanings. I recorded that integrated scope before implementation;
+T3.4 is now the next task, while T2.2/T2.3 and native dispatch remain paused.
+
+I added a private bounded JSON decoder and selected-byte SHA-256 helper; one
+strict T0.2 request front end with closed-schema and semantic validation,
+template selection, all 22 derived capabilities, and immutable typed facts;
+independent worker-result validation and request/result correlation; and the
+stable entry-free ProjectDefault registry identity. The candidate ABI now
+owns valid renderer, requirements, availability, result, and error handles and
+implements Open/Closing/Closed admission and draining without changing the
+frozen public header. NativeOnly and Compare remain fail-closed because the
+registry contains no native entry or formatter.
+
+The separately installed `templarity-worker` package binds the exact frozen
+CPython 3.14/Jinja/Transformers profile and one requirements tuple. The native
+runtime uses only PackageRelative or ExplicitExecutable discovery, exact argv,
+an inherited anonymous-pipe process, bounded frames and deadlines, hello and
+self-test, tuple-specific observations, probe, render, and shutdown. It does
+not search `PATH`, invoke a shell or installer, read environment configuration,
+use runtime networking, load models/tokenizers, or run inference. The first
+managed executable path is qualified on Linux x86_64; complete queueing,
+concurrency management, deadline behavior, restart, and WorkerLost recovery
+remain T3.4.
+
+Direct core and ABI tests cover all seven retained valid requests, all 22
+capability bits, strict lexical/UTF-8/schema failures and request bounds,
+template selection and identity, frozen result correlation and mutation,
+configuration and entry-free registry states, requirements deep copy,
+lifecycle and concurrent close, non-probing discovery states, explicit and
+package-relative worker startup, tuple mismatch precedence, probe, special-
+token correlation, and synchronous `AllowPython` rendering. The worker package
+qualification authenticates retained package bytes and its calculated
+`urn:templarity:worker:sha256:f362f6bb646f7c8ab726b3bd23f8b599268ab0eb0570ca75405002da0fff0078`
+identity, then checks the exact installed interpreter, distributions, six
+Transformers source identities, launcher, and worker implementation.
+
+### Problems and resolution
+
+The original T3.1-only brief left configured worker probe/render behavior
+without an implementable contract meaning once renderer creation succeeded.
+I stopped at that boundary; `reply199.txt` authorized the integrated vertical
+slice without changing T0.3. During worker environment reconstruction, an
+intermediate install touched the retained T1 environment-A venv; I removed
+only that added distribution and the complete T1.4 qualification then proved
+the environment was restored. Package builds initially left Python build
+residue in the worktree; later builds used task-specific staging under
+`~/tmp/`, and the generated directories were removed after inspection.
+
+The first shared-library inspection exposed weak C++ standard-library symbols
+from the expanded implementation. Hidden visibility alone was insufficient,
+so the ELF shared target now uses a narrow export map; final inspection lists
+exactly the existing 16 `templarity_*` ABI symbols. The complete retained T0.3
+verifier has one stale documentation assertion that still expects T1 to be the
+current phase. I did not edit frozen qualification code: every applicable
+non-documentation check passed separately, and the failure is recorded as a
+retained verifier expectation rather than a product failure.
+
+### Verification
+
+Clean deadline-wrapped Debug static, shared Release, and Clang 21.1.8
+ASan+UBSan configurations built on Ubuntu 26.04 Linux x86_64. Each ran
+`ctest -j "$(nproc)" --no-tests=error --output-on-failure` and passed all 4/4
+registered tests, including linked C11/C++ consumers and the real exact worker.
+`nm -D --defined-only` reported exactly the 16 candidate C ABI symbols and no
+internal C++ export.
+
+T3.3 package/environment qualification passed. T1.4 full qualification passed
+17 exact/one-over bounds, four pre-read bounds, 39 negatives, 12 manifests,
+and 155 frozen artifacts. The applicable T0.3 checks passed five schemas, nine
+valid messages, 88 invalid inventory cases, six executable mutations, two
+contexts, 22 capabilities, 85 numeric maps, 54 limits, 453,050,368 bytes of
+framing coverage, 25 transitions, six header checks, five dependencies, 30
+manifest entries, and ten frozen-baseline groups. Exact Git comparison against
+`c788262b9854513b8b75d00443a687f2d1158ba0` found all 190 retained formal
+T0.1--T1.4 paths present and byte-identical.
+
+Clang formatting, three Python syntax checks without bytecode residue, shell
+syntax, Markdown relative links and final newlines, prohibited runtime-surface
+search, generated-residue inspection, and `git diff --check` passed. The three
+retained upstream model-card README newline exceptions remain byte-identical.

@@ -1520,31 +1520,39 @@ initial T2 estimate.
 
 ### Phase T3: Optional Python worker
 
-Current phase. **Current next task: T3.1**, the common bounded native request
-front end, requirements derivation, and authenticated entry-free
-ProjectDefault registry needed to create a renderer without native entries.
-This scheduling change does not alter the frozen T0.1--T0.3 contracts, promote
-the T1.4 candidate, or authorize native dispatch.
+Current phase. **T3.1--T3.3 are complete as one vertical slice**, ending with
+a single synchronous bounded Python-worker render path. The common request
+front end, entry-free renderer creation, deterministic worker discovery,
+handshake, probe, and `AllowPython` render became reachable together; none of
+the three internal stages was treated as an independently completed public-ABI
+state. **The current next task is T3.4**, queue/concurrency management,
+complete deadlines, restart policy, and WorkerLost recovery. This scheduling
+change did not alter the frozen T0.1--T0.3 contracts, promote the T1.4
+candidate, or authorize native dispatch. The managed executable path has been
+qualified on Linux x86_64; cross-platform process qualification remains later
+hardening work.
 
 Planning estimate: five to six focused implementation sessions.
 
-1. Implement strict bounded request decoding, T0.2 schema and semantic
-   validation, template selection, capability derivation, and immutable
-   requirements construction as one common native front end. Authenticate an
-   entry-free ProjectDefault registry and permit renderer creation with it;
-   native lookup remains empty and fail-closed.
-2. Package the pinned reference runtime as a separately selected worker and
-   implement deterministic discovery plus non-probing tuple-specific
-   availability. Begin with an exact `ExplicitExecutable` path into an already
-   provisioned compatible environment; do not search for or install Python.
-3. Implement process creation over inherited anonymous pipes, worker hello,
-   effective-limit validation, self-test, bounded frame encoding/decoding,
-   schema validation, identity correlation, and one end-to-end `AllowPython`
-   render path.
-4. Complete structured protocol failures and the sequential queue, lazy/eager
-   startup, timeouts, close/drain, termination/reaping, observation
-   invalidation, and the explicit later-session restart behavior frozen by
-   T0.3. Do not retry the failed render.
+1. **Complete, integrated stage T3.1:** strict bounded request decoding, T0.2
+   schema and semantic validation, template selection, capability derivation,
+   immutable requirements construction, the authenticated entry-free
+   ProjectDefault registry, and renderer lifecycle. Native lookup remains
+   empty and fail-closed.
+2. **Complete, integrated stage T3.2:** exact separately selected worker
+   package, deterministic PackageRelative and ExplicitExecutable discovery,
+   and non-probing tuple-specific availability. The runtime does not search
+   for or install Python.
+3. **Complete, integrated stage T3.3:** one synchronous process path over
+   inherited anonymous pipes, worker hello, effective-limit validation,
+   self-test, bounded frame encoding/decoding, schema validation, identity
+   correlation, probe, and one end-to-end `AllowPython` render path. Renderer
+   creation was enabled only in the same delivered slice, so no interim probe
+   or render meaning was introduced.
+4. **Current task (T3.4):** complete structured protocol failures, queue and
+   concurrency management, all operation deadlines, observation invalidation,
+   restart behavior, and WorkerLost recovery frozen by T0.3. Do not retry the
+   failed render.
 5. Complete `AllowPython` integration and development-only
    `CompareWithPython`, including exact native/fallback result and error
    comparison once a native formatter exists; until then, qualify the Python

@@ -12,4 +12,12 @@ ownership rather than duplicating their rules.
 | `src/utf8.h`, `src/utf8.cpp` | Single-pass strict UTF-8 ingress validation and typed validated views | `tests/core_tests.cpp`; ABI view validation in `tests/abi_tests.cpp` |
 | `src/bounded_output.h`, `src/bounded_output.cpp` | Failure-atomic bounded rendered-byte construction | `tests/core_tests.cpp` |
 | `src/formatter.h` | Internal formatter interface preserving validated Absent/Null/Value message-content and named special-token facts | `tests/core_tests.cpp` |
-| `src/abi.cpp` | C linkage, structure/configuration validation, owned errors, and fail-closed T2.1 entry points | `tests/abi_tests.cpp`, both linked smoke consumers |
+| `src/json.h`, `src/json.cpp` | Private bounded decoder for the closed T0.2 request language and bounded worker messages | `tests/core_tests.cpp`, worker paths in `tests/abi_tests.cpp` |
+| `src/sha256.h`, `src/sha256.cpp` | Narrow selected-template byte identity calculation | `tests/core_tests.cpp` |
+| `src/request.h`, `src/request.cpp` | Strict T0.2 request validation, selection, immutable typed facts, and all 22 derived capability bits | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
+| `src/result.h`, `src/result.cpp` | Independent bounded worker-result validation and request/result correlation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
+| `src/registry.h` | Stable entry-free ProjectDefault registry semantic identity; no entry or native authority | `tests/abi_tests.cpp` |
+| `src/worker.h`, `src/worker.cpp` | Exact discovery, synchronous managed process/pipe session, handshake, observation, probe, render, and shutdown path | `tests/abi_tests.cpp` |
+| `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `tests/abi_tests.cpp` |
+| `src/abi.cpp` | C linkage, owned handles/errors/results, entry-free renderer lifecycle, requirements, availability, probe, and render dispatch | `tests/abi_tests.cpp`, both linked smoke consumers |
+| `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 frozen candidate C ABI symbols | shared Release symbol inspection |
