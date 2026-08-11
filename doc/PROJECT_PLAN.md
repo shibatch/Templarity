@@ -1554,9 +1554,13 @@ Planning estimate: five to six focused implementation sessions.
    one-generation WorkerLost replacement for every Ready observation of a
    lost session, failure of queued work without retry, and deterministic new
    session creation only for a later explicit operation. Release returns the
-   initiating bounded-close status. Result validation also enforces the
-   effective tokenizer-mode bound and the current tuple's exact null
-   semantics; protocol integer serialization is locale-neutral.
+   initiating bounded-close status. The 64 KiB stderr ring drains a bounded
+   amount per poll so it cannot hide deadline expiry. Once a wire failure is
+   established, termination and reap use one separate bounded cleanup deadline
+   based on `worker_shutdown_timeout_ms`; successful cleanup reaps before API
+   return, and a cleanup failure is not discarded. Result validation also
+   enforces the effective tokenizer-mode bound and the current tuple's exact
+   null semantics; protocol integer serialization is locale-neutral.
 5. **Current task (T3.5):** complete `AllowPython` integration and
    development-only `CompareWithPython`, including exact native/fallback
    result and error comparison once a native formatter exists; until then,

@@ -1,6 +1,7 @@
 #include <array>
 #include <charconv>
 #include <chrono>
+#include <csignal>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -20,6 +21,10 @@ constexpr std::string_view kEvidence =
 constexpr std::string_view kReference =
     "urn:templarity:reference-environment:sha256:"
     "676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49";
+
+volatile std::sig_atomic_t release_gated_render = 0;
+
+void release_render(int) { release_gated_render = 1; }
 
 bool read_all(void *data, std::size_t size) {
   auto *bytes = static_cast<unsigned char *>(data);
@@ -144,6 +149,8 @@ std::string success(std::string_view session, std::uint64_t request_id,
 }
 
 int run(std::string mode) {
+  if (mode.find("render-gated") != std::string::npos)
+    (void)std::signal(SIGUSR1, release_render);
   const std::string session = process_session();
   std::string hello;
   if (!read_frame(hello) || hello.find('~') != std::string::npos)
@@ -213,8 +220,17 @@ int run(std::string mode) {
       return write_frame("{}") ? 0 : 2;
     if (mode.find("render-timeout") != std::string::npos)
       std::this_thread::sleep_for(std::chrono::milliseconds(300));
-    if (mode.find("render-block") != std::string::npos)
-      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    if (mode.find("render-gated") != std::string::npos) {
+      (void)::kill(::getppid(), SIGUSR2);
+      while (release_gated_render == 0)
+        (void)::pause();
+    }
+    if (mode.find("stderr-flood") != std::string::npos) {
+      const std::array<char, 4096> diagnostic{};
+      while (::write(STDERR_FILENO, diagnostic.data(), diagnostic.size()) > 0) {
+      }
+      return 2;
+    }
     if (mode.find("render-budget") != std::string::npos)
       std::this_thread::sleep_for(std::chrono::milliseconds(150));
     std::string tokenizer_mode = "null";

@@ -1808,3 +1808,32 @@ manifests, and 155 frozen artifacts; and all 14 applicable non-documentation
 T0.3 checks passed, including 88 invalid cases, 54 limits, 25 transitions, and
 30 manifest entries. Exact Git comparison found no change in the retained
 formal T0.1--T1.4 selection relative to `c788262`.
+
+## 2026-08-11: Closed the T3.4 termination boundary
+
+The follow-up review in `reply201.txt` found that continuously readable stderr
+could postpone the next deadline check and that terminal wire failures reused
+an already expired deadline for process cleanup. I kept the 64 KiB diagnostic
+ring but capped each poll-cycle drain at 16 KiB. Wire startup, handshake,
+render, and shutdown deadlines remain unchanged; after a terminal failure is
+fixed, terminate and reap now receive a fresh cleanup deadline bounded by the
+existing effective `worker_shutdown_timeout_ms`. The original wire status and
+detail remain primary when cleanup succeeds. Cleanup failure is propagated by
+observation invalidation instead of being discarded, so a still-unreaped PID
+is never treated as successful cleanup.
+
+The deterministic mock gained continuous-stderr and signal-gated render modes.
+The ABI tests now derive the mock PID from its test session identity and call
+`waitpid(pid, ..., WNOHANG)` after handshake failure, render timeout, EOF,
+invalid response/result, continuous-stderr timeout, and shutdown timeout; each
+expects `ECHILD`, proving the library reaped before returning. Test-only
+SIGUSR2/SIGUSR1 synchronization and simultaneous contenders replaced every
+40--50 ms thread-order sleep. No production hook, monitoring thread, retry,
+public ABI, setting, or contract artifact was added.
+
+Deadline-wrapped Debug static, shared Release, and Clang 21.1.8 ASan+UBSan
+builds with the genuine exact worker each passed all 4/4 CTests. The focused
+ABI test passed ten consecutive executions. The shared object still exports
+exactly the 16 frozen C ABI symbols. T3.3 package/environment qualification,
+T1.4 full qualification, and all 14 applicable non-documentation T0.3 checks
+passed with the same retained counts recorded above.

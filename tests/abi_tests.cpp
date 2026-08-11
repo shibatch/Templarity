@@ -1,14 +1,24 @@
 #include <templarity/templarity.h>
 
+#include <cerrno>
+#include <charconv>
 #include <chrono>
+#include <condition_variable>
+#include <csignal>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <locale>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <thread>
 #include <utility>
+#if !defined(_WIN32)
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -103,6 +113,96 @@ RenderOutcome render_once(templarity_renderer *renderer, std::string json) {
 }
 
 #if defined(TEMPLARITY_MOCK_WORKER)
+volatile std::sig_atomic_t mock_render_observed = 0;
+
+void observe_mock_render(int) { mock_render_observed = 1; }
+
+bool wait_for_mock_render() {
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+  while (mock_render_observed == 0) {
+    if (std::chrono::steady_clock::now() >= deadline)
+      return false;
+    std::this_thread::yield();
+  }
+  return true;
+}
+
+pid_t session_process(const templarity_fallback_info &fallback) {
+  if (fallback.worker_session_identity.state != TEMPLARITY_INFORMATION_AVAILABLE)
+    return -1;
+  const std::string_view value(fallback.worker_session_identity.value.data,
+                               fallback.worker_session_identity.value.size);
+  if (value.rfind("session:", 0) != 0)
+    return -1;
+  std::uint64_t parsed = 0;
+  const auto converted = std::from_chars(value.data() + 8, value.data() + value.size(), parsed, 16);
+  if (converted.ec != std::errc{} || converted.ptr != value.data() + value.size() || parsed == 0 ||
+      parsed > static_cast<std::uint64_t>(std::numeric_limits<pid_t>::max()))
+    return -1;
+  return static_cast<pid_t>(parsed);
+}
+
+bool child_is_reaped(pid_t pid) {
+  if (pid <= 0)
+    return false;
+  int child_status = 0;
+  errno = 0;
+  const pid_t result = ::waitpid(pid, &child_status, WNOHANG);
+  if (result < 0 && errno == ECHILD)
+    return true;
+  if (result == 0) {
+    (void)::kill(pid, SIGKILL);
+    while (::waitpid(pid, &child_status, 0) < 0 && errno == EINTR) {
+    }
+  }
+  return false;
+}
+
+class ThreadGate {
+public:
+  explicit ThreadGate(std::size_t participants) : participants_(participants) {}
+
+  void arrive_and_wait() {
+    std::unique_lock<std::mutex> lock(mutex_);
+    ++arrived_;
+    condition_.notify_all();
+    condition_.wait(lock, [this] { return open_; });
+  }
+
+  void open_when_ready() {
+    std::unique_lock<std::mutex> lock(mutex_);
+    condition_.wait(lock, [this] { return arrived_ == participants_; });
+    open_ = true;
+    condition_.notify_all();
+  }
+
+private:
+  std::mutex mutex_;
+  std::condition_variable condition_;
+  std::size_t participants_;
+  std::size_t arrived_ = 0;
+  bool open_ = false;
+};
+
+class Completion {
+public:
+  void publish() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    ++count_;
+    condition_.notify_all();
+  }
+
+  void wait_for_one() {
+    std::unique_lock<std::mutex> lock(mutex_);
+    condition_.wait(lock, [this] { return count_ != 0; });
+  }
+
+private:
+  std::mutex mutex_;
+  std::condition_variable condition_;
+  std::size_t count_ = 0;
+};
+
 std::string mock_path(const char *mode) {
   std::string path = TEMPLARITY_MOCK_WORKER;
   path.resize(path.find_last_of("/\\") + 1);
@@ -130,7 +230,8 @@ templarity_renderer *mock_renderer(const char *mode, std::uint64_t concurrent = 
 }
 
 templarity_fallback_requirements *probe_ready(templarity_renderer *renderer, std::string &json,
-                                              std::uint64_t *generation = nullptr) {
+                                              std::uint64_t *generation = nullptr,
+                                              pid_t *worker_pid = nullptr) {
   auto render_request = request(json, TEMPLARITY_FALLBACK_ALLOW_PYTHON);
   templarity_fallback_requirements *requirements = nullptr;
   templarity_fallback_snapshot *snapshot = nullptr;
@@ -145,6 +246,8 @@ templarity_fallback_requirements *probe_ready(templarity_renderer *renderer, std
         "mock worker publishes Ready");
   if (generation != nullptr)
     *generation = fallback.observation_generation;
+  if (worker_pid != nullptr)
+    *worker_pid = session_process(fallback);
   templarity_fallback_snapshot_release(snapshot);
   return requirements;
 }
@@ -330,36 +433,63 @@ void failure_atomicity() {
 #if defined(TEMPLARITY_MOCK_WORKER)
 void bounded_admission_tests() {
   std::string json = fixture("minimal-single-string-request.json");
-  templarity_renderer *renderer = mock_renderer("render-block", 1, 1);
-  auto *requirements = probe_ready(renderer, json);
+  templarity_renderer *renderer = mock_renderer("render-gated", 1, 1);
+  pid_t worker_pid = -1;
+  auto *requirements = probe_ready(renderer, json, nullptr, &worker_pid);
+  mock_render_observed = 0;
   RenderOutcome first;
   std::thread active([&] { first = render_once(renderer, json); });
-  std::this_thread::sleep_for(std::chrono::milliseconds(50));
-  const RenderOutcome over = render_once(renderer, "{not-json");
+  const bool active_observed = wait_for_mock_render();
+  const RenderOutcome over = active_observed ? render_once(renderer, "{not-json") : RenderOutcome{};
+  (void)::kill(worker_pid, SIGUSR1);
   active.join();
-  check(first.status == TEMPLARITY_STATUS_OK, "concurrent render exact-fit operation completes");
+  check(active_observed && first.status == TEMPLARITY_STATUS_OK,
+        "concurrent render exact-fit operation reaches the gated worker");
   check(over.status == TEMPLARITY_STATUS_QUEUE_SATURATED &&
             over.detail == TEMPLARITY_DETAIL_RENDER_CONCURRENCY_SATURATED,
         "concurrent render one-over fails before malformed request parsing work");
   templarity_fallback_requirements_release(requirements);
   templarity_renderer_release(renderer);
 
-  renderer = mock_renderer("render-block", 3, 1);
-  requirements = probe_ready(renderer, json);
+  renderer = mock_renderer("render-gated", 3, 1);
+  requirements = probe_ready(renderer, json, nullptr, &worker_pid);
+  mock_render_observed = 0;
   RenderOutcome queue_active;
-  RenderOutcome queue_exact;
+  RenderOutcome contenders[2];
   std::thread first_worker([&] { queue_active = render_once(renderer, json); });
-  std::this_thread::sleep_for(std::chrono::milliseconds(40));
-  std::thread queued([&] { queue_exact = render_once(renderer, json); });
-  std::this_thread::sleep_for(std::chrono::milliseconds(40));
-  const RenderOutcome queue_over = render_once(renderer, json);
+  const bool queue_active_observed = wait_for_mock_render();
+  ThreadGate gate(2);
+  Completion completion;
+  std::thread contender_a([&] {
+    gate.arrive_and_wait();
+    contenders[0] = render_once(renderer, json);
+    completion.publish();
+  });
+  std::thread contender_b([&] {
+    gate.arrive_and_wait();
+    contenders[1] = render_once(renderer, json);
+    completion.publish();
+  });
+  gate.open_when_ready();
+  completion.wait_for_one();
+  (void)::kill(worker_pid, SIGUSR1);
   first_worker.join();
-  queued.join();
-  check(queue_active.status == TEMPLARITY_STATUS_OK && queue_exact.status == TEMPLARITY_STATUS_OK,
+  contender_a.join();
+  contender_b.join();
+  int queue_successes = 0;
+  int queue_saturations = 0;
+  for (const auto &outcome : contenders) {
+    if (outcome.status == TEMPLARITY_STATUS_OK)
+      ++queue_successes;
+    if (outcome.status == TEMPLARITY_STATUS_QUEUE_SATURATED &&
+        outcome.detail == TEMPLARITY_DETAIL_WORKER_QUEUE_SATURATED)
+      ++queue_saturations;
+  }
+  check(queue_active_observed && queue_active.status == TEMPLARITY_STATUS_OK &&
+            queue_successes == 1,
         "one active and one exact-fit queued worker request drain");
-  check(queue_over.status == TEMPLARITY_STATUS_QUEUE_SATURATED &&
-            queue_over.detail == TEMPLARITY_DETAIL_WORKER_QUEUE_SATURATED,
-        "worker queue one-over fails without worker interaction");
+  check(queue_saturations == 1,
+        "simultaneous one-over worker contender fails without worker interaction");
   templarity_fallback_requirements_release(requirements);
   templarity_renderer_release(renderer);
 }
@@ -380,7 +510,10 @@ void deadline_tests() {
   check(templarity_fallback_snapshot_get_info(snapshot, &fallback) == TEMPLARITY_STATUS_OK &&
             fallback.state == TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED,
         "complete explicit handshake uses one absolute deadline");
+  const pid_t handshake_pid = session_process(fallback);
   templarity_fallback_snapshot_release(snapshot);
+  check(child_is_reaped(handshake_pid),
+        "explicit handshake failure is terminated and reaped before probe returns");
   templarity_fallback_requirements_release(requirements);
   templarity_renderer_release(renderer);
 
@@ -396,16 +529,19 @@ void deadline_tests() {
   const std::string selected_source = "{{ messages[0].content }}";
   large.replace(large.find(selected_source), selected_source.size(), std::string(200000, 'x'));
   renderer = mock_renderer("render-budget", 2, 1, 500, 500, 200);
-  requirements = probe_ready(renderer, large);
+  pid_t worker_pid = -1;
+  requirements = probe_ready(renderer, large, nullptr, &worker_pid);
   const RenderOutcome render_budget = render_once(renderer, large);
   check(render_budget.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
             render_budget.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT,
         "render send and receive share one absolute deadline");
+  check(child_is_reaped(worker_pid),
+        "render deadline failure is terminated and reaped before render returns");
   templarity_fallback_requirements_release(requirements);
   templarity_renderer_release(renderer);
 
   renderer = mock_renderer("shutdown-budget", 2, 1, 500, 500, 500, 200);
-  requirements = probe_ready(renderer, json);
+  requirements = probe_ready(renderer, json, nullptr, &worker_pid);
   templarity_fallback_requirements_release(requirements);
   templarity_error *error = nullptr;
   const auto close_status = templarity_renderer_close(renderer, &error);
@@ -414,9 +550,26 @@ void deadline_tests() {
             templarity_error_get_info(error, &error_info) == TEMPLARITY_STATUS_OK &&
             error_info.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT,
         "shutdown send, ack, exit, and reap share one absolute deadline");
+  check(child_is_reaped(worker_pid),
+        "shutdown deadline failure is terminated and reaped before close returns");
   templarity_error_release(error);
   check(templarity_renderer_release(renderer) == TEMPLARITY_STATUS_OK,
         "release after an already completed failed close observes idempotent Closed");
+
+  renderer = mock_renderer("stderr-flood", 2, 1, 500, 500, 100, 500);
+  requirements = probe_ready(renderer, json, nullptr, &worker_pid);
+  const auto begin = std::chrono::steady_clock::now();
+  const RenderOutcome stderr_timeout = render_once(renderer, json);
+  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                           std::chrono::steady_clock::now() - begin)
+                           .count();
+  check(stderr_timeout.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
+            stderr_timeout.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT && elapsed < 1000,
+        "continuous stderr cannot prevent the absolute render deadline");
+  check(child_is_reaped(worker_pid),
+        "continuous-stderr timeout is terminated and reaped before render returns");
+  templarity_fallback_requirements_release(requirements);
+  templarity_renderer_release(renderer);
 }
 
 void worker_loss_case(const char *mode, std::uint64_t render_timeout,
@@ -425,13 +578,16 @@ void worker_loss_case(const char *mode, std::uint64_t render_timeout,
   std::string second_json = fixture("named-bundle-multiturn-request.json");
   templarity_renderer *renderer = mock_renderer(mode, 2, 1, 500, 500, render_timeout, 500);
   std::uint64_t ready_generation = 0;
-  auto *requirements = probe_ready(renderer, json, &ready_generation);
+  pid_t worker_pid = -1;
+  auto *requirements = probe_ready(renderer, json, &ready_generation, &worker_pid);
   auto *second_requirements = probe_ready(renderer, second_json);
   const RenderOutcome outcome = render_once(renderer, json);
   check(outcome.status == TEMPLARITY_STATUS_WORKER_FAILURE && outcome.detail == expected_detail &&
             outcome.fallback_state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST &&
             outcome.has_requirements && outcome.has_complete_requirements,
         "lost active worker returns WorkerLost with the complete requirements tuple");
+  check(child_is_reaped(worker_pid),
+        "terminal render failure is terminated and reaped before render returns");
   templarity_fallback_snapshot *snapshot = nullptr;
   check(templarity_renderer_get_fallback_info(renderer, requirements, &snapshot, nullptr) ==
             TEMPLARITY_STATUS_OK,
@@ -481,22 +637,48 @@ void worker_loss_and_result_tests() {
   worker_loss_case("mode-one-over", 500, TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE);
 
   std::string json = fixture("minimal-single-string-request.json");
-  templarity_renderer *renderer = mock_renderer("render-timeout", 3, 1, 500, 500, 150);
-  auto *requirements = probe_ready(renderer, json);
+  templarity_renderer *renderer = mock_renderer("render-gated", 3, 1, 500, 500, 1000, 500);
+  pid_t worker_pid = -1;
+  auto *requirements = probe_ready(renderer, json, nullptr, &worker_pid);
+  mock_render_observed = 0;
   RenderOutcome active_timeout;
-  RenderOutcome queued_loss;
+  RenderOutcome contenders[2];
   std::thread active([&] { active_timeout = render_once(renderer, json); });
-  std::this_thread::sleep_for(std::chrono::milliseconds(40));
-  std::thread queued([&] { queued_loss = render_once(renderer, json); });
+  const bool active_observed = wait_for_mock_render();
+  ThreadGate gate(2);
+  Completion completion;
+  std::thread contender_a([&] {
+    gate.arrive_and_wait();
+    contenders[0] = render_once(renderer, json);
+    completion.publish();
+  });
+  std::thread contender_b([&] {
+    gate.arrive_and_wait();
+    contenders[1] = render_once(renderer, json);
+    completion.publish();
+  });
+  gate.open_when_ready();
+  completion.wait_for_one();
   active.join();
-  queued.join();
-  check(active_timeout.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
-            active_timeout.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT &&
-            queued_loss.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
-            queued_loss.detail == TEMPLARITY_DETAIL_WORKER_LOST &&
-            queued_loss.has_complete_requirements &&
-            queued_loss.fallback_state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST,
-        "one worker timeout fails the active and queued requests without retry");
+  contender_a.join();
+  contender_b.join();
+  int lost = 0;
+  int saturated = 0;
+  for (const auto &outcome : contenders) {
+    if (outcome.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
+        outcome.detail == TEMPLARITY_DETAIL_WORKER_LOST && outcome.has_complete_requirements &&
+        outcome.fallback_state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST)
+      ++lost;
+    if (outcome.status == TEMPLARITY_STATUS_QUEUE_SATURATED &&
+        outcome.detail == TEMPLARITY_DETAIL_WORKER_QUEUE_SATURATED)
+      ++saturated;
+  }
+  check(active_observed && active_timeout.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
+            active_timeout.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT && lost == 1 &&
+            saturated == 1,
+        "one gated timeout fails exactly one queued request without retry");
+  check(child_is_reaped(worker_pid),
+        "active timeout is terminated and reaped before queued settlement");
   templarity_fallback_requirements_release(requirements);
   templarity_renderer_release(renderer);
 
@@ -651,10 +833,13 @@ int main() {
   requirements_and_availability();
   failure_atomicity();
 #if defined(TEMPLARITY_MOCK_WORKER)
+  const auto prior_sigusr2 = std::signal(SIGUSR2, observe_mock_render);
+  check(prior_sigusr2 != SIG_ERR, "mock render synchronization signal installs");
   bounded_admission_tests();
   deadline_tests();
   worker_loss_and_result_tests();
   locale_neutral_protocol_test();
+  (void)std::signal(SIGUSR2, prior_sigusr2);
 #endif
 #if defined(TEMPLARITY_TEST_WORKER_EXECUTABLE)
   worker_end_to_end();

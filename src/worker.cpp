@@ -303,12 +303,17 @@ struct StderrRing {
 void drain_stderr(int fd, StderrRing &ring) noexcept {
   if (fd < 0)
     return;
+  constexpr std::size_t kMaximumDrainBytes = 16384;
   std::array<char, 4096> bytes{};
-  for (;;) {
-    const ssize_t count = ::read(fd, bytes.data(), bytes.size());
+  std::size_t drained = 0;
+  while (drained != kMaximumDrainBytes) {
+    const std::size_t remaining = kMaximumDrainBytes - drained;
+    const ssize_t count = ::read(fd, bytes.data(), std::min(bytes.size(), remaining));
     if (count <= 0)
       break;
-    ring.append(bytes.data(), static_cast<std::size_t>(count));
+    const auto transferred = static_cast<std::size_t>(count);
+    ring.append(bytes.data(), transferred);
+    drained += transferred;
   }
 }
 
@@ -427,7 +432,6 @@ struct WorkerSession::Impl {
   int output = -1;
   int error = -1;
   StderrRing stderr_ring;
-  Clock::time_point operation_deadline{};
 #endif
 
   bool running() const noexcept {
@@ -445,7 +449,8 @@ struct WorkerSession::Impl {
     close_fd(output);
     close_fd(error);
     if (pid > 0) {
-      (void)::kill(pid, SIGKILL);
+      if (::kill(pid, SIGKILL) != 0 && errno != ESRCH)
+        return kWorkerGeneral;
       for (;;) {
         const pid_t result = ::waitpid(pid, nullptr, WNOHANG);
         if (result == pid || (result < 0 && errno == ECHILD)) {
@@ -462,6 +467,10 @@ struct WorkerSession::Impl {
     }
 #endif
     return kOk;
+  }
+
+  Clock::time_point cleanup_deadline() const noexcept {
+    return Clock::now() + std::chrono::milliseconds(limits.worker_shutdown_timeout_ms);
   }
 
 #if !defined(_WIN32)
@@ -483,21 +492,20 @@ struct WorkerSession::Impl {
         return kWorkerGeneral;
       }
       const int remaining = remaining_ms(deadline);
-      if (remaining == 0) {
-        (void)terminate(deadline);
+      if (remaining == 0)
         return kWorkerTimeout;
-      }
       (void)::poll(nullptr, 0, std::min(remaining, 10));
     }
   }
 #endif
 
-  Status invalidate_ready(Clock::time_point deadline) noexcept {
+  Status invalidate_ready() noexcept {
     const std::string_view lost_session = session_identity;
 #if !defined(_WIN32)
-    (void)terminate(deadline);
+    const Status cleanup = terminate(cleanup_deadline());
 #else
     supported.clear();
+    const Status cleanup = kOk;
 #endif
     const bool has_ready =
         std::any_of(observations.begin(), observations.end(), [&lost_session](const auto &item) {
@@ -505,7 +513,7 @@ struct WorkerSession::Impl {
                  item.second.session_identity == lost_session;
         });
     if (!has_ready)
-      return kOk;
+      return cleanup;
     if (generation == std::numeric_limits<std::uint64_t>::max())
       return {TEMPLARITY_STATUS_INTERNAL_FAILURE, TEMPLARITY_DETAIL_INTERNAL_INVARIANT};
     const std::uint64_t replacement_generation = ++generation;
@@ -517,7 +525,7 @@ struct WorkerSession::Impl {
         item.second.diagnostic.clear();
       }
     }
-    return kOk;
+    return cleanup;
   }
 
   Status publish(const RequirementsFacts &requirements, templarity_fallback_state state,
@@ -680,10 +688,10 @@ struct WorkerSession::Impl {
     const auto startup_deadline =
         Clock::now() + std::chrono::milliseconds(limits.worker_startup_timeout_ms);
     if (pid > 0) {
-      const Status cleanup = terminate(startup_deadline);
+      const Status cleanup = terminate(cleanup_deadline());
       if (!cleanup.ok()) {
         failure = TEMPLARITY_FALLBACK_STATE_START_FAILED;
-        return lazy_render && cleanup.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT ? cleanup : kOk;
+        return cleanup;
       }
     }
     session_identity.clear();
@@ -752,9 +760,11 @@ struct WorkerSession::Impl {
         waited > 0 ? ::read(exec_status[0], &child_errno, sizeof(child_errno)) : -1;
     close_fd(exec_status[0]);
     if (waited <= 0 || count > 0) {
-      (void)terminate(startup_deadline);
       failure = TEMPLARITY_FALLBACK_STATE_START_FAILED;
       const bool timed_out = waited == 0 || (waited < 0 && remaining_ms(startup_deadline) == 0);
+      const Status cleanup = terminate(cleanup_deadline());
+      if (!cleanup.ok())
+        return cleanup;
       return lazy_render && timed_out ? kWorkerTimeout : kOk;
     }
     return handshake(failure, lazy_render);
@@ -763,11 +773,12 @@ struct WorkerSession::Impl {
   Status handshake(templarity_fallback_state &failure, bool lazy_render) {
     const auto deadline =
         Clock::now() + std::chrono::milliseconds(limits.worker_handshake_timeout_ms);
-    const auto fail = [this, deadline, lazy_render](templarity_fallback_state &target,
-                                                    templarity_fallback_state state,
-                                                    Status cause = kOk) {
-      (void)terminate(deadline);
+    const auto fail = [this, lazy_render](templarity_fallback_state &target,
+                                          templarity_fallback_state state, Status cause = kOk) {
       target = state;
+      const Status cleanup = terminate(cleanup_deadline());
+      if (!cleanup.ok())
+        return cleanup;
       if (lazy_render && cause.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT)
         return cause;
       return kOk;
@@ -1003,10 +1014,10 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
     (void)result;
     return kWorkerGeneral;
 #else
-    impl_->operation_deadline =
+    const auto operation_deadline =
         Clock::now() + std::chrono::milliseconds(impl_->limits.worker_render_timeout_ms);
     const auto fail_session = [this, &request, &observation](Status failure) {
-      const Status invalidation = impl_->invalidate_ready(impl_->operation_deadline);
+      const Status invalidation = impl_->invalidate_ready();
       const Status observed = impl_->current(request.requirements, observation);
       if (!invalidation.ok())
         return invalidation;
@@ -1029,12 +1040,12 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
                                                                   : "AllowPython")
             << "\",\"requirements\":" << requirements_json(request.requirements)
             << ",\"request\":" << request.request_json << '}';
-    status = impl_->send_frame(message.str(), impl_->operation_deadline);
+    status = impl_->send_frame(message.str(), operation_deadline);
     if (!status.ok())
       return fail_session(status.detail == TEMPLARITY_DETAIL_WORKER_GENERAL_FAILURE ? kWorkerLost
                                                                                     : status);
     std::string payload;
-    status = impl_->receive_frame(payload, impl_->operation_deadline);
+    status = impl_->receive_frame(payload, operation_deadline);
     if (!status.ok())
       return fail_session(status.detail == TEMPLARITY_DETAIL_WORKER_GENERAL_FAILURE ? kWorkerLost
                                                                                     : status);
@@ -1144,7 +1155,7 @@ Status WorkerSession::shutdown() noexcept {
       if (status.ok())
         return status;
     }
-    const Status invalidation = impl_->invalidate_ready(deadline);
+    const Status invalidation = impl_->invalidate_ready();
     if (!invalidation.ok())
       return invalidation;
     return status;
@@ -1153,9 +1164,9 @@ Status WorkerSession::shutdown() noexcept {
 #endif
   } catch (const std::bad_alloc &) {
 #if !defined(_WIN32)
-    const auto deadline =
-        Clock::now() + std::chrono::milliseconds(impl_->limits.worker_shutdown_timeout_ms);
-    (void)impl_->invalidate_ready(deadline);
+    const Status cleanup = impl_->invalidate_ready();
+    if (!cleanup.ok())
+      return cleanup;
 #endif
     return {TEMPLARITY_STATUS_OUT_OF_MEMORY, TEMPLARITY_DETAIL_OUT_OF_MEMORY};
   }
@@ -1164,13 +1175,7 @@ Status WorkerSession::shutdown() noexcept {
 Status WorkerSession::invalidate(const RequirementsFacts &requirements,
                                  WorkerObservation &observation) noexcept {
   try {
-#if !defined(_WIN32)
-    const auto deadline =
-        impl_->operation_deadline == Clock::time_point{} ? Clock::now() : impl_->operation_deadline;
-    const Status invalidation = impl_->invalidate_ready(deadline);
-#else
-    const Status invalidation = impl_->invalidate_ready(Clock::now());
-#endif
+    const Status invalidation = impl_->invalidate_ready();
     const Status observed = impl_->current(requirements, observation);
     return invalidation.ok() ? observed : invalidation;
   } catch (const std::bad_alloc &) {

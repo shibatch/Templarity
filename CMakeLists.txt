@@ -81,9 +81,9 @@ if(BUILD_TESTING)
       target_compile_options(templarity_mock_worker PRIVATE
         -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
     endif()
-    foreach(mock_mode IN ITEMS normal render-block handshake-budget render-budget
-                               render-eof render-invalid render-timeout shutdown-budget
-                               shutdown-eof mode-nonnull mode-one-over)
+    foreach(mock_mode IN ITEMS normal render-gated handshake-budget render-budget
+                               render-eof render-invalid render-timeout stderr-flood
+                               shutdown-budget shutdown-eof mode-nonnull mode-one-over)
       add_custom_command(TARGET templarity_mock_worker POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
           $<TARGET_FILE:templarity_mock_worker>
