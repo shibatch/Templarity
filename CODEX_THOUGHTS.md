@@ -2364,3 +2364,55 @@ the T0.3 verifier has its own historical Git baseline at
 `c039da48eeee04293f906b1ead55add8c56060fb`. The old unconditional-success
 shim had hidden this fourth baseline. I added its complete Git-blob inventory;
 no frozen verifier or artifact was changed.
+
+The final candidates were assembled twice, byte-for-byte identically, from
+commit `e9dd1c0cdc9dfba1593613f0ecb70522b4a4e7ad` and tree
+`e19240416cc13c31300255213c4102ce0da73e58`. The Git evidence contains the
+assembly commit plus all four historical baselines, with 247, 46, 77, 131,
+and 178 Git-blob records respectively. The fixed timestamp also made two
+independent builds of both generated wheels byte-identical:
+
+```text
+templarity_worker-0.1.0-py3-none-any.whl
+  8303 bytes
+  sha256:be8fce7a1ab9f8119bc508a8b7b20c92ad10f02a2ad4b11c87563ce751f526aa
+transformers-5.15.0.dev0-py3-none-any.whl
+  12919271 bytes
+  sha256:91bf0e23cc67d67169e79185ed5a0c1c918cdd8dd6a80c1bf8399194e675197e
+```
+
+The final external archive observations are:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42620655 bytes, 89 members
+  sha256:8c7a06cb56c3cc582c48ad23d8c9be7f8cdb89e49f5430dd8b35bb8fc7e42011
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  1013435 bytes, 235 members
+  sha256:d593a7b3d723940c937d3851266d871dfac6887421f003233f42d8c09fc37fa1
+```
+
+The worker SBOM is 29645 bytes with SHA-256
+`3d6643b3d8270a2376eef152af5411d89157738ad6affc5987d872e9707ca324`;
+the development external-document reference and separate worker dependency
+record reproduce that SBOM identity and the archive identity exactly.
+`spdx-tools` 0.8.5 validated both SPDX 2.3 documents. Archive qualification
+accepted both positives and rejected all nine required negative categories.
+
+I installed the final wheelhouses offline with `--require-hashes` into three
+new reusable CPython 3.14.4 environments under `~/venv/`, then removed the
+bootstrap installer. They contain exactly 30 worker, 29 reference, and five
+validator distributions and no `pip` distribution. The first probe attempt
+before removing bootstrap `pip` correctly differed from the frozen environment
+inventory; after removal it matched the frozen output identity. This was an
+environment-reconstruction correction, not a contract change.
+
+A fresh Release shared CMake build under `~/tmp/` passed all four CTests using
+`tools/run_with_deadline.sh` and
+`ctest -j "$(nproc)" --no-tests=error --output-on-failure`. Against that
+library and the fresh installed worker, the repository-free driver passed the
+T0.1 31-result probe, full T1.1--T1.4 qualification, all 14 selected T0.3
+checks, T3.3, and T3.5 full with 17 successes and ten stable errors. Frozen
+negative counts remained 84/43/52/39. Final Python source compilation,
+Markdown links/final newlines, focused diff review, and `git diff --check`
+were also checked before updating the PR.
