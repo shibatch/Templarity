@@ -31,6 +31,7 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 WHEEL_RE = re.compile(r"^([A-Za-z0-9_.]+)-([A-Za-z0-9_.!+]+)-.+\.whl$")
 TEMPLARITY_COPYRIGHT = "Copyright (c) 2026 Naoki Shibata and Templarity contributors"
 FROZEN_BASELINE_COMMITS = (
+    "c039da48eeee04293f906b1ead55add8c56060fb",
     "2cd67ab91cd1e783a9ae1ee64d9250c07fb42c0a",
     "e6536de9cbadeaf918c0198e7add6f90418a8437",
     "d184ad22179ca7aba379d5a36995443dcf7a9c63",

@@ -2358,3 +2358,9 @@ existing reproducibility objective, I added `SOURCE_DATE_EPOCH=946684800` as
 an explicit package-input and provenance value and rebuilt both generated
 wheels with it. The unqualified timestamp-dependent scratch wheels were not
 used for archive assembly.
+
+The first repository-free rerun passed T0.1 and T1.1--T1.4, then exposed that
+the T0.3 verifier has its own historical Git baseline at
+`c039da48eeee04293f906b1ead55add8c56060fb`. The old unconditional-success
+shim had hidden this fourth baseline. I added its complete Git-blob inventory;
+no frozen verifier or artifact was changed.
