@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+if(@TEMPLARITY_CONFIG_NEEDS_THREADS@)
+  include(CMakeFindDependencyMacro)
+  find_dependency(Threads)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/TemplarityTargets.cmake")
+check_required_components(Templarity)

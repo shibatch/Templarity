@@ -1948,3 +1948,118 @@ ABI symbols, T3.5 `17 success / 10 error`, second-environment T3.5 `17 success`,
 T3.3 pass, T1.4 full pass, and all 14 selected T0.3 checks pass. The build
 directories and task-specific export list were then removed; the three healthy
 reusable environments under `/home/codex/venv` were retained.
+
+## 2026-08-11: Completed T4.1 CMake install/export qualification
+
+The user requested T4.1 after requiring the reviewed T3.5 change to be present
+on main. I fetched `origin/main`, confirmed that merge commit `fb14442` contains
+T3.5 commit `ac54b44`, and created `t4.1-cmake-install-export` from that exact
+main revision. I read the CMake build, candidate header and ABI contract,
+registry/package design, trust boundary, source map, existing smoke consumers,
+T3.5 qualification, README, and recent work log before implementation. No
+frozen-contract or license-policy contradiction prevents local install
+qualification.
+
+The root build now uses `GNUInstallDirs` and `CMakePackageConfigHelpers` to
+install only `templarity`, the public header, and relocatable package metadata.
+It exports `Templarity::templarity`, generates an ExactVersion `0.1.0` version
+file, resolves `Threads` only for static imported consumers, exports
+`TEMPLARITY_SHARED_USE` only for shared consumers, and keeps the implementation
+C++17 requirement private. It does not install the internal object target,
+worker, Python package, tests, evidence, fixtures, documentation, or model
+material. No versioned SONAME/SOVERSION, stable ABI promise, archive, installer,
+license guess, manifest, signature, recovery mechanism, discovery, or runtime
+authority was added.
+
+`qualification/t4.1/consumer` is an independent CMake project with its own
+`project()` and exact config-mode `find_package`. Its strict C11 executable
+uses only the public ABI to create a WorkerDisabled/ProjectDefault renderer,
+obtain atomic `UnsupportedTemplate/UnsupportedTemplate` from NativeOnly,
+verify the exact available entry-free registry identity, release the owned
+error, and close/release the renderer. The C++17 executable independently
+compiles, links, and runs. Both enforce the expected shared-use macro state.
+Separate static and shared install prefixes were moved to new absolute paths
+before consumer configuration; the original stage paths no longer existed.
+
+Each relocated install contained exactly these six files, with the library
+suffix differing by linkage:
+
+```text
+include/templarity/templarity.h
+lib/cmake/Templarity/TemplarityConfig.cmake
+lib/cmake/Templarity/TemplarityConfigVersion.cmake
+lib/cmake/Templarity/TemplarityTargets-release.cmake
+lib/cmake/Templarity/TemplarityTargets.cmake
+lib/libtemplarity.a                         (static)
+lib/libtemplarity.so                        (shared)
+```
+
+The generated Config/Targets files contained no source, build, staging, venv,
+private-source include, test-worker, or compiler-temporary path. The static
+interface contained the relocated include plus link-only `Threads::Threads`
+and `dl`; it had no shared-use macro. The shared interface contained the
+relocated include plus `TEMPLARITY_SHARED_USE`, with no C++17 compile feature
+or consumer-irrelevant dependency. The installed header was byte-identical to
+the candidate public header.
+
+### Verification
+
+The final source-tree matrix used these configure commands, each followed by
+`tools/run_with_deadline.sh 5m cmake --build <build>` and
+`tools/run_with_deadline.sh 10m ctest --test-dir <build> -j "$(nproc)"
+--no-tests=error --output-on-failure`:
+
+```text
+tools/run_with_deadline.sh 2m cmake -S . -B /home/codex/tmp/templarity-t4.1-final-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=OFF -DTEMPLARITY_TEST_WORKER_EXECUTABLE=/home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker
+tools/run_with_deadline.sh 2m cmake -S . -B /home/codex/tmp/templarity-t4.1-final-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_TEST_WORKER_EXECUTABLE=/home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker
+tools/run_with_deadline.sh 2m cmake -S . -B /home/codex/tmp/templarity-t4.1-final-sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=OFF -DTEMPLARITY_TEST_WORKER_EXECUTABLE=/home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker -DCMAKE_C_COMPILER=clang-21 -DCMAKE_CXX_COMPILER=clang++-21 '-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer' '-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer' '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined'
+```
+
+All three clean builds configured without warnings, built, and passed 4/4
+CTest tests on Ubuntu 26.04 Linux x86_64. The ABI test includes lifecycle,
+deadline, queue/concurrency, continuous-stderr, termination/reap, no-retry,
+and later-restart regression coverage.
+
+The final static install/relocation commands were:
+
+```text
+tools/run_with_deadline.sh 2m cmake -S . -B /home/codex/tmp/templarity-t4.1-final-static-install-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DTEMPLARITY_BUILD_SHARED=OFF -DCMAKE_INSTALL_PREFIX=/home/codex/tmp/templarity-t4.1-final-static-stage
+tools/run_with_deadline.sh 5m cmake --build /home/codex/tmp/templarity-t4.1-final-static-install-build
+tools/run_with_deadline.sh 2m cmake --install /home/codex/tmp/templarity-t4.1-final-static-install-build
+mv /home/codex/tmp/templarity-t4.1-final-static-stage /home/codex/tmp/templarity-t4.1-final-static-relocated
+tools/run_with_deadline.sh 2m cmake -S qualification/t4.1/consumer -B /home/codex/tmp/templarity-t4.1-final-static-consumer -G Ninja -DCMAKE_BUILD_TYPE=Release -DTemplarity_DIR=/home/codex/tmp/templarity-t4.1-final-static-relocated/lib/cmake/Templarity -DTEMPLARITY_EXPECT_SHARED=OFF -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF -DCMAKE_FIND_USE_SYSTEM_PACKAGE_REGISTRY=OFF
+tools/run_with_deadline.sh 5m cmake --build /home/codex/tmp/templarity-t4.1-final-static-consumer
+tools/run_with_deadline.sh 2m ctest --test-dir /home/codex/tmp/templarity-t4.1-final-static-consumer -j "$(nproc)" --no-tests=error --output-on-failure
+```
+
+The shared commands were identical except for `shared` path components,
+`TEMPLARITY_BUILD_SHARED=ON`, and `TEMPLARITY_EXPECT_SHARED=ON`. Both consumer
+builds passed 2/2 CTests. The C compilation commands used strict `-std=c11`;
+static received only `TEMPLARITY_EXPECT_STATIC_USE`, while shared received that
+configuration's expected marker and imported `TEMPLARITY_SHARED_USE`.
+
+Both source-tree and installed shared libraries exported exactly the frozen 16
+`templarity_*` dynamic symbols, no internal C++ symbol, and had neither a
+`libpython` dependency nor an embedded RPATH/RUNPATH. The installed shared
+artifact then passed the actual worker path with:
+
+```text
+tools/run_with_deadline.sh 10m env PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=1 /home/codex/venv/templarity-hf-b3a36037-cpython314-a/bin/python qualification/t3.5/verify.py --mode full --library /home/codex/tmp/templarity-t4.1-final-shared-relocated/lib/libtemplarity.so --worker /home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker --nonexistent-worker /home/codex/tmp/templarity-t4.1-never-created-worker
+```
+
+That run authenticated all three equivalent records and passed exactly 17
+successes and ten stable errors. T1.4 full qualification again passed 17
+bounds, four pre-read bounds, 39 negatives, 12 manifests, and 155 frozen
+artifacts. The 14 applicable non-documentation T0.3 checks again passed their
+exact retained counts. Frozen T0.1--T1.4 paths, the public header and normative
+contracts, Section 19, and T3 worker/runtime semantics were byte-unchanged.
+C/C++ formatting, Python and shell syntax, Markdown links/final newlines,
+generated-residue inspection, prohibited-runtime-surface inspection, and
+`git diff --check` passed. Task-specific build/install/consumer directories
+were removed after verification; the healthy reusable venvs were retained.
+
+There were no implementation failures requiring a design change. The remaining
+project-owner decisions are Templarity's source license and contribution
+policy, final release artifact names, stable ABI and future-version policy, and
+SONAME/SOVERSION compatibility. A redistributable T4.2 package must not be
+created before the license/contribution decision.

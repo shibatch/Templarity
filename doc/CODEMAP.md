@@ -21,9 +21,17 @@ ownership rather than duplicating their rules.
 | `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker, the nine evidence-derived T1.2 requirements tuples, narrow reference-render error mapping, and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `qualification/t3.5/verify.py`, `tests/abi_tests.cpp` |
 | `src/abi.cpp` | C linkage, owned handles/errors/results, entry-free renderer lifecycle, bounded concurrent request admission and single-worker queueing, requirements, availability, probe, and render dispatch | `tests/abi_tests.cpp`, both linked smoke consumers |
 | `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 frozen candidate C ABI symbols | shared Release symbol inspection |
+| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in` | Candidate native static/shared install rules and relocatable `Templarity::templarity` package export | relocated `qualification/t4.1/consumer` static/shared configure, build, and runtime tests |
 
 `qualification/t3.5/verify.py` is development qualification rather than a
 production module. It authenticates the three retained T1.2 records and their
 exercised equivalence, drives all 27 unique cases through the public C ABI, and
 checks result/error publication, session reuse, and entry-free comparison
 failure.
+
+`qualification/t4.1/consumer` is a standalone installed-boundary project, not
+a source-tree production module. It uses only `find_package(Templarity 0.1.0
+EXACT CONFIG REQUIRED)`, the exported target, and the public header. Its strict
+C11 test exercises entry-free renderer creation, NativeOnly failure atomicity,
+registry identity, and handle cleanup; its C++17 test independently compiles,
+links, and runs. Both verify the static/shared compile-definition boundary.

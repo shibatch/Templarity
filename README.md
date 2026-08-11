@@ -2,12 +2,13 @@
 
 Templarity is an independent, bounded Hugging Face chat-template renderer
 project. Phase T1 reference and registry-candidate tooling, T2.1's native
-build/test skeleton and bounded core interfaces, and Phase T3 are complete.
+build/test skeleton and bounded core interfaces, Phase T3, and T4.1 CMake
+install/export qualification are complete.
 The retained 27-case T1.2 Mistral/Mixtral evidence is reachable through the
 public `AllowPython` C ABI with the exact separately installed worker. The
-remaining T2 native-formatter work is paused, and T4.1 install/export and
-independent package/consumer qualification is next. No production native
-formatter or accepted native registry entry has been implemented.
+remaining T2 native-formatter work is paused, and T4.2 native-only package
+qualification is next. No production native formatter or accepted native
+registry entry has been implemented.
 
 Project documents:
 
@@ -45,6 +46,38 @@ tools/run_with_deadline.sh 10m \
   ctest --test-dir build-debug -j "$(nproc)" \
   --output-on-failure --no-tests=error
 ```
+
+The candidate native library can also be installed into a local CMake prefix.
+Static and shared installations must use separate prefixes; set
+`TEMPLARITY_BUILD_SHARED=ON` for the shared form.
+
+```sh
+tools/run_with_deadline.sh 10m \
+  cmake -S . -B build-install -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+  -DCMAKE_INSTALL_PREFIX=/path/to/templarity-prefix
+tools/run_with_deadline.sh 10m cmake --build build-install
+tools/run_with_deadline.sh 10m cmake --install build-install
+```
+
+An independent consumer needs only the installed package and public target:
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+project(TemplarityConsumer LANGUAGES C)
+
+find_package(Templarity 0.1.0 EXACT CONFIG REQUIRED)
+add_executable(consumer main.c)
+target_link_libraries(consumer PRIVATE Templarity::templarity)
+```
+
+Point `Templarity_DIR` at
+`/path/to/templarity-prefix/lib/cmake/Templarity` when configuring the
+consumer. T4.1 qualifies relocated local static and shared install trees; it
+does not declare a stable ABI, future-version compatibility, a redistributable
+release, or a finalized artifact name. The install tree contains only the
+native library, public header, and CMake package metadata. It does not contain
+the worker, Python package, fixtures, evidence, or model material.
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
@@ -100,6 +133,9 @@ scheduled with the first native formatter rather than represented as an
 implemented comparison facility.
 
 Templarity's own project license and contribution policy remain open decisions.
+They must be decided by the project owner before T4.2 creates a redistributable
+native-only package. Stable ABI, SONAME/SOVERSION compatibility, and release
+compatibility policy likewise remain undecided.
 Model-template material is governed separately by the Apache-2.0-only initial
 allowlist and exact file-level provenance policy in the project plan; Gemma 3
 and Llama 3.x are explicitly excluded from official support.

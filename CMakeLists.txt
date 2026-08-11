@@ -3,6 +3,8 @@ cmake_minimum_required(VERSION 3.16)
 project(Templarity VERSION 0.1.0 LANGUAGES C CXX)
 
 include(CTest)
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 find_package(Threads REQUIRED)
 
 option(TEMPLARITY_BUILD_SHARED "Build Templarity as a shared library" OFF)
@@ -45,10 +47,11 @@ add_library(templarity ${TEMPLARITY_LIBRARY_TYPE}
 add_library(Templarity::templarity ALIAS templarity)
 target_link_libraries(templarity PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 
-target_compile_features(templarity PUBLIC cxx_std_17)
+target_compile_features(templarity PRIVATE cxx_std_17)
 target_include_directories(templarity
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
   PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
@@ -67,6 +70,44 @@ if(TEMPLARITY_BUILD_SHARED)
       "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/templarity.exports.map")
   endif()
 endif()
+
+set(TEMPLARITY_INSTALL_CMAKEDIR
+  "${CMAKE_INSTALL_LIBDIR}/cmake/Templarity")
+set(TEMPLARITY_CONFIG_NEEDS_THREADS ON)
+if(TEMPLARITY_BUILD_SHARED)
+  set(TEMPLARITY_CONFIG_NEEDS_THREADS OFF)
+endif()
+
+configure_package_config_file(
+  cmake/TemplarityConfig.cmake.in
+  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
+  INSTALL_DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
+)
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
+  VERSION "${PROJECT_VERSION}"
+  COMPATIBILITY ExactVersion
+)
+
+install(TARGETS templarity
+  EXPORT TemplarityTargets
+  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+)
+install(FILES include/templarity/templarity.h
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/templarity"
+)
+install(EXPORT TemplarityTargets
+  FILE TemplarityTargets.cmake
+  NAMESPACE Templarity::
+  DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
+)
+install(FILES
+  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
+  DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
+)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(templarity PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
