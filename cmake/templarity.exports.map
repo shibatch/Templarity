@@ -1,0 +1,21 @@
+{
+  global:
+    templarity_error_get_info;
+    templarity_error_release;
+    templarity_fallback_requirements_get_info;
+    templarity_fallback_requirements_release;
+    templarity_fallback_snapshot_get_info;
+    templarity_fallback_snapshot_get_requirements;
+    templarity_fallback_snapshot_release;
+    templarity_renderer_close;
+    templarity_renderer_create;
+    templarity_renderer_create_requirements;
+    templarity_renderer_get_fallback_info;
+    templarity_renderer_probe_fallback;
+    templarity_renderer_release;
+    templarity_renderer_render;
+    templarity_render_result_get_info;
+    templarity_render_result_release;
+  local:
+    *;
+};

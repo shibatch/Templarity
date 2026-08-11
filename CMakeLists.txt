@@ -3,8 +3,11 @@ cmake_minimum_required(VERSION 3.16)
 project(Templarity VERSION 0.1.0 LANGUAGES C CXX)
 
 include(CTest)
+find_package(Threads REQUIRED)
 
 option(TEMPLARITY_BUILD_SHARED "Build Templarity as a shared library" OFF)
+set(TEMPLARITY_TEST_WORKER_EXECUTABLE "" CACHE FILEPATH
+    "Exact worker executable used by the optional native/worker integration test")
 
 set(TEMPLARITY_LIBRARY_TYPE STATIC)
 if(TEMPLARITY_BUILD_SHARED)
@@ -13,13 +16,21 @@ endif()
 
 add_library(templarity_core_objects OBJECT
   src/bounded_output.cpp
+  src/json.cpp
+  src/request.cpp
+  src/result.cpp
+  src/sha256.cpp
   src/utf8.cpp
+  src/worker.cpp
 )
 target_compile_features(templarity_core_objects PUBLIC cxx_std_17)
 target_include_directories(templarity_core_objects
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
   PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+if(CMAKE_DL_LIBS)
+  target_link_libraries(templarity_core_objects PUBLIC ${CMAKE_DL_LIBS})
+endif()
 set_target_properties(templarity_core_objects PROPERTIES
   CXX_EXTENSIONS OFF
   CXX_VISIBILITY_PRESET hidden
@@ -32,6 +43,7 @@ add_library(templarity ${TEMPLARITY_LIBRARY_TYPE}
   $<TARGET_OBJECTS:templarity_core_objects>
 )
 add_library(Templarity::templarity ALIAS templarity)
+target_link_libraries(templarity PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 
 target_compile_features(templarity PUBLIC cxx_std_17)
 target_include_directories(templarity
@@ -50,6 +62,10 @@ if(TEMPLARITY_BUILD_SHARED)
     PRIVATE TEMPLARITY_SHARED_BUILD
     INTERFACE TEMPLARITY_SHARED_USE
   )
+  if(UNIX AND NOT APPLE)
+    target_link_options(templarity PRIVATE
+      "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/templarity.exports.map")
+  endif()
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -58,14 +74,46 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
 endif()
 
 if(BUILD_TESTING)
+  if(UNIX)
+    add_executable(templarity_mock_worker tests/mock_worker.cpp)
+    target_compile_features(templarity_mock_worker PRIVATE cxx_std_17)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+      target_compile_options(templarity_mock_worker PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+    foreach(mock_mode IN ITEMS normal render-gated handshake-budget render-budget
+                               render-eof render-invalid render-timeout stderr-flood
+                               shutdown-budget shutdown-eof mode-nonnull mode-one-over)
+      add_custom_command(TARGET templarity_mock_worker POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          $<TARGET_FILE:templarity_mock_worker>
+          $<TARGET_FILE_DIR:templarity_mock_worker>/templarity-mock-${mock_mode})
+    endforeach()
+  endif()
+
   add_executable(templarity_core_tests tests/core_tests.cpp)
   target_compile_features(templarity_core_tests PRIVATE cxx_std_17)
   target_include_directories(templarity_core_tests PRIVATE src)
   target_link_libraries(templarity_core_tests PRIVATE templarity_core_objects)
+  target_compile_definitions(templarity_core_tests PRIVATE
+    TEMPLARITY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 
   add_executable(templarity_abi_tests tests/abi_tests.cpp)
   target_compile_features(templarity_abi_tests PRIVATE cxx_std_17)
-  target_link_libraries(templarity_abi_tests PRIVATE Templarity::templarity)
+  target_link_libraries(templarity_abi_tests PRIVATE Templarity::templarity Threads::Threads)
+  target_compile_definitions(templarity_abi_tests PRIVATE
+    TEMPLARITY_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+  if(TEMPLARITY_TEST_WORKER_EXECUTABLE)
+    configure_file(${TEMPLARITY_TEST_WORKER_EXECUTABLE}
+      ${CMAKE_CURRENT_BINARY_DIR}/templarity-worker COPYONLY)
+    target_compile_definitions(templarity_abi_tests PRIVATE
+      TEMPLARITY_TEST_WORKER_EXECUTABLE="${TEMPLARITY_TEST_WORKER_EXECUTABLE}")
+  endif()
+  if(TARGET templarity_mock_worker)
+    add_dependencies(templarity_abi_tests templarity_mock_worker)
+    target_compile_definitions(templarity_abi_tests PRIVATE
+      TEMPLARITY_MOCK_WORKER="$<TARGET_FILE:templarity_mock_worker>")
+  endif()
 
   add_executable(templarity_c11_smoke tests/c11_smoke.c)
   set_target_properties(templarity_c11_smoke PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)

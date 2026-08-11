@@ -1,0 +1,32 @@
+{
+  "schema": "templarity.worker-package-manifest.v1",
+  "package": "templarity-worker",
+  "version": "0.1.0",
+  "protocol_identity": "templarity-worker-pipe-v1",
+  "compatibility_profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+  "reference_environment_identity": "urn:templarity:reference-environment:sha256:676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49",
+  "qualification_evidence_identity": "sha256:0289437fac9b7c01acadd995943ed6d0e44d464e0508336661af893be133af3b",
+  "worker_implementation_identity": "urn:templarity:worker:sha256:f362f6bb646f7c8ab726b3bd23f8b599268ab0eb0570ca75405002da0fff0078",
+  "identity_basis": {
+    "serialization": "exact UTF-8 bytes of the descriptor member with no trailing newline",
+    "normalization": "replace the WORKER assignment line value in worker/templarity_worker/main.py with <SELF> before hashing that file",
+    "descriptor": "{\"schema\":\"templarity.worker-implementation-identity.v1\",\"normalization\":\"replace the WORKER assignment line value with <SELF> before hashing main.py\",\"main_sha256\":\"7a8bbe83fff7f766ad95380e78624229cbe3be500ec4b166f92b8b65054d2798\",\"init_sha256\":\"50d9a86bb844b032656755a7e8dcaeb78dd129444045be71989b596ef45be1f3\",\"pyproject_sha256\":\"79958db1e1ca3c6fb2a4fc934df26a500c70c9fdde9619264b866352e2377e0f\"}"
+  },
+  "artifacts": [
+    {
+      "path": "worker/templarity_worker/main.py",
+      "bytes": 20929,
+      "normalized_sha256": "7a8bbe83fff7f766ad95380e78624229cbe3be500ec4b166f92b8b65054d2798"
+    },
+    {
+      "path": "worker/templarity_worker/__init__.py",
+      "bytes": 64,
+      "sha256": "50d9a86bb844b032656755a7e8dcaeb78dd129444045be71989b596ef45be1f3"
+    },
+    {
+      "path": "worker/pyproject.toml",
+      "bytes": 387,
+      "sha256": "79958db1e1ca3c6fb2a4fc934df26a500c70c9fdde9619264b866352e2377e0f"
+    }
+  ]
+}

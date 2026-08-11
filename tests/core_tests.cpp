@@ -1,12 +1,16 @@
 #include "bounded_output.h"
 #include "checked_arithmetic.h"
 #include "formatter.h"
+#include "request.h"
+#include "result.h"
 #include "status.h"
 #include "utf8.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <limits>
 #include <string>
 
@@ -142,12 +146,222 @@ void output_tests() {
         "formatter preserves presence and synthetic untrusted bytes without hidden ingress");
 }
 
+templarity_limits_v1 request_limits() {
+  templarity_limits_v1 value{};
+  value.request_json = 16777216;
+  value.json_nesting = 64;
+  value.json_nodes = 1000000;
+  value.templates = 64;
+  value.template_name = 256;
+  value.template_source = 4194304;
+  value.template_sources_total = 8388608;
+  value.messages = 4096;
+  value.role = 32;
+  value.content_blocks_per_message = 1024;
+  value.content_blocks_total = 16384;
+  value.text_or_reasoning_value = 4194304;
+  value.text_values_total = 12582912;
+  value.reasoning_values_total = 8388608;
+  value.tool_definitions = 1024;
+  value.tool_calls = 4096;
+  value.tool_results = 4096;
+  value.tool_or_function_name = 256;
+  value.tool_call_id = 512;
+  value.tool_definitions_and_arguments = 8388608;
+  value.documents = 1024;
+  value.documents_raw_slice = 8388608;
+  value.ordered_object_members = 65536;
+  value.ordered_object_key = 256;
+  value.media_blocks = 16384;
+  value.media_id = 512;
+  value.media_metadata = 8388608;
+  value.special_tokens = 1024;
+  value.special_token_name = 256;
+  value.special_token_value = 1048576;
+  value.special_token_values_total = 4194304;
+  value.built_in_tools = 256;
+  value.option_non_identity_string = 256;
+  value.profile_or_authenticated_identity = 512;
+  value.rendered_utf8 = 67108864;
+  value.media_annotations = 16384;
+  value.emitted_media_literal = 1048576;
+  value.media_required_metadata_names = 256;
+  value.media_required_metadata_name = 256;
+  value.fixed_media_expansion_count = 16777216;
+  value.media_count_validation_rule = 512;
+  value.tokenizer_mode = 256;
+  value.logical_capability_set = 22;
+  value.canonicalizer_version = 256;
+  value.result_metadata = 8388608;
+  value.concurrent_renders = 64;
+  value.queued_worker_requests = 64;
+  value.worker_startup_timeout_ms = 10000;
+  value.worker_handshake_timeout_ms = 10000;
+  value.worker_render_timeout_ms = 120000;
+  value.worker_shutdown_timeout_ms = 10000;
+  value.worker_frame_payload_bytes = 453050368;
+  value.diagnostic_bytes = 4096;
+  value.retained_availability_observations = 256;
+  return value;
+}
+
+std::string read_fixture(const char *name) {
+  std::ifstream input(std::string(TEMPLARITY_SOURCE_DIR) + "/fixtures/t0.2/valid/" + name,
+                      std::ios::binary);
+  return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+std::string read_invalid_json(const char *name) {
+  std::ifstream input(std::string(TEMPLARITY_SOURCE_DIR) + "/fixtures/t0.2/invalid-json/" + name,
+                      std::ios::binary);
+  return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+void request_frontend_tests() {
+  static constexpr const char *profile = "hf-transformers-b3a36037-cpython314-jinja316-v1";
+  auto limits = request_limits();
+  std::uint64_t union_bits = 0;
+  for (const char *name :
+       {"minimal-single-string-request.json", "named-bundle-multiturn-request.json",
+        "structured-reasoning-tools-documents-request.json", "media-processor-request.json",
+        "continue-final-message-request.json", "presence-states-request.json",
+        "exact-fit-template-name-request.json"}) {
+    templarity::core::ValidatedRequest request;
+    const auto status =
+        templarity::core::validate_render_request(read_fixture(name), profile, limits, request);
+    check(status.ok(), name);
+    if (status.ok())
+      union_bits |= request.requirements.required_capability_bits;
+  }
+  check(union_bits == TEMPLARITY_CAPABILITY_ALL_KNOWN,
+        "frozen valid requests derive every closed capability bit");
+
+  templarity::core::ValidatedRequest selected;
+  check(templarity::core::validate_render_request(
+            read_fixture("minimal-single-string-request.json"), profile, limits, selected)
+                .ok() &&
+            !selected.selected_template.name.has_value() &&
+            selected.selected_template.source == "{{ messages[0].content }}" &&
+            selected.selected_template.raw_hash ==
+                "sha256:21b1d9c74a217211f93d54eca585c322017b9008d86619712ec946b10cf156f1",
+        "single-template selection retains exact source and raw identity");
+  check(templarity::core::validate_render_request(
+            read_fixture("named-bundle-multiturn-request.json"), profile, limits, selected)
+                .ok() &&
+            selected.selected_template.name.has_value(),
+        "named bundle selection retains selected template name");
+
+  const std::string valid = read_fixture("minimal-single-string-request.json");
+  templarity::core::ValidatedRequest output;
+  std::string invalid = valid;
+  invalid.insert(invalid.find('{') + 1, "\"schema\":\"duplicate\",");
+  check(templarity::core::validate_render_request(invalid, profile, limits, output).detail ==
+            TEMPLARITY_DETAIL_JSON_DUPLICATE_KEY,
+        "duplicate request key is rejected by production parser");
+  invalid = valid;
+  invalid.insert(invalid.find('{') + 1, "\"unknown\":null,");
+  check(templarity::core::validate_render_request(invalid, profile, limits, output).detail ==
+            TEMPLARITY_DETAIL_REQUEST_SCHEMA,
+        "unknown request member is rejected by closed schema");
+  invalid = valid;
+  invalid.replace(invalid.find("\"options\": {}"), 13,
+                  "\"options\":{\"add_generation_prompt\":1.0}");
+  check(templarity::core::validate_render_request(invalid, profile, limits, output).detail ==
+            TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER,
+        "fractional JSON number is rejected lexically before schema validation");
+  invalid = valid;
+  invalid.replace(invalid.find("Hello"), 5, "\\ud800");
+  check(templarity::core::validate_render_request(invalid, profile, limits, output).code ==
+            TEMPLARITY_STATUS_INVALID_UTF8,
+        "decoded lone surrogate is rejected");
+  invalid = valid;
+  invalid.replace(invalid.find("\"options\": {}"), 13,
+                  "\"options\":{\"add_generation_prompt\":-0}");
+  check(templarity::core::validate_render_request(invalid, profile, limits, output).detail ==
+            TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER,
+        "negative zero is rejected lexically");
+  invalid = std::string("\xef\xbb\xbf", 3) + valid;
+  check(templarity::core::validate_render_request(invalid, profile, limits, output).code ==
+            TEMPLARITY_STATUS_INVALID_UTF8,
+        "UTF-8 BOM is rejected");
+  for (const char *name :
+       {"exponent-number.json", "fractional-number.json", "negative-zero.json"}) {
+    check(
+        templarity::core::validate_render_request(read_invalid_json(name), profile, limits, output)
+                .detail == TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER,
+        name);
+  }
+  for (const char *name : {"infinity.json", "nan.json"}) {
+    check(
+        templarity::core::validate_render_request(read_invalid_json(name), profile, limits, output)
+                .detail == TEMPLARITY_DETAIL_JSON_SYNTAX,
+        name);
+  }
+  check(templarity::core::validate_render_request(read_invalid_json("integer-overflow.json"),
+                                                  profile, limits, output)
+                .detail == TEMPLARITY_DETAIL_JSON_NUMBER_RANGE,
+        "integer-overflow.json");
+  for (const char *name : {"lone-surrogate.json", "malformed-utf8.json.bin"}) {
+    check(
+        templarity::core::validate_render_request(read_invalid_json(name), profile, limits, output)
+                .code == TEMPLARITY_STATUS_INVALID_UTF8,
+        name);
+  }
+  limits.request_json = valid.size();
+  check(templarity::core::validate_render_request(valid, profile, limits, output).ok(),
+        "raw request limit accepts exact fit");
+  limits.request_json = valid.size() - 1;
+  check(templarity::core::validate_render_request(valid, profile, limits, output).detail ==
+            TEMPLARITY_DETAIL_LIMIT_REQUEST_JSON,
+        "raw request limit rejects one over before decode");
+  limits = request_limits();
+  limits.template_name = 255;
+  check(templarity::core::validate_render_request(
+            read_fixture("exact-fit-template-name-request.json"), profile, limits, output)
+                .detail == TEMPLARITY_DETAIL_LIMIT_TEMPLATE_NAME,
+        "decoded template-name limit rejects one over through actual frontend");
+}
+
+void worker_result_tests() {
+  static constexpr const char *profile = "hf-transformers-b3a36037-cpython314-jinja316-v1";
+  auto limits = request_limits();
+  templarity::core::ValidatedRequest request;
+  check(templarity::core::validate_render_request(
+            read_fixture("minimal-single-string-request.json"), profile, limits, request)
+            .ok(),
+        "result correlation request validates");
+  templarity::core::ValidatedWorkerResult result;
+  std::string json = read_fixture("minimal-python-result.json");
+  check(templarity::core::validate_worker_result(json, request, limits, result).ok() &&
+            result.rendered_utf8 == "Hello" && !result.tokenization_contract_json.empty(),
+        "frozen Python result passes independent production correlation validation");
+  json.replace(json.find("sha256:21b1"), 11, "sha256:ffff");
+  check(templarity::core::validate_worker_result(json, request, limits, result).detail ==
+            TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE,
+        "worker result with substituted selected-source identity is rejected");
+
+  json = read_fixture("minimal-python-result.json");
+  const std::string mode_field = "\"tokenizer_mode\": null";
+  json.replace(json.find(mode_field), mode_field.size(), "\"tokenizer_mode\": \"x\"");
+  check(templarity::core::validate_worker_result(json, request, limits, result).detail ==
+            TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE,
+        "non-null tokenizer mode is rejected by result validation");
+  json = read_fixture("minimal-python-result.json");
+  json.replace(json.find(mode_field), mode_field.size(),
+               "\"tokenizer_mode\": \"" + std::string(limits.tokenizer_mode + 1, 'x') + "\"");
+  check(templarity::core::validate_worker_result(json, request, limits, result).detail ==
+            TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE,
+        "one-over tokenizer mode is rejected by result validation");
+}
+
 } // namespace
 
 int main() {
   arithmetic_tests();
   utf8_tests();
   output_tests();
+  request_frontend_tests();
+  worker_result_tests();
   if (failures != 0) {
     return 1;
   }

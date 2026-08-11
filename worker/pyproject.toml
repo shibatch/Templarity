@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "templarity-worker"
+version = "0.1.0"
+requires-python = "==3.14.*"
+dependencies = [
+  "Jinja2==3.1.6",
+  "MarkupSafe==3.0.3",
+  "transformers==5.15.0.dev0",
+]
+
+[project.scripts]
+templarity-worker = "templarity_worker.main:main"
+
+[tool.setuptools]
+packages = ["templarity_worker"]

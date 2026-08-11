@@ -1520,35 +1520,52 @@ initial T2 estimate.
 
 ### Phase T3: Optional Python worker
 
-Current phase. **Current next task: T3.1**, the common bounded native request
-front end, requirements derivation, and authenticated entry-free
-ProjectDefault registry needed to create a renderer without native entries.
-This scheduling change does not alter the frozen T0.1--T0.3 contracts, promote
-the T1.4 candidate, or authorize native dispatch.
+Current phase. **T3.1--T3.4 are complete.** T3.1--T3.3 delivered one vertical
+slice ending with a single synchronous bounded Python-worker render path. T3.4
+then applied the frozen queue/concurrency limits, complete monotonic operation
+deadlines, terminal-session observation invalidation, no-retry queue failure,
+and explicit later-session restart rules to that reachable path. **The current
+next task is T3.5**, completing the remaining `AllowPython` integration and
+development-only `CompareWithPython` work. This scheduling change did not
+alter the frozen T0.1--T0.3 contracts, promote the T1.4 candidate, or authorize
+native dispatch. The managed executable path has been qualified on Linux
+x86_64; cross-platform process qualification remains later hardening work.
 
 Planning estimate: five to six focused implementation sessions.
 
-1. Implement strict bounded request decoding, T0.2 schema and semantic
-   validation, template selection, capability derivation, and immutable
-   requirements construction as one common native front end. Authenticate an
-   entry-free ProjectDefault registry and permit renderer creation with it;
-   native lookup remains empty and fail-closed.
-2. Package the pinned reference runtime as a separately selected worker and
-   implement deterministic discovery plus non-probing tuple-specific
-   availability. Begin with an exact `ExplicitExecutable` path into an already
-   provisioned compatible environment; do not search for or install Python.
-3. Implement process creation over inherited anonymous pipes, worker hello,
-   effective-limit validation, self-test, bounded frame encoding/decoding,
-   schema validation, identity correlation, and one end-to-end `AllowPython`
-   render path.
-4. Complete structured protocol failures and the sequential queue, lazy/eager
-   startup, timeouts, close/drain, termination/reaping, observation
-   invalidation, and the explicit later-session restart behavior frozen by
-   T0.3. Do not retry the failed render.
-5. Complete `AllowPython` integration and development-only
-   `CompareWithPython`, including exact native/fallback result and error
-   comparison once a native formatter exists; until then, qualify the Python
-   result and error path directly against retained reference evidence.
+1. **Complete, integrated stage T3.1:** strict bounded request decoding, T0.2
+   schema and semantic validation, template selection, capability derivation,
+   immutable requirements construction, the authenticated entry-free
+   ProjectDefault registry, and renderer lifecycle. Native lookup remains
+   empty and fail-closed.
+2. **Complete, integrated stage T3.2:** exact separately selected worker
+   package, deterministic PackageRelative and ExplicitExecutable discovery,
+   and non-probing tuple-specific availability. The runtime does not search
+   for or install Python.
+3. **Complete, integrated stage T3.3:** one synchronous process path over
+   inherited anonymous pipes, worker hello, effective-limit validation,
+   self-test, bounded frame encoding/decoding, schema validation, identity
+   correlation, probe, and one end-to-end `AllowPython` render path. Renderer
+   creation was enabled only in the same delivered slice, so no interim probe
+   or render meaning was introduced.
+4. **Complete stage T3.4:** structured terminal protocol failures, exact
+   `concurrent_renders` admission, the bounded single-worker queue, one
+   absolute deadline per startup, complete handshake, render, and shutdown,
+   one-generation WorkerLost replacement for every Ready observation of a
+   lost session, failure of queued work without retry, and deterministic new
+   session creation only for a later explicit operation. Release returns the
+   initiating bounded-close status. The 64 KiB stderr ring drains a bounded
+   amount per poll so it cannot hide deadline expiry. Once a wire failure is
+   established, termination and reap use one separate bounded cleanup deadline
+   based on `worker_shutdown_timeout_ms`; successful cleanup reaps before API
+   return, and a cleanup failure is not discarded. Result validation also
+   enforces the effective tokenizer-mode bound and the current tuple's exact
+   null semantics; protocol integer serialization is locale-neutral.
+5. **Current task (T3.5):** complete `AllowPython` integration and
+   development-only `CompareWithPython`, including exact native/fallback
+   result and error comparison once a native formatter exists; until then,
+   qualify the Python result and error path directly against retained reference
+   evidence.
 6. When needed, use a separate hardening session for fault injection,
    cross-platform process behavior, package-relative deployment boundaries,
    and security review.
