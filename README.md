@@ -2,9 +2,10 @@
 
 Templarity is an independent, bounded Hugging Face chat-template renderer
 project. Phase T1 reference and registry-candidate tooling and T2.1's native
-build/test skeleton and bounded core interfaces are complete. T2.2, the first
-verified Mistral/Mixtral legacy text formatter, is the current next task. No
-production formatter or accepted runtime registry has been implemented.
+build/test skeleton and bounded core interfaces are complete. The remaining T2
+native-formatter work is paused while T3 implements the optional compatible
+Python worker path; T3.1 is the current next task. No production formatter,
+worker, or accepted native registry entry has been implemented.
 
 Project documents:
 
@@ -71,6 +72,14 @@ failure-atomic bounded output construction, typed internal status propagation,
 and a formatter interface over validated facts. The frozen C ABI is linkable
 from C11 and C++, but renderer creation deliberately fails closed because no
 accepted registry entry or native formatter exists yet.
+
+T3 now precedes the remaining T2 work so that a Python-enabled installation can
+become useful before native formatters are available. T3.1 will add the common
+bounded request front end and an authenticated entry-free ProjectDefault
+registry. That registry will permit renderer creation but authorize no native
+formatter or dispatch. Rendering will still require a separately installed,
+profile-compatible worker selected through the frozen discovery contract;
+the presence of an arbitrary system Python alone is not sufficient.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

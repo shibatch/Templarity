@@ -1624,3 +1624,36 @@ schemas, 22 capabilities, 30 manifests, and ten frozen-baseline groups. All
 I inspected and updated the authoritative project-plan T2.1 implementation
 boundary and native source map; Section 19 remains unchanged, and the
 intentionally absent architecture/roadmap files remain inapplicable.
+
+## 2026-08-11: Python-worker-first phase reorder
+
+The project owner requested that native formatter work stop after the completed
+T2.1 skeleton and that Phase T3 move ahead of T2.2 so a compatible Python
+worker installation can provide the first usable rendering path. I updated only
+planning and status documentation. T2.2 and the remaining native formatter
+work are now explicitly paused until the Python worker path is usable, and
+T3.1 is the current next task.
+
+The reordered plan first implements one common bounded native request front
+end and an authenticated entry-free ProjectDefault registry. The empty
+registry permits renderer creation but carries no accepted entry, formatter
+identity, supported-capability claim, lookup result, T1.4-candidate promotion,
+or native dispatch authority. The worker still requires an exact compatible
+profile and deterministic package-relative or explicit-executable selection;
+an arbitrary system Python, `PATH` search, runtime installation, shell,
+download, or environment creation is not accepted.
+
+I also recorded the real IPC trust boundary: host request data is validated at
+renderer ingress, while bounded frames and results are independently validated
+once at the worker process boundary. This does not authorize repeated
+single-process validation, transparent render retry, or a general recovery
+framework. Frozen T0.1--T0.3 semantics, T1 artifacts, the T2.1 ABI and source,
+Section 19 conclusions, and all model/license decisions are unchanged.
+
+I compared the result against supplied main commit
+`d5d5d935fb590e53391e007044cb0171ea980179`: only `README.md`, `AGENTS.md`,
+`doc/PROJECT_PLAN.md`, and this work log changed. Project Markdown links and
+final newlines passed, with the three already retained upstream model-card
+README newline exceptions remaining byte-identical, and the no-index Git diff
+check reported no whitespace errors. No build or CTest run applies to this
+documentation-only phase reorder.

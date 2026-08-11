@@ -5,15 +5,17 @@ These instructions apply to the entire repository.
 ## Project status
 
 Templarity has completed the T1 reference and registry-candidate tooling phase
-and the T2.1 native skeleton. The current next task is T2.2, implementation and
-differential qualification of the Mistral/Mixtral legacy text formatter. The
-repository contains the design contract in `doc/PROJECT_PLAN.md`, a portable
-C++17 core behind the frozen candidate C ABI, and development-only
-Python qualification tooling for the frozen reference profile and source
-admission, oracle evidence, identity analysis, and candidate publication. The
-native CMake build has four registered CTest smoke/core tests. The retained
-T1.4 registry candidate has no native formatter, accepted-registry status,
-runtime lookup, or dispatch authority.
+and the T2.1 native skeleton. The remaining T2 native-formatter work is paused;
+the current next task is T3.1, the common bounded request front end and an
+authenticated entry-free ProjectDefault registry that enables later Python
+worker use without authorizing native dispatch. The repository contains the
+design contract in `doc/PROJECT_PLAN.md`, a portable C++17 core behind the
+frozen candidate C ABI, and development-only Python qualification tooling for
+the frozen reference profile and source admission, oracle evidence, identity
+analysis, and candidate publication. The native CMake build has four
+registered CTest smoke/core tests. The retained T1.4 registry candidate has no
+native formatter, accepted-registry status, runtime lookup, or dispatch
+authority.
 
 ## Authoritative documentation
 
@@ -66,6 +68,16 @@ change:
   registry semantics.
 - Python is an optional external reference/fallback worker, never an embedded
   mandatory runtime or a runtime-installed dependency.
+- Python availability means an explicitly selected or package-relative worker
+  for an exact compatible profile, not an arbitrary interpreter found through
+  `PATH`, a shell, or runtime installation.
+- The first Python-enabled runtime may authenticate an entry-free
+  ProjectDefault registry. Its semantic identity permits renderer creation but
+  grants no native formatter, accepted entry, T1.4-candidate promotion, lookup,
+  or dispatch authority.
+- Strict request decoding, T0.2 validation, selection, capability derivation,
+  and requirements construction belong to one common native front end shared
+  by later native and Python paths.
 - Library-owned formatters without authenticated template source are outside
   the initial API. Do not disguise them as Jinja fallback requests.
 - Fallback readiness is scoped to the complete requirements tuple of

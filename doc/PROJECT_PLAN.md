@@ -92,6 +92,16 @@ and no runtime or dispatch authority exists. Promotion to an accepted entry
 requires every Section 7.3 field and the later T2 native evidence; T1.4 does
 not reserve a formatter identifier or final runtime registry format.
 
+To make the Python worker path usable before native formatter work resumes,
+the first runtime ProjectDefault registry may be an authenticated entry-free
+registry with a stable semantic identity. It is a valid renderer-creation
+input, but it contains no accepted entry, formatter identity, parameters,
+supported-capability claim, lookup result, or dispatch authority. It does not
+promote or reinterpret the T1.4 candidate. Entry-bearing registry semantics
+and native dispatch remain T2 work; External and explicitly selected Embedded
+registry loading need not be implemented merely to establish this initial
+ProjectDefault state.
+
 The initial registry update model is release-based. Remote registry updates
 and registry signing are separate decisions and are not required for the first
 implementation.
@@ -105,6 +115,14 @@ required by its declared compatibility profiles.
 It may be installed alongside a host or selected by an exact host-configured
 executable path. ABI v1 supports no external endpoint or network transport. It
 is not part of the mandatory native runtime package.
+
+An arbitrary system Python installation is not a compatible worker merely
+because it can execute Python. The worker must authenticate the exact declared
+profile, implementation, environment, protocol, and effective limits. The
+first end-to-end development path may use `ExplicitExecutable` to select a
+wrapper in an already provisioned pinned environment. Runtime `PATH` search,
+shell execution, dependency installation, downloads, and environment creation
+remain prohibited.
 
 ### 3.4 Development tools
 
@@ -123,7 +141,7 @@ Native distribution
 
 Python-enabled distribution
   Native runtime + verified registry + separately installed worker
-  Known templates use native formatters
+  With an entry-free registry, no native formatter is authorized
   Unknown templates may use the worker under AllowPython
 
 Development qualification
@@ -1338,6 +1356,14 @@ Worker isolation and sandboxing, process deadlines, package hardening,
 registry signing, remote-update policy, and host-integration security remain
 deferred to their applicable later phases.
 
+T3 introduces one independently mutable process boundary. Native request facts
+are validated once at the host-to-renderer ingress; bounded worker frames and
+worker results are separately validated once because the worker process can
+fail or return malformed data independently. That boundary validation is not
+permission to reparse or revalidate the same facts repeatedly within either
+process. The frozen T0.3 loss, timeout, close, and restart results apply without
+adding transparent render retry or a general recovery framework.
+
 Externally controlled templates, requests, registry data, worker responses,
 retained files, and publication destinations are untrusted at their actual
 ingress boundaries. The component that owns each ingress must perform its
@@ -1459,10 +1485,10 @@ Planning estimate: four focused implementation sessions.
 
 ### Phase T2: First verified native formatters
 
-Current phase. **T2.1 is complete. Current next task: T2.2**, implementation
-and differential qualification of the Tier 1 Mistral/Mixtral legacy text
-formatter. T1.4 candidate publication remains review input and is not an
-accepted registry entry.
+**Paused after T2.1 while Phase T3 is implemented.** T2.2 and the remaining
+native-formatter work resume after the compatible Python worker path is usable.
+T1.4 candidate publication remains review input and is not an accepted
+registry entry.
 
 Planning estimate: six to eight focused implementation sessions. The range
 allows the Qwen and Mistral tool/reasoning variants to split when their error
@@ -1475,10 +1501,11 @@ surfaces do not share a clean implementation.
    fail-closed candidate-ABI entry points. No formatter,
    accepted registry, dispatch authority, worker, or filesystem/network lookup
    was added.
-2. Implement and differentially qualify the Tier 1 Mistral/Mixtral legacy
-   text formatter.
-3. Integrate immutable registry parameters and fail-closed dispatch using the
-   exact raw, normalizer, processor-or-null, profile, and capability tuple.
+2. **Deferred until after T3:** implement and differentially qualify the Tier 1
+   Mistral/Mixtral legacy text formatter against the compatible worker oracle.
+3. Integrate entry-bearing immutable registry parameters and fail-closed native
+   dispatch using the exact raw, normalizer, processor-or-null, profile, and
+   capability tuple.
 4. Implement and qualify the allowlisted Qwen 3 non-thinking formatter group.
 5. Implement and qualify the Qwen 3 hybrid/forced-thinking formatter groups.
 6. Implement and qualify the Mistral v0.3/Mixtral/Nemo tools groups, splitting
@@ -1493,20 +1520,38 @@ initial T2 estimate.
 
 ### Phase T3: Optional Python worker
 
+Current phase. **Current next task: T3.1**, the common bounded native request
+front end, requirements derivation, and authenticated entry-free
+ProjectDefault registry needed to create a renderer without native entries.
+This scheduling change does not alter the frozen T0.1--T0.3 contracts, promote
+the T1.4 candidate, or authorize native dispatch.
+
 Planning estimate: five to six focused implementation sessions.
 
-1. Package the pinned reference runtime as a separately discoverable worker
-   and implement non-probing tuple-specific availability.
-2. Implement process creation, inherited anonymous pipes, worker hello,
-   effective-limit validation, self-test, and readiness publication.
-3. Implement bounded frame encoding/decoding, schema validation, identity
-   correlation, and structured protocol failures.
-4. Implement the sequential queue, lazy/eager startup, timeouts, close/drain,
-   termination/reaping, observation invalidation, and restart rules.
-5. Integrate `AllowPython` and development-only `CompareWithPython`, including
-   exact native/fallback result and error comparison.
+1. Implement strict bounded request decoding, T0.2 schema and semantic
+   validation, template selection, capability derivation, and immutable
+   requirements construction as one common native front end. Authenticate an
+   entry-free ProjectDefault registry and permit renderer creation with it;
+   native lookup remains empty and fail-closed.
+2. Package the pinned reference runtime as a separately selected worker and
+   implement deterministic discovery plus non-probing tuple-specific
+   availability. Begin with an exact `ExplicitExecutable` path into an already
+   provisioned compatible environment; do not search for or install Python.
+3. Implement process creation over inherited anonymous pipes, worker hello,
+   effective-limit validation, self-test, bounded frame encoding/decoding,
+   schema validation, identity correlation, and one end-to-end `AllowPython`
+   render path.
+4. Complete structured protocol failures and the sequential queue, lazy/eager
+   startup, timeouts, close/drain, termination/reaping, observation
+   invalidation, and the explicit later-session restart behavior frozen by
+   T0.3. Do not retry the failed render.
+5. Complete `AllowPython` integration and development-only
+   `CompareWithPython`, including exact native/fallback result and error
+   comparison once a native formatter exists; until then, qualify the Python
+   result and error path directly against retained reference evidence.
 6. When needed, use a separate hardening session for fault injection,
-   cross-platform process behavior, packaging boundaries, and security review.
+   cross-platform process behavior, package-relative deployment boundaries,
+   and security review.
 
 Do not treat library-owned formatters without authenticated template source,
 including modern `mistral-common`, as ordinary Jinja fallback requests. The
