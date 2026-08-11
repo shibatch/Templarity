@@ -2442,3 +2442,39 @@ third-party checksum/license mutations and additionally rejects independent
 worker name, purl-version, GPL-license, copyright, and empty-attribution
 mutations. Initial source compilation and `git diff --check` passed. Final
 archive identities and complete rerun results follow after clean assembly.
+
+The first reacquisition command revealed that pip still created an ephemeral
+wheel cache under `/tmp/` when only `PIP_NO_CACHE_DIR=1` was set. Pip removed
+that cache itself, and I discarded the associated downloaded/generated wheel
+inputs. I repeated the complete wheel acquisition and build with
+`TMPDIR=/home/codex/tmp/templarity-t4.3-reply204/pip-tmp`; the final archive
+inputs therefore used only the permitted scratch hierarchy.
+
+The final candidates were assembled twice, byte-for-byte identically, from
+commit `bc8f30b70bcc254e47a19d05ff799e17d1e49cd3` and tree
+`5b0fc0eb6fa962908a37a962d586cf935e863c1c`:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42620661 bytes, 89 members
+  sha256:4b653d3889dfa4ad3a8702af7a053111de01e8f0a0eb2ba279be9987319bdde9
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  1015172 bytes, 235 members
+  sha256:d0f6ad37ed7b4d4625a78ebc347f2048dc250163d98371c0da95a65eaf6cdb7b
+```
+
+The worker SBOM remains 29645 bytes and now has SHA-256
+`6ae99ffe71efe87f08e37dab6f458e49bf9896230eaf5d32dc91ad23ceae659e`.
+The development dependency, provenance, and SPDX external reference match
+that identity and the actual worker archive identity above. Direct inspection
+confirmed the exact worker name/version/purl, BSL-1.0 expressions, settled
+copyright, and `licenses/templarity/LICENSE_1_0.txt` attribution path.
+
+`spdx-tools` 0.8.5 validated both final SPDX documents. Pair verification and
+the T4.3 focused qualification passed both archives and all nine negative
+categories, including the synchronized wrong-pair case and each project-owned
+worker metadata mutation. A fresh Release shared CMake build passed 4/4 CTests
+using the deadline wrapper and required parallel CTest options. The extracted
+repository-free driver passed T0.1, full T1.1--T1.4, all 14 selected T0.3
+checks, T3.3, and T3.5 full with 17 successes and ten errors. The retained
+84/43/52/39 negative counts and all frozen-artifact counts were unchanged.
