@@ -9,10 +9,65 @@
   _Static_assert(_Alignof(type) == (expected_alignment), #type " alignment changed")
 #define CHECK_OFFSET(type, member, expected)                                                       \
   _Static_assert(offsetof(type, member) == (expected), #type "." #member " offset changed")
+#define CHECK_ALIAS_WIDTH(type) _Static_assert(sizeof(type) == 4, #type " width changed")
+#define CHECK_SIGNATURE(function, type)                                                            \
+  _Static_assert(_Generic(&(function), type: 1, default: 0), #function " signature changed")
 
 #if !defined(__linux__) || !defined(__x86_64__) || UINTPTR_MAX != UINT64_MAX
 #error "T4.4 ABI layout evidence is defined for Linux x86_64"
 #endif
+
+typedef templarity_status_code(TEMPLARITY_CALL *renderer_create_signature)(
+    const templarity_renderer_config *, templarity_renderer **, templarity_error **);
+typedef templarity_status_code(TEMPLARITY_CALL *renderer_close_signature)(templarity_renderer *,
+                                                                          templarity_error **);
+typedef templarity_status_code(TEMPLARITY_CALL *renderer_release_signature)(templarity_renderer *);
+typedef templarity_status_code(TEMPLARITY_CALL *renderer_create_requirements_signature)(
+    const templarity_renderer *, const templarity_render_request *,
+    templarity_fallback_requirements **, templarity_error **);
+typedef templarity_status_code(TEMPLARITY_CALL *fallback_requirements_get_info_signature)(
+    const templarity_fallback_requirements *, templarity_requirements_info *);
+typedef void(TEMPLARITY_CALL *fallback_requirements_release_signature)(
+    templarity_fallback_requirements *);
+typedef templarity_status_code(TEMPLARITY_CALL *renderer_probe_fallback_signature)(
+    templarity_renderer *, const templarity_fallback_requirements *,
+    templarity_fallback_snapshot **, templarity_error **);
+typedef templarity_status_code(TEMPLARITY_CALL *renderer_get_fallback_info_signature)(
+    const templarity_renderer *, const templarity_fallback_requirements *,
+    templarity_fallback_snapshot **, templarity_error **);
+typedef templarity_status_code(TEMPLARITY_CALL *fallback_snapshot_get_info_signature)(
+    const templarity_fallback_snapshot *, templarity_fallback_info *);
+typedef templarity_status_code(TEMPLARITY_CALL *fallback_snapshot_get_requirements_signature)(
+    const templarity_fallback_snapshot *, const templarity_fallback_requirements **);
+typedef void(TEMPLARITY_CALL *fallback_snapshot_release_signature)(templarity_fallback_snapshot *);
+typedef templarity_status_code(TEMPLARITY_CALL *renderer_render_signature)(
+    templarity_renderer *, const templarity_render_request *, templarity_render_result **,
+    templarity_error **);
+typedef templarity_status_code(TEMPLARITY_CALL *render_result_get_info_signature)(
+    const templarity_render_result *, templarity_render_result_info *);
+typedef void(TEMPLARITY_CALL *render_result_release_signature)(templarity_render_result *);
+typedef templarity_status_code(TEMPLARITY_CALL *error_get_info_signature)(const templarity_error *,
+                                                                          templarity_error_info *);
+typedef void(TEMPLARITY_CALL *error_release_signature)(templarity_error *);
+
+CHECK_SIGNATURE(templarity_renderer_create, renderer_create_signature);
+CHECK_SIGNATURE(templarity_renderer_close, renderer_close_signature);
+CHECK_SIGNATURE(templarity_renderer_release, renderer_release_signature);
+CHECK_SIGNATURE(templarity_renderer_create_requirements, renderer_create_requirements_signature);
+CHECK_SIGNATURE(templarity_fallback_requirements_get_info,
+                fallback_requirements_get_info_signature);
+CHECK_SIGNATURE(templarity_fallback_requirements_release, fallback_requirements_release_signature);
+CHECK_SIGNATURE(templarity_renderer_probe_fallback, renderer_probe_fallback_signature);
+CHECK_SIGNATURE(templarity_renderer_get_fallback_info, renderer_get_fallback_info_signature);
+CHECK_SIGNATURE(templarity_fallback_snapshot_get_info, fallback_snapshot_get_info_signature);
+CHECK_SIGNATURE(templarity_fallback_snapshot_get_requirements,
+                fallback_snapshot_get_requirements_signature);
+CHECK_SIGNATURE(templarity_fallback_snapshot_release, fallback_snapshot_release_signature);
+CHECK_SIGNATURE(templarity_renderer_render, renderer_render_signature);
+CHECK_SIGNATURE(templarity_render_result_get_info, render_result_get_info_signature);
+CHECK_SIGNATURE(templarity_render_result_release, render_result_release_signature);
+CHECK_SIGNATURE(templarity_error_get_info, error_get_info_signature);
+CHECK_SIGNATURE(templarity_error_release, error_release_signature);
 
 CHECK_VALUE(TEMPLARITY_API_VERSION, UINT32_C(1));
 CHECK_VALUE(TEMPLARITY_ABI_VERSION, UINT32_C(1));
@@ -197,45 +252,155 @@ CHECK_VALUE(TEMPLARITY_CAPABILITY_ORDERED_OBJECT_OBSERVATION, UINT64_C(1) << 19)
 CHECK_VALUE(TEMPLARITY_CAPABILITY_RESPONSE_CONTRACT, UINT64_C(1) << 20);
 CHECK_VALUE(TEMPLARITY_CAPABILITY_BUILT_IN_TOOLS, UINT64_C(1) << 21);
 
-_Static_assert(sizeof(templarity_status_code) == 4, "status type width changed");
-_Static_assert(sizeof(templarity_detail_code) == 4, "detail type width changed");
-_Static_assert(sizeof(templarity_fallback_state) == 4, "fallback state width changed");
+CHECK_ALIAS_WIDTH(templarity_presence);
+CHECK_ALIAS_WIDTH(templarity_information_state);
+CHECK_ALIAS_WIDTH(templarity_status_code);
+CHECK_ALIAS_WIDTH(templarity_detail_code);
+CHECK_ALIAS_WIDTH(templarity_fallback_policy);
+CHECK_ALIAS_WIDTH(templarity_backend);
+CHECK_ALIAS_WIDTH(templarity_worker_discovery);
+CHECK_ALIAS_WIDTH(templarity_registry_source);
+CHECK_ALIAS_WIDTH(templarity_renderer_state);
+CHECK_ALIAS_WIDTH(templarity_fallback_state);
 
 CHECK_LAYOUT(templarity_string_view, 16, 8);
 CHECK_OFFSET(templarity_string_view, data, 0);
 CHECK_OFFSET(templarity_string_view, size, 8);
 CHECK_LAYOUT(templarity_optional_string, 24, 8);
 CHECK_OFFSET(templarity_optional_string, presence, 0);
+CHECK_OFFSET(templarity_optional_string, reserved_zero, 4);
 CHECK_OFFSET(templarity_optional_string, value, 8);
 CHECK_LAYOUT(templarity_information_string, 24, 8);
 CHECK_OFFSET(templarity_information_string, state, 0);
+CHECK_OFFSET(templarity_information_string, reserved_zero, 4);
 CHECK_OFFSET(templarity_information_string, value, 8);
 CHECK_LAYOUT(templarity_limits_v1, 448, 8);
 CHECK_OFFSET(templarity_limits_v1, struct_size, 0);
+CHECK_OFFSET(templarity_limits_v1, abi_version, 8);
+CHECK_OFFSET(templarity_limits_v1, reserved_zero, 12);
 CHECK_OFFSET(templarity_limits_v1, request_json, 16);
+CHECK_OFFSET(templarity_limits_v1, json_nesting, 24);
+CHECK_OFFSET(templarity_limits_v1, json_nodes, 32);
+CHECK_OFFSET(templarity_limits_v1, templates, 40);
+CHECK_OFFSET(templarity_limits_v1, template_name, 48);
+CHECK_OFFSET(templarity_limits_v1, template_source, 56);
+CHECK_OFFSET(templarity_limits_v1, template_sources_total, 64);
+CHECK_OFFSET(templarity_limits_v1, messages, 72);
+CHECK_OFFSET(templarity_limits_v1, role, 80);
+CHECK_OFFSET(templarity_limits_v1, content_blocks_per_message, 88);
+CHECK_OFFSET(templarity_limits_v1, content_blocks_total, 96);
+CHECK_OFFSET(templarity_limits_v1, text_or_reasoning_value, 104);
+CHECK_OFFSET(templarity_limits_v1, text_values_total, 112);
+CHECK_OFFSET(templarity_limits_v1, reasoning_values_total, 120);
+CHECK_OFFSET(templarity_limits_v1, tool_definitions, 128);
+CHECK_OFFSET(templarity_limits_v1, tool_calls, 136);
+CHECK_OFFSET(templarity_limits_v1, tool_results, 144);
+CHECK_OFFSET(templarity_limits_v1, tool_or_function_name, 152);
+CHECK_OFFSET(templarity_limits_v1, tool_call_id, 160);
+CHECK_OFFSET(templarity_limits_v1, tool_definitions_and_arguments, 168);
+CHECK_OFFSET(templarity_limits_v1, documents, 176);
+CHECK_OFFSET(templarity_limits_v1, documents_raw_slice, 184);
+CHECK_OFFSET(templarity_limits_v1, ordered_object_members, 192);
+CHECK_OFFSET(templarity_limits_v1, ordered_object_key, 200);
+CHECK_OFFSET(templarity_limits_v1, media_blocks, 208);
+CHECK_OFFSET(templarity_limits_v1, media_id, 216);
+CHECK_OFFSET(templarity_limits_v1, media_metadata, 224);
+CHECK_OFFSET(templarity_limits_v1, special_tokens, 232);
+CHECK_OFFSET(templarity_limits_v1, special_token_name, 240);
+CHECK_OFFSET(templarity_limits_v1, special_token_value, 248);
+CHECK_OFFSET(templarity_limits_v1, special_token_values_total, 256);
+CHECK_OFFSET(templarity_limits_v1, built_in_tools, 264);
+CHECK_OFFSET(templarity_limits_v1, option_non_identity_string, 272);
+CHECK_OFFSET(templarity_limits_v1, profile_or_authenticated_identity, 280);
+CHECK_OFFSET(templarity_limits_v1, rendered_utf8, 288);
+CHECK_OFFSET(templarity_limits_v1, media_annotations, 296);
+CHECK_OFFSET(templarity_limits_v1, emitted_media_literal, 304);
+CHECK_OFFSET(templarity_limits_v1, media_required_metadata_names, 312);
+CHECK_OFFSET(templarity_limits_v1, media_required_metadata_name, 320);
+CHECK_OFFSET(templarity_limits_v1, fixed_media_expansion_count, 328);
+CHECK_OFFSET(templarity_limits_v1, media_count_validation_rule, 336);
+CHECK_OFFSET(templarity_limits_v1, tokenizer_mode, 344);
+CHECK_OFFSET(templarity_limits_v1, logical_capability_set, 352);
+CHECK_OFFSET(templarity_limits_v1, canonicalizer_version, 360);
+CHECK_OFFSET(templarity_limits_v1, result_metadata, 368);
+CHECK_OFFSET(templarity_limits_v1, concurrent_renders, 376);
+CHECK_OFFSET(templarity_limits_v1, queued_worker_requests, 384);
+CHECK_OFFSET(templarity_limits_v1, worker_startup_timeout_ms, 392);
+CHECK_OFFSET(templarity_limits_v1, worker_handshake_timeout_ms, 400);
+CHECK_OFFSET(templarity_limits_v1, worker_render_timeout_ms, 408);
+CHECK_OFFSET(templarity_limits_v1, worker_shutdown_timeout_ms, 416);
+CHECK_OFFSET(templarity_limits_v1, worker_frame_payload_bytes, 424);
+CHECK_OFFSET(templarity_limits_v1, diagnostic_bytes, 432);
 CHECK_OFFSET(templarity_limits_v1, retained_availability_observations, 440);
 CHECK_LAYOUT(templarity_renderer_config, 528, 8);
+CHECK_OFFSET(templarity_renderer_config, struct_size, 0);
+CHECK_OFFSET(templarity_renderer_config, abi_version, 8);
+CHECK_OFFSET(templarity_renderer_config, reserved_zero, 12);
 CHECK_OFFSET(templarity_renderer_config, worker_discovery, 16);
+CHECK_OFFSET(templarity_renderer_config, registry_source, 20);
+CHECK_OFFSET(templarity_renderer_config, reserved_zero_2, 24);
 CHECK_OFFSET(templarity_renderer_config, external_registry_path, 32);
+CHECK_OFFSET(templarity_renderer_config, external_registry_sha256, 48);
+CHECK_OFFSET(templarity_renderer_config, worker_executable, 64);
 CHECK_OFFSET(templarity_renderer_config, limits, 80);
 CHECK_LAYOUT(templarity_render_request, 56, 8);
+CHECK_OFFSET(templarity_render_request, struct_size, 0);
+CHECK_OFFSET(templarity_render_request, abi_version, 8);
+CHECK_OFFSET(templarity_render_request, reserved_zero, 12);
 CHECK_OFFSET(templarity_render_request, request_json, 16);
+CHECK_OFFSET(templarity_render_request, compatibility_profile, 32);
 CHECK_OFFSET(templarity_render_request, fallback_policy, 48);
+CHECK_OFFSET(templarity_render_request, reserved_zero_2, 52);
 CHECK_LAYOUT(templarity_requirements_info, 80, 8);
+CHECK_OFFSET(templarity_requirements_info, struct_size, 0);
+CHECK_OFFSET(templarity_requirements_info, abi_version, 8);
+CHECK_OFFSET(templarity_requirements_info, reserved_zero, 12);
 CHECK_OFFSET(templarity_requirements_info, compatibility_profile, 16);
+CHECK_OFFSET(templarity_requirements_info, render_input_normalizer_identity, 32);
 CHECK_OFFSET(templarity_requirements_info, processor_identity, 48);
 CHECK_OFFSET(templarity_requirements_info, required_capability_bits, 72);
 CHECK_LAYOUT(templarity_render_result_info, 288, 8);
+CHECK_OFFSET(templarity_render_result_info, struct_size, 0);
+CHECK_OFFSET(templarity_render_result_info, abi_version, 8);
+CHECK_OFFSET(templarity_render_result_info, reserved_zero, 12);
 CHECK_OFFSET(templarity_render_result_info, backend, 16);
+CHECK_OFFSET(templarity_render_result_info, reserved_zero_2, 20);
+CHECK_OFFSET(templarity_render_result_info, required_capability_bits, 24);
+CHECK_OFFSET(templarity_render_result_info, exercised_capability_bits, 32);
 CHECK_OFFSET(templarity_render_result_info, rendered_utf8, 40);
+CHECK_OFFSET(templarity_render_result_info, selected_template_name, 56);
+CHECK_OFFSET(templarity_render_result_info, raw_hash, 80);
+CHECK_OFFSET(templarity_render_result_info, canonical_hash, 96);
+CHECK_OFFSET(templarity_render_result_info, canonicalizer_version, 120);
+CHECK_OFFSET(templarity_render_result_info, compatibility_profile, 144);
+CHECK_OFFSET(templarity_render_result_info, render_input_normalizer_identity, 160);
+CHECK_OFFSET(templarity_render_result_info, registry_semantic_identity, 176);
+CHECK_OFFSET(templarity_render_result_info, registry_entry_identity, 200);
+CHECK_OFFSET(templarity_render_result_info, native_formatter_identity, 224);
+CHECK_OFFSET(templarity_render_result_info, response_contract_identity, 248);
 CHECK_OFFSET(templarity_render_result_info, tokenization_contract_json, 272);
 CHECK_LAYOUT(templarity_fallback_info, 144, 8);
+CHECK_OFFSET(templarity_fallback_info, struct_size, 0);
+CHECK_OFFSET(templarity_fallback_info, abi_version, 8);
+CHECK_OFFSET(templarity_fallback_info, reserved_zero, 12);
 CHECK_OFFSET(templarity_fallback_info, state, 16);
+CHECK_OFFSET(templarity_fallback_info, reserved_zero_2, 20);
 CHECK_OFFSET(templarity_fallback_info, observation_generation, 24);
+CHECK_OFFSET(templarity_fallback_info, worker_session_identity, 32);
+CHECK_OFFSET(templarity_fallback_info, worker_protocol_identity, 56);
+CHECK_OFFSET(templarity_fallback_info, worker_implementation_identity, 80);
+CHECK_OFFSET(templarity_fallback_info, reference_environment_identity, 104);
 CHECK_OFFSET(templarity_fallback_info, diagnostic, 128);
 CHECK_LAYOUT(templarity_error_info, 80, 8);
+CHECK_OFFSET(templarity_error_info, struct_size, 0);
+CHECK_OFFSET(templarity_error_info, abi_version, 8);
+CHECK_OFFSET(templarity_error_info, reserved_zero, 12);
 CHECK_OFFSET(templarity_error_info, status, 16);
+CHECK_OFFSET(templarity_error_info, detail, 20);
+CHECK_OFFSET(templarity_error_info, fallback_state, 24);
+CHECK_OFFSET(templarity_error_info, has_fallback_requirements, 28);
 CHECK_OFFSET(templarity_error_info, fallback_requirements, 32);
+CHECK_OFFSET(templarity_error_info, registry_semantic_identity, 40);
 CHECK_OFFSET(templarity_error_info, diagnostic, 64);
 
 int main(void) { return 0; }

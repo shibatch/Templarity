@@ -36,8 +36,10 @@ and the public header. Its strict
 C11 test exercises entry-free renderer creation, NativeOnly failure atomicity,
 requirements and fallback-snapshot ownership, registry identity, and handle
 cleanup; its C++17 test independently compiles, links, and runs. The ABI-layout
-test records Linux x86_64 sizes, alignments, offsets, and numeric constants.
-All verify the static/shared compile-definition boundary.
+test records Linux x86_64 sizes, alignments, every concrete public-structure
+field offset, all public `int32_t` alias widths, exact function-pointer types,
+and numeric constants. All verify the static/shared compile-definition
+boundary.
 
 `qualification/t4.4/add_subdirectory` is a qualification-only C++ host
 superproject. It links only `Templarity::templarity` from an arbitrary

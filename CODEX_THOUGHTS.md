@@ -2559,3 +2559,24 @@ container engine and do not describe fresh directories as a clean machine.
 Consequently, the local T4.4 boundary and stable-ABI decision are complete, but
 T4.4 and Phase T4 remain open solely for independent clean Linux x86_64
 static/shared artifact qualification.
+
+The PR review identified one incomplete compile-time baseline: the first
+`abi_layout.c` version fixed every public structure's size/alignment but only a
+subset of field offsets, three of the ten public `int32_t` alias widths, and no
+function-pointer types. I completed the existing narrow C11 test without
+changing the public header or production code. It now asserts every field,
+including reserved fields, across all ten concrete public structures; all ten
+alias widths; and the exact pointer type, including `TEMPLARITY_CALL`, of all
+16 public functions. A source/header coverage check confirmed 10/10 structures
+with every field, 10/10 aliases, and 16/16 functions.
+
+GCC 16.0.1 and Clang 21.1.8 each accepted the test under strict C11 with
+pedantic warnings promoted to errors, and `clang-format --dry-run --Werror`
+passed. A fresh Debug static native build passed 4/4 CTests. Fresh installed
+static and Release shared builds each compiled, linked, and passed all 3/3
+strict C11/C++17/layout consumer tests. All CMake/build/install/CTest commands
+used the retained deadline wrapper, and CTest used the required parallel and
+no-tests-error options. `git diff --check` also passed. Because this follow-up
+changes only qualification and its documentation, the previously qualified
+native package implementation and recorded archive identities are unchanged;
+archives were not regenerated.
