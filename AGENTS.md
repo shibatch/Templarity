@@ -58,6 +58,9 @@ error, candidate ABI, lifecycle, limits, fallback, and managed-worker
 contract. Do not duplicate or weaken either contract in implementation notes.
 `doc/ABI_COMPATIBILITY.md` records the stable native 1.x compatibility and
 SONAME policy without changing that historical T0.3 contract.
+`doc/C_API.md` and `doc/C_API_REFERENCE.dox` are consumer-facing summaries of
+the frozen stable C API. They do not override the public header or either
+normative T0 contract.
 
 Before changing a contract or adding implementation, inspect every affected
 section of that document. Update all sections that express the changed rule,

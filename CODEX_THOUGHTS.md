@@ -2580,3 +2580,55 @@ no-tests-error options. `git diff --check` also passed. Because this follow-up
 changes only qualification and its documentation, the previously qualified
 native package implementation and recorded archive identities are unchanged;
 archives were not regenerated.
+
+## 2026-08-11: Stable C API v1 consumer documentation
+
+The user requested an English consumer guide and complete external Doxygen
+reference for stable C API v1, continuing from reviewed commit `e0f4d75`. PR
+#16 was already merged when work began, so I preserved published history and
+created `t4.4-c-api-documentation` from merged `origin/main` commit
+`8600b3f9d33a8b94349d8af6427c4933f3144ad8`, tree
+`57feac46ccfb8ab3b23f48c655fa646aad36f4ce`. The instruction file ended in the
+middle of its first verification bullet. I did not treat that truncation as
+permission to contradict the earlier explicit freeze: the public header and
+T0.3 normative contract remain byte-identical.
+
+I reviewed the agent instructions, README, Project Plan API and T4 sections,
+ABI compatibility policy, complete T0.2/T0.3 normative contracts, public
+header, production ABI implementation, ABI tests, and machine-readable ABI,
+status/detail, fallback-state, capability, and lifecycle maps. Their ownership,
+lifetime, failure-publication, renderer-state, and threading meanings were
+consistent, so no contract or implementation change was required. The
+project-owner instruction also explicitly resolves the future version-policy
+distinction: documentation-only clarification does not advance a version,
+whereas a source-level public addition advances the consumer-detectable API
+revision and may retain the ABI major only when binary-compatible.
+
+I added `doc/C_API.md` as the consumer entry point, including two complete
+strict C11 lifecycle/error-handling examples, and
+`doc/C_API_REFERENCE.dox` as external documentation for the frozen header. The
+reference covers five opaque handles, ten public `int32_t` aliases, 25
+version/capability macros, 153 enum constants, all 129 fields of all ten
+concrete structures, and all 16 functions. Each function records parameters,
+ownership, lifetime, renderer-state constraints, thread safety, blocking, and
+failure behavior. README, AGENTS, ABI compatibility, CODEMAP, and Project Plan
+now link the new documents. The Project Plan keeps T4.4 and Phase T4 open only
+for the existing independent clean Linux x86_64 qualification. Documentation
+remains source-checkout material; native package inventory is unchanged.
+
+GCC 16.0.1 and Clang 21.1.8 strict C11 compilation with pedantic warnings
+promoted to errors passed both complete examples. Redeclaring all 16 documented
+`@fn` signatures beside the public header also passed with both compilers.
+One-off coverage checks
+confirmed every public declaration and every function documentation section,
+and English-only text, Markdown relative links/fences, final newlines, balanced
+Doxygen comments/groups, no generated documentation/residue, and
+`git diff --check` passed. The frozen header remains 19,262 bytes with SHA-256
+`a33409df468a54e0f3071564764b6aa2989eb2ebd310e2298f6cc40b6d9ce0b7`;
+the frozen T0.3 prose remains 26,532 bytes with SHA-256
+`6a7ab1a7aae3baa19d89bc9a641e386127a245dac5cb91b0df80989ab7a90fd9`.
+Project Plan Section 19 and all production, build, package, qualification, and
+frozen contract inputs are unchanged. Standard Doxygen is not installed in
+the available environment, so HTML generation and Doxygen warning inspection
+were not run; no generator was installed and no generated HTML was committed.
+No build or CTest was run for this documentation-only follow-up.

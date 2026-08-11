@@ -31,6 +31,8 @@ Project documents:
 - [T0.2 logical bounds](contracts/t0.2/bounds.json)
 - [Frozen T0.3 error, ABI, and worker contract](doc/ERROR_ABI_WORKER_CONTRACT.md)
 - [Stable native ABI compatibility policy](doc/ABI_COMPATIBILITY.md)
+- [Stable C API v1 consumer guide](doc/C_API.md)
+- [External Doxygen C API reference](doc/C_API_REFERENCE.dox)
 - [Public C header](include/templarity/templarity.h)
 - [T0.3 contract manifest](contracts/t0.3/contract-manifest.json)
 - [T1.1 reference and admission tooling](doc/T1_REFERENCE_TOOLING.md)

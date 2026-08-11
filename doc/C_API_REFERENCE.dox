@@ -1,0 +1,876 @@
+/**
+ * @file C_API_REFERENCE.dox
+ * @brief External Doxygen documentation for the frozen Templarity C API v1.
+ *
+ * This file documents declarations in `include/templarity/templarity.h`
+ * without changing that frozen header. See `doc/C_API.md` for the
+ * consumer-oriented guide and examples. The frozen T0.3 contract remains
+ * normative if this reference disagrees with it.
+ */
+
+/** @defgroup templarity_c_api Templarity stable C API v1
+ *  @brief Bounded rendering, fallback observation, and owned-result API.
+ *  @{
+ */
+
+/** @anchor c_api_output_publication
+ * @par Output publication
+ * Primary handle outputs are required and cleared before other validation.
+ * Success publishes one complete owned handle and null `out_error`. Failure
+ * publishes no primary handle and, when requested, one owned error except for
+ * emergency error-allocation failure. See `doc/C_API.md`.
+ */
+
+/** @anchor c_api_borrowed_lifetime
+ * @par Borrowed lifetime
+ * Synchronous input is borrowed for the call. Retained input is deep-copied
+ * before return. Successful getter views are borrowed from the source handle
+ * and remain valid until that handle is released.
+ */
+
+/** @anchor c_api_threading
+ * @par Thread safety
+ * Immutable-handle getters may run concurrently. Renderer operations may run
+ * concurrently as described in `doc/C_API.md`; renderer release must not race
+ * any renderer use. No release may race another use of the same handle.
+ */
+
+/** @def TEMPLARITY_API
+ * @brief Public import/export and visibility annotation.
+ */
+/** @def TEMPLARITY_CALL
+ * @brief Stable public calling-convention annotation.
+ */
+/** @def TEMPLARITY_API_VERSION
+ * @brief Source-level public API revision, currently 1.
+ */
+/** @def TEMPLARITY_ABI_VERSION
+ * @brief Binary structure and calling-contract revision, currently 1.
+ */
+/** @def TEMPLARITY_CAPABILITY_ALL_KNOWN
+ * @brief Mask containing all 22 capability bits known to ABI v1.
+ */
+
+/** @name Opaque handles
+ *  @{
+ */
+/** @struct templarity_renderer
+ * @brief Mutable renderer instance with bounded lifecycle and operation state.
+ * @par Ownership Created by templarity_renderer_create() and consumed by
+ * templarity_renderer_release().
+ * @par Thread safety Operations may be concurrent while permitted by the
+ * renderer state; release must not race any operation.
+ */
+/** @struct templarity_render_result
+ * @brief Immutable successful render result.
+ * @par Ownership Created by templarity_renderer_render() and released by
+ * templarity_render_result_release().
+ */
+/** @struct templarity_error
+ * @brief Immutable structured error independent of every other call.
+ * @par Ownership Published through non-null `out_error` and released by
+ * templarity_error_release().
+ */
+/** @struct templarity_fallback_requirements
+ * @brief Immutable exact fallback-query tuple derived by Templarity.
+ * @par Ownership An independently created handle is released by
+ * templarity_fallback_requirements_release(). A pointer borrowed from a
+ * snapshot or error must not be released.
+ */
+/** @struct templarity_fallback_snapshot
+ * @brief Immutable historical fallback availability observation.
+ * @par Ownership Created by a fallback probe or lookup and released by
+ * templarity_fallback_snapshot_release().
+ */
+/** @} */
+
+/** @name Public 32-bit aliases and values
+ *  @{
+ */
+/** @typedef templarity_presence
+ * @brief Signed 32-bit logical presence state.
+ */
+/** @var TEMPLARITY_PRESENCE_ABSENT @brief The logical member is absent. */
+/** @var TEMPLARITY_PRESENCE_NULL @brief The logical member is explicitly null. */
+/** @var TEMPLARITY_PRESENCE_VALUE @brief The logical member has a string value. */
+
+/** @typedef templarity_information_state
+ * @brief Signed 32-bit state describing whether information applies or is known.
+ */
+/** @var TEMPLARITY_INFORMATION_NOT_APPLICABLE @brief The information does not apply. */
+/** @var TEMPLARITY_INFORMATION_UNKNOWN @brief The information is not available. */
+/** @var TEMPLARITY_INFORMATION_AVAILABLE @brief The information value is available. */
+
+/** @typedef templarity_status_code
+ * @brief Signed 32-bit primary status code; combine it with templarity_detail_code.
+ */
+/** @var TEMPLARITY_STATUS_OK @brief The operation succeeded. */
+/** @var TEMPLARITY_STATUS_INVALID_ARGUMENT @brief A C argument or ABI value is invalid. */
+/** @var TEMPLARITY_STATUS_INVALID_UTF8 @brief Text is not valid field-permitted UTF-8. */
+/** @var TEMPLARITY_STATUS_INVALID_REQUEST @brief Strict JSON, schema, or request semantics failed. */
+/** @var TEMPLARITY_STATUS_RESOURCE_LIMIT @brief A stable logical or operational bound was exceeded. */
+/** @var TEMPLARITY_STATUS_UNSUPPORTED_PROFILE @brief The exact compatibility profile is unsupported. */
+/** @var TEMPLARITY_STATUS_UNSUPPORTED_TEMPLATE @brief No authorized backend supports the template. */
+/** @var TEMPLARITY_STATUS_UNSUPPORTED_NORMALIZER @brief The exact normalizer is unsupported. */
+/** @var TEMPLARITY_STATUS_UNSUPPORTED_PROCESSOR @brief The exact processor identity or null is unsupported. */
+/** @var TEMPLARITY_STATUS_UNSUPPORTED_CAPABILITY @brief The complete derived capability set is unsupported. */
+/** @var TEMPLARITY_STATUS_MISSING_TEMPLATE @brief Required template selection has no candidate. */
+/** @var TEMPLARITY_STATUS_AMBIGUOUS_TEMPLATE @brief Template selection is ambiguous. */
+/** @var TEMPLARITY_STATUS_MISSING_VARIABLE @brief A template-required variable is missing. */
+/** @var TEMPLARITY_STATUS_NATIVE_FORMATTER_FAILURE @brief A verified native formatter violated its invariant. */
+/** @var TEMPLARITY_STATUS_FALLBACK_DISABLED @brief Request policy or renderer configuration disables fallback. */
+/** @var TEMPLARITY_STATUS_FALLBACK_UNAVAILABLE @brief Python fallback cannot begin for an operational reason. */
+/** @var TEMPLARITY_STATUS_TEMPLATE_FAILURE @brief The selected template intentionally failed. */
+/** @var TEMPLARITY_STATUS_WORKER_FAILURE @brief An admitted worker operation failed. */
+/** @var TEMPLARITY_STATUS_INCOMPATIBLE_REGISTRY @brief Registry source, digest, or semantics are incompatible. */
+/** @var TEMPLARITY_STATUS_QUEUE_SATURATED @brief A bounded renderer or worker queue has no capacity. */
+/** @var TEMPLARITY_STATUS_RENDERER_CLOSED @brief Renderer state rejects a new operation. */
+/** @var TEMPLARITY_STATUS_CONFORMANCE_MISMATCH @brief Native and reference outcomes disagree. */
+/** @var TEMPLARITY_STATUS_OUT_OF_MEMORY @brief Required allocation failed. */
+/** @var TEMPLARITY_STATUS_INTERNAL_FAILURE @brief A Templarity invariant failed. */
+
+/** @typedef templarity_detail_code
+ * @brief Signed 32-bit stable detail refining a templarity_status_code.
+ */
+/** @var TEMPLARITY_DETAIL_NONE @brief No more specific detail applies. */
+/** @var TEMPLARITY_DETAIL_NULL_POINTER @brief A required pointer is null. */
+/** @var TEMPLARITY_DETAIL_STRUCT_TOO_SMALL @brief A versioned structure is smaller than ABI v1. */
+/** @var TEMPLARITY_DETAIL_UNSUPPORTED_ABI_VERSION @brief A structure requests an unsupported ABI version. */
+/** @var TEMPLARITY_DETAIL_UNKNOWN_ENUM @brief An enum value is outside its closed set. */
+/** @var TEMPLARITY_DETAIL_RESERVED_NONZERO @brief A named reserved field or extension byte is nonzero. */
+/** @var TEMPLARITY_DETAIL_INVALID_STRING_VIEW @brief A string view violates its pointer, size, or field rule. */
+/** @var TEMPLARITY_DETAIL_UNKNOWN_CAPABILITY_BITS @brief A mask contains reserved capability bits. */
+/** @var TEMPLARITY_DETAIL_INVALID_LIMIT_CONFIGURATION @brief Operational limits violate the frozen relation. */
+/** @var TEMPLARITY_DETAIL_INVALID_UTF8 @brief A textual input violates strict UTF-8 rules. */
+/** @var TEMPLARITY_DETAIL_JSON_SYNTAX @brief Request JSON syntax is invalid. */
+/** @var TEMPLARITY_DETAIL_JSON_DUPLICATE_KEY @brief A JSON object contains a duplicate decoded key. */
+/** @var TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER @brief A number token is not canonical integer syntax. */
+/** @var TEMPLARITY_DETAIL_JSON_NUMBER_RANGE @brief A JSON integer is outside its permitted range. */
+/** @var TEMPLARITY_DETAIL_REQUEST_SCHEMA @brief The request violates the closed schema. */
+/** @var TEMPLARITY_DETAIL_REQUEST_SEMANTIC @brief The request violates cross-field semantics. */
+/** @var TEMPLARITY_DETAIL_TEMPLATE_MISSING_DEFAULT @brief Profile-default selection lacks `default`. */
+/** @var TEMPLARITY_DETAIL_TEMPLATE_MISSING_NAMED @brief Explicit named selection has no exact candidate. */
+/** @var TEMPLARITY_DETAIL_TEMPLATE_AMBIGUOUS @brief More than one template satisfies selection. */
+/** @var TEMPLARITY_DETAIL_TEMPLATE_UNSUPPORTED_SYNTAX @brief Template syntax is outside backend support. */
+/** @var TEMPLARITY_DETAIL_TEMPLATE_MISSING_VARIABLE @brief Rendering requires an absent variable. */
+/** @var TEMPLARITY_DETAIL_NATIVE_INVARIANT @brief A native formatter invariant failed. */
+/** @var TEMPLARITY_DETAIL_UNSUPPORTED_PROFILE @brief Exact profile support is absent. */
+/** @var TEMPLARITY_DETAIL_UNSUPPORTED_TEMPLATE @brief Exact template support is absent. */
+/** @var TEMPLARITY_DETAIL_UNSUPPORTED_NORMALIZER @brief Exact normalizer support is absent. */
+/** @var TEMPLARITY_DETAIL_UNSUPPORTED_PROCESSOR @brief Exact processor-or-null support is absent. */
+/** @var TEMPLARITY_DETAIL_UNSUPPORTED_CAPABILITIES @brief Complete derived-capability support is absent. */
+/** @var TEMPLARITY_DETAIL_FALLBACK_DISABLED @brief Python fallback is disabled. */
+/** @var TEMPLARITY_DETAIL_WORKER_NOT_CONFIGURED @brief Explicit worker mode has no executable. */
+/** @var TEMPLARITY_DETAIL_WORKER_NOT_INSTALLED @brief The selected exact executable is unavailable. */
+/** @var TEMPLARITY_DETAIL_WORKER_START_FAILED @brief The selected worker process did not start. */
+/** @var TEMPLARITY_DETAIL_WORKER_HANDSHAKE_FAILED @brief Worker handshake or self-test failed. */
+/** @var TEMPLARITY_DETAIL_WORKER_INCOMPATIBLE_PROTOCOL @brief Worker protocol, identity, or limits are incompatible. */
+/** @var TEMPLARITY_DETAIL_WORKER_LOST @brief The supporting worker session was lost. */
+/** @var TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE @brief Worker output violated protocol or result rules. */
+/** @var TEMPLARITY_DETAIL_WORKER_TIMEOUT @brief A bounded worker operation deadline expired. */
+/** @var TEMPLARITY_DETAIL_WORKER_GENERAL_FAILURE @brief The worker reported another stable operational failure. */
+/** @var TEMPLARITY_DETAIL_WORKER_QUEUE_SATURATED @brief The bounded worker queue is full. */
+/** @var TEMPLARITY_DETAIL_RENDER_CONCURRENCY_SATURATED @brief The bounded render admission count is full. */
+/** @var TEMPLARITY_DETAIL_RENDERER_CLOSING @brief The renderer has begun closing. */
+/** @var TEMPLARITY_DETAIL_RENDERER_CLOSED @brief The renderer is already closed. */
+/** @var TEMPLARITY_DETAIL_REGISTRY_SOURCE @brief Registry source configuration is invalid or unavailable. */
+/** @var TEMPLARITY_DETAIL_REGISTRY_DIGEST @brief Registry exact-byte digest verification failed. */
+/** @var TEMPLARITY_DETAIL_REGISTRY_SEMANTICS @brief Registry semantics or version are incompatible. */
+/** @var TEMPLARITY_DETAIL_COMPARE_RESULT_MISMATCH @brief Native and reference successful results differ. */
+/** @var TEMPLARITY_DETAIL_COMPARE_ERROR_MISMATCH @brief Native and reference stable errors differ. */
+/** @var TEMPLARITY_DETAIL_OUT_OF_MEMORY @brief Allocation failed. */
+/** @var TEMPLARITY_DETAIL_INTERNAL_INVARIANT @brief An internal invariant failed. */
+
+/** @name Resource-limit details
+ * Each value identifies the correspondingly named templarity_limits_v1 field.
+ * @{ */
+/** @var TEMPLARITY_DETAIL_LIMIT_REQUEST_JSON @brief `request_json` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_JSON_NESTING @brief `json_nesting` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_JSON_NODES @brief `json_nodes` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TEMPLATES @brief `templates` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TEMPLATE_NAME @brief `template_name` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TEMPLATE_SOURCE @brief `template_source` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TEMPLATE_SOURCES_TOTAL @brief `template_sources_total` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MESSAGES @brief `messages` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_ROLE @brief `role` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_CONTENT_BLOCKS_PER_MESSAGE @brief `content_blocks_per_message` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_CONTENT_BLOCKS_TOTAL @brief `content_blocks_total` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TEXT_OR_REASONING_VALUE @brief `text_or_reasoning_value` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TEXT_VALUES_TOTAL @brief `text_values_total` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_REASONING_VALUES_TOTAL @brief `reasoning_values_total` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TOOL_DEFINITIONS @brief `tool_definitions` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TOOL_CALLS @brief `tool_calls` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TOOL_RESULTS @brief `tool_results` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TOOL_OR_FUNCTION_NAME @brief `tool_or_function_name` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TOOL_CALL_ID @brief `tool_call_id` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TOOL_DEFINITIONS_AND_ARGUMENTS @brief `tool_definitions_and_arguments` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_DOCUMENTS @brief `documents` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_DOCUMENTS_RAW_SLICE @brief `documents_raw_slice` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_ORDERED_OBJECT_MEMBERS @brief `ordered_object_members` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_ORDERED_OBJECT_KEY @brief `ordered_object_key` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MEDIA_BLOCKS @brief `media_blocks` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MEDIA_ID @brief `media_id` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MEDIA_METADATA @brief `media_metadata` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_SPECIAL_TOKENS @brief `special_tokens` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_SPECIAL_TOKEN_NAME @brief `special_token_name` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_SPECIAL_TOKEN_VALUE @brief `special_token_value` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_SPECIAL_TOKEN_VALUES_TOTAL @brief `special_token_values_total` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_BUILT_IN_TOOLS @brief `built_in_tools` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_OPTION_NON_IDENTITY_STRING @brief `option_non_identity_string` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_PROFILE_OR_AUTHENTICATED_IDENTITY @brief `profile_or_authenticated_identity` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_RENDERED_UTF8 @brief `rendered_utf8` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MEDIA_ANNOTATIONS @brief `media_annotations` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_EMITTED_MEDIA_LITERAL @brief `emitted_media_literal` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MEDIA_REQUIRED_METADATA_NAMES @brief `media_required_metadata_names` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MEDIA_REQUIRED_METADATA_NAME @brief `media_required_metadata_name` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_FIXED_MEDIA_EXPANSION_COUNT @brief `fixed_media_expansion_count` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_MEDIA_COUNT_VALIDATION_RULE @brief `media_count_validation_rule` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_TOKENIZER_MODE @brief `tokenizer_mode` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_LOGICAL_CAPABILITY_SET @brief `logical_capability_set` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_CANONICALIZER_VERSION @brief `canonicalizer_version` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_RESULT_METADATA @brief `result_metadata` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_CONCURRENT_RENDERS @brief `concurrent_renders` limit exceeded. */
+/** @var TEMPLARITY_DETAIL_LIMIT_QUEUED_WORKER_REQUESTS @brief `queued_worker_requests` limit exceeded. */
+/** @} */
+
+/** @typedef templarity_fallback_policy
+ * @brief Signed 32-bit per-request backend policy.
+ */
+/** @var TEMPLARITY_FALLBACK_NATIVE_ONLY @brief Permit only verified native rendering. */
+/** @var TEMPLARITY_FALLBACK_ALLOW_PYTHON @brief Permit Python fallback when native dispatch cannot satisfy the request. */
+/** @var TEMPLARITY_FALLBACK_COMPARE_WITH_PYTHON @brief Require development comparison of native and Python outcomes. */
+
+/** @typedef templarity_backend
+ * @brief Signed 32-bit successful-result backend identity.
+ */
+/** @var TEMPLARITY_BACKEND_NONE @brief No backend identity. */
+/** @var TEMPLARITY_BACKEND_NATIVE @brief A verified native formatter produced the result. */
+/** @var TEMPLARITY_BACKEND_PYTHON @brief The exact optional Python worker produced the result. */
+
+/** @typedef templarity_worker_discovery
+ * @brief Signed 32-bit deterministic worker-discovery mode.
+ */
+/** @var TEMPLARITY_WORKER_DISABLED @brief Disable worker discovery and Python fallback. */
+/** @var TEMPLARITY_WORKER_PACKAGE_RELATIVE @brief Use the exact package-relative executable location. */
+/** @var TEMPLARITY_WORKER_EXPLICIT_EXECUTABLE @brief Use one exact host-configured absolute executable path. */
+
+/** @typedef templarity_registry_source
+ * @brief Signed 32-bit registry source selection.
+ */
+/** @var TEMPLARITY_REGISTRY_PROJECT_DEFAULT @brief Use the project-selected embedded registry. */
+/** @var TEMPLARITY_REGISTRY_EMBEDDED @brief Explicitly select the embedded registry. */
+/** @var TEMPLARITY_REGISTRY_EXTERNAL @brief Authenticate an exact host-configured external artifact. */
+
+/** @typedef templarity_renderer_state
+ * @brief Signed 32-bit renderer lifecycle vocabulary.
+ */
+/** @var TEMPLARITY_RENDERER_OPEN @brief New operations may be admitted. */
+/** @var TEMPLARITY_RENDERER_CLOSING @brief New admission is stopped while admitted work drains. */
+/** @var TEMPLARITY_RENDERER_CLOSED @brief Bounded shutdown completed. */
+
+/** @typedef templarity_fallback_state
+ * @brief Signed 32-bit exact-tuple fallback observation state.
+ */
+/** @var TEMPLARITY_FALLBACK_STATE_UNKNOWN @brief No retained observation; generation is zero. */
+/** @var TEMPLARITY_FALLBACK_STATE_DISABLED @brief Renderer worker mode is disabled. */
+/** @var TEMPLARITY_FALLBACK_STATE_NOT_CONFIGURED @brief Explicit mode has no executable value. */
+/** @var TEMPLARITY_FALLBACK_STATE_NOT_INSTALLED @brief The selected executable is absent or not executable. */
+/** @var TEMPLARITY_FALLBACK_STATE_START_FAILED @brief The selected executable could not start. */
+/** @var TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED @brief Handshake or self-test did not succeed. */
+/** @var TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL @brief Protocol identity, version, or limits are incompatible. */
+/** @var TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROFILE @brief The exact profile is unsupported. */
+/** @var TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_NORMALIZER @brief The exact normalizer is unsupported after profile match. */
+/** @var TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_PROCESSOR @brief The processor identity or null is unsupported after earlier matches. */
+/** @var TEMPLARITY_FALLBACK_STATE_UNSUPPORTED_CAPABILITIES @brief The complete derived capability set is unsupported. */
+/** @var TEMPLARITY_FALLBACK_STATE_READY @brief A live authenticated session advertises the exact tuple. */
+/** @var TEMPLARITY_FALLBACK_STATE_WORKER_LOST @brief The previously supporting session was lost. */
+/** @} */
+
+/** @name Capability bits
+ * Templarity derives these bits from the validated request. Callers never
+ * supply a capability authorization mask. Bits 22 through 63 are reserved.
+ * @{ */
+/** @def TEMPLARITY_CAPABILITY_STRING_CONTENT @brief String message content is present. */
+/** @def TEMPLARITY_CAPABILITY_NULL_CONTENT @brief Explicit null message content is present. */
+/** @def TEMPLARITY_CAPABILITY_STRUCTURED_CONTENT @brief Structured message content is present. */
+/** @def TEMPLARITY_CAPABILITY_SYSTEM @brief A system-role message is present. */
+/** @def TEMPLARITY_CAPABILITY_DEVELOPER @brief A developer-role message is present. */
+/** @def TEMPLARITY_CAPABILITY_GENERATION_PROMPT @brief Generation-prompt input is present. */
+/** @def TEMPLARITY_CAPABILITY_CONTINUE_FINAL_MESSAGE @brief Final-message continuation input is present. */
+/** @def TEMPLARITY_CAPABILITY_THINKING_INPUT @brief Reasoning/thinking input is present. */
+/** @def TEMPLARITY_CAPABILITY_THINKING_OPTION @brief A thinking option is present. */
+/** @def TEMPLARITY_CAPABILITY_REASONING_EFFORT @brief Reasoning-effort input is present. */
+/** @def TEMPLARITY_CAPABILITY_MODEL_IDENTITY @brief Model-identity input is present. */
+/** @def TEMPLARITY_CAPABILITY_TOOL_DEFINITIONS @brief Tool definitions are present. */
+/** @def TEMPLARITY_CAPABILITY_TOOL_CALLS @brief Tool calls are present. */
+/** @def TEMPLARITY_CAPABILITY_TOOL_RESULTS @brief Tool results are present. */
+/** @def TEMPLARITY_CAPABILITY_DOCUMENTS @brief Documents are present. */
+/** @def TEMPLARITY_CAPABILITY_IMAGE_PLACEHOLDER @brief Image media placeholders are present. */
+/** @def TEMPLARITY_CAPABILITY_VIDEO_PLACEHOLDER @brief Video media placeholders are present. */
+/** @def TEMPLARITY_CAPABILITY_AUDIO_PLACEHOLDER @brief Audio media placeholders are present. */
+/** @def TEMPLARITY_CAPABILITY_ENVIRONMENT_DATE @brief Explicit environment-date input is present. */
+/** @def TEMPLARITY_CAPABILITY_ORDERED_OBJECT_OBSERVATION @brief Template-visible ordered objects are present. */
+/** @def TEMPLARITY_CAPABILITY_RESPONSE_CONTRACT @brief Response-contract input is present. */
+/** @def TEMPLARITY_CAPABILITY_BUILT_IN_TOOLS @brief Built-in-tool data is present. */
+/** @} */
+
+/** @name Concrete public structures
+ *  @{
+ */
+/** @struct templarity_string_view
+ * @brief Non-owning byte view; textual fields use strict UTF-8.
+ */
+/** @var const char *templarity_string_view::data @brief First byte, or null when size is zero and the field permits empty. */
+/** @var size_t templarity_string_view::size @brief Byte count; the view is not implicitly NUL-terminated. */
+
+/** @struct templarity_optional_string
+ * @brief Logical Absent/Null/Value string representation.
+ */
+/** @var templarity_presence templarity_optional_string::presence @brief Logical presence discriminator. */
+/** @var uint32_t templarity_optional_string::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_string_view templarity_optional_string::value @brief Borrowed value when presence is Value; otherwise `{NULL,0}`. */
+
+/** @struct templarity_information_string
+ * @brief NotApplicable/Unknown/Available information representation.
+ */
+/** @var templarity_information_state templarity_information_string::state @brief Information-state discriminator. */
+/** @var uint32_t templarity_information_string::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_string_view templarity_information_string::value @brief Borrowed value when state is Available; otherwise `{NULL,0}`. */
+
+/** @struct templarity_limits_v1
+ * @brief Versioned logical and operational limit configuration.
+ *
+ * Zero in a limit field selects its portable default. A nonzero value may
+ * lower but never raise the hard maximum. Exact units and hard maxima are in
+ * `contracts/t0.3/limits.json`.
+ */
+/** @var size_t templarity_limits_v1::struct_size @brief Caller-provided structure byte size. */
+/** @var uint32_t templarity_limits_v1::abi_version @brief Set to TEMPLARITY_ABI_VERSION. */
+/** @var uint32_t templarity_limits_v1::reserved_zero @brief Required-zero ABI field. */
+/** @var uint64_t templarity_limits_v1::request_json @brief Maximum raw request JSON bytes. */
+/** @var uint64_t templarity_limits_v1::json_nesting @brief Maximum decoded JSON nesting depth. */
+/** @var uint64_t templarity_limits_v1::json_nodes @brief Maximum decoded JSON node count. */
+/** @var uint64_t templarity_limits_v1::templates @brief Maximum template count. */
+/** @var uint64_t templarity_limits_v1::template_name @brief Maximum decoded template-name bytes. */
+/** @var uint64_t templarity_limits_v1::template_source @brief Maximum bytes in one decoded template source. */
+/** @var uint64_t templarity_limits_v1::template_sources_total @brief Maximum checked total template-source bytes. */
+/** @var uint64_t templarity_limits_v1::messages @brief Maximum message count. */
+/** @var uint64_t templarity_limits_v1::role @brief Maximum decoded role bytes. */
+/** @var uint64_t templarity_limits_v1::content_blocks_per_message @brief Maximum content blocks in one message. */
+/** @var uint64_t templarity_limits_v1::content_blocks_total @brief Maximum checked total content blocks. */
+/** @var uint64_t templarity_limits_v1::text_or_reasoning_value @brief Maximum bytes in one text or reasoning value. */
+/** @var uint64_t templarity_limits_v1::text_values_total @brief Maximum checked total text bytes. */
+/** @var uint64_t templarity_limits_v1::reasoning_values_total @brief Maximum checked total reasoning bytes. */
+/** @var uint64_t templarity_limits_v1::tool_definitions @brief Maximum tool-definition count. */
+/** @var uint64_t templarity_limits_v1::tool_calls @brief Maximum checked tool-call count. */
+/** @var uint64_t templarity_limits_v1::tool_results @brief Maximum tool-result message count. */
+/** @var uint64_t templarity_limits_v1::tool_or_function_name @brief Maximum decoded tool/function-name bytes. */
+/** @var uint64_t templarity_limits_v1::tool_call_id @brief Maximum decoded tool-call-ID bytes. */
+/** @var uint64_t templarity_limits_v1::tool_definitions_and_arguments @brief Maximum checked raw tool/argument bytes. */
+/** @var uint64_t templarity_limits_v1::documents @brief Maximum document count. */
+/** @var uint64_t templarity_limits_v1::documents_raw_slice @brief Maximum raw documents-field bytes. */
+/** @var uint64_t templarity_limits_v1::ordered_object_members @brief Maximum members per ordered object. */
+/** @var uint64_t templarity_limits_v1::ordered_object_key @brief Maximum decoded ordered-object-key bytes. */
+/** @var uint64_t templarity_limits_v1::media_blocks @brief Maximum checked media-block count. */
+/** @var uint64_t templarity_limits_v1::media_id @brief Maximum decoded media-ID bytes. */
+/** @var uint64_t templarity_limits_v1::media_metadata @brief Maximum checked raw media-metadata bytes. */
+/** @var uint64_t templarity_limits_v1::special_tokens @brief Maximum special-token count. */
+/** @var uint64_t templarity_limits_v1::special_token_name @brief Maximum decoded special-token-name bytes. */
+/** @var uint64_t templarity_limits_v1::special_token_value @brief Maximum bytes in one special-token value. */
+/** @var uint64_t templarity_limits_v1::special_token_values_total @brief Maximum checked total special-token-value bytes. */
+/** @var uint64_t templarity_limits_v1::built_in_tools @brief Maximum built-in-tool count. */
+/** @var uint64_t templarity_limits_v1::option_non_identity_string @brief Maximum bytes in an option string that is not an identity. */
+/** @var uint64_t templarity_limits_v1::profile_or_authenticated_identity @brief Maximum bytes in a profile or authenticated identity. */
+/** @var uint64_t templarity_limits_v1::rendered_utf8 @brief Maximum rendered UTF-8 bytes. */
+/** @var uint64_t templarity_limits_v1::media_annotations @brief Maximum media-annotation count. */
+/** @var uint64_t templarity_limits_v1::emitted_media_literal @brief Maximum bytes in one emitted media literal. */
+/** @var uint64_t templarity_limits_v1::media_required_metadata_names @brief Maximum required metadata names per annotation. */
+/** @var uint64_t templarity_limits_v1::media_required_metadata_name @brief Maximum bytes in one required metadata name. */
+/** @var uint64_t templarity_limits_v1::fixed_media_expansion_count @brief Maximum fixed host expansion count per occurrence. */
+/** @var uint64_t templarity_limits_v1::media_count_validation_rule @brief Maximum bytes in media count-rule text. */
+/** @var uint64_t templarity_limits_v1::tokenizer_mode @brief Maximum tokenizer-mode bytes. */
+/** @var uint64_t templarity_limits_v1::logical_capability_set @brief Maximum logical capability count. */
+/** @var uint64_t templarity_limits_v1::canonicalizer_version @brief Maximum canonicalizer-version bytes. */
+/** @var uint64_t templarity_limits_v1::result_metadata @brief Maximum logical result metadata size excluding rendered text. */
+/** @var uint64_t templarity_limits_v1::concurrent_renders @brief Maximum concurrently admitted render/request operations. */
+/** @var uint64_t templarity_limits_v1::queued_worker_requests @brief Maximum queued worker operations behind the active operation. */
+/** @var uint64_t templarity_limits_v1::worker_startup_timeout_ms @brief Worker startup deadline in milliseconds. */
+/** @var uint64_t templarity_limits_v1::worker_handshake_timeout_ms @brief Complete worker handshake deadline in milliseconds. */
+/** @var uint64_t templarity_limits_v1::worker_render_timeout_ms @brief Active worker render deadline in milliseconds. */
+/** @var uint64_t templarity_limits_v1::worker_shutdown_timeout_ms @brief Worker shutdown/reap deadline in milliseconds. */
+/** @var uint64_t templarity_limits_v1::worker_frame_payload_bytes @brief Maximum worker frame payload bytes. */
+/** @var uint64_t templarity_limits_v1::diagnostic_bytes @brief Maximum public diagnostic UTF-8 bytes. */
+/** @var uint64_t templarity_limits_v1::retained_availability_observations @brief Maximum retained exact-tuple observations. */
+
+/** @struct templarity_renderer_config
+ * @brief Versioned immutable renderer configuration input.
+ */
+/** @var size_t templarity_renderer_config::struct_size @brief Caller-provided structure byte size. */
+/** @var uint32_t templarity_renderer_config::abi_version @brief Set to TEMPLARITY_ABI_VERSION. */
+/** @var uint32_t templarity_renderer_config::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_worker_discovery templarity_renderer_config::worker_discovery @brief Deterministic optional-worker discovery mode. */
+/** @var templarity_registry_source templarity_renderer_config::registry_source @brief Registry source selected by the host. */
+/** @var uint32_t templarity_renderer_config::reserved_zero_2 @brief Required-zero ABI field. */
+/** @var templarity_string_view templarity_renderer_config::external_registry_path @brief Exact absolute path in External mode; empty otherwise. */
+/** @var templarity_string_view templarity_renderer_config::external_registry_sha256 @brief Expected 64-byte lowercase exact-byte digest in External mode; empty otherwise. */
+/** @var templarity_string_view templarity_renderer_config::worker_executable @brief Exact absolute executable in ExplicitExecutable mode; empty in other modes. */
+/** @var templarity_limits_v1 templarity_renderer_config::limits @brief Nested versioned limit configuration. */
+
+/** @struct templarity_render_request
+ * @brief Versioned outer render call and bounded logical JSON request.
+ */
+/** @var size_t templarity_render_request::struct_size @brief Caller-provided structure byte size. */
+/** @var uint32_t templarity_render_request::abi_version @brief Set to TEMPLARITY_ABI_VERSION. */
+/** @var uint32_t templarity_render_request::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_string_view templarity_render_request::request_json @brief Non-empty strict UTF-8 `templarity.render-request.v1` bytes. */
+/** @var templarity_string_view templarity_render_request::compatibility_profile @brief Non-empty exact compatibility-profile identity. */
+/** @var templarity_fallback_policy templarity_render_request::fallback_policy @brief Required per-call backend policy. */
+/** @var uint32_t templarity_render_request::reserved_zero_2 @brief Required-zero ABI field. */
+
+/** @struct templarity_requirements_info
+ * @brief Borrowed view of one immutable fallback requirements tuple.
+ */
+/** @var size_t templarity_requirements_info::struct_size @brief Caller-provided structure byte size. */
+/** @var uint32_t templarity_requirements_info::abi_version @brief Set to TEMPLARITY_ABI_VERSION. */
+/** @var uint32_t templarity_requirements_info::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_string_view templarity_requirements_info::compatibility_profile @brief Borrowed exact profile identity. */
+/** @var templarity_string_view templarity_requirements_info::render_input_normalizer_identity @brief Borrowed exact normalizer identity. */
+/** @var templarity_optional_string templarity_requirements_info::processor_identity @brief Null or borrowed non-empty authenticated processor identity. */
+/** @var uint64_t templarity_requirements_info::required_capability_bits @brief Exact Templarity-derived capability mask. */
+
+/** @struct templarity_render_result_info
+ * @brief Borrowed complete successful render and tokenization-contract view.
+ */
+/** @var size_t templarity_render_result_info::struct_size @brief Caller-provided structure byte size. */
+/** @var uint32_t templarity_render_result_info::abi_version @brief Set to TEMPLARITY_ABI_VERSION. */
+/** @var uint32_t templarity_render_result_info::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_backend templarity_render_result_info::backend @brief Backend that produced this success. */
+/** @var uint32_t templarity_render_result_info::reserved_zero_2 @brief Required-zero ABI field. */
+/** @var uint64_t templarity_render_result_info::required_capability_bits @brief Exact capability mask derived from the request. */
+/** @var uint64_t templarity_render_result_info::exercised_capability_bits @brief Known capability mask exercised by rendering; includes every required bit. */
+/** @var templarity_string_view templarity_render_result_info::rendered_utf8 @brief Complete rendered UTF-8, which may be empty. */
+/** @var templarity_optional_string templarity_render_result_info::selected_template_name @brief Null or selected non-empty named candidate. */
+/** @var templarity_string_view templarity_render_result_info::raw_hash @brief Exact selected-template raw hash identity. */
+/** @var templarity_optional_string templarity_render_result_info::canonical_hash @brief Null or non-empty canonical hash paired with canonicalizer_version. */
+/** @var templarity_optional_string templarity_render_result_info::canonicalizer_version @brief Null or non-empty canonicalizer identity paired with canonical_hash. */
+/** @var templarity_string_view templarity_render_result_info::compatibility_profile @brief Exact outer-call compatibility profile. */
+/** @var templarity_string_view templarity_render_result_info::render_input_normalizer_identity @brief Exact applied normalizer identity. */
+/** @var templarity_optional_string templarity_render_result_info::registry_semantic_identity @brief Native registry semantic identity, or null when not applicable. */
+/** @var templarity_optional_string templarity_render_result_info::registry_entry_identity @brief Native registry entry identity, or null when not applicable. */
+/** @var templarity_optional_string templarity_render_result_info::native_formatter_identity @brief Native formatter identity, or null when not applicable. */
+/** @var templarity_optional_string templarity_render_result_info::response_contract_identity @brief Echoed response-contract identity, or null. */
+/** @var templarity_string_view templarity_render_result_info::tokenization_contract_json @brief Complete strict UTF-8 `templarity.tokenization-contract.v1` JSON. */
+
+/** @struct templarity_fallback_info
+ * @brief Borrowed immutable fallback observation view.
+ */
+/** @var size_t templarity_fallback_info::struct_size @brief Caller-provided structure byte size. */
+/** @var uint32_t templarity_fallback_info::abi_version @brief Set to TEMPLARITY_ABI_VERSION. */
+/** @var uint32_t templarity_fallback_info::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_fallback_state templarity_fallback_info::state @brief Exact-tuple observation state. */
+/** @var uint32_t templarity_fallback_info::reserved_zero_2 @brief Required-zero ABI field. */
+/** @var uint64_t templarity_fallback_info::observation_generation @brief Renderer-local publication generation; zero only for unretained Unknown. */
+/** @var templarity_information_string templarity_fallback_info::worker_session_identity @brief Available established worker-session identity or Unknown. */
+/** @var templarity_information_string templarity_fallback_info::worker_protocol_identity @brief Available accepted protocol identity or Unknown. */
+/** @var templarity_information_string templarity_fallback_info::worker_implementation_identity @brief Available authenticated worker implementation identity or Unknown. */
+/** @var templarity_information_string templarity_fallback_info::reference_environment_identity @brief Available authenticated reference-environment identity or Unknown. */
+/** @var templarity_string_view templarity_fallback_info::diagnostic @brief Bounded human-readable UTF-8; prose is not stable. */
+
+/** @struct templarity_error_info
+ * @brief Borrowed immutable structured error view.
+ */
+/** @var size_t templarity_error_info::struct_size @brief Caller-provided structure byte size. */
+/** @var uint32_t templarity_error_info::abi_version @brief Set to TEMPLARITY_ABI_VERSION. */
+/** @var uint32_t templarity_error_info::reserved_zero @brief Required-zero ABI field. */
+/** @var templarity_status_code templarity_error_info::status @brief Stable primary failure status. */
+/** @var templarity_detail_code templarity_error_info::detail @brief Stable detail valid for status and context. */
+/** @var templarity_fallback_state templarity_error_info::fallback_state @brief Requirements-scoped observation, otherwise Unknown. */
+/** @var uint32_t templarity_error_info::has_fallback_requirements @brief One when fallback_requirements is present; otherwise zero. */
+/** @var const templarity_fallback_requirements *templarity_error_info::fallback_requirements @brief Borrowed requirements owned by the error; never release it. */
+/** @var templarity_information_string templarity_error_info::registry_semantic_identity @brief Available, Unknown, or NotApplicable registry information. */
+/** @var templarity_string_view templarity_error_info::diagnostic @brief Bounded human-readable UTF-8; prose is not stable. */
+/** @} */
+
+/** @name Functions
+ *  @{
+ */
+/**
+ * @fn templarity_status_code templarity_renderer_create(const templarity_renderer_config *config, templarity_renderer **out_renderer, templarity_error **out_error)
+ * @brief Validate immutable configuration and create an Open renderer.
+ *
+ * @param[in] config Required versioned configuration; all referenced bytes are
+ * borrowed until return and retained values are deep-copied.
+ * @param[out] out_renderer Required owned renderer output; null on failure.
+ * @param[out] out_error Optional owned error output; null on success and on
+ * emergency error-allocation failure.
+ * @return Ok on success, otherwise the stable status described by the error
+ * and ABI contract.
+ *
+ * @par Ownership
+ * Release a successful renderer with templarity_renderer_release(). Release a
+ * published error with templarity_error_release().
+ * @par Lifetime
+ * Configuration storage may be reused after return.
+ * @par Renderer state
+ * Success publishes a new Open renderer. Failure publishes none.
+ * @par Thread safety
+ * The call does not share a renderer with other operations.
+ * @par Blocking behavior
+ * Synchronous configuration and registry authentication may perform bounded
+ * work. Worker startup is never part of creation.
+ * @see c_api_output_publication
+ */
+
+/**
+ * @fn templarity_status_code templarity_renderer_close(templarity_renderer *renderer, templarity_error **out_error)
+ * @brief Stop admission, drain admitted operations, and perform bounded shutdown.
+ *
+ * @param[in,out] renderer Required renderer; the handle remains owned by the caller.
+ * @param[out] out_error Optional owned close-error output; null on success.
+ * @return Ok after successful or already-complete close; otherwise the stable
+ * worker shutdown status. The renderer reaches Closed even when shutdown fails.
+ *
+ * @par Ownership
+ * Close does not consume the renderer. Release it later with
+ * templarity_renderer_release(). Release any published error.
+ * @par Lifetime
+ * The renderer remains valid after return until release.
+ * @par Renderer state
+ * The first call changes Open to Closing and finally Closed. Calls in Closing
+ * join the same close. Calls in Closed are idempotent and return Ok.
+ * @par Thread safety
+ * Close may run concurrently with admitted operations and other close calls.
+ * It must not race renderer release.
+ * @par Blocking behavior
+ * May block for bounded drain, shutdown, forced termination, and reap.
+ * @see c_api_output_publication
+ */
+
+/**
+ * @fn templarity_status_code templarity_renderer_release(templarity_renderer *renderer)
+ * @brief Consume and destroy a renderer, closing it first when needed.
+ *
+ * @param[in,out] renderer Required owned renderer to consume.
+ * @return The implicit close status, or InvalidArgument for null.
+ *
+ * @par Ownership
+ * The handle is consumed regardless of the returned close status. Do not use
+ * or release it again. This function has no error-object output.
+ * @par Lifetime
+ * Every renderer-derived operation must have stopped before release begins.
+ * @par Renderer state
+ * Open is closed with the normal bounded procedure; Closed is destroyed
+ * directly.
+ * @par Thread safety
+ * Must not race any call using the renderer.
+ * @par Blocking behavior
+ * May perform the same bounded drain and worker shutdown as close.
+ */
+
+/**
+ * @fn templarity_status_code templarity_renderer_create_requirements(const templarity_renderer *renderer, const templarity_render_request *request, templarity_fallback_requirements **out_requirements, templarity_error **out_error)
+ * @brief Validate a complete request and derive an immutable fallback tuple.
+ *
+ * @param[in] renderer Required Open renderer.
+ * @param[in] request Required complete versioned request; structure and bytes
+ * are borrowed until return.
+ * @param[out] out_requirements Required owned requirements output; null on failure.
+ * @param[out] out_error Optional owned error output.
+ * @return Ok on success, otherwise a stable validation, lifecycle, resource,
+ * support, or internal status.
+ *
+ * @par Ownership
+ * Release the successful handle with
+ * templarity_fallback_requirements_release(). Release a published error.
+ * @par Lifetime
+ * The complete tuple is deep-copied before return; later request mutation has
+ * no effect.
+ * @par Renderer state
+ * Admitted only in Open. Closing and Closed return RendererClosed with the
+ * state-specific detail.
+ * @par Thread safety
+ * May run concurrently with other admitted renderer operations. Must not race
+ * renderer release.
+ * @par Blocking behavior
+ * Performs bounded strict request decoding and derivation; never contacts a worker.
+ * @see c_api_output_publication
+ */
+
+/**
+ * @fn templarity_status_code templarity_fallback_requirements_get_info(const templarity_fallback_requirements *requirements, templarity_requirements_info *out_info)
+ * @brief Publish borrowed views of one immutable requirements tuple.
+ *
+ * @param[in] requirements Required requirements handle, independently owned or borrowed.
+ * @param[out] out_info Required initialized versioned output structure.
+ * @return Ok or InvalidArgument with the applicable ABI detail.
+ *
+ * @par Ownership
+ * The output structure remains caller-owned; it contains no owned handle and
+ * this getter produces no error handle. On failure no borrowed view is published.
+ * @par Lifetime
+ * Every view is borrowed from requirements and expires when its owning
+ * requirements, snapshot, or error handle is released.
+ * @par Renderer state
+ * Independent of renderer state after the handle is created.
+ * @par Thread safety
+ * Concurrent immutable getters are allowed. Do not race release of the owner.
+ * @par Blocking behavior
+ * Nonblocking and performs no worker interaction.
+ * @see c_api_borrowed_lifetime
+ */
+
+/**
+ * @fn void templarity_fallback_requirements_release(templarity_fallback_requirements *requirements)
+ * @brief Release an independently owned requirements handle.
+ *
+ * @param[in] requirements Owned handle or null. Null is a no-op.
+ * @return Nothing; release cannot fail.
+ *
+ * @par Ownership
+ * Consumes an independently created handle. Never pass a requirements pointer
+ * borrowed from a snapshot or error. No error handle is produced.
+ * @par Lifetime
+ * All borrowed views expire at return.
+ * @par Renderer state
+ * Independent of renderer state and renderer lifetime.
+ * @par Thread safety
+ * Must not race another use of the handle.
+ * @par Blocking behavior
+ * Nonblocking.
+ */
+
+/**
+ * @fn templarity_status_code templarity_renderer_probe_fallback(templarity_renderer *renderer, const templarity_fallback_requirements *requirements, templarity_fallback_snapshot **out_snapshot, templarity_error **out_error)
+ * @brief Actively observe Python fallback availability for one exact tuple.
+ *
+ * @param[in,out] renderer Required Open renderer.
+ * @param[in] requirements Required immutable exact tuple, borrowed until return.
+ * @param[out] out_snapshot Required owned snapshot output; null on failure.
+ * @param[out] out_error Optional owned error output.
+ * @return For valid API input, normally Ok with a snapshot for Ready and every
+ * non-ready state. Returns failure only when a coherent observation cannot be
+ * published or for API, lifecycle, queue, allocation, or internal failure.
+ *
+ * @par Ownership
+ * Release a successful snapshot with templarity_fallback_snapshot_release().
+ * Release a published error. The input requirements remains caller-owned.
+ * @par Lifetime
+ * The requirements and observation are copied into the immutable snapshot
+ * before return.
+ * @par Renderer state
+ * Admitted only in Open. Closing and Closed reject the probe without worker interaction.
+ * @par Thread safety
+ * May run concurrently with admitted renderer operations, subject to bounded
+ * worker serialization and queueing. Must not race renderer release.
+ * @par Blocking behavior
+ * May wait within bounded queue, startup, handshake, and self-test deadlines.
+ * It may start or contact the selected worker.
+ * @see c_api_output_publication
+ */
+
+/**
+ * @fn templarity_status_code templarity_renderer_get_fallback_info(const templarity_renderer *renderer, const templarity_fallback_requirements *requirements, templarity_fallback_snapshot **out_snapshot, templarity_error **out_error)
+ * @brief Read the retained observation for one exact tuple without probing.
+ *
+ * @param[in] renderer Required renderer in Open, Closing, or Closed state.
+ * @param[in] requirements Required immutable exact tuple, borrowed until return.
+ * @param[out] out_snapshot Required owned snapshot output; null on failure.
+ * @param[out] out_error Optional owned error output.
+ * @return Ok with the retained observation, or Unknown generation 0 when none
+ * is retained; otherwise an API, allocation, or internal failure.
+ *
+ * @par Ownership
+ * Release a successful snapshot with templarity_fallback_snapshot_release().
+ * Release a published error.
+ * @par Lifetime
+ * Requirements and observation values are copied into the immutable snapshot.
+ * @par Renderer state
+ * Available in Open, Closing, and Closed, but never after renderer release.
+ * @par Thread safety
+ * May run concurrently with other renderer operations and close. Must not race release.
+ * @par Blocking behavior
+ * Does not start or contact a worker; it may briefly wait for internal synchronization.
+ * @see c_api_output_publication
+ */
+
+/**
+ * @fn templarity_status_code templarity_fallback_snapshot_get_info(const templarity_fallback_snapshot *snapshot, templarity_fallback_info *out_info)
+ * @brief Publish borrowed views of an immutable historical observation.
+ *
+ * @param[in] snapshot Required snapshot handle.
+ * @param[out] out_info Required initialized versioned output structure.
+ * @return Ok or InvalidArgument with the applicable ABI detail.
+ *
+ * @par Ownership
+ * The caller owns only the output structure, not its views. This getter
+ * produces no error handle and publishes no borrowed view on failure.
+ * @par Lifetime
+ * Every view remains valid until snapshot release. It does not promise current
+ * worker liveness.
+ * @par Renderer state
+ * Independent of later renderer state or renderer lifetime.
+ * @par Thread safety
+ * Concurrent immutable getters are allowed. Do not race snapshot release.
+ * @par Blocking behavior
+ * Nonblocking and performs no worker interaction.
+ * @see c_api_borrowed_lifetime
+ */
+
+/**
+ * @fn templarity_status_code templarity_fallback_snapshot_get_requirements(const templarity_fallback_snapshot *snapshot, const templarity_fallback_requirements **out_requirements)
+ * @brief Borrow the exact requirements tuple owned by a snapshot.
+ *
+ * @param[in] snapshot Required snapshot handle.
+ * @param[out] out_requirements Required borrowed-handle output; cleared before
+ * snapshot validation.
+ * @return Ok or InvalidArgument.
+ *
+ * @par Ownership
+ * The returned pointer is owned by snapshot. Do not release it. This getter
+ * produces no error handle.
+ * @par Lifetime
+ * Valid only until snapshot release.
+ * @par Renderer state
+ * Independent of later renderer state or renderer lifetime.
+ * @par Thread safety
+ * Concurrent immutable getters are allowed. Do not race snapshot release.
+ * @par Blocking behavior
+ * Nonblocking and performs no worker interaction.
+ */
+
+/**
+ * @fn void templarity_fallback_snapshot_release(templarity_fallback_snapshot *snapshot)
+ * @brief Release an owned fallback snapshot.
+ *
+ * @param[in] snapshot Owned handle or null. Null is a no-op.
+ * @return Nothing; release cannot fail.
+ *
+ * @par Ownership
+ * Consumes the snapshot and its internally owned requirements. No error
+ * handle is produced.
+ * @par Lifetime
+ * All borrowed views and the borrowed requirements pointer expire at return.
+ * @par Renderer state
+ * Independent of later renderer state or renderer lifetime.
+ * @par Thread safety
+ * Must not race another use of the snapshot.
+ * @par Blocking behavior
+ * Nonblocking.
+ */
+
+/**
+ * @fn templarity_status_code templarity_renderer_render(templarity_renderer *renderer, const templarity_render_request *request, templarity_render_result **out_result, templarity_error **out_error)
+ * @brief Validate, dispatch, synchronously render, and publish a complete result.
+ *
+ * @param[in,out] renderer Required Open renderer.
+ * @param[in] request Required complete versioned request; structure and bytes
+ * are borrowed until return.
+ * @param[out] out_result Required owned immutable result output; null on failure.
+ * @param[out] out_error Optional owned error output.
+ * @return Ok on complete success, otherwise a stable validation, support,
+ * policy, queue, worker, conformance, resource, lifecycle, or internal status.
+ *
+ * @par Ownership
+ * Release a successful result with templarity_render_result_release(). Release
+ * a published error with templarity_error_release().
+ * @par Lifetime
+ * The request is borrowed synchronously. The complete result is independently
+ * owned and does not retain caller storage.
+ * @par Renderer state
+ * Admitted only in Open. Closing and Closed reject new render admission.
+ * @par Thread safety
+ * May run concurrently up to bounded renderer admission. Worker work is
+ * serialized with bounded queueing. Must not race renderer release.
+ * @par Blocking behavior
+ * Synchronous. Performs bounded validation and rendering and, when policy and
+ * dispatch require, may wait for worker startup, queueing, and one worker render.
+ * No failed worker operation is transparently retried.
+ * @see c_api_output_publication
+ */
+
+/**
+ * @fn templarity_status_code templarity_render_result_get_info(const templarity_render_result *result, templarity_render_result_info *out_info)
+ * @brief Publish borrowed views of one complete immutable success.
+ *
+ * @param[in] result Required result handle.
+ * @param[out] out_info Required initialized versioned output structure.
+ * @return Ok or InvalidArgument with the applicable ABI detail.
+ *
+ * @par Ownership
+ * The caller owns only the output structure, not its views. This getter
+ * produces no error handle and publishes no borrowed view on failure.
+ * @par Lifetime
+ * Every view remains valid until result release; copy data that must outlive it.
+ * @par Renderer state
+ * Independent of later renderer state or renderer lifetime.
+ * @par Thread safety
+ * Concurrent immutable getters are allowed. Do not race result release.
+ * @par Blocking behavior
+ * Nonblocking and performs no renderer or worker operation.
+ * @see c_api_borrowed_lifetime
+ */
+
+/**
+ * @fn void templarity_render_result_release(templarity_render_result *result)
+ * @brief Release an owned immutable render result.
+ *
+ * @param[in] result Owned handle or null. Null is a no-op.
+ * @return Nothing; release cannot fail.
+ *
+ * @par Ownership
+ * Consumes the result. No error handle is produced.
+ * @par Lifetime
+ * Every borrowed result view expires at return.
+ * @par Renderer state
+ * Independent of later renderer state or renderer lifetime.
+ * @par Thread safety
+ * Must not race another use of the result.
+ * @par Blocking behavior
+ * Nonblocking.
+ */
+
+/**
+ * @fn templarity_status_code templarity_error_get_info(const templarity_error *error, templarity_error_info *out_info)
+ * @brief Publish borrowed structured information from an immutable error.
+ *
+ * @param[in] error Required error handle.
+ * @param[out] out_info Required initialized versioned output structure.
+ * @return Ok or InvalidArgument with the applicable ABI detail.
+ *
+ * @par Ownership
+ * The output structure owns nothing. Any fallback requirements pointer is
+ * borrowed from error and must not be released. This getter produces no new
+ * error handle and publishes no borrowed view on failure.
+ * @par Lifetime
+ * Views and borrowed requirements remain valid only until error release.
+ * @par Renderer state
+ * Independent of later renderer state or renderer lifetime.
+ * @par Thread safety
+ * Concurrent immutable getters are allowed. Do not race error release.
+ * @par Blocking behavior
+ * Nonblocking and performs no renderer or worker operation.
+ * @see c_api_borrowed_lifetime
+ */
+
+/**
+ * @fn void templarity_error_release(templarity_error *error)
+ * @brief Release an owned immutable error.
+ *
+ * @param[in] error Owned handle or null. Null is a no-op.
+ * @return Nothing; release cannot fail.
+ *
+ * @par Ownership
+ * Consumes the error and any internally owned fallback requirements. No new
+ * error handle is produced.
+ * @par Lifetime
+ * Every borrowed diagnostic, identity, and requirements value expires at return.
+ * @par Renderer state
+ * Independent of later renderer state or renderer lifetime.
+ * @par Thread safety
+ * Must not race another use of the error.
+ * @par Blocking behavior
+ * Nonblocking.
+ */
+/** @} */
+
+/** @} */
