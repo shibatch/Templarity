@@ -1,8 +1,13 @@
 # Native-only package qualification
 
-T4.2 uses CMake install rules and the standard CPack Archive generator. It does
-not use a custom archive writer. The candidate version remains `0.1.0`, and
-static and shared archives come from separate build trees.
+T4.2 used CMake install rules and the standard CPack Archive generator. It did
+not use a custom archive writer. That historical candidate version was
+`0.1.0`, and its static and shared archives came from separate build trees.
+
+T4.4 advances only the native project/package to `1.0.0`, adopts the unchanged
+public C ABI v1 as stable, and uses same-major CMake compatibility. The worker
+and development packages remain independently versioned at `0.1.0`. Historical
+T4.1/T4.2 identities below remain unchanged.
 
 ## Qualified scope
 
@@ -23,10 +28,30 @@ These filenames are qualification names for the T4.2 candidate. They do not
 establish stable release naming, stable ABI, future-version compatibility, or
 SONAME/SOVERSION policy.
 
-## Closed archive inventory
+## T4.4 stable native layout
 
-Each qualified archive has one top-level directory and exactly these eight
-files, with the library suffix selected by linkage:
+The T4.4 Linux x86_64 outputs are
+`templarity-1.0.0-linux-x86_64-static.tar.gz` and
+`templarity-1.0.0-linux-x86_64-shared.tar.gz`. Static retains the eight-file
+inventory below. Shared has ten filesystem members because standard library
+versioning installs:
+
+```text
+lib/libtemplarity.so -> libtemplarity.so.1
+lib/libtemplarity.so.1 -> libtemplarity.so.1.0.0
+lib/libtemplarity.so.1.0.0
+```
+
+The shared object has `VERSION 1.0.0`, `SOVERSION 1`, Linux SONAME
+`libtemplarity.so.1`, and exactly the 16 stable C ABI exports. It has no
+`libpython`, RPATH, or RUNPATH dependency. The exact policy is recorded in
+[Native ABI compatibility](ABI_COMPATIBILITY.md).
+
+## Historical T4.2 closed archive inventory
+
+Each qualified T4.2 archive has one top-level directory and exactly these eight
+files, with the library suffix selected by linkage. The T4.4 shared exception
+is the versioned three-member library chain documented above.
 
 ```text
 include/templarity/templarity.h
@@ -59,13 +84,15 @@ After extraction, consumers use only the public header, installed package
 metadata, and imported target:
 
 ```cmake
-find_package(Templarity 0.1.0 EXACT CONFIG REQUIRED)
+find_package(Templarity 1.0.0 EXACT CONFIG REQUIRED)
 target_link_libraries(consumer PRIVATE Templarity::templarity)
 ```
 
 The static target supplies its required system link dependencies. The shared
 target supplies `TEMPLARITY_SHARED_USE`. Neither target exposes a C++17
-requirement to a C consumer.
+requirement to a C consumer. Config-version metadata accepts compatible 1.x
+packages for a non-exact 1.0 request and rejects major 2; exact `1.0.0` remains
+supported.
 
 This installed config-mode boundary remains available for independent
 consumers. By project-owner decision, future Vulformer integration instead
@@ -76,10 +103,13 @@ pins an exact Templarity Git commit as a submodule and uses CMake
 
 The qualified T4.3 worker and development-validator/fixture candidates are
 separate packages, not additions to either native-only archive. Their versions advance
-independently from the native package. The native inventory remains eight
-files and still contains no Python, worker, wheel, fixture, SBOM, or
-provenance. See [Worker and development candidate packages](WORKER_DEVELOPMENT_PACKAGING.md).
+independently from the native package. The historical T4.2 inventory remains
+eight files; T4.4 uses eight static or ten shared filesystem members. Neither
+contains Python, worker, wheel, fixture, SBOM, or provenance. See
+[Worker and development candidate packages](WORKER_DEVELOPMENT_PACKAGING.md).
 
 T4.3 qualification used Linux x86_64 and external CPython 3.14.4. It did not
-qualify Windows, change either T4.2 package implementation, decide stable
-release naming, or decide stable ABI/SONAME/SOVERSION policy.
+qualify Windows or change either T4.2 package implementation. T4.4 subsequently
+made the native-only stable ABI/SONAME decisions without rebuilding or
+relabeling the T4.3 packages. Final archive naming beyond the qualified T4.4
+names remains a release decision.

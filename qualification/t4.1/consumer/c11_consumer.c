@@ -37,9 +37,15 @@ int main(void) {
   templarity_renderer *const renderer_sentinel = (templarity_renderer *)(uintptr_t)1;
   templarity_error *const error_sentinel = (templarity_error *)(uintptr_t)1;
   templarity_render_result *const result_sentinel = (templarity_render_result *)(uintptr_t)1;
+  templarity_fallback_requirements *const requirements_sentinel =
+      (templarity_fallback_requirements *)(uintptr_t)1;
+  templarity_fallback_snapshot *const snapshot_sentinel =
+      (templarity_fallback_snapshot *)(uintptr_t)1;
   templarity_renderer *renderer = renderer_sentinel;
   templarity_error *error = error_sentinel;
   templarity_render_result *result = result_sentinel;
+  templarity_fallback_requirements *requirements = requirements_sentinel;
+  templarity_fallback_snapshot *snapshot = snapshot_sentinel;
   templarity_status_code status;
   int failure = 0;
 
@@ -59,6 +65,70 @@ int main(void) {
       (void)templarity_renderer_release(renderer);
     }
     return 1;
+  }
+
+  {
+    templarity_render_request request = {0};
+    templarity_requirements_info requirements_info = {0};
+    templarity_fallback_info fallback_info = {0};
+    const templarity_fallback_requirements *borrowed_requirements = requirements_sentinel;
+    request.struct_size = sizeof(request);
+    request.abi_version = TEMPLARITY_ABI_VERSION;
+    request.request_json.data = kRequestJson;
+    request.request_json.size = sizeof(kRequestJson) - 1;
+    request.compatibility_profile.data = kProfile;
+    request.compatibility_profile.size = sizeof(kProfile) - 1;
+    request.fallback_policy = TEMPLARITY_FALLBACK_NATIVE_ONLY;
+
+    error = error_sentinel;
+    status = templarity_renderer_create_requirements(renderer, &request, &requirements, &error);
+    if (status != TEMPLARITY_STATUS_OK || requirements == NULL || error != NULL) {
+      failure = 1;
+      if (error != NULL && error != error_sentinel) {
+        templarity_error_release(error);
+      }
+      error = error_sentinel;
+    } else {
+      requirements_info.struct_size = sizeof(requirements_info);
+      requirements_info.abi_version = TEMPLARITY_ABI_VERSION;
+      if (templarity_fallback_requirements_get_info(requirements, &requirements_info) !=
+              TEMPLARITY_STATUS_OK ||
+          !view_equals(requirements_info.compatibility_profile, kProfile) ||
+          requirements_info.processor_identity.presence != TEMPLARITY_PRESENCE_NULL ||
+          requirements_info.required_capability_bits != TEMPLARITY_CAPABILITY_STRING_CONTENT) {
+        failure = 1;
+      }
+    }
+
+    if (requirements != NULL && requirements != requirements_sentinel) {
+      error = error_sentinel;
+      status = templarity_renderer_get_fallback_info(renderer, requirements, &snapshot, &error);
+      if (status != TEMPLARITY_STATUS_OK || snapshot == NULL || error != NULL) {
+        failure = 1;
+        if (error != NULL && error != error_sentinel) {
+          templarity_error_release(error);
+        }
+        error = error_sentinel;
+      } else {
+        fallback_info.struct_size = sizeof(fallback_info);
+        fallback_info.abi_version = TEMPLARITY_ABI_VERSION;
+        if (templarity_fallback_snapshot_get_info(snapshot, &fallback_info) !=
+                TEMPLARITY_STATUS_OK ||
+            fallback_info.state != TEMPLARITY_FALLBACK_STATE_UNKNOWN ||
+            fallback_info.observation_generation != 0 ||
+            templarity_fallback_snapshot_get_requirements(snapshot, &borrowed_requirements) !=
+                TEMPLARITY_STATUS_OK ||
+            borrowed_requirements == NULL) {
+          failure = 1;
+        }
+      }
+    }
+    if (snapshot != NULL && snapshot != snapshot_sentinel) {
+      templarity_fallback_snapshot_release(snapshot);
+    }
+    if (requirements != NULL && requirements != requirements_sentinel) {
+      templarity_fallback_requirements_release(requirements);
+    }
   }
 
   {

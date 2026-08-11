@@ -6,7 +6,7 @@ ownership rather than duplicating their rules.
 
 | Module | Ownership | Direct tests |
 |---|---|---|
-| `include/templarity/templarity.h` | Frozen public C11/C++ candidate ABI | `tests/c11_smoke.c`, `tests/cpp_smoke.cpp`, `tests/abi_tests.cpp` |
+| `include/templarity/templarity.h` | Stable public C ABI v1, unchanged from the frozen T0.3 candidate | `tests/c11_smoke.c`, `tests/cpp_smoke.cpp`, `tests/abi_tests.cpp`, `qualification/t4.4/abi_layout.c` |
 | `src/checked_arithmetic.h` | Checked unsigned size arithmetic | `tests/core_tests.cpp`; limit normalization in `tests/abi_tests.cpp` |
 | `src/status.h` | Typed internal status/detail propagation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
 | `src/utf8.h`, `src/utf8.cpp` | Single-pass strict UTF-8 ingress validation and typed validated views | `tests/core_tests.cpp`; ABI view validation in `tests/abi_tests.cpp` |
@@ -20,8 +20,8 @@ ownership rather than duplicating their rules.
 | `src/worker.h`, `src/worker.cpp` | Exact discovery, synchronous managed process/pipe session, complete wire deadlines, bounded stderr draining and failure cleanup/reap, locale-neutral protocol encoding, handshake, atomic WorkerLost observations, probe, render, and shutdown | `tests/abi_tests.cpp`, using `tests/mock_worker.cpp` for deterministic terminal, reap, synchronization, and timing behavior |
 | `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker, the nine evidence-derived T1.2 requirements tuples, narrow reference-render error mapping, and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `qualification/t3.5/verify.py`, `tests/abi_tests.cpp` |
 | `src/abi.cpp` | C linkage, owned handles/errors/results, entry-free renderer lifecycle, bounded concurrent request admission and single-worker queueing, requirements, availability, probe, and render dispatch | `tests/abi_tests.cpp`, both linked smoke consumers |
-| `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 frozen candidate C ABI symbols | shared Release symbol inspection |
-| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Candidate native static/shared install rules, relocatable `Templarity::templarity` export, and standard CPack Archive metadata with installed project license/copyright | relocated `qualification/t4.1/consumer` static/shared configure, build, and runtime tests against extracted T4.2 packages; closed archive inventory inspection |
+| `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 stable C ABI v1 symbols, unchanged from the frozen candidate | shared Release symbol inspection |
+| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Native 1.0.0 static/shared build, isolated subproject options, relocatable `Templarity::templarity` export, same-major package metadata, `SOVERSION 1`, and standard CPack Archive metadata with installed project license/copyright | relocated `qualification/t4.1/consumer` static/shared tests, `qualification/t4.4/add_subdirectory`, `qualification/t4.4/verify.py` |
 
 `qualification/t3.5/verify.py` is development qualification rather than a
 production module. It authenticates the three retained T1.2 records and their
@@ -30,11 +30,23 @@ checks result/error publication, session reuse, and entry-free comparison
 failure.
 
 `qualification/t4.1/consumer` is a standalone installed-boundary project, not
-a source-tree production module. It uses only `find_package(Templarity 0.1.0
-EXACT CONFIG REQUIRED)`, the exported target, and the public header. Its strict
+a source-tree production module. Its current T4.4 form uses only
+`find_package(Templarity 1.0.0 EXACT CONFIG REQUIRED)`, the exported target,
+and the public header. Its strict
 C11 test exercises entry-free renderer creation, NativeOnly failure atomicity,
-registry identity, and handle cleanup; its C++17 test independently compiles,
-links, and runs. Both verify the static/shared compile-definition boundary.
+requirements and fallback-snapshot ownership, registry identity, and handle
+cleanup; its C++17 test independently compiles, links, and runs. The ABI-layout
+test records Linux x86_64 sizes, alignments, every concrete public-structure
+field offset, all public `int32_t` alias widths, exact function-pointer types,
+and numeric constants. All verify the static/shared compile-definition
+boundary.
+
+`qualification/t4.4/add_subdirectory` is a qualification-only C++ host
+superproject. It links only `Templarity::templarity` from an arbitrary
+relocated source tree and verifies that parent linkage/test policy does not
+enable Templarity shared linkage, tests, installation, or packaging.
+`qualification/t4.4/verify.py` checks the exact shared export/ELF surface and
+the closed static/shared install and archive inventories.
 
 `tools/t4_3/package_bundles.py` is offline distribution tooling rather than a
 native production module. It assembles and verifies the independently

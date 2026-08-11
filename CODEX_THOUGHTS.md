@@ -2478,3 +2478,105 @@ using the deadline wrapper and required parallel CTest options. The extracted
 repository-free driver passed T0.1, full T1.1--T1.4, all 14 selected T0.3
 checks, T3.3, and T3.5 full with 17 successes and ten errors. The retained
 84/43/52/39 negative counts and all frozen-artifact counts were unchanged.
+
+## 2026-08-11: T4.4 stable ABI and local release qualification
+
+The user requested T4.4 from merged T4.3. I read the complete agent,
+project-plan, frozen T0.2/T0.3, native/worker packaging, source-map, public
+header, root/install CMake, and T4.1--T4.3 qualification inputs before editing.
+The clean base was merged `origin/main` commit
+`5a708c754da49074f2b49916cbe234a4e0d016e1`, tree
+`19b22c4f011d8ded34141777806064054f86b8e7`. I created branch
+`t4.4-stable-abi-qualification` from that exact base.
+
+The compatibility audit compared all 16 public declarations with their C-linkage
+implementations and the frozen ownership, lifecycle, size/version extension,
+numeric, and failure-atomicity rules. It found no public-ABI defect, ambiguity,
+or T0.3 contradiction that would make stabilization unsound. I therefore kept
+the public header and every public meaning unchanged, advanced only the native
+CMake package to `1.0.0`, selected same-major config-version compatibility, and
+set shared `VERSION 1.0.0` / `SOVERSION 1`. The exact worker and development
+packages remain `0.1.0`.
+
+The root CMake project now enables only C++ for the production library, keeps
+C++17 private, and uses `TEMPLARITY_BUILD_SHARED` independently of parent
+`BUILD_SHARED_LIBS`. Narrow test/install/package options retain convenient
+top-level defaults and default off in a subproject. The new external
+qualification superproject uses a relocated repository-free source copy,
+`add_subdirectory(... EXCLUDE_FROM_ALL)`, and only
+`Templarity::templarity`. With parent `BUILD_SHARED_LIBS=ON` and
+`BUILD_TESTING=ON`, it built the static library and one host test, enabled no C
+compiler, exposed no C++ feature/private include, registered no internal test,
+had no CPack package target, and installed only the host executable. Installed
+qualification now checks exact and same-major lookup, link-only static
+dependencies, the shared-use definition, strict C11/C++17 consumers, stable
+numeric constants, and Linux x86_64 public-structure layout. A focused verifier
+checks the 16-symbol ELF surface, SONAME/dependencies, exact install/archive
+inventories, symlink targets, licenses, and path-free metadata.
+
+Final local verification used fresh directories under
+`/home/codex/tmp/templarity-t4.4-final` on Linux x86_64. All CMake configure,
+build, install, CPack, and CTest commands used `tools/run_with_deadline.sh`; each
+CTest used `-j "$(nproc)" --no-tests=error`.
+
+- Debug static, Release shared, and Clang 21.1.8 ASan+UBSan each passed all
+  four native CTests. The sanitizer run used both Clang C and C++ compilers.
+- The relocated C++-only add-subdirectory host passed 1/1 test. Parent install
+  contained one host executable and no Templarity install/license/source
+  material; `package` was unavailable and only the host test was registered.
+- Relocated installed static and shared exact-`1.0.0` consumers each passed
+  3/3 tests, including ABI layout. A compatible `1.0` request passed 3/3 and a
+  `2.0` request was rejected by the generated version file.
+- `nm` found exactly 16 dynamic definitions. `readelf` found SONAME
+  `libtemplarity.so.1`, dependencies on `libstdc++.so.6`, `libm.so.6`,
+  `libgcc_s.so.1`, and `libc.so.6`, and no `libpython`, RPATH, or RUNPATH.
+- The regenerated static archive has 8 members, 105,980 bytes, and SHA-256
+  `2c7cb5a6c8c65218f6059f55e1378d461e58f787c2bc803d724d8c6ea1565a63`.
+  The shared archive has 10 members, 81,507 bytes, and SHA-256
+  `549727c0c70f2ef4928a5ca60512178bfa21f6d4a0ad3154a583f695e5e9b1de`.
+  Its exact relative symlinks are `libtemplarity.so` ->
+  `libtemplarity.so.1` -> `libtemplarity.so.1.0.0`. Both extracted relocated
+  archive consumers passed 3/3 tests.
+- Full T3.5 against the extracted final shared library and exact worker
+  authenticated 3 equivalent records and passed 17 success / 10 stable-error
+  public-ABI cases. Full T1.4 passed with 39 negative cases and 155 frozen
+  artifacts. The 14 selected non-documentation T0.3 checks passed, including
+  88 invalid inventory cases, 25 transitions, 85 numeric-map values, and 54
+  limits.
+- Exact Git comparisons showed the public header, production source/tests,
+  worker, frozen T0.1--T1.4 artifacts, T3.3/T3.5 evidence, admitted source
+  evidence, T4.3 package implementation/evidence, frozen T0.2/T0.3 documents,
+  and Project Plan Section 19 unchanged. Final T4.3 archives were not locally
+  available, so pair verification was not rerun and no T4.3 dependency was
+  reacquired or rebuilt.
+
+The first T1.4 invocation omitted its required fixed locale/timezone/hash-seed
+environment and stopped before qualification. Repeating it with `LC_ALL=C`,
+`TZ=UTC`, `PYTHONHASHSEED=1`, and bytecode disabled passed completely. A Docker
+client exists, but access to its daemon is denied; no other already permitted
+disposable Linux environment is available. I did not install or alter a
+container engine and do not describe fresh directories as a clean machine.
+Consequently, the local T4.4 boundary and stable-ABI decision are complete, but
+T4.4 and Phase T4 remain open solely for independent clean Linux x86_64
+static/shared artifact qualification.
+
+The PR review identified one incomplete compile-time baseline: the first
+`abi_layout.c` version fixed every public structure's size/alignment but only a
+subset of field offsets, three of the ten public `int32_t` alias widths, and no
+function-pointer types. I completed the existing narrow C11 test without
+changing the public header or production code. It now asserts every field,
+including reserved fields, across all ten concrete public structures; all ten
+alias widths; and the exact pointer type, including `TEMPLARITY_CALL`, of all
+16 public functions. A source/header coverage check confirmed 10/10 structures
+with every field, 10/10 aliases, and 16/16 functions.
+
+GCC 16.0.1 and Clang 21.1.8 each accepted the test under strict C11 with
+pedantic warnings promoted to errors, and `clang-format --dry-run --Werror`
+passed. A fresh Debug static native build passed 4/4 CTests. Fresh installed
+static and Release shared builds each compiled, linked, and passed all 3/3
+strict C11/C++17/layout consumer tests. All CMake/build/install/CTest commands
+used the retained deadline wrapper, and CTest used the required parallel and
+no-tests-error options. `git diff --check` also passed. Because this follow-up
+changes only qualification and its documentation, the previously qualified
+native package implementation and recorded archive identities are unchanged;
+archives were not regenerated.

@@ -16,9 +16,13 @@ install trees are qualified through relocated independent C11/C++ consumers.
 The project owner selected BSL-1.0 for Templarity-created material and adopted
 the contribution policy in `CONTRIBUTING.md`. T4.2 native-only package
 qualification is complete through the Linux x86_64 static/shared archives, and
-T4.3 worker/development package qualification is complete. T4.4 clean-machine
-qualification, compatibility review, and the first stable C ABI decision are
-the current next task.
+T4.3 worker/development package qualification is complete. T4.4 adopted native
+release `1.0.0`, the unchanged public C ABI v1 as the first stable ABI,
+`SOVERSION 1`, same-major CMake compatibility, and the isolated
+Git-submodule/`add_subdirectory()` boundary. The locally available release
+qualification is complete. Qualification in an actually independent clean
+Linux x86_64 environment remains the only open T4.4 portion because no
+permitted disposable environment is currently available.
 Windows build, package, extraction, PE, and runtime qualification have not been
 performed. By project-owner decision, Windows support belongs to a future
 Windows integration phase coordinated with Vulformer rather than to T4.2.
@@ -112,6 +116,15 @@ unqualified and no Windows result is claimed. That support is assigned to the
 future Windows integration phase coordinated with Vulformer, not to T4.2. The
 portable intent of the CMake/CPack implementation is not qualification evidence
 for Windows.
+
+T4.4 advances only the native CMake project/package to `1.0.0` and adopts the
+unchanged T0.3 candidate ABI as stable C ABI v1. Installed CMake metadata uses
+same-major 1.x compatibility while retaining exact `1.0.0` lookup and rejecting
+major 2. Shared builds use `VERSION 1.0.0`, `SOVERSION 1`, Linux SONAME
+`libtemplarity.so.1`, and the standard unversioned/major/full symlink chain.
+The exact 16-symbol baseline and compatibility rules are recorded in
+[`ABI_COMPATIBILITY.md`](ABI_COMPATIBILITY.md). Worker and development package
+versions remain independently `0.1.0`.
 
 ### 3.2 Verified registry
 
@@ -767,15 +780,18 @@ fixture explicitly freezes it.
 Native and Python paths must agree on profile-defined template errors. A
 native invariant failure is not converted into an expected template error.
 
-## 13. Candidate public C ABI v1
+## 13. Stable public C ABI v1
 
 The complete compile-checkable declaration is
 [`include/templarity/templarity.h`](../include/templarity/templarity.h), and
 [`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md) is normative for
 validation, ownership, lifetime, close/drain, error, and static/shared
-semantics. The excerpts below summarize that frozen candidate ABI and are not a
-second independent definition. T4 still performs installed-consumer
-qualification before declaring a stable release.
+semantics. The excerpts below summarize the candidate ABI frozen by T0.3 and
+are not a second independent definition. The T4.4 audit found no defect or
+contradiction requiring a change and adopted that ABI unchanged as stable C ABI
+v1 for native release `1.0.0`. Release compatibility and the exact 16-symbol
+baseline are recorded separately in
+[`ABI_COMPATIBILITY.md`](ABI_COMPATIBILITY.md).
 
 ### 13.1 Common types
 
@@ -1409,6 +1425,13 @@ Integration fixtures compare:
 - **T4.2 Linux scope complete:** verify the official BSL-1.0 bytes, installed
   copyright, exact shared exports, no `libpython` dependency or RPATH/RUNPATH,
   and T3.5 full behavior against the extracted shared package;
+- **T4.4 local boundary complete:** audit and adopt the unchanged 16-symbol C
+  ABI v1 as stable, set native version `1.0.0` and `SOVERSION 1`, qualify
+  same-major installed metadata, and qualify relocated static
+  `add_subdirectory()` consumption without leaking tests/install/packaging;
+- **T4.4 open environment check:** repeat final static/shared artifact
+  qualification in an actually independent clean Linux x86_64 environment;
+  fresh local directories or environment filtering are not equivalent;
 - Debug and genuine release behavior;
 - sanitizer and concurrent ownership tests;
 - in the future Vulformer integration phase, qualify a Windows native-only
@@ -1664,17 +1687,19 @@ policy-excluded model.
 
 ### Phase T4: Independent packaging and release
 
-Current phase. **T4.1, T4.2, and T4.3 are complete. T4.4 clean-machine
-qualification, compatibility review, and the first stable C ABI decision are
-the current next task.** T4.2 completion is based on the
+Current phase. **T4.1, T4.2, and T4.3 are complete. T4.4 has completed its ABI
+decision, implementation, and locally available qualification; an actually
+independent clean Linux x86_64 artifact qualification remains the only open
+portion and current next task.** T4.2 completion is based on the
 qualified Linux x86_64 static/shared native-only packages. Windows build,
 package, extraction, PE, and runtime qualification were not performed; by
 project-owner decision, Windows support moves to a future integration phase
 coordinated with Vulformer rather than remaining a T4.2 completion condition.
 The project owner selected BSL-1.0 for Templarity-created material and adopted
-the permissive contribution policy in `CONTRIBUTING.md`. Stable ABI, release
-compatibility, and SONAME/SOVERSION policy remain open; neither the T4.1
-install tree nor T4.2 candidate archives decide or imply them.
+the permissive contribution policy in `CONTRIBUTING.md`. T4.4 adopts native
+release `1.0.0`, stable C ABI v1, same-major 1.x compatibility, and
+SONAME/SOVERSION 1; neither the historical T4.1 install tree nor T4.2 candidate
+archives retroactively decided or implied them.
 
 Planning estimate: three to four focused implementation sessions.
 
@@ -1699,12 +1724,15 @@ Planning estimate: three to four focused implementation sessions.
    worker qualification, and repository-free development qualification. The
    worker, protocol, profile, requirements tuples, and 17-success/10-error
    behavior were unchanged; the native-only packages remain Python-free.
-4. **Current next task (T4.4):** perform clean-machine qualification,
-   compatibility review, and the first stable C ABI decision. Stable release
-   naming and SONAME/SOVERSION remain undecided. Preserve installed
-   `find_package` consumption for independent users; the decided future
-   Vulformer integration instead pins an exact Git submodule commit and uses
-   `add_subdirectory()`.
+4. **In progress (T4.4):** the compatibility audit adopted the unchanged
+   16-symbol C ABI v1 as stable for native `1.0.0`; shared builds use
+   `SOVERSION 1`, installed metadata uses same-major compatibility, and the
+   relocated static `add_subdirectory()` plus installed static/shared local
+   boundaries are qualified. Preserve installed `find_package` consumption for
+   independent users; the decided future Vulformer integration instead pins an
+   exact Git submodule commit and uses `add_subdirectory()`. Repeat final
+   artifact qualification in an actually independent clean Linux x86_64
+   environment before marking T4.4 and Phase T4 complete.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional
@@ -1737,11 +1765,19 @@ being absorbed into these estimates.
 ## 17. Decisions retained by this draft
 
 - The renderer is a project independent of Vulformer.
-- The project name is Templarity and the candidate ABI v1 public prefix is
-  `templarity_`.
-- The T4.1 CMake project/package version remains `0.1.0`, its imported target
-  is `Templarity::templarity`, and versioned consumers are guaranteed only
-  `0.1.0 EXACT` before stable compatibility policy is decided.
+- The project name is Templarity and the ABI v1 public prefix is `templarity_`.
+- T4.1's historical CMake project/package version was `0.1.0`. T4.4 advances
+  the native project/package to `1.0.0`, adopts the unchanged public C ABI v1
+  as stable, retains `TEMPLARITY_API_VERSION == 1` and
+  `TEMPLARITY_ABI_VERSION == 1`, and freezes the existing 16-symbol baseline.
+  Shared builds use `VERSION 1.0.0`, `SOVERSION 1`, and Linux SONAME
+  `libtemplarity.so.1`; installed config-version metadata uses same-major 1.x
+  compatibility and rejects major 2.
+- The imported and source-tree alias target is `Templarity::templarity`.
+  Future Vulformer integration pins an exact Git submodule commit, uses
+  `add_subdirectory(... EXCLUDE_FROM_ALL)`, and defaults to static linkage.
+  Templarity tests, install rules, and packaging require explicit narrowly
+  named opt-in when it is a subproject.
 - Templarity-created source, public headers, build definitions, documentation,
   tests, and qualification tooling use the Boost Software License 1.0
   (`BSL-1.0`) with the copyright notice `Copyright (c) 2026 Naoki Shibata and
@@ -1800,10 +1836,10 @@ being absorbed into these estimates.
 
 ## 18. Open decisions
 
-- Final release package/archive and library artifact names beyond the T4.2
-  candidate qualification names.
-- Stable ABI declaration, future-version compatibility, and
-  SONAME/SOVERSION policy.
+- Final release package/archive naming beyond the qualified T4.2 historical
+  and T4.4 native names.
+- Qualification of native `1.0.0` static/shared artifacts in an actually
+  independent clean Linux x86_64 environment before closing T4.4.
 - Initial template families and per-formatter supported capability sets.
 - Authenticated processor semantic manifests beyond the generic identity and
   media-annotation contract frozen by T0.2.
