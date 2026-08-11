@@ -2416,3 +2416,29 @@ checks, T3.3, and T3.5 full with 17 successes and ten stable errors. Frozen
 negative counts remained 84/43/52/39. Final Python source compilation,
 Markdown links/final newlines, focused diff review, and `git diff --check`
 were also checked before updating the PR.
+
+### T4.3 archive-pair correlation follow-up
+
+The project owner supplied the next review in `~/reply204.txt`. The prior
+follow-up had closed each archive internally, but it did not compare the
+development dependency identities with the actual worker archive passed to
+qualification. It also omitted direct license and attribution checks for the
+project-owned `templarity-worker` SPDX component because that wheel is
+intentionally outside the third-party ledger.
+
+I added a pair verifier that inspects each supplied archive once and compares
+the development dependency record with the actual worker archive name, byte
+count, SHA-256, SBOM namespace, SBOM byte count, and SBOM SHA-256. The existing
+development provenance copy and SPDX external reference must match the same
+record. Individual worker verification now directly fixes the bundle and
+worker SPDX package name/version, exact purl, BSL-1.0 expressions, settled
+Templarity copyright, checksum, and exact retained license path.
+
+The focused inventory remains nine categories. Its prior external-reference
+case is now a synchronized replacement of the development dependency,
+provenance, and SPDX reference which passes individual development archive
+validation but must fail pair validation. The SBOM category retains the
+third-party checksum/license mutations and additionally rejects independent
+worker name, purl-version, GPL-license, copyright, and empty-attribution
+mutations. Initial source compilation and `git diff --check` passed. Final
+archive identities and complete rerun results follow after clean assembly.

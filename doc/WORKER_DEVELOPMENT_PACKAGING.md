@@ -75,19 +75,24 @@ Generated worker and Transformers wheels use the descriptor's fixed
 The bundle manifest covers every regular member except itself and the
 provenance record, avoiding circular identities. Wheel projects, the
 third-party ledger, SPDX packages and checksums, license expressions, and
-retained license paths are correlated as exact sets. The development SPDX
-external document reference identifies the worker SPDX document by its actual
-namespace and SBOM-byte SHA-256; the worker archive identity remains a
-separate dependency record. The completed archive byte count and SHA-256 are
-external observations. SBOM, manifest, and provenance are unsigned
-distribution/reproducibility evidence; none is runtime dispatch, registry,
-signature, or independent trust authority.
+retained license paths are correlated as exact sets. The project-owned worker
+SPDX package is directly checked for its exact name, purl and version,
+BSL-1.0 expression, Templarity copyright, and retained license path. The pair
+verifier reads each supplied archive once and requires the development
+dependency record to identify the actual worker archive name, byte count, and
+SHA-256 and the actual worker SBOM namespace, byte count, and SHA-256. The
+development SPDX external document reference must identify that same SBOM;
+the worker archive identity remains a separate dependency identity. The
+completed archive byte count and SHA-256 are external observations. SBOM,
+manifest, and provenance are unsigned distribution/reproducibility evidence;
+none is runtime dispatch, registry, signature, or independent trust authority.
 
 [`qualification/t4.3/verify.py`](../qualification/t4.3/verify.py) checks both
 closed archives and exactly nine environment-independent negative categories,
-including self-consistent ledger/SBOM mutations and the Git-baseline byte
-mutation. It obtains its wheel test input from the supplied development
-archive. The extracted-tree driver is
+including self-consistent ledger/SBOM mutations, a synchronized but incorrect
+development-worker identity substitution, project-owned worker SPDX metadata
+mutations, and the Git-baseline byte mutation. It obtains its wheel test input
+from the supplied development archive. The extracted-tree driver is
 [`qualify_development_bundle.py`](../tools/t4_3/qualify_development_bundle.py).
 
 Stable ABI, SONAME/SOVERSION, compatibility policy, and final release naming

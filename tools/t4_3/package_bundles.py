@@ -365,7 +365,7 @@ def write_archive(stage: Path, output: Path, root_name: str) -> None:
         partial.unlink(missing_ok=True)
 
 
-def verify_archive(path: Path) -> dict[str, Any]:
+def inspect_archive(path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     with tarfile.open(path, "r:gz") as archive:
         raw_members = archive.getmembers()
         names = [member.name for member in raw_members]
@@ -411,11 +411,25 @@ def verify_archive(path: Path) -> dict[str, Any]:
         provenance = json.loads(provenance_bytes)
         if provenance["manifest_sha256"] != hashlib.sha256(manifest_bytes).hexdigest():
             raise PackageError("provenance manifest identity mismatch")
-        sbom = json.loads(read_small("sbom.spdx.json"))
+        sbom_bytes = read_small("sbom.spdx.json")
+        sbom = json.loads(sbom_bytes)
         if sbom.get("spdxVersion") != "SPDX-2.3" or sbom.get("dataLicense") != "CC0-1.0":
             raise PackageError("invalid SPDX document identity")
         ledger = json.loads(read_small("third-party-components.json"))
         package = manifest["package"]
+        bundle_packages = [item for item in sbom["packages"] if item.get("SPDXID") == "SPDXRef-Bundle"]
+        if len(bundle_packages) != 1:
+            raise PackageError("SPDX bundle package missing or ambiguous")
+        bundle_package = bundle_packages[0]
+        if (
+            bundle_package.get("name") != package
+            or bundle_package.get("versionInfo") != manifest["version"]
+            or bundle_package.get("licenseDeclared") != "BSL-1.0"
+            or bundle_package.get("licenseConcluded") != "BSL-1.0"
+            or bundle_package.get("copyrightText") != TEMPLARITY_COPYRIGHT
+        ):
+            raise PackageError("SPDX bundle package metadata mismatch")
+        worker_dependency = None
         if package in {"templarity-worker", "templarity-development"}:
             requirement_path = "requirements/worker-requirements.txt" if package == "templarity-worker" else "requirements/development-requirements.txt"
             locks = parse_locked_text(read_small(requirement_path).decode("utf-8"), requirement_path)
@@ -464,7 +478,15 @@ def verify_archive(path: Path) -> dict[str, Any]:
                 sbom_checksums = {
                     item["algorithm"]: item["checksumValue"] for item in sbom_package.get("checksums", [])
                 }
-                if sbom_package.get("versionInfo") != wheel["version"] or sbom_checksums.get("SHA256") != wheel["sha256"]:
+                expected_references = [{
+                    "referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl",
+                    "referenceLocator": f"pkg:pypi/{name}@{wheel['version']}",
+                }]
+                if (
+                    sbom_package.get("versionInfo") != wheel["version"]
+                    or sbom_checksums.get("SHA256") != wheel["sha256"]
+                    or sbom_package.get("externalRefs") != expected_references
+                ):
                     raise PackageError(f"wheel/SBOM artifact mismatch: {name}")
 
             for name, component in ledger_by_name.items():
@@ -476,7 +498,11 @@ def verify_archive(path: Path) -> dict[str, Any]:
                     raise PackageError(f"wheel/ledger artifact mismatch: {name}")
                 sbom_package = sbom_by_name[name]
                 expression = component["license_expression"]
-                if sbom_package.get("licenseDeclared") != expression or sbom_package.get("licenseConcluded") != expression:
+                if (
+                    sbom_package.get("name") != component["name"]
+                    or sbom_package.get("licenseDeclared") != expression
+                    or sbom_package.get("licenseConcluded") != expression
+                ):
                     raise PackageError(f"ledger/SBOM license mismatch: {name}")
                 license_paths = {item["bundle_path"] for item in component["license_files"]}
                 if set(sbom_package.get("attributionTexts", [])) != license_paths:
@@ -490,14 +516,29 @@ def verify_archive(path: Path) -> dict[str, Any]:
                         raise PackageError(f"license file mismatched: {component['name']}")
 
             required = {"NOTICE.txt", "licenses/templarity/LICENSE_1_0.txt"}
-            if package == "templarity-development":
+            if package == "templarity-worker":
+                worker_package = sbom_by_name.get("templarity-worker")
+                if worker_package is None or (
+                    worker_package.get("name") != "templarity-worker"
+                    or worker_package.get("licenseDeclared") != "BSL-1.0"
+                    or worker_package.get("licenseConcluded") != "BSL-1.0"
+                    or worker_package.get("copyrightText") != TEMPLARITY_COPYRIGHT
+                    or worker_package.get("attributionTexts") != ["licenses/templarity/LICENSE_1_0.txt"]
+                ):
+                    raise PackageError("project-owned worker SPDX metadata mismatch")
+            else:
                 required.add("licenses/model-evidence/Apache-2.0.txt")
-                dependency = json.loads(read_small("worker-bundle-dependency.json"))
+                worker_dependency = json.loads(read_small("worker-bundle-dependency.json"))
+                provenance_dependency = {
+                    key: value for key, value in worker_dependency.items() if key != "schema"
+                }
+                if provenance.get("worker_bundle_dependency") != provenance_dependency:
+                    raise PackageError("development worker dependency/provenance mismatch")
                 references = sbom.get("externalDocumentRefs", [])
                 expected_reference = [{
                     "externalDocumentId": "DocumentRef-Worker-SBOM",
-                    "spdxDocument": dependency["sbom_document_namespace"],
-                    "checksum": {"algorithm": "SHA256", "checksumValue": dependency["sbom_sha256"]},
+                    "spdxDocument": worker_dependency["sbom_document_namespace"],
+                    "checksum": {"algorithm": "SHA256", "checksumValue": worker_dependency["sbom_sha256"]},
                 }]
                 if references != expected_reference:
                     raise PackageError("development/worker SPDX external document mismatch")
@@ -509,7 +550,40 @@ def verify_archive(path: Path) -> dict[str, Any]:
                     raise PackageError("development/worker SPDX relationship missing")
             if not required.issubset(members):
                 raise PackageError("required package license or NOTICE missing")
-    return {"package": manifest["package"], "version": manifest["version"], "members": len(members), **artifact(path)}
+    summary = {"package": manifest["package"], "version": manifest["version"], "members": len(members), **artifact(path)}
+    evidence = {
+        "sbom": {
+            "document_namespace": sbom["documentNamespace"], "bytes": len(sbom_bytes),
+            "sha256": hashlib.sha256(sbom_bytes).hexdigest(),
+        },
+        "worker_dependency": worker_dependency,
+    }
+    return summary, evidence
+
+
+def verify_archive(path: Path) -> dict[str, Any]:
+    return inspect_archive(path)[0]
+
+
+def verify_archive_pair(worker: Path, development: Path) -> dict[str, Any]:
+    worker_summary, worker_evidence = inspect_archive(worker)
+    development_summary, development_evidence = inspect_archive(development)
+    if worker_summary["package"] != "templarity-worker" or development_summary["package"] != "templarity-development":
+        raise PackageError("worker/development package pair mismatch")
+    expected_dependency = {
+        "schema": "templarity.t4.3-worker-bundle-dependency.v1",
+        "name": worker.name, "bytes": worker_summary["bytes"], "sha256": worker_summary["sha256"],
+        "required": True, "bundled": False,
+        "sbom_document_namespace": worker_evidence["sbom"]["document_namespace"],
+        "sbom_bytes": worker_evidence["sbom"]["bytes"],
+        "sbom_sha256": worker_evidence["sbom"]["sha256"],
+    }
+    if development_evidence["worker_dependency"] != expected_dependency:
+        raise PackageError("development dependency does not identify the supplied worker archive and SBOM")
+    return {
+        "schema": "templarity.t4.3-bundle-pair-verification.v1",
+        "worker": worker_summary, "development": development_summary,
+    }
 
 
 def source_inventory(inputs: dict[str, Any]) -> list[Path]:
@@ -773,7 +847,7 @@ No upstream NOTICE file was present in the exact qualification dependency wheels
         write_archive(scratch, args.output, args.output.name.removesuffix(".tar.gz"))
     finally:
         shutil.rmtree(scratch)
-    print(json.dumps(verify_archive(args.output), sort_keys=True))
+    print(json.dumps(verify_archive_pair(args.worker_bundle, args.output), sort_keys=True))
 
 
 def main() -> None:
@@ -794,11 +868,15 @@ def main() -> None:
     development.add_argument("--output", type=Path, required=True)
     verify = sub.add_parser("verify")
     verify.add_argument("archive", type=Path)
+    pair = sub.add_parser("verify-pair")
+    pair.add_argument("--worker", type=Path, required=True)
+    pair.add_argument("--development", type=Path, required=True)
     args = parser.parse_args()
     inputs = read_json(INPUTS_PATH)
     if args.command == "assemble-worker": assemble_worker(args, inputs)
     elif args.command == "assemble-development": assemble_development(args, inputs)
-    else: print(json.dumps(verify_archive(args.archive), indent=2, sort_keys=True))
+    elif args.command == "verify": print(json.dumps(verify_archive(args.archive), indent=2, sort_keys=True))
+    else: print(json.dumps(verify_archive_pair(args.worker, args.development), indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

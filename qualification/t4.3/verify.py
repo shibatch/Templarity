@@ -104,6 +104,16 @@ def write_invalid(
     expect_rejection(lambda: packages.verify_archive(target))
 
 
+def write_pair_mismatch(
+    worker: Path, scratch: Path, name: str,
+    development_entries: list[tuple[str, bytes, int, str]],
+) -> None:
+    target = scratch / f"invalid-{name}.tar.gz"
+    write_tar(target, development_entries)
+    packages.verify_archive(target)
+    expect_rejection(lambda: packages.verify_archive_pair(worker, target))
+
+
 def archive_inventory_negative(entries, scratch: Path) -> None:
     victim = next(name for name, *_ in entries if name.endswith("/README.md"))
     write_invalid(scratch, "inventory-missing", [item for item in entries if item[0] != victim])
@@ -146,16 +156,65 @@ def sbom_negative(entries, scratch: Path) -> None:
     write_invalid(scratch, "sbom-checksum", mutate_json(entries, "/sbom.spdx.json", mutate_checksum))
 
     def mutate_license(value) -> None:
-        package = next(item for item in value["packages"] if item.get("externalRefs"))
+        package = next(
+            item for item in value["packages"]
+            if item.get("externalRefs")
+            and not item["externalRefs"][0]["referenceLocator"].startswith("pkg:pypi/templarity-worker@")
+        )
         package["licenseDeclared"] = "NOASSERTION"
         package["licenseConcluded"] = "NOASSERTION"
     write_invalid(scratch, "sbom-license", mutate_json(entries, "/sbom.spdx.json", mutate_license))
 
+    worker_locator = "pkg:pypi/templarity-worker@0.1.0"
+    def worker_package(value):
+        return next(
+            item for item in value["packages"]
+            if any(ref.get("referenceLocator") == worker_locator for ref in item.get("externalRefs", []))
+        )
+    mutations = {
+        "worker-name": lambda item: item.__setitem__("name", "substituted-worker"),
+        "worker-purl-version": lambda item: item["externalRefs"][0].__setitem__(
+            "referenceLocator", "pkg:pypi/templarity-worker@9.9.9"
+        ),
+        "worker-license": lambda item: (
+            item.__setitem__("licenseDeclared", "GPL-3.0-only"),
+            item.__setitem__("licenseConcluded", "GPL-3.0-only"),
+        ),
+        "worker-copyright": lambda item: item.__setitem__("copyrightText", "NOASSERTION"),
+        "worker-attribution": lambda item: item.__setitem__("attributionTexts", []),
+    }
+    for name, mutation in mutations.items():
+        def mutate_worker(value, mutation=mutation) -> None:
+            mutation(worker_package(value))
+        write_invalid(scratch, name, mutate_json(entries, "/sbom.spdx.json", mutate_worker))
 
-def external_sbom_negative(entries, scratch: Path) -> None:
-    def mutate_reference(value) -> None:
-        value["externalDocumentRefs"][0]["checksum"]["checksumValue"] = "0" * 64
-    write_invalid(scratch, "external-sbom", mutate_json(entries, "/sbom.spdx.json", mutate_reference))
+
+def external_sbom_negative(worker: Path, entries, scratch: Path) -> None:
+    replacement = {
+        "schema": "templarity.t4.3-worker-bundle-dependency.v1",
+        "name": "templarity-worker-substituted.tar.gz", "bytes": 1,
+        "sha256": "1" * 64, "required": True, "bundled": False,
+        "sbom_document_namespace": "https://templarity.invalid/spdx/substituted-worker",
+        "sbom_bytes": 2, "sbom_sha256": "2" * 64,
+    }
+    changed = []
+    for name, data, mode, kind in entries:
+        if name.endswith("/worker-bundle-dependency.json"):
+            data = packages.canonical_json(replacement)
+        elif name.endswith("/provenance.json"):
+            value = json.loads(data)
+            value["worker_bundle_dependency"] = {
+                key: value for key, value in replacement.items() if key != "schema"
+            }
+            data = packages.canonical_json(value)
+        elif name.endswith("/sbom.spdx.json"):
+            value = json.loads(data)
+            reference = value["externalDocumentRefs"][0]
+            reference["spdxDocument"] = replacement["sbom_document_namespace"]
+            reference["checksum"]["checksumValue"] = replacement["sbom_sha256"]
+            data = packages.canonical_json(value)
+        changed.append((name, data, mode, kind))
+    write_pair_mismatch(worker, scratch, "synchronized-worker-substitution", reclose(changed))
 
 
 def wheel_negative(development_entries, scratch: Path) -> None:
@@ -211,9 +270,9 @@ def negatives(worker: Path, development: Path, scratch: Path) -> int:
         lambda: required_notice_negative(worker_entries, scratch),
         lambda: wheel_negative(development_entries, scratch),
         lambda: ledger_negative(development_entries, scratch),
-        lambda: sbom_negative(development_entries, scratch),
+        lambda: sbom_negative(worker_entries, scratch),
         lambda: archive_type_negative(worker_entries, scratch),
-        lambda: external_sbom_negative(development_entries, scratch),
+        lambda: external_sbom_negative(worker, development_entries, scratch),
         lambda: baseline_mutation_negative(development_entries, scratch),
     )
     for category in categories:
@@ -232,7 +291,8 @@ def main() -> None:
     parent.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="templarity-t4.3-package-tests-", dir=parent))
     try:
-        positives = [packages.verify_archive(args.worker), packages.verify_archive(args.development)]
+        packages.verify_archive_pair(args.worker, args.development)
+        positives = 2
         negative_count = negatives(args.worker, args.development, scratch)
         if negative_count != 9:
             raise AssertionError(f"expected exactly 9 negative categories, got {negative_count}")
@@ -240,7 +300,7 @@ def main() -> None:
         shutil.rmtree(scratch)
     print(json.dumps({
         "schema": "templarity.t4.3-package-qualification.v1",
-        "positive_bundles": len(positives), "negative_cases": negative_count, "result": "pass",
+        "positive_bundles": positives, "negative_cases": negative_count, "result": "pass",
     }, sort_keys=True))
 
 
