@@ -24,6 +24,10 @@ PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
 phase coordinated with Vulformer rather than remaining part of T4.2. The
 remaining T2 native-formatter work stays paused.
+For the future Vulformer integration, the project-owner decision is to pin an
+exact Templarity Git commit as a submodule and use CMake `add_subdirectory()`.
+Installed config-mode `find_package` remains an independent-consumer boundary,
+not a Vulformer integration condition.
 The repository contains the design
 contract in `doc/PROJECT_PLAN.md`, a portable C++17 core behind the frozen
 candidate C ABI,

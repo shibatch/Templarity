@@ -2313,3 +2313,41 @@ templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
   959556 bytes
   sha256:8e7e3d21fa34e7822180b92a036c435e05d1cc2b92fb8eb68f3ca4310df7c8f0
 ```
+
+### T4.3 distribution-evidence follow-up
+
+The project owner supplied the PR review in `~/reply202.txt`. It identified
+four blocking distribution-evidence gaps: the repository-free Git shim did
+not compare bytes, the development SPDX external-document reference described
+the worker archive rather than its SBOM, wheel/ledger/SBOM/license correlation
+was not closed, and two of the nine focused negatives depended on an old
+scratch wheel. It also requested clean-worktree provenance, all six T3.3
+Transformers semantic source identities, the settled Templarity copyright,
+and the decided future Vulformer Git-submodule integration.
+
+I replaced the path-only Git evidence with assembly-time identities for every
+Git blob at the three historical verifier baselines and the assembly commit.
+The extracted-tree shim now computes real byte counts and SHA-256 values for
+selected files and implements the exact frozen `diff`, `ls-files`, and
+`ls-tree` queries. A one-byte focused mutation must return a dirty diff. The
+builder rejects dirty Templarity and Transformers worktrees, and the
+Transformers descriptor now includes all six source files frozen by T3.3.
+
+The worker dependency record now keeps the archive identity separately from
+the worker SBOM namespace, byte count, and SHA-256. The development SPDX
+external reference uses the actual namespace and SBOM-byte digest. Archive
+verification closes exact wheel, third-party ledger, SPDX purl, artifact,
+version, byte count, SHA-256, license expression, and license-path
+correlation. The focused inventory is always exactly nine categories and
+obtains its real wheel from the supplied development archive; it includes
+self-consistent ledger/SBOM changes and the baseline byte mutation. SBOM
+Templarity entries use the settled copyright text.
+
+Documentation now records that Vulformer will pin an exact Templarity Git
+commit as a submodule and use CMake `add_subdirectory()`, while installed
+config-mode `find_package` remains available to independent consumers. Initial
+static verification compiled all three Python files from source without
+creating bytecode, `git diff --check` passed, the Git-evidence shim returned
+clean results for all three query forms, and a one-byte scratch-tree mutation
+was rejected. Complete rebuilt-archive and repository-free qualification is
+recorded in the next entry.

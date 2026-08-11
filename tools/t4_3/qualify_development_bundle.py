@@ -27,21 +27,56 @@ def run(command: list[str], root: Path, environment: dict[str, str]) -> None:
 def write_git_shim(directory: Path, evidence_path: Path) -> Path:
     shim = directory / "git"
     source = r'''#!/usr/bin/env python3
-import json, os, pathlib, sys
+import hashlib, json, os, pathlib, sys
 evidence=json.loads(pathlib.Path(os.environ["TEMPLARITY_PACKAGE_GIT_EVIDENCE"]).read_text())
+root=pathlib.Path(os.environ["TEMPLARITY_PACKAGE_TREE"])
 args=sys.argv[1:]
-if args and args[0]=="diff":
-    raise SystemExit(0)
-if args and args[0]=="ls-files":
-    paths=evidence["current_paths"]
-elif len(args)>=4 and args[:3]==["ls-tree","-r","--name-only"]:
-    paths=evidence["historical_paths"].get(args[3],[])
-else:
-    print("package git shim rejected unsupported command",file=sys.stderr); raise SystemExit(2)
 selectors=args[args.index("--")+1:] if "--" in args else []
 def selected(path):
     return not selectors or any(path==value.rstrip("/") or path.startswith(value.rstrip("/")+"/") for value in selectors)
-for path in paths:
+def baseline(name):
+    resolved=evidence.get("aliases",{}).get(name,name)
+    result=evidence.get("baselines",{}).get(resolved)
+    if result is None:
+        print("package git shim has no authenticated baseline: "+name,file=sys.stderr); raise SystemExit(2)
+    return result
+def artifacts(value):
+    return {item["path"]:item for item in value["artifacts"]}
+def actual_identity(relative):
+    path=root/relative
+    if path.is_symlink() or not path.is_file(): return None
+    digest=hashlib.sha256(); size=0
+    with path.open("rb") as stream:
+        while True:
+            chunk=stream.read(1024*1024)
+            if not chunk: break
+            size+=len(chunk); digest.update(chunk)
+    return {"bytes":size,"sha256":digest.hexdigest()}
+if args and args[0]=="diff":
+    before=args[1:args.index("--")] if "--" in args else args[1:]
+    revisions=[value for value in before if not value.startswith("-")]
+    if len(revisions)!=1:
+        print("package git shim requires exactly one diff baseline",file=sys.stderr); raise SystemExit(2)
+    base=artifacts(baseline(revisions[0])); current=artifacts(baseline(evidence["current_commit"]))
+    changed=[]
+    for path in sorted(set(base)|set(current),key=lambda value:value.encode("utf-8")):
+        if not selected(path): continue
+        expected={key:base[path][key] for key in ("bytes","sha256")} if path in base else None
+        if actual_identity(path)!=expected:
+            changed.append(path)
+    if "--name-only" in args:
+        for path in changed: print(path)
+        raise SystemExit(0)
+    if "--quiet" in args: raise SystemExit(1 if changed else 0)
+    for path in changed: print(path)
+    raise SystemExit(0)
+if args and args[0]=="ls-files":
+    paths=artifacts(baseline(evidence["current_commit"]))
+elif len(args)>=4 and args[:3]==["ls-tree","-r","--name-only"]:
+    paths=artifacts(baseline(args[3]))
+else:
+    print("package git shim rejected unsupported command",file=sys.stderr); raise SystemExit(2)
+for path in sorted(paths,key=lambda value:value.encode("utf-8")):
     if selected(path): print(path)
 '''
     shim.write_text(source, encoding="utf-8")
@@ -72,6 +107,7 @@ def main() -> None:
         environment = {
             **os.environ, "LC_ALL": "C", "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONHASHSEED": "1", "TEMPLARITY_PACKAGE_GIT_EVIDENCE": str(evidence),
+            "TEMPLARITY_PACKAGE_TREE": str(root),
             "HOME": str(package_home), "PATH": str(shim_dir) + os.pathsep + os.environ.get("PATH", ""),
         }
         reference = str(args.reference_python.absolute()); validator = str(args.validator_python.absolute())

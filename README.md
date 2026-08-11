@@ -89,6 +89,12 @@ making each current Linux archive an eight-file native-only install tree. It
 still does not declare a stable ABI, future-version compatibility, or a
 finalized release artifact name.
 
+The installed `find_package` path remains supported for independent
+consumers. The project-owner decision for future Vulformer integration is to
+pin an exact Templarity Git commit as a submodule and include it with CMake
+`add_subdirectory()`; installed-package discovery is not a Vulformer
+integration condition.
+
 T4.3's independently versioned worker candidate carries the unchanged worker
 wheel, exact rebuilt Transformers wheel, exact frozen runtime wheelhouse,
 hash-locks, licenses/NOTICE status, SPDX 2.3 SBOM, and unsigned provenance. Its

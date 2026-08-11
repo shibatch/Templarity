@@ -8,9 +8,10 @@ import gzip
 import hashlib
 import io
 import json
-from pathlib import Path
+import os
+from pathlib import Path, PurePosixPath
 import shutil
-import stat
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -18,6 +19,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/t4_3"))
 import package_bundles as packages  # type: ignore[import-not-found]
+import qualify_development_bundle as qualifier  # type: ignore[import-not-found]
 
 
 def expect_rejection(operation) -> None:
@@ -29,15 +31,19 @@ def expect_rejection(operation) -> None:
 
 
 def write_tar(path: Path, entries: list[tuple[str, bytes, int, str]]) -> None:
-    with path.open("wb") as raw:
+    with path.open("xb") as raw:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
             with tarfile.open(fileobj=compressed, mode="w") as archive:
                 for name, data, mode, kind in entries:
-                    member = tarfile.TarInfo(name); member.mode = mode; member.mtime = 0
+                    member = tarfile.TarInfo(name)
+                    member.mode = mode
+                    member.mtime = 0
                     if kind == "file":
-                        member.size = len(data); archive.addfile(member, io.BytesIO(data))
+                        member.size = len(data)
+                        archive.addfile(member, io.BytesIO(data))
                     else:
-                        member.type = tarfile.DIRTYPE; archive.addfile(member)
+                        member.type = tarfile.DIRTYPE
+                        archive.addfile(member)
 
 
 def archive_entries(path: Path) -> list[tuple[str, bytes, int, str]]:
@@ -45,55 +51,176 @@ def archive_entries(path: Path) -> list[tuple[str, bytes, int, str]]:
     with tarfile.open(path, "r:gz") as archive:
         for member in archive.getmembers():
             stream = archive.extractfile(member)
-            result.append((member.name, stream.read() if stream else b"", member.mode, "file" if member.isfile() else "other"))
+            result.append((
+                member.name, stream.read() if stream else b"", member.mode,
+                "file" if member.isfile() else "other",
+            ))
     return result
 
 
 def replace(entries, suffix: str, transform):
-    return [(name, transform(data) if name.endswith(suffix) else data, mode, kind) for name, data, mode, kind in entries]
+    return [
+        (name, transform(data) if name.endswith(suffix) else data, mode, kind)
+        for name, data, mode, kind in entries
+    ]
 
 
-def negatives(source: Path, scratch: Path) -> int:
-    del source
-    root = "synthetic"
+def reclose(entries: list[tuple[str, bytes, int, str]]) -> list[tuple[str, bytes, int, str]]:
+    roots = {PurePosixPath(name).parts[0] for name, *_ in entries}
+    if len(roots) != 1:
+        raise AssertionError("test archive has ambiguous root")
+    root = next(iter(roots))
     payloads = {
-        "licenses/example/LICENSE": b"MIT\n", "payload.txt": b"payload\n",
-        "third-party-components.json": packages.canonical_json({"components": [{"name": "example", "license_files": [{"bundle_path": "licenses/example/LICENSE", "sha256": hashlib.sha256(b"MIT\n").hexdigest()}]}]}),
-        "sbom.spdx.json": packages.canonical_json({"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "packages": [{"name": "example"}]}),
+        PurePosixPath(name).relative_to(root).as_posix(): (data, mode, kind)
+        for name, data, mode, kind in entries
     }
-    manifest = {"package": "synthetic", "version": "1", "members": [
-        {"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "mode": "0644"}
-        for name, data in sorted(payloads.items())
-    ]}
+    manifest = json.loads(payloads[packages.MANIFEST][0])
+    manifest["members"] = [
+        {
+            "path": relative, "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(), "mode": f"{mode:04o}",
+        }
+        for relative, (data, mode, kind) in sorted(payloads.items())
+        if relative not in {packages.MANIFEST, packages.PROVENANCE} and kind == "file"
+    ]
     manifest_bytes = packages.canonical_json(manifest)
-    payloads["bundle-manifest.json"] = manifest_bytes
-    payloads["provenance.json"] = packages.canonical_json({"manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest()})
-    entries = [(f"{root}/{name}", data, 0o644, "file") for name, data in sorted(payloads.items())]
-    victim = "payload.txt"
-    cases = []
-    cases.append([item for item in entries if item[0] != f"{root}/{victim}"])
-    cases.append(entries + [(f"{root}/unexpected", b"x", 0o644, "file")])
-    cases.append(replace(entries, "/" + victim, lambda data: data + b"x"))
-    license_path = "licenses/example/LICENSE"
-    cases.append([item for item in entries if item[0] != f"{root}/{license_path}"])
-    cases.append(replace(entries, "/sbom.spdx.json", lambda _data: b'{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","packages":[]}\n'))
-    cases.append(entries + [entries[0]])
-    cases.append(entries + [(f"{root}/directory", b"", 0o755, "directory")])
-    for index, case in enumerate(cases):
-        target = scratch / f"invalid-{index}.tar.gz"; write_tar(target, case)
-        expect_rejection(lambda target=target: packages.verify_archive(target))
-    return len(cases)
+    provenance = json.loads(payloads[packages.PROVENANCE][0])
+    provenance["manifest_sha256"] = hashlib.sha256(manifest_bytes).hexdigest()
+    payloads[packages.MANIFEST] = (manifest_bytes, payloads[packages.MANIFEST][1], "file")
+    payloads[packages.PROVENANCE] = (
+        packages.canonical_json(provenance), payloads[packages.PROVENANCE][1], "file",
+    )
+    return [
+        (f"{root}/{relative}", data, mode, kind)
+        for relative, (data, mode, kind) in sorted(payloads.items())
+    ]
 
 
-def wheel_negative(scratch: Path) -> int:
-    source = next((ROOT.parent / "tmp/templarity-t4.3/acquisition/development-wheels").glob("*.whl"), None)
-    if source is None:
-        return 0
-    wheelhouse = scratch / "wheels"; wheelhouse.mkdir(); shutil.copy2(source, wheelhouse / source.name)
+def write_invalid(
+    scratch: Path, name: str, entries: list[tuple[str, bytes, int, str]]
+) -> None:
+    target = scratch / f"invalid-{name}.tar.gz"
+    write_tar(target, entries)
+    expect_rejection(lambda: packages.verify_archive(target))
+
+
+def archive_inventory_negative(entries, scratch: Path) -> None:
+    victim = next(name for name, *_ in entries if name.endswith("/README.md"))
+    write_invalid(scratch, "inventory-missing", [item for item in entries if item[0] != victim])
+    write_invalid(scratch, "inventory-extra", entries + [(victim + ".extra", b"x", 0o644, "file")])
+
+
+def member_identity_negative(entries, scratch: Path) -> None:
+    write_invalid(scratch, "member-identity", replace(entries, "/README.md", lambda data: data + b"x"))
+
+
+def required_notice_negative(entries, scratch: Path) -> None:
+    changed = [item for item in entries if not item[0].endswith("/NOTICE.txt")]
+    write_invalid(scratch, "required-notice", reclose(changed))
+
+
+def archive_type_negative(entries, scratch: Path) -> None:
+    write_invalid(scratch, "duplicate", entries + [entries[0]])
+    root = PurePosixPath(entries[0][0]).parts[0]
+    write_invalid(scratch, "nonregular", entries + [(f"{root}/directory", b"", 0o755, "other")])
+
+
+def mutate_json(entries, suffix: str, mutator) -> list[tuple[str, bytes, int, str]]:
+    def transform(data: bytes) -> bytes:
+        value = json.loads(data)
+        mutator(value)
+        return packages.canonical_json(value)
+    return reclose(replace(entries, suffix, transform))
+
+
+def ledger_negative(entries, scratch: Path) -> None:
+    def remove_component(value) -> None:
+        del value["components"][0]
+    write_invalid(scratch, "ledger-component", mutate_json(entries, "/third-party-components.json", remove_component))
+
+
+def sbom_negative(entries, scratch: Path) -> None:
+    def mutate_checksum(value) -> None:
+        package = next(item for item in value["packages"] if item.get("checksums") and item.get("externalRefs"))
+        package["checksums"][0]["checksumValue"] = "0" * 64
+    write_invalid(scratch, "sbom-checksum", mutate_json(entries, "/sbom.spdx.json", mutate_checksum))
+
+    def mutate_license(value) -> None:
+        package = next(item for item in value["packages"] if item.get("externalRefs"))
+        package["licenseDeclared"] = "NOASSERTION"
+        package["licenseConcluded"] = "NOASSERTION"
+    write_invalid(scratch, "sbom-license", mutate_json(entries, "/sbom.spdx.json", mutate_license))
+
+
+def external_sbom_negative(entries, scratch: Path) -> None:
+    def mutate_reference(value) -> None:
+        value["externalDocumentRefs"][0]["checksum"]["checksumValue"] = "0" * 64
+    write_invalid(scratch, "external-sbom", mutate_json(entries, "/sbom.spdx.json", mutate_reference))
+
+
+def wheel_negative(development_entries, scratch: Path) -> None:
+    wheel_entry = next(item for item in development_entries if "/wheels/" in item[0] and item[0].endswith(".whl"))
+    source = scratch / PurePosixPath(wheel_entry[0]).name
+    with source.open("xb") as stream:
+        stream.write(wheel_entry[1])
+    wheelhouse = scratch / "wheels"
+    wheelhouse.mkdir()
+    shutil.copy2(source, wheelhouse / source.name)
     name = packages.normalize_name(packages.wheel_metadata(source)[0])
     expect_rejection(lambda: packages.verify_wheelhouse(wheelhouse, {name: "0" * 64}))
     expect_rejection(lambda: packages.verify_wheelhouse(wheelhouse, {"not-present": packages.sha256_file(source)}))
-    return 2
+
+
+def baseline_mutation_negative(development_entries, scratch: Path) -> None:
+    bundle = scratch / "development"
+    tree = bundle / "tree"
+    evidence = bundle / "package-git-evidence.json"
+    for name, data, mode, kind in development_entries:
+        parts = PurePosixPath(name).parts
+        relative = PurePosixPath(*parts[1:])
+        if kind != "file" or (relative != PurePosixPath("package-git-evidence.json") and not str(relative).startswith("tree/")):
+            continue
+        target = bundle / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(data)
+        target.chmod(mode)
+    shim_dir = scratch / "shim"
+    shim_dir.mkdir()
+    shim = qualifier.write_git_shim(shim_dir, evidence)
+    selected = "contracts/t0.2/bounds.json"
+    environment = {
+        **os.environ, "TEMPLARITY_PACKAGE_GIT_EVIDENCE": str(evidence),
+        "TEMPLARITY_PACKAGE_TREE": str(tree),
+    }
+    command = [str(shim), "diff", "--quiet", "origin/main", "--", selected]
+    if subprocess.run(command, env=environment, check=False).returncode != 0:
+        raise AssertionError("authenticated package baseline rejected before mutation")
+    with (tree / selected).open("ab") as stream:
+        stream.write(b"x")
+    if subprocess.run(command, env=environment, check=False).returncode != 1:
+        raise AssertionError("one-byte frozen baseline mutation was not rejected")
+
+
+def negatives(worker: Path, development: Path, scratch: Path) -> int:
+    worker_entries = archive_entries(worker)
+    development_entries = archive_entries(development)
+    categories = (
+        lambda: archive_inventory_negative(worker_entries, scratch),
+        lambda: member_identity_negative(worker_entries, scratch),
+        lambda: required_notice_negative(worker_entries, scratch),
+        lambda: wheel_negative(development_entries, scratch),
+        lambda: ledger_negative(development_entries, scratch),
+        lambda: sbom_negative(development_entries, scratch),
+        lambda: archive_type_negative(worker_entries, scratch),
+        lambda: external_sbom_negative(development_entries, scratch),
+        lambda: baseline_mutation_negative(development_entries, scratch),
+    )
+    for category in categories:
+        category()
+    if len(categories) != 9:
+        raise AssertionError("T4.3 negative category inventory must remain exactly 9")
+    return len(categories)
 
 
 def main() -> None:
@@ -101,14 +228,20 @@ def main() -> None:
     parser.add_argument("--worker", required=True, type=Path)
     parser.add_argument("--development", required=True, type=Path)
     args = parser.parse_args()
-    parent = Path.home() / "tmp"; parent.mkdir(parents=True, exist_ok=True)
+    parent = Path.home() / "tmp"
+    parent.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="templarity-t4.3-package-tests-", dir=parent))
     try:
         positives = [packages.verify_archive(args.worker), packages.verify_archive(args.development)]
-        negative_count = negatives(args.worker, scratch) + wheel_negative(scratch)
+        negative_count = negatives(args.worker, args.development, scratch)
+        if negative_count != 9:
+            raise AssertionError(f"expected exactly 9 negative categories, got {negative_count}")
     finally:
         shutil.rmtree(scratch)
-    print(json.dumps({"schema": "templarity.t4.3-package-qualification.v1", "positive_bundles": len(positives), "negative_cases": negative_count, "result": "pass"}, sort_keys=True))
+    print(json.dumps({
+        "schema": "templarity.t4.3-package-qualification.v1",
+        "positive_bundles": len(positives), "negative_cases": negative_count, "result": "pass",
+    }, sort_keys=True))
 
 
 if __name__ == "__main__":

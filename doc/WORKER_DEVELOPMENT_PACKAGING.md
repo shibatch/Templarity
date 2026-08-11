@@ -54,10 +54,12 @@ AI repository/revision attributions and records the admission evidence's
 upstream-NOTICE absence.
 
 Frozen T1 verifiers contain historical Git queries. The package-aware driver
-uses retained read-only path-list evidence for those exact queries because the
-archive intentionally contains no `.git`; all semantic checks and exact
-artifact/manifests remain active. This is reproducibility evidence, not a
-security boundary against a repository writer.
+uses assembly-time Git-blob path, byte-count, and SHA-256 evidence for every
+referenced baseline and compares those identities with the extracted files
+because the archive intentionally contains no `.git`. A focused one-byte
+mutation proves that the shim reports a real frozen-path difference. All
+semantic checks and exact artifact/manifests remain active. This is
+reproducibility evidence, not a security boundary against a repository writer.
 
 ## Assembly and verification
 
@@ -69,14 +71,21 @@ publishes no partial output on failure. Acquisition is a separate explicit
 `pip download --require-hashes` and exact-source checkout phase.
 
 The bundle manifest covers every regular member except itself and the
-provenance record, avoiding circular identities. The completed archive byte
-count and SHA-256 are external observations. SBOM, manifest, and provenance
-are unsigned distribution/reproducibility evidence; none is runtime dispatch,
-registry, signature, or independent trust authority.
+provenance record, avoiding circular identities. Wheel projects, the
+third-party ledger, SPDX packages and checksums, license expressions, and
+retained license paths are correlated as exact sets. The development SPDX
+external document reference identifies the worker SPDX document by its actual
+namespace and SBOM-byte SHA-256; the worker archive identity remains a
+separate dependency record. The completed archive byte count and SHA-256 are
+external observations. SBOM, manifest, and provenance are unsigned
+distribution/reproducibility evidence; none is runtime dispatch, registry,
+signature, or independent trust authority.
 
 [`qualification/t4.3/verify.py`](../qualification/t4.3/verify.py) checks both
-closed archives and focused missing/unexpected/hash/license/SBOM/duplicate/
-non-regular/wheel-lock failures. The extracted-tree driver is
+closed archives and exactly nine environment-independent negative categories,
+including self-consistent ledger/SBOM mutations and the Git-baseline byte
+mutation. It obtains its wheel test input from the supplied development
+archive. The extracted-tree driver is
 [`qualify_development_bundle.py`](../tools/t4_3/qualify_development_bundle.py).
 
 Stable ABI, SONAME/SOVERSION, compatibility policy, and final release naming

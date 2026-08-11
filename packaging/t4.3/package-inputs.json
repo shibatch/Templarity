@@ -15,6 +15,9 @@
       {"path": "pyproject.toml", "bytes": 6238, "sha256": "664853c1634a81a724b796beb78c93ec35bea93347d74ded440425df630c02e4"},
       {"path": "setup.py", "bytes": 12999, "sha256": "9fcd7544d873564e80e07a62a1521e57107a86ef8136b61565c322cb89b540ea"},
       {"path": "src/transformers/__init__.py", "bytes": 41741, "sha256": "ef4501a91ea73c54e6cf7957ce4bd466b332c0458e8eb45dec5178e652300e3f"},
+      {"path": "src/transformers/dependency_versions_table.py", "bytes": 3142, "sha256": "d66078bb8ae54ddcad853a8659355f7760a4478ebd98c89093f0a39b810ef23a"},
+      {"path": "src/transformers/processing_utils.py", "bytes": 118640, "sha256": "77386cb128481c3bc5bd330f6a6687d69822e9eacb8072d2f3c3fc930f426483"},
+      {"path": "src/transformers/tokenization_utils_base.py", "bytes": 182540, "sha256": "97341112deb0fddb89aeba99289f30f75bdc126530e43e2544a673d0df826df3"},
       {"path": "src/transformers/utils/chat_template_utils.py", "bytes": 26143, "sha256": "3125114cf05646e7bc526ec30a6838da15bc9aa4591e42527e1012eaca3d276d"},
       {"path": "src/transformers/utils/generic.py", "bytes": 42839, "sha256": "b60d9ecbbaeadb084134dda4a9b92419d35d22af6bc882e062fd530f4e47a4e1"},
       {"path": "src/transformers/utils/import_utils.py", "bytes": 120482, "sha256": "e318738bfb300c41a34b687ce59243737fd3dd7c285549b61fd4a5c7bcb177f9"}

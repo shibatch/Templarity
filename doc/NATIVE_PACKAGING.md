@@ -67,6 +67,11 @@ The static target supplies its required system link dependencies. The shared
 target supplies `TEMPLARITY_SHARED_USE`. Neither target exposes a C++17
 requirement to a C consumer.
 
+This installed config-mode boundary remains available for independent
+consumers. By project-owner decision, future Vulformer integration instead
+pins an exact Templarity Git commit as a submodule and uses CMake
+`add_subdirectory()`; `find_package` is not a Vulformer integration condition.
+
 ## Independent Python-related packages
 
 The qualified T4.3 worker and development-validator/fixture candidates are

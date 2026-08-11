@@ -1185,9 +1185,13 @@ complete state machine is frozen in the normative T0.3 contract.
 Vulformer is one possible host and is not part of the renderer project.
 
 Vulformer may make renderer support optional at build or packaging time. When
-enabled, it pins the renderer API/ABI version, registry semantic identity, and
-artifact digest. It does not copy renderer implementation code into the
-Vulformer source tree.
+enabled, it pins an exact Templarity Git commit as a Git submodule and includes
+that checkout with CMake `add_subdirectory()`. It also pins the renderer
+API/ABI version and registry semantic identity. The submodule remains an
+independent Templarity repository rather than copied implementation code in
+the Vulformer source tree. Installed config-mode `find_package(Templarity)`
+remains supported for independent consumers, but is not a Vulformer
+integration condition.
 
 For structured chat, the intended pre-admission sequence is:
 
@@ -1697,7 +1701,10 @@ Planning estimate: three to four focused implementation sessions.
    behavior were unchanged; the native-only packages remain Python-free.
 4. **Current next task (T4.4):** perform clean-machine qualification,
    compatibility review, and the first stable C ABI decision. Stable release
-   naming and SONAME/SOVERSION remain undecided.
+   naming and SONAME/SOVERSION remain undecided. Preserve installed
+   `find_package` consumption for independent users; the decided future
+   Vulformer integration instead pins an exact Git submodule commit and uses
+   `add_subdirectory()`.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional
@@ -1706,7 +1713,9 @@ being absorbed into these estimates.
 
 ### Phase T5: Vulformer integration
 
-- pin one stable renderer release;
+- pin one stable renderer release as an exact Git submodule commit and include
+  it with CMake `add_subdirectory()`; do not make installed `find_package`
+  discovery a Vulformer integration prerequisite;
 - qualify Windows x86_64 build, native-only package, extraction, PE surface,
   and runtime behavior as part of the coordinated Windows host integration;
 - add the thin host adapter;
@@ -1801,7 +1810,8 @@ being absorbed into these estimates.
 - Worker sandbox and per-platform resource controls.
 - Registry signing and update policy.
 - Whether canonicalization remains publication-only or later enters runtime.
-- The exact Vulformer build-time and runtime integration options.
+- The exact optional CMake features and runtime configuration around the
+  decided Vulformer Git-submodule and `add_subdirectory()` integration.
 - A future authenticated provider-mode request contract for library-owned
   formatters without template source, if Templarity ever supports them.
 

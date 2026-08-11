@@ -29,6 +29,12 @@ MANIFEST = "bundle-manifest.json"
 PROVENANCE = "provenance.json"
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 WHEEL_RE = re.compile(r"^([A-Za-z0-9_.]+)-([A-Za-z0-9_.!+]+)-.+\.whl$")
+TEMPLARITY_COPYRIGHT = "Copyright (c) 2026 Naoki Shibata and Templarity contributors"
+FROZEN_BASELINE_COMMITS = (
+    "2cd67ab91cd1e783a9ae1ee64d9250c07fb42c0a",
+    "e6536de9cbadeaf918c0198e7add6f90418a8437",
+    "d184ad22179ca7aba379d5a36995443dcf7a9c63",
+)
 
 
 class PackageError(RuntimeError):
@@ -235,10 +241,40 @@ def license_components(
     return result
 
 
-def git_identity() -> tuple[str, str]:
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
+def git_identity(root: Path = ROOT) -> tuple[str, str]:
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root, text=True).strip()
     return commit, tree
+
+
+def require_clean_git(root: Path, label: str) -> tuple[str, str]:
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain=v1", "--untracked-files=all"], cwd=root, text=True
+    )
+    if status:
+        raise PackageError(f"{label} worktree is not clean")
+    return git_identity(root)
+
+
+def git_blob_inventory(commit: str) -> list[dict[str, Any]]:
+    raw = subprocess.check_output(["git", "ls-tree", "-r", "-l", "-z", commit], cwd=ROOT)
+    result = []
+    for record in raw.split(b"\0"):
+        if not record:
+            continue
+        header, encoded_path = record.split(b"\t", 1)
+        _mode, object_type, object_id, encoded_size = header.split(b" ", 3)
+        if object_type != b"blob":
+            continue
+        data = subprocess.check_output(["git", "cat-file", "blob", object_id.decode("ascii")], cwd=ROOT)
+        size = int(encoded_size)
+        if len(data) != size:
+            raise PackageError(f"Git blob size mismatch at {commit}:{encoded_path!r}")
+        result.append({
+            "path": encoded_path.decode("utf-8"), "bytes": size,
+            "sha256": hashlib.sha256(data).hexdigest(), "git_blob": object_id.decode("ascii"),
+        })
+    return sorted(result, key=lambda item: item["path"].encode("utf-8"))
 
 
 def spdx_document(
@@ -250,7 +286,7 @@ def spdx_document(
         "SPDXID": "SPDXRef-Bundle", "name": name, "versionInfo": version,
         "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
         "licenseConcluded": "BSL-1.0", "licenseDeclared": "BSL-1.0",
-        "copyrightText": "Copyright (c) 2026 Templarity contributors",
+        "copyrightText": TEMPLARITY_COPYRIGHT,
     }]
     relationships = [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-Bundle"}]
     for index, component in enumerate(components, 1):
@@ -260,8 +296,9 @@ def spdx_document(
             "downloadLocation": component["source_url"], "filesAnalyzed": False,
             "checksums": [{"algorithm": "SHA256", "checksumValue": component["artifact"]["sha256"]}],
             "licenseConcluded": component["license_expression"], "licenseDeclared": component["license_expression"],
-            "copyrightText": "NOASSERTION",
+            "copyrightText": component.get("copyright_text", "NOASSERTION"),
             "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": f"pkg:pypi/{component['normalized_name']}@{component['version']}"}],
+            "attributionTexts": sorted(item["bundle_path"] for item in component.get("license_files", [])),
         })
         relationships.append({"spdxElementId": "SPDXRef-Bundle", "relationshipType": "CONTAINS", "relatedSpdxElement": identifier})
     if development_files is not None:
@@ -273,7 +310,7 @@ def spdx_document(
             "versionInfo": version, "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
             "checksums": [{"algorithm": "SHA256", "checksumValue": aggregate.hexdigest()}],
             "licenseConcluded": "BSL-1.0 AND Apache-2.0", "licenseDeclared": "BSL-1.0 AND Apache-2.0",
-            "copyrightText": "Copyright (c) 2026 Templarity contributors and applicable upstream authors",
+            "copyrightText": "NOASSERTION",
         })
         relationships.append({"spdxElementId": "SPDXRef-Bundle", "relationshipType": "CONTAINS", "relatedSpdxElement": "SPDXRef-Development-Files"})
     return {
@@ -377,39 +414,98 @@ def verify_archive(path: Path) -> dict[str, Any]:
         if sbom.get("spdxVersion") != "SPDX-2.3" or sbom.get("dataLicense") != "CC0-1.0":
             raise PackageError("invalid SPDX document identity")
         ledger = json.loads(read_small("third-party-components.json"))
-        sbom_names = {item["name"] for item in sbom["packages"]}
-        for component in ledger["components"]:
-            if component["name"] not in sbom_names:
-                raise PackageError(f"SBOM component missing: {component['name']}")
-            for license_file in component["license_files"]:
-                member = members.get(license_file["bundle_path"])
-                if member is None:
-                    raise PackageError(f"license file missing: {component['name']}")
-                stream = archive.extractfile(member)
-                if stream is None or hashlib.sha256(stream.read()).hexdigest() != license_file["sha256"]:
-                    raise PackageError(f"license file mismatched: {component['name']}")
         package = manifest["package"]
         if package in {"templarity-worker", "templarity-development"}:
             requirement_path = "requirements/worker-requirements.txt" if package == "templarity-worker" else "requirements/development-requirements.txt"
             locks = parse_locked_text(read_small(requirement_path).decode("utf-8"), requirement_path)
             wheel_items = [item for item in manifest["members"] if item["path"].startswith("wheels/")]
-            wheels: dict[str, str] = {}
+            wheels: dict[str, dict[str, Any]] = {}
             for item in wheel_items:
-                match = WHEEL_RE.fullmatch(PurePosixPath(item["path"]).name)
+                filename = PurePosixPath(item["path"]).name
+                match = WHEEL_RE.fullmatch(filename)
                 if match is None:
                     raise PackageError(f"invalid bundled wheel filename: {item['path']}")
                 name = normalize_name(match.group(1))
                 if name in wheels:
                     raise PackageError(f"duplicate bundled wheel project: {name}")
-                wheels[name] = item["sha256"]
-            if locks != wheels:
+                wheels[name] = {
+                    "filename": filename, "version": match.group(2),
+                    "bytes": item["bytes"], "sha256": item["sha256"],
+                }
+            if locks != {name: item["sha256"] for name, item in wheels.items()}:
                 raise PackageError("primary lock/wheelhouse filename or hash mismatch")
-            normalized_sbom_names = {normalize_name(name) for name in sbom_names}
-            if not set(wheels).issubset(normalized_sbom_names):
-                raise PackageError("bundled wheel omitted from SBOM")
+
+            ledger_by_name: dict[str, dict[str, Any]] = {}
+            for component in ledger["components"]:
+                normalized = component["normalized_name"]
+                if normalized != normalize_name(component["name"]) or normalized in ledger_by_name:
+                    raise PackageError("invalid or duplicate third-party ledger component")
+                ledger_by_name[normalized] = component
+            third_party_wheels = set(wheels) - {"templarity-worker"}
+            if set(ledger_by_name) != third_party_wheels:
+                raise PackageError("wheel/third-party ledger project set mismatch")
+
+            sbom_by_name: dict[str, dict[str, Any]] = {}
+            for sbom_package in sbom["packages"]:
+                for reference in sbom_package.get("externalRefs", []):
+                    locator = reference.get("referenceLocator", "")
+                    if reference.get("referenceType") != "purl" or not locator.startswith("pkg:pypi/"):
+                        continue
+                    project = normalize_name(locator.removeprefix("pkg:pypi/").split("@", 1)[0])
+                    if project in sbom_by_name:
+                        raise PackageError("duplicate wheel package in SBOM")
+                    sbom_by_name[project] = sbom_package
+            if set(sbom_by_name) != set(wheels):
+                raise PackageError("wheel/SBOM project set mismatch")
+
+            for name, wheel in wheels.items():
+                sbom_package = sbom_by_name[name]
+                sbom_checksums = {
+                    item["algorithm"]: item["checksumValue"] for item in sbom_package.get("checksums", [])
+                }
+                if sbom_package.get("versionInfo") != wheel["version"] or sbom_checksums.get("SHA256") != wheel["sha256"]:
+                    raise PackageError(f"wheel/SBOM artifact mismatch: {name}")
+
+            for name, component in ledger_by_name.items():
+                wheel = wheels[name]
+                expected_artifact = {
+                    "path": wheel["filename"], "bytes": wheel["bytes"], "sha256": wheel["sha256"],
+                }
+                if component["version"] != wheel["version"] or component["artifact"] != expected_artifact:
+                    raise PackageError(f"wheel/ledger artifact mismatch: {name}")
+                sbom_package = sbom_by_name[name]
+                expression = component["license_expression"]
+                if sbom_package.get("licenseDeclared") != expression or sbom_package.get("licenseConcluded") != expression:
+                    raise PackageError(f"ledger/SBOM license mismatch: {name}")
+                license_paths = {item["bundle_path"] for item in component["license_files"]}
+                if set(sbom_package.get("attributionTexts", [])) != license_paths:
+                    raise PackageError(f"ledger/SBOM license path mismatch: {name}")
+                for license_file in component["license_files"]:
+                    member = members.get(license_file["bundle_path"])
+                    if member is None:
+                        raise PackageError(f"license file missing: {component['name']}")
+                    stream = archive.extractfile(member)
+                    if stream is None or hashlib.sha256(stream.read()).hexdigest() != license_file["sha256"]:
+                        raise PackageError(f"license file mismatched: {component['name']}")
+
             required = {"NOTICE.txt", "licenses/templarity/LICENSE_1_0.txt"}
             if package == "templarity-development":
                 required.add("licenses/model-evidence/Apache-2.0.txt")
+                dependency = json.loads(read_small("worker-bundle-dependency.json"))
+                references = sbom.get("externalDocumentRefs", [])
+                expected_reference = [{
+                    "externalDocumentId": "DocumentRef-Worker-SBOM",
+                    "spdxDocument": dependency["sbom_document_namespace"],
+                    "checksum": {"algorithm": "SHA256", "checksumValue": dependency["sbom_sha256"]},
+                }]
+                if references != expected_reference:
+                    raise PackageError("development/worker SPDX external document mismatch")
+                expected_relationship = {
+                    "spdxElementId": "SPDXRef-Bundle", "relationshipType": "DEPENDS_ON",
+                    "relatedSpdxElement": "DocumentRef-Worker-SBOM:SPDXRef-Bundle",
+                }
+                if expected_relationship not in sbom.get("relationships", []):
+                    raise PackageError("development/worker SPDX relationship missing")
             if not required.issubset(members):
                 raise PackageError("required package license or NOTICE missing")
     return {"package": manifest["package"], "version": manifest["version"], "members": len(members), **artifact(path)}
@@ -426,18 +522,38 @@ def source_inventory(inputs: dict[str, Any]) -> list[Path]:
 
 
 def package_git_evidence() -> dict[str, Any]:
-    commits = ("d184ad22179ca7aba379d5a36995443dcf7a9c63",)
-    current = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
-    historical = {
-        commit: subprocess.check_output(["git", "ls-tree", "-r", "--name-only", commit], cwd=ROOT, text=True).splitlines()
-        for commit in commits
-    }
+    current_commit, current_tree = git_identity()
+    commits = (*FROZEN_BASELINE_COMMITS, current_commit)
+    baselines = {}
+    for commit in dict.fromkeys(commits):
+        baselines[commit] = {
+            "commit": commit,
+            "tree": subprocess.check_output(
+                ["git", "rev-parse", f"{commit}^{{tree}}"], cwd=ROOT, text=True
+            ).strip(),
+            "artifacts": git_blob_inventory(commit),
+        }
     return {
-        "schema": "templarity.t4.3-package-git-evidence.v1",
-        "purpose": "read-only replacement for frozen verifier path listings in a package that deliberately has no .git directory",
-        "current_commit": git_identity()[0], "current_paths": current, "historical_paths": historical,
-        "diff_result": "clean for the frozen selections at package assembly; package member hashes authenticate retained bytes",
+        "schema": "templarity.t4.3-package-git-evidence.v2",
+        "purpose": "Git-blob identities used to reproduce frozen verifier path listings and byte comparisons without repository metadata",
+        "current_commit": current_commit, "current_tree": current_tree,
+        "aliases": {"origin/main": current_commit}, "baselines": baselines,
     }
+
+
+def read_archive_member(path: Path, relative: str, maximum: int = 16 * 1024 * 1024) -> bytes:
+    with tarfile.open(path, "r:gz") as archive:
+        candidates = []
+        for member in archive.getmembers():
+            parts = PurePosixPath(member.name).parts
+            if len(parts) >= 2 and PurePosixPath(*parts[1:]).as_posix() == relative:
+                candidates.append(member)
+        if len(candidates) != 1 or not candidates[0].isfile() or candidates[0].size > maximum:
+            raise PackageError(f"archive member missing, ambiguous, or too large: {relative}")
+        stream = archive.extractfile(candidates[0])
+        if stream is None:
+            raise PackageError(f"unreadable archive member: {relative}")
+        return stream.read()
 
 
 def worker_readme(name: str) -> bytes:
@@ -492,6 +608,7 @@ def provenance_record(
 
 
 def assemble_worker(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
+    require_clean_git(ROOT, "Templarity")
     runtime_lock = ROOT / "profiles" / inputs["profile"] / "qualification-requirements-linux-x86_64-cpython-3.14.txt"
     locks = parse_locked_requirements(runtime_lock)
     records = verify_wheelhouse(args.runtime_wheels, locks)
@@ -500,9 +617,10 @@ def assemble_worker(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
     if set(by_name) != {"templarity-worker", "transformers"}:
         raise PackageError("generated worker wheel set mismatch")
     transformer_source = args.transformers_source
-    if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=transformer_source, text=True).strip() != inputs["transformers"]["commit"]:
+    transformer_commit, transformer_tree = require_clean_git(transformer_source, "Transformers")
+    if transformer_commit != inputs["transformers"]["commit"]:
         raise PackageError("Transformers commit mismatch")
-    if subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=transformer_source, text=True).strip() != inputs["transformers"]["tree"]:
+    if transformer_tree != inputs["transformers"]["tree"]:
         raise PackageError("Transformers tree mismatch")
     for item in inputs["transformers"]["retained_source_files"]:
         path = transformer_source / item["path"]
@@ -561,6 +679,8 @@ def assemble_worker(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
             "artifact": {key: worker_record[key] for key in ("path", "bytes", "sha256")},
             "source_url": f"https://github.com/templarity/Templarity/tree/{git_identity()[0]}/worker",
             "license_expression": "BSL-1.0",
+            "license_files": [{"bundle_path": "licenses/templarity/LICENSE_1_0.txt"}],
+            "copyright_text": TEMPLARITY_COPYRIGHT,
         }
         write_new(scratch / "sbom.spdx.json", canonical_json(spdx_document("templarity-worker", inputs["package_version"], namespace_seed, components + [worker_component])))
         manifest = make_manifest(scratch, "templarity-worker", inputs["package_version"], inputs["platform"])
@@ -579,6 +699,7 @@ def assemble_worker(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
 
 
 def assemble_development(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
+    require_clean_git(ROOT, "Templarity")
     dependency_lock = read_json(ROOT / "qualification/t0.3/dependency-lock.json")
     locks = {normalize_name(item["project"]): item["sha256"] for item in dependency_lock["distributions"]}
     records = verify_wheelhouse(args.development_wheels, locks)
@@ -587,6 +708,9 @@ def assemble_development(args: argparse.Namespace, inputs: dict[str, Any]) -> No
     if args.worker_bundle.name != worker_expected:
         raise PackageError("worker bundle filename mismatch")
     verify_archive(args.worker_bundle)
+    worker_sbom_bytes = read_archive_member(args.worker_bundle, "sbom.spdx.json")
+    worker_sbom = json.loads(worker_sbom_bytes)
+    worker_sbom_sha256 = hashlib.sha256(worker_sbom_bytes).hexdigest()
     scratch = Path(tempfile.mkdtemp(prefix="templarity-t4.3-development-stage-", dir=args.scratch))
     try:
         source_records = []
@@ -614,15 +738,24 @@ No upstream NOTICE file was present in the exact qualification dependency wheels
         write_new(scratch / "NOTICE.txt", notice.encode())
         requirements = (ROOT / "qualification/t0.3/requirements.txt").read_bytes()
         write_new(scratch / "requirements/development-requirements.txt", requirements)
-        dependency = {"name": args.worker_bundle.name, "bytes": worker_identity["bytes"], "sha256": worker_identity["sha256"], "required": True, "bundled": False}
+        dependency = {
+            "name": args.worker_bundle.name, "bytes": worker_identity["bytes"],
+            "sha256": worker_identity["sha256"], "required": True, "bundled": False,
+            "sbom_document_namespace": worker_sbom["documentNamespace"],
+            "sbom_bytes": len(worker_sbom_bytes), "sbom_sha256": worker_sbom_sha256,
+        }
         write_new(scratch / "package-git-evidence.json", canonical_json(package_git_evidence()))
         write_new(scratch / "worker-bundle-dependency.json", canonical_json({"schema": "templarity.t4.3-worker-bundle-dependency.v1", **dependency}))
         write_new(scratch / "README.md", development_readme(args.output.name, args.worker_bundle.name, worker_identity["sha256"]))
         write_new(scratch / "third-party-components.json", canonical_json({"schema": "templarity.t4.3-third-party-components.v1", "components": components}))
         namespace_seed = hashlib.sha256("".join(item["sha256"] for item in source_records + records).encode()).hexdigest()
         sbom = spdx_document("templarity-development", inputs["package_version"], namespace_seed, components, source_records)
-        sbom["externalDocumentRefs"] = [{"externalDocumentId": "DocumentRef-Worker-Bundle", "spdxDocument": f"https://templarity.invalid/spdx/templarity-worker/{inputs['package_version']}/{worker_identity['sha256']}", "checksum": {"algorithm": "SHA256", "checksumValue": worker_identity["sha256"]}}]
-        sbom["relationships"].append({"spdxElementId": "SPDXRef-Bundle", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "DocumentRef-Worker-Bundle:SPDXRef-Bundle"})
+        sbom["externalDocumentRefs"] = [{
+            "externalDocumentId": "DocumentRef-Worker-SBOM",
+            "spdxDocument": worker_sbom["documentNamespace"],
+            "checksum": {"algorithm": "SHA256", "checksumValue": worker_sbom_sha256},
+        }]
+        sbom["relationships"].append({"spdxElementId": "SPDXRef-Bundle", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "DocumentRef-Worker-SBOM:SPDXRef-Bundle"})
         write_new(scratch / "sbom.spdx.json", canonical_json(sbom))
         manifest = make_manifest(scratch, "templarity-development", inputs["package_version"], inputs["platform"])
         manifest_bytes = canonical_json(manifest); write_new(scratch / MANIFEST, manifest_bytes)
