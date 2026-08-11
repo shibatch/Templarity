@@ -2296,3 +2296,20 @@ unperformed and unqualified for its future Vulformer integration phase.
 Stable ABI, SONAME/SOVERSION, final release naming, and cross-platform package
 compatibility remain undecided. The generated candidate archives were not
 committed to Git.
+
+Final archive-verifier self-review added direct archive-internal cross-checks
+among primary hash-locks, wheel filenames and manifest hashes, SBOM packages,
+and required license/NOTICE members. After that review, the final archives were
+rebuilt from commit `63744325898326f1b816d99294ff02e8639411ef`, tree
+`300c53921bb5ae3d4ece859f1f090e39d8685e1a`, and the complete SPDX, T4.3
+archive, and extracted-tree qualification was rerun successfully. The final
+external observations, which supersede the staged values above, are:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42619753 bytes
+  sha256:c8b4f76f99cba927a43d174109cd886d793741ee74dc27ea881a2d668bc25b5a
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  959556 bytes
+  sha256:8e7e3d21fa34e7822180b92a036c435e05d1cc2b92fb8eb68f3ca4310df7c8f0
+```
