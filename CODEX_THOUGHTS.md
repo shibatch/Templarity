@@ -2063,3 +2063,109 @@ project-owner decisions are Templarity's source license and contribution
 policy, final release artifact names, stable ABI and future-version policy, and
 SONAME/SOVERSION compatibility. A redistributable T4.2 package must not be
 created before the license/contribution decision.
+
+## 2026-08-11: Implemented the Linux scope of T4.2 native-only packaging
+
+The user requested T4.2 from the latest main and explicitly excluded Windows
+work because no Windows environment is currently available. I first stopped
+while T4.1 PR 13 was open, then resumed after the user reported the merge. I
+fetched `origin/main`, confirmed merge commit
+`d2831696353660964cb63576539be6f93faa1eac` contains T4.1, confirmed the clean
+T4.1 install/export and frozen-ABI baseline, and created
+`t4.2-native-only-packages` from that revision. I read the authoritative
+packaging, Section 7.4, ABI/worker, trust-boundary, install/export, consumer,
+qualification, and repository-instruction material before implementation.
+
+The project-owner decision selects the Boost Software License 1.0
+(`BSL-1.0`) for Templarity-created material. I retrieved the official text from
+`https://www.boost.org/LICENSE_1_0.txt` into task scratch space and retained it
+unchanged as root `LICENSE_1_0.txt`: 1,338 bytes, SHA-256
+`c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566`.
+The root copyright file contains exactly `Copyright (c) 2026 Naoki Shibata and
+Templarity contributors`. `CONTRIBUTING.md` records no CLA, assignment,
+mandatory DCO/sign-off, separate patent agreement, bot, or provenance service;
+contributors retain copyright and represent the right to submit accepted
+BSL-1.0 contributions. It also preserves third-party provenance/license duties,
+Section 7.4, AI-submitter responsibility, and maintainer rejection authority.
+The BSL decision does not relicense retained Apache-2.0 material.
+
+I also consulted the official CPack Archive documentation at
+`https://cmake.org/cmake/help/latest/cpack_gen/archive.html`; the observed HTML
+was 27,185 bytes with SHA-256
+`988dfedf1527e05eb5cea243f3fbea76fa17435b57fe986b6acca720fb0f02e4`.
+The installed CMake 4.2.3 documentation confirmed that
+`CPACK_RESOURCE_FILE_LICENSE` is display metadata and does not install a
+license. The implementation therefore adds explicit CMake install rules for
+the exact license and copyright, plus standard monolithic CPack Archive
+metadata. Separate static/shared build trees produce TGZ archives with one
+top-level directory. No custom writer, source package, installer, signing,
+release publication, hash authority, SBOM, worker bundle, native formatter, or
+registry entry was added.
+
+The two qualified archives each contain exactly eight files: public header,
+four relocatable CMake metadata files, one linkage-specific native library,
+BSL-1.0, and copyright. The T4.1 six-file inventory remains its correct
+historical result. The observed candidate archive identities were:
+
+```text
+templarity-0.1.0-linux-x86_64-static.tar.gz
+  106085 bytes
+  sha256:aba8796b3c7e77bb011000b363b25c568af2302dcf73c7aa120a9497969e9ad7
+templarity-0.1.0-linux-x86_64-shared.tar.gz
+  81537 bytes
+  sha256:bde55f0124c9f9245a5c33cf2ea03b3824be12038e8dc952b0b65b54764ab9a0
+```
+
+These are observations for the generated qualification artifacts, not a
+frozen trust mechanism. The archives were not committed or published.
+
+### Verification
+
+On Ubuntu 26.04 Linux 7.0.0 x86_64 with CMake/CPack 4.2.3, Ninja 1.13.2,
+GCC C 16.0.1, and Clang C++ 21.1.8, clean Debug static and Release shared
+source builds each passed 4/4 CTests. A clean Clang 21.1.8 ASan+UBSan static
+build also passed 4/4. Every configuration, build, CPack invocation, consumer
+configuration/build, and CTest invocation used `tools/run_with_deadline.sh`;
+every CTest used `-j "$(nproc)" --no-tests=error --output-on-failure`.
+
+Separate `BUILD_TESTING=OFF` Release static/shared builds generated the two
+named archives. Both path inventories were safe, had a single exact top-level
+directory and eight regular files, and contained no prohibited native-only
+material. Extracted license, copyright, and public header bytes matched the
+repository. Generated CMake metadata contained no source, build, staging,
+venv, private-source, test-worker, or `/tmp` path. Fresh extracted-prefix
+consumer builds used only `find_package(Templarity 0.1.0 EXACT CONFIG REQUIRED)`
+and `Templarity::templarity`; static and shared each passed 2/2 runtime CTests.
+The C compiler command was strict `-std=c11`; the shared import alone supplied
+`TEMPLARITY_SHARED_USE`; the static import alone supplied its link-only
+`Threads::Threads` and `dl` dependencies; neither exposed a C++17 feature to
+the consumer.
+
+The extracted shared object exported exactly the frozen 16 `templarity_*`
+symbols. Its dynamic section had no `libpython`, RPATH, or RUNPATH. T3.5 full
+qualification against that extracted library and the separately installed
+exact worker passed 17 successes and ten stable errors. T1.4 full passed 17
+bounds, four pre-read bounds, 39 negative cases, 12 manifests, and 155 frozen
+artifacts. All 14 selected non-documentation T0.3 checks passed, including 88
+invalid inventory cases, 54 limits, 25 transitions, and 30 manifests. Exact
+Git comparison found 184 selected frozen T0.1--T1.4 paths byte-identical to
+`origin/main`; the public header, production sources, worker/runtime tests, and
+T3 qualification paths were unchanged. Section 19 remained byte-identical
+(SHA-256
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`).
+
+Windows x86_64 static/shared packages, MSVC execution, PE inspection, and
+Windows runtime behavior were not run and are not reported as passing. In
+accordance with the user's scope decision, no Windows CI workflow was added.
+T4.2 therefore remains current rather than being marked complete across its
+original four-package matrix. Stable ABI, final naming, future-version
+compatibility, and SONAME/SOVERSION remain undecided; worker/development
+packages, dependency locks, applicable third-party notices, and SBOM/provenance
+remain T4.3 work.
+
+After recording the archive observations, I confirmed no active process used
+the task scratch. The execution environment rejected direct recursive removal,
+so the exact T4.2 build, package, extraction, download, and consumer paths were
+moved to the desktop trash with `gio trash`; nothing matching the task prefix
+remains under `~/tmp/`. Existing reusable environments under `~/venv/` and
+unrelated pre-existing build directories were preserved.

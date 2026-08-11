@@ -5,7 +5,8 @@ These instructions apply to the entire repository.
 ## Project status
 
 Templarity has completed the T1 reference and registry-candidate tooling phase,
-the T2.1 native skeleton, Phase T3, and T4.1 CMake install/export qualification.
+the T2.1 native skeleton, Phase T3, T4.1 CMake install/export qualification,
+and Linux x86_64 T4.2 native-only static/shared package qualification.
 The common bounded request front end,
 immutable requirements, entry-free ProjectDefault registry, renderer lifecycle,
 exact optional worker package and discovery, bounded local process protocol,
@@ -13,10 +14,12 @@ probe, queue/concurrency limits, complete operation deadlines, WorkerLost
 handling, and the retained T1.2 Mistral/Mixtral `AllowPython` oracle path are
 implemented. `CompareWithPython` remains fail-closed before worker startup
 until a native formatter exists. Static and shared native install trees are
-qualified through relocated independent C11/C++ consumers. The current next
-task is T4.2 native-only package qualification, but a project-owner decision on
-Templarity's license and contribution policy is required before creating a
-redistributable package. The remaining T2 native-formatter work stays paused.
+qualified through relocated independent C11/C++ consumers. Templarity-created
+material now uses BSL-1.0 and the contribution policy is recorded in
+`CONTRIBUTING.md`. Windows package execution was explicitly deferred because
+no Windows environment is currently available, so T4.2 remains current rather
+than being marked complete. The remaining T2 native-formatter work stays
+paused.
 The repository contains the design
 contract in `doc/PROJECT_PLAN.md`, a portable C++17 core behind the frozen
 candidate C ABI,

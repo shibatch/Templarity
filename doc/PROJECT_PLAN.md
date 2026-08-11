@@ -13,9 +13,11 @@ errors, lifecycle, limits, and managed-worker contract.
 T3 is complete: the public `AllowPython` path is qualified against the retained
 27-case Mistral/Mixtral evidence. T4.1 is complete: static and shared native
 install trees are qualified through relocated independent C11/C++ consumers.
-T4.2 native-only package qualification is the current next task, gated before
-redistributable output by the project-owner license and contribution-policy
-decision.
+The project owner selected BSL-1.0 for Templarity-created material and adopted
+the contribution policy in `CONTRIBUTING.md`. T4.2 Linux x86_64 native-only
+static/shared archive qualification is complete. Windows execution was
+explicitly deferred because no Windows environment is currently available, so
+T4.2 remains the current phase and is not complete across its original matrix.
 
 The renderer is developed, versioned, tested, packaged, and released as a
 project independent of Vulformer. Vulformer may consume a released Templarity
@@ -91,6 +93,18 @@ only `0.1.0 EXACT` until stable compatibility policy is decided. Static and
 shared install trees are separate. This local install boundary is not a stable
 ABI declaration or redistributable release, and it does not install the worker,
 Python package, fixtures, evidence, model material, or documentation set.
+
+T4.2 uses those standard install rules with CPack Archive to create separate
+native-only static and shared candidate packages. Linux x86_64 TGZ archives
+have one top-level directory and exactly eight installed files: the library,
+public header, four CMake config/version/export files, BSL-1.0 text, and the
+Templarity copyright notice. The T4.1 six-file inventory remains its correct
+historical result; the two license files are an intentional T4.2 addition.
+The extracted Linux packages are qualified through the independent strict
+C11/C++17 consumer. They contain no Python, worker, fixture/evidence, model
+material, development test, internal source, formatter, or accepted registry
+entry. Windows archive execution remains unqualified and no Windows result is
+claimed.
 
 ### 3.2 Verified registry
 
@@ -457,6 +471,12 @@ support scope. The project does not access their gated template artifacts,
 implement dedicated formatters, publish their registry identities or fixtures,
 or make conformance claims for them. Reconsidering either family requires an
 explicit policy change before evidence acquisition or implementation begins.
+
+Templarity-created source, headers, build definitions, documentation, tests,
+and qualification tooling use the Boost Software License 1.0 (`BSL-1.0`).
+That root project license does not relicense admitted third-party material.
+Existing Apache-2.0 source, evidence, template artifacts, attribution, and
+admission records remain governed by this section and their retained license.
 
 ## 8. Fallback policies
 
@@ -1372,6 +1392,12 @@ Integration fixtures compare:
 - **T4.1 complete:** verify the installed inventory, absence of source/build/
   staging paths, static dependency resolution, shared-use definition, exact
   shared exports, and absence of a `libpython` dependency;
+- **T4.2 Linux scope complete:** generate separate Linux x86_64 static/shared
+  TGZ archives with CPack, inspect their closed eight-file inventories, extract
+  them to new paths, and qualify strict installed-boundary consumers;
+- **T4.2 Linux scope complete:** verify the official BSL-1.0 bytes, installed
+  copyright, exact shared exports, no `libpython` dependency or RPATH/RUNPATH,
+  and T3.5 full behavior against the extracted shared package;
 - Debug and genuine release behavior;
 - sanitizer and concurrent ownership tests;
 - Windows native-only package with no Python dependency;
@@ -1625,11 +1651,13 @@ policy-excluded model.
 
 ### Phase T4: Independent packaging and release
 
-Current phase. **T4.1 is complete. T4.2 native-only package qualification is
-the next task.** Before T4.2 creates any redistributable artifact, the project
-owner must decide Templarity's own source license and contribution policy.
-Stable ABI, release compatibility, and SONAME/SOVERSION policy also remain
-open; the T4.1 local install tree does not decide or imply them.
+Current phase. **T4.1 and the Linux x86_64 portion of T4.2 are complete. T4.2
+remains current because Windows execution was explicitly deferred while no
+Windows environment is available.** The project owner selected BSL-1.0 for
+Templarity-created material and adopted the permissive contribution policy in
+`CONTRIBUTING.md`. Stable ABI, release compatibility, and SONAME/SOVERSION
+policy remain open; neither the T4.1 install tree nor T4.2 candidate archives
+decide or imply them.
 
 Planning estimate: three to four focused implementation sessions.
 
@@ -1638,9 +1666,13 @@ Planning estimate: three to four focused implementation sessions.
    strict independent C11/C++17 consumers after moving each install tree to a
    different absolute prefix. The exact install inventory is the native
    library, public header, and CMake config/version/export files only.
-2. **Current next task (T4.2):** after the required project license and
-   contribution-policy decision, produce and qualify native-only packages,
-   including the Windows deployment that has no Python dependency.
+2. **Current (T4.2):** BSL-1.0, the contribution policy, standard CPack
+   generation, and Linux x86_64 native-only static/shared TGZ qualification are
+   complete. The candidate names are
+   `templarity-0.1.0-linux-x86_64-static.tar.gz` and
+   `templarity-0.1.0-linux-x86_64-shared.tar.gz`; they are not a stable naming
+   policy. Native Windows x86_64 static/shared package build, extraction, and
+   execution remain deferred and unqualified.
 3. Produce separately versioned worker and development-validator/fixture
    packages with dependency locks, license files, attribution, `NOTICE`, and
    SBOM/provenance material.
@@ -1680,6 +1712,18 @@ being absorbed into these estimates.
 - The T4.1 CMake project/package version remains `0.1.0`, its imported target
   is `Templarity::templarity`, and versioned consumers are guaranteed only
   `0.1.0 EXACT` before stable compatibility policy is decided.
+- Templarity-created source, public headers, build definitions, documentation,
+  tests, and qualification tooling use the Boost Software License 1.0
+  (`BSL-1.0`) with the copyright notice `Copyright (c) 2026 Naoki Shibata and
+  Templarity contributors`.
+- Contributions require no CLA, assignment, mandatory DCO/sign-off, separate
+  patent agreement, bot, or provenance service. Contributors retain copyright,
+  represent their right to submit, and license accepted contributions under
+  BSL-1.0; third-party and model material remains subject to its separate
+  provenance and license policy.
+- T4.2 candidate archives use standard CPack Archive generation. Linux x86_64
+  static/shared TGZ packages are qualified; the original Windows x86_64
+  static/shared ZIP portion remains unqualified until it is actually executed.
 - Python is optional rather than a mandatory renderer or Vulformer runtime
   dependency.
 - One renderer API supports verified native execution and optional Python
@@ -1724,10 +1768,8 @@ being absorbed into these estimates.
 
 ## 18. Open decisions
 
-- Final release package/archive and library artifact names beyond the current
-  T4.1 candidate `templarity` install target.
-- Templarity's own source license and contribution policy. Template-source
-  eligibility is separately fixed by Section 7.4.
+- Final release package/archive and library artifact names beyond the T4.2
+  candidate qualification names.
 - Stable ABI declaration, future-version compatibility, and
   SONAME/SOVERSION policy.
 - Initial template families and per-formatter supported capability sets.
