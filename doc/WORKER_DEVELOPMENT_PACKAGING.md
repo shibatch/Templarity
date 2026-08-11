@@ -69,6 +69,8 @@ performs no network access, rejects non-regular inputs, writes deterministic
 regular-file-only archives without overwriting an existing output, and
 publishes no partial output on failure. Acquisition is a separate explicit
 `pip download --require-hashes` and exact-source checkout phase.
+Generated worker and Transformers wheels use the descriptor's fixed
+`SOURCE_DATE_EPOCH`; the provenance records that build input.
 
 The bundle manifest covers every regular member except itself and the
 provenance record, avoiding circular identities. Wheel projects, the

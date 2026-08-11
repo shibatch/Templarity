@@ -596,7 +596,11 @@ def provenance_record(
         "trust_limitation": "distribution and reproducibility evidence; not a signature, independent trust authority, runtime authority, or registry authority",
         "source_git": {"repository": "https://github.com/templarity/Templarity.git", "commit": commit, "tree": tree},
         "package": {"name": package, "version": version, "platform": platform},
-        "build_environment": {"python": sys.version.split()[0], "implementation": sys.implementation.name, "os": "linux", "architecture": "x86_64"},
+        "build_environment": {
+            "python": sys.version.split()[0], "implementation": sys.implementation.name,
+            "os": "linux", "architecture": "x86_64",
+            "source_date_epoch": inputs["source_date_epoch"],
+        },
         "build_tools": inputs["build_tools"], "input_descriptor": {**artifact(INPUTS_PATH, "packaging/t4.3/package-inputs.json")},
         "transformers_source": inputs["transformers"], "generated_wheels": wheels,
         "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(), "build_commands": commands,
@@ -687,7 +691,9 @@ def assemble_worker(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
         manifest_bytes = canonical_json(manifest); write_new(scratch / MANIFEST, manifest_bytes)
         provenance = provenance_record("templarity-worker", inputs["package_version"], inputs["platform"], manifest_bytes, inputs, generated_records, [
             "pip download --no-deps --require-hashes -r frozen-runtime-requirements", "git fetch exact Transformers commit and verify tree",
-            "pip wheel --no-index --no-deps --no-build-isolation exact Transformers source", "pip wheel --no-index --no-deps --no-build-isolation worker/", "python tools/t4_3/package_bundles.py assemble-worker ...",
+            f"SOURCE_DATE_EPOCH={inputs['source_date_epoch']} pip wheel --no-index --no-deps --no-build-isolation exact Transformers source",
+            f"SOURCE_DATE_EPOCH={inputs['source_date_epoch']} pip wheel --no-index --no-deps --no-build-isolation worker/",
+            "python tools/t4_3/package_bundles.py assemble-worker ...",
         ])
         provenance["worker_implementation_identity"] = read_json(ROOT / "worker/package-manifest.json")["worker_implementation_identity"]
         provenance["reference_environment_identity"] = read_json(ROOT / "worker/package-manifest.json")["reference_environment_identity"]

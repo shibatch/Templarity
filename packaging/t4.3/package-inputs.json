@@ -3,6 +3,7 @@
   "package_version": "0.1.0",
   "platform": "linux-x86_64-cpython314",
   "python": "3.14.4",
+  "source_date_epoch": 946684800,
   "profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
   "transformers": {
     "repository": "https://github.com/huggingface/transformers.git",

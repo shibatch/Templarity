@@ -2351,3 +2351,10 @@ creating bytecode, `git diff --check` passed, the Git-evidence shim returned
 clean results for all three query forms, and a one-byte scratch-tree mutation
 was rejected. Complete rebuilt-archive and repository-free qualification is
 recorded in the next entry.
+
+During reacquisition, an initial wheel build without a fixed timestamp
+produced different wheel hashes from the preceding run. To preserve T4.3's
+existing reproducibility objective, I added `SOURCE_DATE_EPOCH=946684800` as
+an explicit package-input and provenance value and rebuilt both generated
+wheels with it. The unqualified timestamp-dependent scratch wheels were not
+used for archive assembly.
