@@ -17,8 +17,10 @@ The worker archive contains the unchanged `templarity-worker` 0.1.0 wheel, a
 new wheel built offline from exact Transformers commit
 `b3a36037d3feb22e3f0174b3dd4248fcc0f0f722` and tree
 `28cbc41359c860a1e1727958ca5037d2abf3a01b`, and the exact 28 runtime wheels
-from the frozen profile lock. Its generated `pip --require-hashes` lock closes
-the 30-wheel install inventory. It also contains applicable license files,
+from the frozen profile lock. Its generated `worker-requirements.txt` lock
+closes the 30-wheel installed-worker inventory; the companion
+`reference-requirements.txt` closes the exact 29-wheel frozen reference
+environment without installing the worker distribution. It also contains applicable license files,
 attribution and NOTICE status, an SPDX 2.3 JSON SBOM, an unsigned provenance
 record, and a closed member manifest.
 

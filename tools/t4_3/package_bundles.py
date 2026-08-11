@@ -515,6 +515,12 @@ def assemble_worker(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
         for record in sorted(records + generated_records, key=lambda item: item["normalized_name"]):
             lock_lines.append(f"{record['name']}=={record['version']} --hash=sha256:{record['sha256']}")
         write_new(scratch / "requirements/worker-requirements.txt", ("\n".join(lock_lines) + "\n--only-binary=:all:\n").encode())
+        reference_records = records + [transformer_record]
+        reference_lines = [
+            f"{record['name']}=={record['version']} --hash=sha256:{record['sha256']}"
+            for record in sorted(reference_records, key=lambda item: item["normalized_name"])
+        ]
+        write_new(scratch / "requirements/reference-requirements.txt", ("\n".join(reference_lines) + "\n--only-binary=:all:\n").encode())
         write_new(scratch / "README.md", worker_readme(args.output.name))
         write_new(scratch / "third-party-components.json", canonical_json({"schema": "templarity.t4.3-third-party-components.v1", "components": components}))
         namespace_seed = hashlib.sha256("".join(item["sha256"] for item in records + generated_records).encode()).hexdigest()

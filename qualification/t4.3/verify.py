@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -53,15 +54,27 @@ def replace(entries, suffix: str, transform):
 
 
 def negatives(source: Path, scratch: Path) -> int:
-    entries = archive_entries(source)
-    root = entries[0][0].split("/", 1)[0]
-    manifest_entry = next(item for item in entries if item[0].endswith("/bundle-manifest.json"))
-    manifest = json.loads(manifest_entry[1]); victim = manifest["members"][0]["path"]
+    del source
+    root = "synthetic"
+    payloads = {
+        "licenses/example/LICENSE": b"MIT\n", "payload.txt": b"payload\n",
+        "third-party-components.json": packages.canonical_json({"components": [{"name": "example", "license_files": [{"bundle_path": "licenses/example/LICENSE", "sha256": hashlib.sha256(b"MIT\n").hexdigest()}]}]}),
+        "sbom.spdx.json": packages.canonical_json({"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "packages": [{"name": "example"}]}),
+    }
+    manifest = {"package": "synthetic", "version": "1", "members": [
+        {"path": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "mode": "0644"}
+        for name, data in sorted(payloads.items())
+    ]}
+    manifest_bytes = packages.canonical_json(manifest)
+    payloads["bundle-manifest.json"] = manifest_bytes
+    payloads["provenance.json"] = packages.canonical_json({"manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest()})
+    entries = [(f"{root}/{name}", data, 0o644, "file") for name, data in sorted(payloads.items())]
+    victim = "payload.txt"
     cases = []
     cases.append([item for item in entries if item[0] != f"{root}/{victim}"])
     cases.append(entries + [(f"{root}/unexpected", b"x", 0o644, "file")])
     cases.append(replace(entries, "/" + victim, lambda data: data + b"x"))
-    license_path = next(item["bundle_path"] for item in json.loads(next(x[1] for x in entries if x[0].endswith("/third-party-components.json")))["components"][0]["license_files"])
+    license_path = "licenses/example/LICENSE"
     cases.append([item for item in entries if item[0] != f"{root}/{license_path}"])
     cases.append(replace(entries, "/sbom.spdx.json", lambda _data: b'{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","packages":[]}\n'))
     cases.append(entries + [entries[0]])
