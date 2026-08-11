@@ -14,10 +14,12 @@ T3 is complete: the public `AllowPython` path is qualified against the retained
 27-case Mistral/Mixtral evidence. T4.1 is complete: static and shared native
 install trees are qualified through relocated independent C11/C++ consumers.
 The project owner selected BSL-1.0 for Templarity-created material and adopted
-the contribution policy in `CONTRIBUTING.md`. T4.2 Linux x86_64 native-only
-static/shared archive qualification is complete. Windows execution was
-explicitly deferred because no Windows environment is currently available, so
-T4.2 remains the current phase and is not complete across its original matrix.
+the contribution policy in `CONTRIBUTING.md`. T4.2 native-only package
+qualification is complete through the Linux x86_64 static/shared archives, and
+T4.3 worker/development package qualification is the current next task.
+Windows build, package, extraction, PE, and runtime qualification have not been
+performed. By project-owner decision, Windows support belongs to a future
+Windows integration phase coordinated with Vulformer rather than to T4.2.
 
 The renderer is developed, versioned, tested, packaged, and released as a
 project independent of Vulformer. Vulformer may consume a released Templarity
@@ -103,8 +105,11 @@ historical result; the two license files are an intentional T4.2 addition.
 The extracted Linux packages are qualified through the independent strict
 C11/C++17 consumer. They contain no Python, worker, fixture/evidence, model
 material, development test, internal source, formatter, or accepted registry
-entry. Windows archive execution remains unqualified and no Windows result is
-claimed.
+entry. Windows build, archive, extraction, PE, and runtime execution remain
+unqualified and no Windows result is claimed. That support is assigned to the
+future Windows integration phase coordinated with Vulformer, not to T4.2. The
+portable intent of the CMake/CPack implementation is not qualification evidence
+for Windows.
 
 ### 3.2 Verified registry
 
@@ -1400,7 +1405,9 @@ Integration fixtures compare:
   and T3.5 full behavior against the extracted shared package;
 - Debug and genuine release behavior;
 - sanitizer and concurrent ownership tests;
-- Windows native-only package with no Python dependency;
+- in the future Vulformer integration phase, qualify a Windows native-only
+  package with no Python dependency; portable build intent alone is not
+  Windows qualification;
 - Python-enabled package with separately installed compatible worker;
 - missing worker does not break native rendering;
 - registry and worker version mismatch fail closed.
@@ -1651,13 +1658,16 @@ policy-excluded model.
 
 ### Phase T4: Independent packaging and release
 
-Current phase. **T4.1 and the Linux x86_64 portion of T4.2 are complete. T4.2
-remains current because Windows execution was explicitly deferred while no
-Windows environment is available.** The project owner selected BSL-1.0 for
-Templarity-created material and adopted the permissive contribution policy in
-`CONTRIBUTING.md`. Stable ABI, release compatibility, and SONAME/SOVERSION
-policy remain open; neither the T4.1 install tree nor T4.2 candidate archives
-decide or imply them.
+Current phase. **T4.1 and T4.2 are complete. T4.3 worker/development package
+qualification is the current next task.** T4.2 completion is based on the
+qualified Linux x86_64 static/shared native-only packages. Windows build,
+package, extraction, PE, and runtime qualification were not performed; by
+project-owner decision, Windows support moves to a future integration phase
+coordinated with Vulformer rather than remaining a T4.2 completion condition.
+The project owner selected BSL-1.0 for Templarity-created material and adopted
+the permissive contribution policy in `CONTRIBUTING.md`. Stable ABI, release
+compatibility, and SONAME/SOVERSION policy remain open; neither the T4.1
+install tree nor T4.2 candidate archives decide or imply them.
 
 Planning estimate: three to four focused implementation sessions.
 
@@ -1666,16 +1676,18 @@ Planning estimate: three to four focused implementation sessions.
    strict independent C11/C++17 consumers after moving each install tree to a
    different absolute prefix. The exact install inventory is the native
    library, public header, and CMake config/version/export files only.
-2. **Current (T4.2):** BSL-1.0, the contribution policy, standard CPack
+2. **Complete (T4.2):** BSL-1.0, the contribution policy, standard CPack
    generation, and Linux x86_64 native-only static/shared TGZ qualification are
    complete. The candidate names are
    `templarity-0.1.0-linux-x86_64-static.tar.gz` and
    `templarity-0.1.0-linux-x86_64-shared.tar.gz`; they are not a stable naming
-   policy. Native Windows x86_64 static/shared package build, extraction, and
-   execution remain deferred and unqualified.
-3. Produce separately versioned worker and development-validator/fixture
-   packages with dependency locks, license files, attribution, `NOTICE`, and
-   SBOM/provenance material.
+   policy. Native Windows x86_64 static/shared package build, extraction, PE
+   inspection, and execution were not performed and are not qualified. By
+   project-owner decision, they belong to the future Vulformer integration
+   phase and are not unfinished T4.2 work.
+3. **Current next task (T4.3):** produce separately versioned worker and
+   development-validator/fixture packages with dependency locks, license files,
+   attribution, `NOTICE`, and SBOM/provenance material.
 4. If the release matrix cannot be completed with the packaging sessions, use
    a final session for clean-machine qualification, compatibility review, and
    the first stable C ABI decision.
@@ -1688,6 +1700,8 @@ being absorbed into these estimates.
 ### Phase T5: Vulformer integration
 
 - pin one stable renderer release;
+- qualify Windows x86_64 build, native-only package, extraction, PE surface,
+  and runtime behavior as part of the coordinated Windows host integration;
 - add the thin host adapter;
 - bind authenticated template, render-input normalizer, processor, and
   tokenizer identity;
@@ -1721,9 +1735,11 @@ being absorbed into these estimates.
   represent their right to submit, and license accepted contributions under
   BSL-1.0; third-party and model material remains subject to its separate
   provenance and license policy.
-- T4.2 candidate archives use standard CPack Archive generation. Linux x86_64
-  static/shared TGZ packages are qualified; the original Windows x86_64
-  static/shared ZIP portion remains unqualified until it is actually executed.
+- T4.2 candidate archives use standard CPack Archive generation and are
+  complete through qualified Linux x86_64 static/shared TGZ packages. Windows
+  x86_64 static/shared build, packaging, extraction, PE, and runtime behavior
+  remain unqualified and move to a future Windows integration phase coordinated
+  with Vulformer; portable CMake/CPack intent is not Windows qualification.
 - Python is optional rather than a mandatory renderer or Vulformer runtime
   dependency.
 - One renderer API supports verified native execution and optional Python

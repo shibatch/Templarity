@@ -6,17 +6,18 @@ static and shared archives come from separate build trees.
 
 ## Qualified scope
 
-The following packages were built, extracted, and exercised on Ubuntu Linux
-x86_64:
+T4.2 is complete based on the following packages, which were built, extracted,
+and exercised on Ubuntu Linux x86_64:
 
 - `templarity-0.1.0-linux-x86_64-static.tar.gz`
 - `templarity-0.1.0-linux-x86_64-shared.tar.gz`
 
-Windows x86_64 execution was explicitly left out of this task because no
-Windows environment is available. The CMake install/export boundary remains
-portable, but no Windows archive, MSVC build, PE inspection, or Windows runtime
-result is claimed. T4.2 remains current until that platform work is performed
-or the project owner changes the release matrix.
+Windows x86_64 build, package generation, extraction, PE inspection, and
+runtime execution were not performed and are not qualified. By project-owner
+decision, Windows support is not an unfinished part of T4.2; it moves to a
+future Windows integration phase coordinated with Vulformer. The current CMake
+install/export and CPack logic retain portable intent, but that intent is not
+Windows qualification.
 
 These filenames are qualification names for the T4.2 candidate. They do not
 establish stable release naming, stable ABI, future-version compatibility, or

@@ -3,14 +3,16 @@
 Templarity is an independent, bounded Hugging Face chat-template renderer
 project. Phase T1 reference and registry-candidate tooling, T2.1's native
 build/test skeleton and bounded core interfaces, Phase T3, T4.1 CMake
-install/export qualification, and the Linux portion of T4.2 native-only
-package qualification are complete.
+install/export qualification, and T4.2 native-only package qualification are
+complete. T4.2 is qualified by its Linux x86_64 static/shared packages.
 The retained 27-case T1.2 Mistral/Mixtral evidence is reachable through the
 public `AllowPython` C ABI with the exact separately installed worker. The
-remaining T2 native-formatter work is paused. Windows package qualification
-was explicitly deferred because no Windows execution environment is currently
-available, so T4.2 remains the current phase. No production native formatter
-or accepted native registry entry has been implemented.
+remaining T2 native-formatter work is paused, and T4.3 worker/development
+package qualification is the current next task. Windows build, package,
+extraction, PE, and runtime qualification have not been performed. By
+project-owner decision, Windows support belongs to a future Windows integration
+phase coordinated with Vulformer rather than to T4.2. No production native
+formatter or accepted native registry entry has been implemented.
 
 Project documents:
 

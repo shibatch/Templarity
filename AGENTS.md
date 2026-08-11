@@ -6,7 +6,8 @@ These instructions apply to the entire repository.
 
 Templarity has completed the T1 reference and registry-candidate tooling phase,
 the T2.1 native skeleton, Phase T3, T4.1 CMake install/export qualification,
-and Linux x86_64 T4.2 native-only static/shared package qualification.
+and T4.2 native-only package qualification through Linux x86_64 static/shared
+archives.
 The common bounded request front end,
 immutable requirements, entry-free ProjectDefault registry, renderer lifecycle,
 exact optional worker package and discovery, bounded local process protocol,
@@ -16,10 +17,12 @@ implemented. `CompareWithPython` remains fail-closed before worker startup
 until a native formatter exists. Static and shared native install trees are
 qualified through relocated independent C11/C++ consumers. Templarity-created
 material now uses BSL-1.0 and the contribution policy is recorded in
-`CONTRIBUTING.md`. Windows package execution was explicitly deferred because
-no Windows environment is currently available, so T4.2 remains current rather
-than being marked complete. The remaining T2 native-formatter work stays
-paused.
+`CONTRIBUTING.md`. T4.2 is complete and T4.3 worker/development package
+qualification is the current next task. Windows build, package, extraction,
+PE, and runtime qualification remain unperformed and unqualified; by
+project-owner decision, Windows support moves to a future Windows integration
+phase coordinated with Vulformer rather than remaining part of T4.2. The
+remaining T2 native-formatter work stays paused.
 The repository contains the design
 contract in `doc/PROJECT_PLAN.md`, a portable C++17 core behind the frozen
 candidate C ABI,

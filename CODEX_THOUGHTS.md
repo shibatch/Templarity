@@ -2064,7 +2064,7 @@ policy, final release artifact names, stable ABI and future-version policy, and
 SONAME/SOVERSION compatibility. A redistributable T4.2 package must not be
 created before the license/contribution decision.
 
-## 2026-08-11: Implemented the Linux scope of T4.2 native-only packaging
+## 2026-08-11: Completed T4.2 native-only packaging
 
 The user requested T4.2 from the latest main and explicitly excluded Windows
 work because no Windows environment is currently available. I first stopped
@@ -2156,12 +2156,15 @@ T3 qualification paths were unchanged. Section 19 remained byte-identical
 
 Windows x86_64 static/shared packages, MSVC execution, PE inspection, and
 Windows runtime behavior were not run and are not reported as passing. In
-accordance with the user's scope decision, no Windows CI workflow was added.
-T4.2 therefore remains current rather than being marked complete across its
-original four-package matrix. Stable ABI, final naming, future-version
-compatibility, and SONAME/SOVERSION remain undecided; worker/development
-packages, dependency locks, applicable third-party notices, and SBOM/provenance
-remain T4.3 work.
+accordance with the user scope, no Windows CI workflow was added. A follow-up
+project-owner decision removed Windows support from the T4.2 completion
+conditions and assigned it to a future Windows integration phase coordinated
+with Vulformer. T4.2 is therefore complete based on the qualified Linux x86_64
+static/shared packages, and T4.3 is the current next task. The portable
+CMake/CPack intent is not treated as Windows qualification. Stable ABI, final
+naming, future-version compatibility, and SONAME/SOVERSION remain undecided;
+worker/development packages, dependency locks, applicable third-party notices,
+and SBOM/provenance are T4.3 work.
 
 After recording the archive observations, I confirmed no active process used
 the task scratch. The execution environment rejected direct recursive removal,
@@ -2169,3 +2172,12 @@ so the exact T4.2 build, package, extraction, download, and consumer paths were
 moved to the desktop trash with `gio trash`; nothing matching the task prefix
 remains under `~/tmp/`. Existing reusable environments under `~/venv/` and
 unrelated pre-existing build directories were preserved.
+
+The status correction changed documentation only. Production sources, the
+candidate C ABI/header, CMake/CPack implementation, observed Linux package
+identities, frozen artifacts, and Section 19 were unchanged.
+The five requested Markdown files had valid relative links and final newlines,
+and `git diff --check` passed. Section 19 retained SHA-256
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+No build or qualification suite was rerun for this documentation-only status
+decision.
