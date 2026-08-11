@@ -2225,7 +2225,7 @@ entry after they are run.
 
 ### T4.3 qualification and completion
 
-The final candidates were assembled offline from Git commit
+The status-source candidates were assembled offline from Git commit
 `f2314dedd7964eb596cada975e07ee703dd61203` and tree
 `9399b63778dc07cfcace8c6b05c503e5e4234eca`. The worker archive has 89 regular
 members: 30 wheels, two hash-locks, 50 license paths, README, NOTICE,
@@ -2233,7 +2233,9 @@ copyright, third-party ledger, SPDX SBOM, manifest, and provenance. The
 development archive has 235 regular members: a 214-file closed development
 tree, five qualification wheels, seven license paths, README, NOTICE, lock,
 worker dependency, package Git evidence, ledger, SPDX SBOM, manifest, and
-provenance. The final external archive observations were:
+provenance. The following observations were superseded after final self-review
+added archive-verifier cross-checks for the internal locks, wheelhouse, SBOM,
+and required license/NOTICE members:
 
 ```text
 templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
