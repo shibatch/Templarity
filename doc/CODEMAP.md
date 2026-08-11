@@ -35,3 +35,10 @@ EXACT CONFIG REQUIRED)`, the exported target, and the public header. Its strict
 C11 test exercises entry-free renderer creation, NativeOnly failure atomicity,
 registry identity, and handle cleanup; its C++17 test independently compiles,
 links, and runs. Both verify the static/shared compile-definition boundary.
+
+`tools/t4_3/package_bundles.py` is offline distribution tooling rather than a
+native production module. It assembles and verifies the independently
+versioned worker and development candidate archives from explicit exact inputs.
+`tools/t4_3/qualify_development_bundle.py` runs retained qualification from an
+extracted repository-free tree, and `qualification/t4.3/verify.py` exercises
+the closed archive boundary and its focused negative cases.

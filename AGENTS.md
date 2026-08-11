@@ -17,19 +17,24 @@ implemented. `CompareWithPython` remains fail-closed before worker startup
 until a native formatter exists. Static and shared native install trees are
 qualified through relocated independent C11/C++ consumers. Templarity-created
 material now uses BSL-1.0 and the contribution policy is recorded in
-`CONTRIBUTING.md`. T4.2 is complete and T4.3 worker/development package
-qualification is the current next task. Windows build, package, extraction,
+`CONTRIBUTING.md`. T4.2 and T4.3 are complete; T4.4 clean-machine
+qualification, compatibility review, and the first stable C ABI decision are
+the current next task. Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
 phase coordinated with Vulformer rather than remaining part of T4.2. The
 remaining T2 native-formatter work stays paused.
+For the future Vulformer integration, the project-owner decision is to pin an
+exact Templarity Git commit as a submodule and use CMake `add_subdirectory()`.
+Installed config-mode `find_package` remains an independent-consumer boundary,
+not a Vulformer integration condition.
 The repository contains the design
 contract in `doc/PROJECT_PLAN.md`, a portable C++17 core behind the frozen
 candidate C ABI,
 and development-only Python qualification tooling for the frozen reference
 profile and source admission, oracle evidence, identity analysis, candidate
-publication, and worker packaging. The native CMake build has four registered
-CTest smoke/core tests. The retained T1.4 registry candidate still has no
+publication, and qualified worker/development packaging. The native CMake
+build has four registered CTest smoke/core tests. The retained T1.4 registry candidate still has no
 native formatter, accepted-registry status, runtime lookup, or dispatch
 authority.
 

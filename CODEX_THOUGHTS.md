@@ -2181,3 +2181,300 @@ and `git diff --check` passed. Section 19 retained SHA-256
 `ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
 No build or qualification suite was rerun for this documentation-only status
 decision.
+
+## 2026-08-11: T4.3 worker/development candidate packaging implementation
+
+The user requested T4.3 from merged PR #14: independently versioned Linux
+x86_64 / CPython 3.14.4 worker and development-validator/fixture bundles,
+offline qualification, native regressions, documentation, commit, and PR. I
+confirmed `origin/main` at merge commit
+`8910d05363ca470926cc673eb1f27902db75e350`, T4.2 complete, T4.3 current,
+Windows moved to the future Vulformer integration phase, and a clean worktree,
+then created `t4.3-worker-development-packages`.
+
+I acquired the 28 frozen runtime wheels and five frozen T0.3 qualification
+wheels with their existing `--require-hashes` locks. Exact wheel bytes,
+METADATA, RECORD, embedded license files, and NOTICE names were inspected.
+The `mdurl`, `shellingham`, and `tokenizers` wheels omit license files, so I
+authenticated the corresponding official PyPI sdists by exact SHA-256 and
+retained their exact license members; no bundled wheel had an upstream NOTICE.
+All identified dependency licenses permit redistribution, and no custom,
+unknown, or conflicting term blocked packaging.
+
+The official Transformers checkout was authenticated at commit
+`b3a36037d3feb22e3f0174b3dd4248fcc0f0f722`, tree
+`28cbc41359c860a1e1727958ca5037d2abf3a01b`, including the frozen semantic
+source files and Apache-2.0 license. An offline CPython 3.14.4 build environment
+using setuptools 80.9.0, wheel 0.45.1, and packaging 26.2 produced
+`transformers-5.15.0.dev0-py3-none-any.whl` and the unchanged
+`templarity_worker-0.1.0-py3-none-any.whl`. The initial worker build left
+setuptools residue under `worker/`; I verified the exact generated paths and
+moved them to trash. No worker source, worker descriptor, protocol, native
+source, ABI, or frozen T0.1--T1.4 artifact was changed.
+
+I added bounded offline assembly/verification tooling, an explicit dependency
+and license descriptor, focused closed-archive qualification, an extracted
+development-tree driver, and package documentation. The builder hashes large
+artifacts by streaming, selects only fixed repository roots and exact locked
+wheels, rejects non-regular input, writes deterministic regular-file-only
+archives without overwrite, and publishes partial output only under a hidden
+scratch name. Manifests avoid self-reference; SPDX 2.3 JSON and provenance are
+explicitly unsigned evidence rather than runtime or registry authority.
+Qualification and final archive identities are recorded in the following
+entry after they are run.
+
+### T4.3 qualification and completion
+
+The status-source candidates were assembled offline from Git commit
+`f2314dedd7964eb596cada975e07ee703dd61203` and tree
+`9399b63778dc07cfcace8c6b05c503e5e4234eca`. The worker archive has 89 regular
+members: 30 wheels, two hash-locks, 50 license paths, README, NOTICE,
+copyright, third-party ledger, SPDX SBOM, manifest, and provenance. The
+development archive has 235 regular members: a 214-file closed development
+tree, five qualification wheels, seven license paths, README, NOTICE, lock,
+worker dependency, package Git evidence, ledger, SPDX SBOM, manifest, and
+provenance. The following observations were superseded after final self-review
+added archive-verifier cross-checks for the internal locks, wheelhouse, SBOM,
+and required license/NOTICE members:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42619763 bytes
+  sha256:e156395927739c06234916d245db55e1fc2dfed6a20dae1afe54cdf3fd003c4d
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  957456 bytes
+  sha256:5f0a2e8ebefbcb5c6a0a21060824e88235a96f75d64b6cdc8bfe33ff7433e420
+```
+
+The unchanged worker wheel was 8303 bytes with SHA-256
+`af636f2a21329fc40475c1663c7ba2d7a5859f73a1b46bac19699a60380ff28c`.
+The rebuilt Transformers wheel was 12919271 bytes with SHA-256
+`0dde0d2f432d9391b3d5ff221bc5ceb5ce02b33448726600eb773f586e64740b`;
+its four installed semantic source hashes matched the frozen exact commit/tree.
+All 28 runtime and five development wheels matched their frozen filenames,
+versions, sizes, and hashes. The worker third-party ledger retained 29
+components and 49 exact license files; development retained five components
+and five license files. Mistral attribution and recorded upstream-NOTICE
+absence were preserved. `spdx-tools 0.8.5` validated both SPDX 2.3 documents;
+the worker SBOM contained the bundle, the Templarity worker component, and all
+29 third-party wheels, while development recorded its files/dependencies and
+exact external worker dependency.
+
+Fresh reusable CPython 3.14.4 environments were created under `~/venv/`.
+With `PIP_NO_INDEX=1`, both worker/reference locks and the development lock
+installed solely from extracted wheelhouses using `--require-hashes`; installer
+`pip` was then removed. The resulting environments contained exactly 30
+worker, 29 reference, and five development distributions. Wheel RECORDs,
+installed Transformers hashes, and the exact worker-entry-point shebang passed.
+The final installed worker passed T3.3 and T3.5 full with 17 successes, ten
+stable errors, same-session recovery, and entry-free Compare failure.
+
+From the final extracted development archive with no `.git`, the package-aware
+driver passed the T0.1 31-result probe, complete T1.1, T1.2, T1.3, and T1.4,
+all 14 applicable non-status-documentation T0.3 checks, T3.3, and T3.5 full.
+The frozen T1 results included 84/43/52/39 negative cases and 73/118/134/155
+frozen-artifact counts. The T4.3 verifier accepted both closed archives and
+rejected nine focused missing, unexpected, hash, wheel-lock, license, SBOM,
+duplicate, and non-regular cases. Extracted trees contained no `.git`, native
+source/library, build tree, venv, duplicated worker wheelhouse, model assets,
+or generated residue.
+
+Clean Debug static and Release shared CMake builds each passed 4/4 CTests; a
+clean Clang 21 ASan+UBSan static build also passed 4/4. Every CMake build and
+CTest used `tools/run_with_deadline.sh`, and every CTest used
+`-j "$(nproc)" --no-tests=error --output-on-failure`. The shared library
+exported exactly the 16 frozen candidate symbols and had no `libpython`, RPATH,
+or RUNPATH. Regenerated T4.2 static/shared packages retained the exact
+eight-file closed native-only inventory and contained no T4.3 material. Exact
+Git comparison found 190 selected T0.1--T1.4/worker paths byte-identical to
+`origin/main`; Section 19 remained byte-identical at SHA-256
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+
+T4.3 is complete and T4.4 clean-machine qualification, compatibility review,
+and the first stable C ABI decision are current next. Windows remains
+unperformed and unqualified for its future Vulformer integration phase.
+Stable ABI, SONAME/SOVERSION, final release naming, and cross-platform package
+compatibility remain undecided. The generated candidate archives were not
+committed to Git.
+
+Final archive-verifier self-review added direct archive-internal cross-checks
+among primary hash-locks, wheel filenames and manifest hashes, SBOM packages,
+and required license/NOTICE members. After that review, the final archives were
+rebuilt from commit `63744325898326f1b816d99294ff02e8639411ef`, tree
+`300c53921bb5ae3d4ece859f1f090e39d8685e1a`, and the complete SPDX, T4.3
+archive, and extracted-tree qualification was rerun successfully. The final
+external observations, which supersede the staged values above, are:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42619753 bytes
+  sha256:c8b4f76f99cba927a43d174109cd886d793741ee74dc27ea881a2d668bc25b5a
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  959556 bytes
+  sha256:8e7e3d21fa34e7822180b92a036c435e05d1cc2b92fb8eb68f3ca4310df7c8f0
+```
+
+### T4.3 distribution-evidence follow-up
+
+The project owner supplied the PR review in `~/reply202.txt`. It identified
+four blocking distribution-evidence gaps: the repository-free Git shim did
+not compare bytes, the development SPDX external-document reference described
+the worker archive rather than its SBOM, wheel/ledger/SBOM/license correlation
+was not closed, and two of the nine focused negatives depended on an old
+scratch wheel. It also requested clean-worktree provenance, all six T3.3
+Transformers semantic source identities, the settled Templarity copyright,
+and the decided future Vulformer Git-submodule integration.
+
+I replaced the path-only Git evidence with assembly-time identities for every
+Git blob at the three historical verifier baselines and the assembly commit.
+The extracted-tree shim now computes real byte counts and SHA-256 values for
+selected files and implements the exact frozen `diff`, `ls-files`, and
+`ls-tree` queries. A one-byte focused mutation must return a dirty diff. The
+builder rejects dirty Templarity and Transformers worktrees, and the
+Transformers descriptor now includes all six source files frozen by T3.3.
+
+The worker dependency record now keeps the archive identity separately from
+the worker SBOM namespace, byte count, and SHA-256. The development SPDX
+external reference uses the actual namespace and SBOM-byte digest. Archive
+verification closes exact wheel, third-party ledger, SPDX purl, artifact,
+version, byte count, SHA-256, license expression, and license-path
+correlation. The focused inventory is always exactly nine categories and
+obtains its real wheel from the supplied development archive; it includes
+self-consistent ledger/SBOM changes and the baseline byte mutation. SBOM
+Templarity entries use the settled copyright text.
+
+Documentation now records that Vulformer will pin an exact Templarity Git
+commit as a submodule and use CMake `add_subdirectory()`, while installed
+config-mode `find_package` remains available to independent consumers. Initial
+static verification compiled all three Python files from source without
+creating bytecode, `git diff --check` passed, the Git-evidence shim returned
+clean results for all three query forms, and a one-byte scratch-tree mutation
+was rejected. Complete rebuilt-archive and repository-free qualification is
+recorded in the next entry.
+
+During reacquisition, an initial wheel build without a fixed timestamp
+produced different wheel hashes from the preceding run. To preserve T4.3's
+existing reproducibility objective, I added `SOURCE_DATE_EPOCH=946684800` as
+an explicit package-input and provenance value and rebuilt both generated
+wheels with it. The unqualified timestamp-dependent scratch wheels were not
+used for archive assembly.
+
+The first repository-free rerun passed T0.1 and T1.1--T1.4, then exposed that
+the T0.3 verifier has its own historical Git baseline at
+`c039da48eeee04293f906b1ead55add8c56060fb`. The old unconditional-success
+shim had hidden this fourth baseline. I added its complete Git-blob inventory;
+no frozen verifier or artifact was changed.
+
+The final candidates were assembled twice, byte-for-byte identically, from
+commit `e9dd1c0cdc9dfba1593613f0ecb70522b4a4e7ad` and tree
+`e19240416cc13c31300255213c4102ce0da73e58`. The Git evidence contains the
+assembly commit plus all four historical baselines, with 247, 46, 77, 131,
+and 178 Git-blob records respectively. The fixed timestamp also made two
+independent builds of both generated wheels byte-identical:
+
+```text
+templarity_worker-0.1.0-py3-none-any.whl
+  8303 bytes
+  sha256:be8fce7a1ab9f8119bc508a8b7b20c92ad10f02a2ad4b11c87563ce751f526aa
+transformers-5.15.0.dev0-py3-none-any.whl
+  12919271 bytes
+  sha256:91bf0e23cc67d67169e79185ed5a0c1c918cdd8dd6a80c1bf8399194e675197e
+```
+
+The final external archive observations are:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42620655 bytes, 89 members
+  sha256:8c7a06cb56c3cc582c48ad23d8c9be7f8cdb89e49f5430dd8b35bb8fc7e42011
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  1013435 bytes, 235 members
+  sha256:d593a7b3d723940c937d3851266d871dfac6887421f003233f42d8c09fc37fa1
+```
+
+The worker SBOM is 29645 bytes with SHA-256
+`3d6643b3d8270a2376eef152af5411d89157738ad6affc5987d872e9707ca324`;
+the development external-document reference and separate worker dependency
+record reproduce that SBOM identity and the archive identity exactly.
+`spdx-tools` 0.8.5 validated both SPDX 2.3 documents. Archive qualification
+accepted both positives and rejected all nine required negative categories.
+
+I installed the final wheelhouses offline with `--require-hashes` into three
+new reusable CPython 3.14.4 environments under `~/venv/`, then removed the
+bootstrap installer. They contain exactly 30 worker, 29 reference, and five
+validator distributions and no `pip` distribution. The first probe attempt
+before removing bootstrap `pip` correctly differed from the frozen environment
+inventory; after removal it matched the frozen output identity. This was an
+environment-reconstruction correction, not a contract change.
+
+A fresh Release shared CMake build under `~/tmp/` passed all four CTests using
+`tools/run_with_deadline.sh` and
+`ctest -j "$(nproc)" --no-tests=error --output-on-failure`. Against that
+library and the fresh installed worker, the repository-free driver passed the
+T0.1 31-result probe, full T1.1--T1.4 qualification, all 14 selected T0.3
+checks, T3.3, and T3.5 full with 17 successes and ten stable errors. Frozen
+negative counts remained 84/43/52/39. Final Python source compilation,
+Markdown links/final newlines, focused diff review, and `git diff --check`
+were also checked before updating the PR.
+
+### T4.3 archive-pair correlation follow-up
+
+The project owner supplied the next review in `~/reply204.txt`. The prior
+follow-up had closed each archive internally, but it did not compare the
+development dependency identities with the actual worker archive passed to
+qualification. It also omitted direct license and attribution checks for the
+project-owned `templarity-worker` SPDX component because that wheel is
+intentionally outside the third-party ledger.
+
+I added a pair verifier that inspects each supplied archive once and compares
+the development dependency record with the actual worker archive name, byte
+count, SHA-256, SBOM namespace, SBOM byte count, and SBOM SHA-256. The existing
+development provenance copy and SPDX external reference must match the same
+record. Individual worker verification now directly fixes the bundle and
+worker SPDX package name/version, exact purl, BSL-1.0 expressions, settled
+Templarity copyright, checksum, and exact retained license path.
+
+The focused inventory remains nine categories. Its prior external-reference
+case is now a synchronized replacement of the development dependency,
+provenance, and SPDX reference which passes individual development archive
+validation but must fail pair validation. The SBOM category retains the
+third-party checksum/license mutations and additionally rejects independent
+worker name, purl-version, GPL-license, copyright, and empty-attribution
+mutations. Initial source compilation and `git diff --check` passed. Final
+archive identities and complete rerun results follow after clean assembly.
+
+The first reacquisition command revealed that pip still created an ephemeral
+wheel cache under `/tmp/` when only `PIP_NO_CACHE_DIR=1` was set. Pip removed
+that cache itself, and I discarded the associated downloaded/generated wheel
+inputs. I repeated the complete wheel acquisition and build with
+`TMPDIR=/home/codex/tmp/templarity-t4.3-reply204/pip-tmp`; the final archive
+inputs therefore used only the permitted scratch hierarchy.
+
+The final candidates were assembled twice, byte-for-byte identically, from
+commit `bc8f30b70bcc254e47a19d05ff799e17d1e49cd3` and tree
+`5b0fc0eb6fa962908a37a962d586cf935e863c1c`:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42620661 bytes, 89 members
+  sha256:4b653d3889dfa4ad3a8702af7a053111de01e8f0a0eb2ba279be9987319bdde9
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  1015172 bytes, 235 members
+  sha256:d0f6ad37ed7b4d4625a78ebc347f2048dc250163d98371c0da95a65eaf6cdb7b
+```
+
+The worker SBOM remains 29645 bytes and now has SHA-256
+`6ae99ffe71efe87f08e37dab6f458e49bf9896230eaf5d32dc91ad23ceae659e`.
+The development dependency, provenance, and SPDX external reference match
+that identity and the actual worker archive identity above. Direct inspection
+confirmed the exact worker name/version/purl, BSL-1.0 expressions, settled
+copyright, and `licenses/templarity/LICENSE_1_0.txt` attribution path.
+
+`spdx-tools` 0.8.5 validated both final SPDX documents. Pair verification and
+the T4.3 focused qualification passed both archives and all nine negative
+categories, including the synchronized wrong-pair case and each project-owned
+worker metadata mutation. A fresh Release shared CMake build passed 4/4 CTests
+using the deadline wrapper and required parallel CTest options. The extracted
+repository-free driver passed T0.1, full T1.1--T1.4, all 14 selected T0.3
+checks, T3.3, and T3.5 full with 17 successes and ten errors. The retained
+84/43/52/39 negative counts and all frozen-artifact counts were unchanged.
