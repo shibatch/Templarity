@@ -95,6 +95,9 @@ mutations, and the Git-baseline byte mutation. It obtains its wheel test input
 from the supplied development archive. The extracted-tree driver is
 [`qualify_development_bundle.py`](../tools/t4_3/qualify_development_bundle.py).
 
-Stable ABI, SONAME/SOVERSION, compatibility policy, and final release naming
-remain T4.4 decisions. T4.4 clean-machine qualification, compatibility review,
-and the first stable C ABI decision are the current next task.
+T4.4 subsequently adopted native release `1.0.0`, stable C ABI v1,
+`SOVERSION 1`, and same-major native CMake compatibility. Those decisions do
+not change, rebuild, or relabel these independently versioned `0.1.0` worker
+and development packages. Final archive naming beyond the qualified names
+remains a release decision. Independent clean Linux x86_64 qualification is
+the only open T4.4 portion.

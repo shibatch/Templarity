@@ -17,9 +17,12 @@ implemented. `CompareWithPython` remains fail-closed before worker startup
 until a native formatter exists. Static and shared native install trees are
 qualified through relocated independent C11/C++ consumers. Templarity-created
 material now uses BSL-1.0 and the contribution policy is recorded in
-`CONTRIBUTING.md`. T4.2 and T4.3 are complete; T4.4 clean-machine
-qualification, compatibility review, and the first stable C ABI decision are
-the current next task. Windows build, package, extraction,
+`CONTRIBUTING.md`. T4.2 and T4.3 are complete. T4.4 adopted native release
+`1.0.0`, stable C ABI v1, `SOVERSION 1`, same-major installed-package
+compatibility, and the isolated Git-submodule/`add_subdirectory()` boundary.
+Its locally available qualification is complete; qualification in an actually
+independent clean Linux x86_64 environment remains the only open T4.4 portion
+and the current next task. Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
 phase coordinated with Vulformer rather than remaining part of T4.2. The
@@ -30,7 +33,7 @@ Installed config-mode `find_package` remains an independent-consumer boundary,
 not a Vulformer integration condition.
 The repository contains the design
 contract in `doc/PROJECT_PLAN.md`, a portable C++17 core behind the frozen
-candidate C ABI,
+candidate now adopted unchanged as stable C ABI v1,
 and development-only Python qualification tooling for the frozen reference
 profile and source admission, oracle evidence, identity analysis, candidate
 publication, and qualified worker/development packaging. The native CMake
@@ -45,7 +48,7 @@ authority.
 - the renderer's responsibility and host boundary;
 - compatibility profiles, template identity, and fail-closed dispatch;
 - structured request, result, tokenization, and fallback contracts;
-- the candidate C ABI v1 and managed-worker protocol;
+- the stable C ABI v1 and managed-worker protocol;
 - implementation phases and unresolved decisions; and
 - the supportability audit and its evidence.
 
@@ -53,6 +56,8 @@ authority.
 contract. `doc/ERROR_ABI_WORKER_CONTRACT.md` is the frozen normative T0.3
 error, candidate ABI, lifecycle, limits, fallback, and managed-worker
 contract. Do not duplicate or weaken either contract in implementation notes.
+`doc/ABI_COMPATIBILITY.md` records the stable native 1.x compatibility and
+SONAME policy without changing that historical T0.3 contract.
 
 Before changing a contract or adding implementation, inspect every affected
 section of that document. Update all sections that express the changed rule,

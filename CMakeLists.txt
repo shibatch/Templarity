@@ -1,17 +1,44 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(Templarity
-  VERSION 0.1.0
+  VERSION 1.0.0
   DESCRIPTION "Bounded native chat-template rendering library"
-  LANGUAGES C CXX
+  LANGUAGES CXX
 )
 
-include(CTest)
-include(GNUInstallDirs)
-include(CMakePackageConfigHelpers)
 find_package(Threads REQUIRED)
 
 option(TEMPLARITY_BUILD_SHARED "Build Templarity as a shared library" OFF)
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  set(TEMPLARITY_IS_TOP_LEVEL ON)
+  include(CTest)
+  set(TEMPLARITY_BUILD_TESTS_DEFAULT "${BUILD_TESTING}")
+  set(TEMPLARITY_ENABLE_INSTALL_DEFAULT ON)
+  set(TEMPLARITY_ENABLE_PACKAGING_DEFAULT ON)
+else()
+  set(TEMPLARITY_IS_TOP_LEVEL OFF)
+  set(TEMPLARITY_BUILD_TESTS_DEFAULT OFF)
+  set(TEMPLARITY_ENABLE_INSTALL_DEFAULT OFF)
+  set(TEMPLARITY_ENABLE_PACKAGING_DEFAULT OFF)
+endif()
+option(TEMPLARITY_BUILD_TESTS "Build Templarity's internal tests"
+       "${TEMPLARITY_BUILD_TESTS_DEFAULT}")
+option(TEMPLARITY_ENABLE_INSTALL "Enable Templarity install rules"
+       "${TEMPLARITY_ENABLE_INSTALL_DEFAULT}")
+option(TEMPLARITY_ENABLE_PACKAGING "Enable Templarity CPack targets"
+       "${TEMPLARITY_ENABLE_PACKAGING_DEFAULT}")
+unset(TEMPLARITY_BUILD_TESTS_DEFAULT)
+unset(TEMPLARITY_ENABLE_INSTALL_DEFAULT)
+unset(TEMPLARITY_ENABLE_PACKAGING_DEFAULT)
+
+if(TEMPLARITY_ENABLE_PACKAGING AND NOT TEMPLARITY_ENABLE_INSTALL)
+  message(FATAL_ERROR "TEMPLARITY_ENABLE_PACKAGING requires TEMPLARITY_ENABLE_INSTALL")
+endif()
+if(TEMPLARITY_ENABLE_INSTALL)
+  include(GNUInstallDirs)
+  include(CMakePackageConfigHelpers)
+endif()
+
 set(TEMPLARITY_TEST_WORKER_EXECUTABLE "" CACHE FILEPATH
     "Exact worker executable used by the optional native/worker integration test")
 
@@ -73,55 +100,63 @@ if(TEMPLARITY_BUILD_SHARED)
     target_link_options(templarity PRIVATE
       "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/templarity.exports.map")
   endif()
+  set_target_properties(templarity PROPERTIES
+    VERSION "${PROJECT_VERSION}"
+    SOVERSION 1
+  )
 endif()
 
-set(TEMPLARITY_INSTALL_CMAKEDIR
-  "${CMAKE_INSTALL_LIBDIR}/cmake/Templarity")
-set(TEMPLARITY_CONFIG_NEEDS_THREADS ON)
-if(TEMPLARITY_BUILD_SHARED)
-  set(TEMPLARITY_CONFIG_NEEDS_THREADS OFF)
+if(TEMPLARITY_ENABLE_INSTALL)
+  set(TEMPLARITY_INSTALL_CMAKEDIR
+    "${CMAKE_INSTALL_LIBDIR}/cmake/Templarity")
+  set(TEMPLARITY_CONFIG_NEEDS_THREADS ON)
+  if(TEMPLARITY_BUILD_SHARED)
+    set(TEMPLARITY_CONFIG_NEEDS_THREADS OFF)
+  endif()
+
+  configure_package_config_file(
+    cmake/TemplarityConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
+    INSTALL_DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
+  )
+  write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+  )
+
+  install(TARGETS templarity
+    EXPORT TemplarityTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+  )
+  install(FILES include/templarity/templarity.h
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/templarity"
+  )
+  install(EXPORT TemplarityTargets
+    FILE TemplarityTargets.cmake
+    NAMESPACE Templarity::
+    DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
+  )
+  install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
+    DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
+  )
+  install(FILES LICENSE_1_0.txt COPYRIGHT.txt
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
+  )
 endif()
-
-configure_package_config_file(
-  cmake/TemplarityConfig.cmake.in
-  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
-  INSTALL_DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
-)
-write_basic_package_version_file(
-  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
-  VERSION "${PROJECT_VERSION}"
-  COMPATIBILITY ExactVersion
-)
-
-install(TARGETS templarity
-  EXPORT TemplarityTargets
-  ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-  LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
-  RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
-)
-install(FILES include/templarity/templarity.h
-  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/templarity"
-)
-install(EXPORT TemplarityTargets
-  FILE TemplarityTargets.cmake
-  NAMESPACE Templarity::
-  DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
-)
-install(FILES
-  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
-  "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
-  DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
-)
-install(FILES LICENSE_1_0.txt COPYRIGHT.txt
-  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
-)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(templarity PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
   target_compile_options(templarity_core_objects PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 endif()
 
-if(BUILD_TESTING)
+if(TEMPLARITY_BUILD_TESTS)
+  enable_language(C)
+  enable_testing()
   if(UNIX)
     add_executable(templarity_mock_worker tests/mock_worker.cpp)
     target_compile_features(templarity_mock_worker PRIVATE cxx_std_17)
@@ -182,33 +217,35 @@ if(BUILD_TESTING)
   add_test(NAME TemplarityCppLinkedSmoke COMMAND templarity_cpp_smoke)
 endif()
 
-string(TOLOWER "${CMAKE_SYSTEM_NAME}" TEMPLARITY_PACKAGE_SYSTEM)
-string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" TEMPLARITY_PACKAGE_ARCHITECTURE)
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
-  set(TEMPLARITY_PACKAGE_ARCHITECTURE "x86_64")
-endif()
-if(WIN32)
-  set(TEMPLARITY_PACKAGE_SYSTEM "windows")
-  set(CPACK_GENERATOR ZIP)
-else()
-  set(CPACK_GENERATOR TGZ)
-endif()
+if(TEMPLARITY_ENABLE_PACKAGING)
+  string(TOLOWER "${CMAKE_SYSTEM_NAME}" TEMPLARITY_PACKAGE_SYSTEM)
+  string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" TEMPLARITY_PACKAGE_ARCHITECTURE)
+  if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
+    set(TEMPLARITY_PACKAGE_ARCHITECTURE "x86_64")
+  endif()
+  if(WIN32)
+    set(TEMPLARITY_PACKAGE_SYSTEM "windows")
+    set(CPACK_GENERATOR ZIP)
+  else()
+    set(CPACK_GENERATOR TGZ)
+  endif()
 
-set(TEMPLARITY_PACKAGE_LINKAGE static)
-if(TEMPLARITY_BUILD_SHARED)
-  set(TEMPLARITY_PACKAGE_LINKAGE shared)
+  set(TEMPLARITY_PACKAGE_LINKAGE static)
+  if(TEMPLARITY_BUILD_SHARED)
+    set(TEMPLARITY_PACKAGE_LINKAGE shared)
+  endif()
+
+  set(CPACK_PACKAGE_NAME "templarity")
+  set(CPACK_PACKAGE_VENDOR "Templarity contributors")
+  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
+    "Templarity native chat-template renderer (BSL-1.0)")
+  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+  set(CPACK_PACKAGE_FILE_NAME
+    "templarity-${PROJECT_VERSION}-${TEMPLARITY_PACKAGE_SYSTEM}-${TEMPLARITY_PACKAGE_ARCHITECTURE}-${TEMPLARITY_PACKAGE_LINKAGE}")
+  set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE_1_0.txt")
+  set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
+  set(CPACK_MONOLITHIC_INSTALL ON)
+  set(CPACK_SOURCE_GENERATOR "")
+
+  include(CPack)
 endif()
-
-set(CPACK_PACKAGE_NAME "templarity")
-set(CPACK_PACKAGE_VENDOR "Templarity contributors")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
-  "Templarity native chat-template renderer (BSL-1.0)")
-set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-set(CPACK_PACKAGE_FILE_NAME
-  "templarity-${PROJECT_VERSION}-${TEMPLARITY_PACKAGE_SYSTEM}-${TEMPLARITY_PACKAGE_ARCHITECTURE}-${TEMPLARITY_PACKAGE_LINKAGE}")
-set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE_1_0.txt")
-set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
-set(CPACK_MONOLITHIC_INSTALL ON)
-set(CPACK_SOURCE_GENERATOR "")
-
-include(CPack)

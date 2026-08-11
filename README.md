@@ -9,10 +9,13 @@ its Linux x86_64 static/shared packages; T4.3 is qualified on Linux x86_64 with
 external CPython 3.14.4.
 The retained 27-case T1.2 Mistral/Mixtral evidence is reachable through the
 public `AllowPython` C ABI with the exact separately installed worker. The
-remaining T2 native-formatter work is paused, and T4.4 clean-machine
-qualification, compatibility review, and the first stable C ABI decision are
-the current next task. Windows build, package,
-extraction, PE, and runtime qualification have not been performed. By
+remaining T2 native-formatter work is paused. T4.4 adopted native release
+`1.0.0` and the unchanged public C ABI v1 as the first stable ABI, and added
+the Git-submodule/`add_subdirectory()` boundary and local release
+qualification. Independent clean Linux x86_64 qualification remains the only
+open T4.4 portion because no permitted disposable environment is currently
+available. Windows build, package, extraction, PE, and runtime qualification
+have not been performed. By
 project-owner decision, Windows support belongs to a future Windows integration
 phase coordinated with Vulformer rather than to T4.2. No production native
 formatter or accepted native registry entry has been implemented.
@@ -27,7 +30,8 @@ Project documents:
 - [T0.2 contract manifest](contracts/t0.2/contract-manifest.json)
 - [T0.2 logical bounds](contracts/t0.2/bounds.json)
 - [Frozen T0.3 error, ABI, and worker contract](doc/ERROR_ABI_WORKER_CONTRACT.md)
-- [Candidate public C header](include/templarity/templarity.h)
+- [Stable native ABI compatibility policy](doc/ABI_COMPATIBILITY.md)
+- [Public C header](include/templarity/templarity.h)
 - [T0.3 contract manifest](contracts/t0.3/contract-manifest.json)
 - [T1.1 reference and admission tooling](doc/T1_REFERENCE_TOOLING.md)
 - [Historical T1.1 v1 contract manifest](contracts/t1.1/contract-manifest-v1.json)
@@ -57,14 +61,15 @@ tools/run_with_deadline.sh 10m \
   --output-on-failure --no-tests=error
 ```
 
-The candidate native library can also be installed into a local CMake prefix.
+The stable native library can also be installed into a local CMake prefix.
 Static and shared installations must use separate prefixes; set
 `TEMPLARITY_BUILD_SHARED=ON` for the shared form.
 
 ```sh
 tools/run_with_deadline.sh 10m \
   cmake -S . -B build-install -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+  -DCMAKE_BUILD_TYPE=Release -DTEMPLARITY_BUILD_TESTS=OFF \
+  -DTEMPLARITY_ENABLE_PACKAGING=OFF \
   -DCMAKE_INSTALL_PREFIX=/path/to/templarity-prefix
 tools/run_with_deadline.sh 10m cmake --build build-install
 tools/run_with_deadline.sh 10m cmake --install build-install
@@ -76,24 +81,36 @@ An independent consumer needs only the installed package and public target:
 cmake_minimum_required(VERSION 3.16)
 project(TemplarityConsumer LANGUAGES C)
 
-find_package(Templarity 0.1.0 EXACT CONFIG REQUIRED)
+find_package(Templarity 1.0.0 EXACT CONFIG REQUIRED)
 add_executable(consumer main.c)
 target_link_libraries(consumer PRIVATE Templarity::templarity)
 ```
 
 Point `Templarity_DIR` at
 `/path/to/templarity-prefix/lib/cmake/Templarity` when configuring the
-consumer. T4.1 qualified relocated local static and shared install trees with
-six files. T4.2 intentionally adds the applicable license and copyright files,
-making each current Linux archive an eight-file native-only install tree. It
-still does not declare a stable ABI, future-version compatibility, or a
-finalized release artifact name.
+consumer. Native 1.x config-version metadata provides same-major
+compatibility and rejects major 2; exact `1.0.0` lookup remains supported.
+T4.1 qualified relocated local static and shared install trees with six files,
+and the historical T4.2 `0.1.0` packages intentionally added the two license
+files. T4.4 retains eight installed files for static linkage and adds the
+standard `libtemplarity.so` -> `libtemplarity.so.1` ->
+`libtemplarity.so.1.0.0` chain for a ten-member shared tree.
 
 The installed `find_package` path remains supported for independent
 consumers. The project-owner decision for future Vulformer integration is to
 pin an exact Templarity Git commit as a submodule and include it with CMake
 `add_subdirectory()`; installed-package discovery is not a Vulformer
-integration condition.
+integration condition. The intended form is:
+
+```cmake
+add_subdirectory(external/templarity EXCLUDE_FROM_ALL)
+target_link_libraries(vulformer PRIVATE Templarity::templarity)
+```
+
+Static linkage is the integration default. Parent `BUILD_SHARED_LIBS` and
+`BUILD_TESTING` do not enable Templarity shared linkage or tests. A subproject
+must explicitly opt into the narrowly named `TEMPLARITY_BUILD_TESTS`,
+`TEMPLARITY_ENABLE_INSTALL`, or `TEMPLARITY_ENABLE_PACKAGING` facilities.
 
 T4.3's independently versioned worker candidate carries the unchanged worker
 wheel, exact rebuilt Transformers wheel, exact frozen runtime wheelhouse,
@@ -104,22 +121,22 @@ runtime wheels. Neither changes the native-only package or makes Python a
 native dependency. See the
 [worker/development package notes](doc/WORKER_DEVELOPMENT_PACKAGING.md).
 
-Linux x86_64 static and shared candidate archives can be created from separate
+Linux x86_64 static and shared native archives can be created from separate
 Release build trees with the standard CPack Archive generator:
 
 ```sh
 tools/run_with_deadline.sh 10m \
   cmake -S . -B build-package-static -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+  -DCMAKE_BUILD_TYPE=Release -DTEMPLARITY_BUILD_TESTS=OFF \
   -DTEMPLARITY_BUILD_SHARED=OFF
 tools/run_with_deadline.sh 10m cmake --build build-package-static
 tools/run_with_deadline.sh 10m \
   cpack --config build-package-static/CPackConfig.cmake
 ```
 
-The qualified Linux names are
-`templarity-0.1.0-linux-x86_64-static.tar.gz` and
-`templarity-0.1.0-linux-x86_64-shared.tar.gz`. They contain only the native
+The T4.4 Linux names are
+`templarity-1.0.0-linux-x86_64-static.tar.gz` and
+`templarity-1.0.0-linux-x86_64-shared.tar.gz`. They contain only the native
 library, public header, relocatable CMake metadata, `LICENSE_1_0.txt`, and
 `COPYRIGHT.txt`. They do not contain Python, the worker, fixtures, evidence,
 model material, tests, internal source, or an accepted native registry entry.
@@ -134,7 +151,7 @@ not a formatter, tokenizer, or inference integration.
 
 T0.2 freezes the logical request, successful result, host-tokenization,
 normalizer, processor identity, capability, correlation, bounds, and
-host-ownership contracts. T0.3 freezes exact errors, capability bits, the
+host-ownership contracts. T0.3 froze exact errors, capability bits, the then-
 candidate C ABI, ownership/lifecycle/limits, registry configuration, fallback
 observations, and the managed local-worker protocol. T1.1 adds a
 development-only pinned offline reference runner and fail-closed, versioned
@@ -184,8 +201,10 @@ tests, and qualification tooling are licensed under the
 [Boost Software License 1.0](LICENSE_1_0.txt) (`BSL-1.0`). Copyright is stated
 in [COPYRIGHT.txt](COPYRIGHT.txt), and contributions follow
 [CONTRIBUTING.md](CONTRIBUTING.md). This project license does not relicense
-third-party material. Stable ABI, SONAME/SOVERSION compatibility, final release
-naming, and future-version compatibility policy remain undecided.
+third-party material. Final archive naming beyond the qualified names remains a
+release decision. Native `1.0.0` uses stable C ABI v1, same-major 1.x CMake
+compatibility, and shared SONAME/SOVERSION 1 as recorded in the
+[ABI compatibility policy](doc/ABI_COMPATIBILITY.md).
 Model-template material is governed separately by the Apache-2.0-only initial
 allowlist and exact file-level provenance policy in the project plan; Gemma 3
 and Llama 3.x are explicitly excluded from official support.
