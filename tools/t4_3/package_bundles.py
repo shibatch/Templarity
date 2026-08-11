@@ -244,7 +244,7 @@ def spdx_document(
         "licenseConcluded": "BSL-1.0", "licenseDeclared": "BSL-1.0",
         "copyrightText": "Copyright (c) 2026 Templarity contributors",
     }]
-    relationships = []
+    relationships = [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-Bundle"}]
     for index, component in enumerate(components, 1):
         identifier = f"SPDXRef-Dependency-{index}"
         packages.append({
