@@ -4,6 +4,12 @@ This map covers the native Templarity implementation and its direct tests. The
 frozen logical and ABI contracts remain authoritative; this file records source
 ownership rather than duplicating their rules.
 
+Consumer-facing API documentation is in [`C_API.md`](C_API.md), with complete
+external declaration documentation in
+[`C_API_REFERENCE.dox`](C_API_REFERENCE.dox). These source-checkout documents
+summarize the frozen contracts and are not production modules or installed
+native-package members.
+
 | Module | Ownership | Direct tests |
 |---|---|---|
 | `include/templarity/templarity.h` | Stable public C ABI v1, unchanged from the frozen T0.3 candidate | `tests/c11_smoke.c`, `tests/cpp_smoke.cpp`, `tests/abi_tests.cpp`, `qualification/t4.4/abi_layout.c` |

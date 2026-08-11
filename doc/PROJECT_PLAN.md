@@ -20,7 +20,10 @@ T4.3 worker/development package qualification is complete. T4.4 adopted native
 release `1.0.0`, the unchanged public C ABI v1 as the first stable ABI,
 `SOVERSION 1`, same-major CMake compatibility, and the isolated
 Git-submodule/`add_subdirectory()` boundary. The locally available release
-qualification is complete. Qualification in an actually independent clean
+qualification is complete. The T4.4 documentation follow-up adds the
+consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
+[`C_API_REFERENCE.dox`](C_API_REFERENCE.dox) without changing the frozen
+header or normative contracts. Qualification in an actually independent clean
 Linux x86_64 environment remains the only open T4.4 portion because no
 permitted disposable environment is currently available.
 Windows build, package, extraction, PE, and runtime qualification have not been
@@ -792,6 +795,9 @@ contradiction requiring a change and adopted that ABI unchanged as stable C ABI
 v1 for native release `1.0.0`. Release compatibility and the exact 16-symbol
 baseline are recorded separately in
 [`ABI_COMPATIBILITY.md`](ABI_COMPATIBILITY.md).
+The consumer-oriented calling, ownership, lifetime, threading, and error guide
+is [`C_API.md`](C_API.md), and complete documentation is associated with the
+frozen declarations through [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox).
 
 ### 13.1 Common types
 
@@ -1429,6 +1435,10 @@ Integration fixtures compare:
   ABI v1 as stable, set native version `1.0.0` and `SOVERSION 1`, qualify
   same-major installed metadata, and qualify relocated static
   `add_subdirectory()` consumption without leaking tests/install/packaging;
+- **T4.4 API documentation follow-up complete:** document every public handle,
+  value, structure field, and function through external Doxygen plus a strict
+  C11 consumer guide, without modifying the frozen public header or native
+  package inventory;
 - **T4.4 open environment check:** repeat final static/shared artifact
   qualification in an actually independent clean Linux x86_64 environment;
   fresh local directories or environment filtering are not equivalent;
@@ -1732,7 +1742,10 @@ Planning estimate: three to four focused implementation sessions.
    independent users; the decided future Vulformer integration instead pins an
    exact Git submodule commit and uses `add_subdirectory()`. Repeat final
    artifact qualification in an actually independent clean Linux x86_64
-   environment before marking T4.4 and Phase T4 complete.
+   environment before marking T4.4 and Phase T4 complete. The stable API
+   documentation follow-up is complete through [`C_API.md`](C_API.md) and
+   [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox); these source-checkout documents
+   do not change the closed native archive inventory.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional

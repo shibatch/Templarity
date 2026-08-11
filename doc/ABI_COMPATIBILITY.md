@@ -5,6 +5,9 @@ first stable ABI. The T4.4 audit found no defect or contradiction that requires
 changing the candidate ABI frozen by T0.3. Stabilization therefore changes no
 public declaration or observable meaning in
 [`templarity.h`](../include/templarity/templarity.h).
+Consumers should start with the [C API v1 guide](C_API.md); the
+[external Doxygen reference](C_API_REFERENCE.dox) documents every frozen
+declaration without modifying the header.
 
 ## Version identities
 
@@ -32,6 +35,19 @@ extension mechanism exactly as permitted by the frozen contract. Existing
 structure fields and enum values are not removed, reordered, retyped, or
 reinterpreted. A breaking public ABI change requires a new ABI major, a new
 SONAME/SOVERSION, and an explicit project-owner decision.
+
+## API revision policy
+
+A documentation clarification that changes no public declaration or
+externally observable meaning changes neither `TEMPLARITY_API_VERSION` nor
+`TEMPLARITY_ABI_VERSION`. A future source-level public addition must advance
+`TEMPLARITY_API_VERSION` so source consumers can detect the added API. It may
+retain ABI v1 only when the addition is ABI-compatible under the rules above.
+A breaking binary change advances the ABI major and SONAME/SOVERSION.
+
+Native package version, API version, and ABI version are independent and need
+not advance together or have equal numeric values. The worker, compatibility
+profiles, and registry semantics continue to use their own identities.
 
 Installed CMake metadata uses same-major compatibility. Consumers may request
 the release exactly:
