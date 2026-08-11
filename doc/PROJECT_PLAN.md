@@ -11,8 +11,11 @@ profile, T0.2 froze the logical v1 JSON schema family and responsibility
 contract, and T0.3 froze the `templarity_` candidate ABI v1, numeric constants,
 errors, lifecycle, limits, and managed-worker contract.
 T3 is complete: the public `AllowPython` path is qualified against the retained
-27-case Mistral/Mixtral evidence. T4.1 install/export and independent
-package/consumer qualification is the current implementation task.
+27-case Mistral/Mixtral evidence. T4.1 is complete: static and shared native
+install trees are qualified through relocated independent C11/C++ consumers.
+T4.2 native-only package qualification is the current next task, gated before
+redistributable output by the project-owner license and contribution-policy
+decision.
 
 The renderer is developed, versioned, tested, packaged, and released as a
 project independent of Vulformer. Vulformer may consume a released Templarity
@@ -80,6 +83,14 @@ The native runtime contains:
 
 The native runtime itself has no Python, Jinja2, or Transformers link-time
 dependency. It does not embed a Python interpreter.
+
+T4.1 installs the candidate `0.1.0` native library, public header, and
+relocatable CMake package metadata under the standard install directories. The
+exported target is `Templarity::templarity`; a versioned consumer is guaranteed
+only `0.1.0 EXACT` until stable compatibility policy is decided. Static and
+shared install trees are separate. This local install boundary is not a stable
+ABI declaration or redistributable release, and it does not install the worker,
+Python package, fixtures, evidence, model material, or documentation set.
 
 ### 3.2 Verified registry
 
@@ -1354,6 +1365,13 @@ Integration fixtures compare:
   loss/restart, and close/drain transition fixtures;
 - static/shared same-instance ownership and emergency OOM behavior;
 - independent installed C and C++ consumers in T4;
+- **T4.1 complete:** relocate separate static and shared install trees, then
+  configure, build, and run strict C11 and C++17 consumers using only
+  `find_package(Templarity 0.1.0 EXACT CONFIG REQUIRED)` and
+  `Templarity::templarity`;
+- **T4.1 complete:** verify the installed inventory, absence of source/build/
+  staging paths, static dependency resolution, shared-use definition, exact
+  shared exports, and absence of a `libpython` dependency;
 - Debug and genuine release behavior;
 - sanitizer and concurrent ownership tests;
 - Windows native-only package with no Python dependency;
@@ -1510,9 +1528,9 @@ Planning estimate: four focused implementation sessions.
 
 ### Phase T2: First verified native formatters
 
-**Paused after T2.1 while T4.1 packaging qualification is implemented.** T2.2
-and the remaining native-formatter work resume after the independent
-install/export and consumer boundary is qualified.
+**Paused after T2.1 while Phase T4 packaging qualification proceeds.** T2.2
+and the remaining native-formatter work resume after the independent packaging
+boundary is qualified.
 T1.4 candidate publication remains review input and is not an accepted
 registry entry.
 
@@ -1607,15 +1625,22 @@ policy-excluded model.
 
 ### Phase T4: Independent packaging and release
 
-Current phase. **T4.1 install/export and independent package/consumer
-qualification is the next task.**
+Current phase. **T4.1 is complete. T4.2 native-only package qualification is
+the next task.** Before T4.2 creates any redistributable artifact, the project
+owner must decide Templarity's own source license and contribution policy.
+Stable ABI, release compatibility, and SONAME/SOVERSION policy also remain
+open; the T4.1 local install tree does not decide or imply them.
 
 Planning estimate: three to four focused implementation sessions.
 
-1. Add install/export metadata and verify independent native consumers against
-   the candidate ABI and registry.
-2. Produce and qualify native-only packages, including the Windows deployment
-   that has no Python dependency.
+1. **Complete (T4.1):** added standard relocatable CMake install/export
+   metadata for separate static and shared candidate libraries and qualified
+   strict independent C11/C++17 consumers after moving each install tree to a
+   different absolute prefix. The exact install inventory is the native
+   library, public header, and CMake config/version/export files only.
+2. **Current next task (T4.2):** after the required project license and
+   contribution-policy decision, produce and qualify native-only packages,
+   including the Windows deployment that has no Python dependency.
 3. Produce separately versioned worker and development-validator/fixture
    packages with dependency locks, license files, attribution, `NOTICE`, and
    SBOM/provenance material.
@@ -1652,6 +1677,9 @@ being absorbed into these estimates.
 - The renderer is a project independent of Vulformer.
 - The project name is Templarity and the candidate ABI v1 public prefix is
   `templarity_`.
+- The T4.1 CMake project/package version remains `0.1.0`, its imported target
+  is `Templarity::templarity`, and versioned consumers are guaranteed only
+  `0.1.0 EXACT` before stable compatibility policy is decided.
 - Python is optional rather than a mandatory renderer or Vulformer runtime
   dependency.
 - One renderer API supports verified native execution and optional Python
@@ -1696,9 +1724,12 @@ being absorbed into these estimates.
 
 ## 18. Open decisions
 
-- Final package and library artifact names.
+- Final release package/archive and library artifact names beyond the current
+  T4.1 candidate `templarity` install target.
 - Templarity's own source license and contribution policy. Template-source
   eligibility is separately fixed by Section 7.4.
+- Stable ABI declaration, future-version compatibility, and
+  SONAME/SOVERSION policy.
 - Initial template families and per-formatter supported capability sets.
 - Authenticated processor semantic manifests beyond the generic identity and
   media-annotation contract frozen by T0.2.
