@@ -3,10 +3,11 @@
 Templarity is an independent, bounded Hugging Face chat-template renderer
 project. Phase T1 reference and registry-candidate tooling and T2.1's native
 build/test skeleton and bounded core interfaces are complete. The remaining T2
-native-formatter work is paused. T3.1--T3.3 now provide the first integrated,
-single-request Python-worker path; T3.4 lifecycle and concurrency hardening is
-the current next task. No production native formatter or accepted native
-registry entry has been implemented.
+native-formatter work is paused. T3.1--T3.4 now provide the first integrated,
+bounded Python-worker path, including lifecycle, concurrency, deadline, and
+WorkerLost handling; T3.5 fallback/comparison integration is the current next
+task. No production native formatter or accepted native registry entry has
+been implemented.
 
 Project documents:
 
@@ -78,16 +79,18 @@ permits renderer creation while continuing to authorize no native lookup or
 dispatch.
 
 T3 now precedes the remaining T2 work so that a Python-enabled installation can
-become useful before native formatters are available. T3.1--T3.3 add the common
+become useful before native formatters are available. T3.1--T3.4 add the common
 bounded request front end, immutable requirements, entry-free registry,
 renderer lifecycle, exact worker package and deterministic discovery, bounded
 local process/pipe protocol, tuple-specific probe, and the first synchronous
-`AllowPython` render. Rendering requires the separately installed exact worker
-selected through PackageRelative or ExplicitExecutable discovery; an arbitrary
-system Python is never searched or accepted. The executable worker path is
-currently qualified on Linux x86_64. T3.4 remains responsible for complete
-queue/concurrency management, operation deadlines, restart policy, and
-WorkerLost recovery; T2.2 and T2.3 remain paused, not cancelled.
+`AllowPython` render, plus bounded concurrent admission and worker queuing,
+complete monotonic operation deadlines, no-retry WorkerLost invalidation and
+later explicit restart, close-status propagation, result correlation, and
+locale-neutral protocol integers. Rendering requires the separately installed
+exact worker selected through PackageRelative or ExplicitExecutable discovery;
+an arbitrary system Python is never searched or accepted. The executable
+worker path is currently qualified on Linux x86_64. T3.5 is next; T2.2 and T2.3
+remain paused, not cancelled.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

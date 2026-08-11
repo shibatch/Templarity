@@ -74,6 +74,23 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
 endif()
 
 if(BUILD_TESTING)
+  if(UNIX)
+    add_executable(templarity_mock_worker tests/mock_worker.cpp)
+    target_compile_features(templarity_mock_worker PRIVATE cxx_std_17)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+      target_compile_options(templarity_mock_worker PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+    foreach(mock_mode IN ITEMS normal render-block handshake-budget render-budget
+                               render-eof render-invalid render-timeout shutdown-budget
+                               shutdown-eof mode-nonnull mode-one-over)
+      add_custom_command(TARGET templarity_mock_worker POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          $<TARGET_FILE:templarity_mock_worker>
+          $<TARGET_FILE_DIR:templarity_mock_worker>/templarity-mock-${mock_mode})
+    endforeach()
+  endif()
+
   add_executable(templarity_core_tests tests/core_tests.cpp)
   target_compile_features(templarity_core_tests PRIVATE cxx_std_17)
   target_include_directories(templarity_core_tests PRIVATE src)
@@ -91,6 +108,11 @@ if(BUILD_TESTING)
       ${CMAKE_CURRENT_BINARY_DIR}/templarity-worker COPYONLY)
     target_compile_definitions(templarity_abi_tests PRIVATE
       TEMPLARITY_TEST_WORKER_EXECUTABLE="${TEMPLARITY_TEST_WORKER_EXECUTABLE}")
+  endif()
+  if(TARGET templarity_mock_worker)
+    add_dependencies(templarity_abi_tests templarity_mock_worker)
+    target_compile_definitions(templarity_abi_tests PRIVATE
+      TEMPLARITY_MOCK_WORKER="$<TARGET_FILE:templarity_mock_worker>")
   endif()
 
   add_executable(templarity_c11_smoke tests/c11_smoke.c)

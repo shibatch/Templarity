@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -27,12 +28,17 @@ struct templarity_renderer {
   std::condition_variable condition;
   RendererState state = RendererState::kOpen;
   std::size_t admitted_operations = 0;
+  std::size_t active_request_operations = 0;
   templarity::core::Status close_result = templarity::core::kOk;
   templarity_limits_v1 limits{};
   templarity_worker_discovery worker_discovery = TEMPLARITY_WORKER_DISABLED;
   std::string worker_executable;
   std::string registry_semantic_identity;
   std::mutex worker_mutex;
+  std::condition_variable worker_condition;
+  bool worker_operation_active = false;
+  std::size_t queued_worker_operations = 0;
+  std::uint64_t worker_loss_epoch = 0;
   std::unique_ptr<templarity::core::WorkerSession> worker;
 };
 
@@ -274,16 +280,24 @@ templarity_limits_v1 normalize_limits(const templarity_limits_v1 &configured) no
   return normalized;
 }
 
+enum class AdmissionKind { kGeneral, kRequest };
+
 class Admission {
 public:
-  explicit Admission(templarity_renderer *renderer) : renderer_(renderer) {
+  explicit Admission(templarity_renderer *renderer, AdmissionKind kind = AdmissionKind::kGeneral)
+      : renderer_(renderer), kind_(kind) {
     std::lock_guard<std::mutex> lock(renderer_->mutex);
     if (renderer_->state == RendererState::kClosing) {
       status_ = {TEMPLARITY_STATUS_RENDERER_CLOSED, TEMPLARITY_DETAIL_RENDERER_CLOSING};
     } else if (renderer_->state == RendererState::kClosed) {
       status_ = {TEMPLARITY_STATUS_RENDERER_CLOSED, TEMPLARITY_DETAIL_RENDERER_CLOSED};
+    } else if (kind_ == AdmissionKind::kRequest &&
+               renderer_->active_request_operations >= renderer_->limits.concurrent_renders) {
+      status_ = {TEMPLARITY_STATUS_QUEUE_SATURATED, TEMPLARITY_DETAIL_RENDER_CONCURRENCY_SATURATED};
     } else {
       ++renderer_->admitted_operations;
+      if (kind_ == AdmissionKind::kRequest)
+        ++renderer_->active_request_operations;
       admitted_ = true;
     }
   }
@@ -295,6 +309,8 @@ public:
     if (!admitted_)
       return;
     std::lock_guard<std::mutex> lock(renderer_->mutex);
+    if (kind_ == AdmissionKind::kRequest)
+      --renderer_->active_request_operations;
     --renderer_->admitted_operations;
     renderer_->condition.notify_all();
   }
@@ -303,7 +319,65 @@ public:
 
 private:
   templarity_renderer *renderer_;
+  AdmissionKind kind_;
   bool admitted_ = false;
+  Status status_ = templarity::core::kOk;
+};
+
+class WorkerQueueAdmission {
+public:
+  explicit WorkerQueueAdmission(templarity_renderer *renderer) : renderer_(renderer) {
+    std::unique_lock<std::mutex> lock(renderer_->mutex);
+    epoch_ = renderer_->worker_loss_epoch;
+    if (renderer_->worker_operation_active) {
+      if (renderer_->queued_worker_operations >= renderer_->limits.queued_worker_requests) {
+        status_ = {TEMPLARITY_STATUS_QUEUE_SATURATED, TEMPLARITY_DETAIL_WORKER_QUEUE_SATURATED};
+        return;
+      }
+      ++renderer_->queued_worker_operations;
+      renderer_->worker_condition.wait(lock, [this] {
+        return !renderer_->worker_operation_active || renderer_->worker_loss_epoch != epoch_;
+      });
+      --renderer_->queued_worker_operations;
+      if (renderer_->worker_loss_epoch != epoch_) {
+        status_ = {TEMPLARITY_STATUS_WORKER_FAILURE, TEMPLARITY_DETAIL_WORKER_LOST};
+        return;
+      }
+    }
+    renderer_->worker_operation_active = true;
+    active_ = true;
+  }
+
+  WorkerQueueAdmission(const WorkerQueueAdmission &) = delete;
+  WorkerQueueAdmission &operator=(const WorkerQueueAdmission &) = delete;
+
+  ~WorkerQueueAdmission() {
+    if (!active_)
+      return;
+    std::lock_guard<std::mutex> lock(renderer_->mutex);
+    renderer_->worker_operation_active = false;
+    renderer_->worker_condition.notify_all();
+  }
+
+  Status status() const noexcept { return status_; }
+
+  Status mark_session_lost() noexcept {
+    if (!active_ || lost_)
+      return templarity::core::kOk;
+    std::lock_guard<std::mutex> lock(renderer_->mutex);
+    if (renderer_->worker_loss_epoch == std::numeric_limits<std::uint64_t>::max())
+      return {TEMPLARITY_STATUS_INTERNAL_FAILURE, TEMPLARITY_DETAIL_INTERNAL_INVARIANT};
+    ++renderer_->worker_loss_epoch;
+    lost_ = true;
+    renderer_->worker_condition.notify_all();
+    return templarity::core::kOk;
+  }
+
+private:
+  templarity_renderer *renderer_;
+  std::uint64_t epoch_ = 0;
+  bool active_ = false;
+  bool lost_ = false;
   Status status_ = templarity::core::kOk;
 };
 
@@ -540,9 +614,6 @@ templarity_status_code TEMPLARITY_CALL templarity_renderer_close(templarity_rend
   }
   std::unique_lock<std::mutex> lock(renderer->mutex);
   if (renderer->state == RendererState::kClosed) {
-    if (!renderer->close_result.ok())
-      return publish_renderer_error(renderer, renderer->close_result, "worker shutdown failed",
-                                    out_error);
     return TEMPLARITY_STATUS_OK;
   }
   if (renderer->state == RendererState::kClosing) {
@@ -555,11 +626,13 @@ templarity_status_code TEMPLARITY_CALL templarity_renderer_close(templarity_rend
   }
   renderer->state = RendererState::kClosing;
   renderer->condition.wait(lock, [renderer] { return renderer->admitted_operations == 0; });
+  lock.unlock();
   Status shutdown = templarity::core::kOk;
   {
     std::lock_guard<std::mutex> worker_lock(renderer->worker_mutex);
     shutdown = renderer->worker->shutdown();
   }
+  lock.lock();
   renderer->close_result = shutdown;
   renderer->state = RendererState::kClosed;
   lock.unlock();
@@ -573,9 +646,9 @@ templarity_status_code TEMPLARITY_CALL templarity_renderer_release(templarity_re
   if (renderer == nullptr) {
     return TEMPLARITY_STATUS_INVALID_ARGUMENT;
   }
-  (void)templarity_renderer_close(renderer, nullptr);
+  const templarity_status_code close_status = templarity_renderer_close(renderer, nullptr);
   delete renderer;
-  return TEMPLARITY_STATUS_OK;
+  return close_status;
 }
 
 templarity_status_code TEMPLARITY_CALL templarity_renderer_create_requirements(
@@ -588,7 +661,7 @@ templarity_status_code TEMPLARITY_CALL templarity_renderer_create_requirements(
   if (renderer == nullptr || request == nullptr)
     return publish_error(kNullPointer, "renderer and request are required", out_error);
   auto *mutable_renderer = const_cast<templarity_renderer *>(renderer);
-  Admission admission(mutable_renderer);
+  Admission admission(mutable_renderer, AdmissionKind::kRequest);
   if (!admission.status().ok())
     return publish_renderer_error(mutable_renderer, admission.status(), "renderer is not open",
                                   out_error);
@@ -632,11 +705,23 @@ templarity_status_code TEMPLARITY_CALL templarity_renderer_probe_fallback(
   Admission admission(renderer);
   if (!admission.status().ok())
     return publish_renderer_error(renderer, admission.status(), "renderer is not open", out_error);
+  WorkerQueueAdmission worker_admission(renderer);
+  if (!worker_admission.status().ok())
+    return publish_renderer_error(renderer, worker_admission.status(),
+                                  "worker queue rejected probe", out_error);
   templarity::core::WorkerObservation observation;
   Status status;
   {
     std::lock_guard<std::mutex> lock(renderer->worker_mutex);
     status = renderer->worker->probe(requirements->facts, observation);
+  }
+  if (status.code == TEMPLARITY_STATUS_WORKER_FAILURE ||
+      observation.state == TEMPLARITY_FALLBACK_STATE_START_FAILED ||
+      observation.state == TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED ||
+      observation.state == TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL) {
+    const Status queue_status = worker_admission.mark_session_lost();
+    if (!queue_status.ok())
+      status = queue_status;
   }
   if (!status.ok())
     return publish_renderer_error(renderer, status, "worker probe failed", out_error);
@@ -668,10 +753,6 @@ templarity_status_code TEMPLARITY_CALL templarity_renderer_get_fallback_info(
   if (renderer == nullptr || requirements == nullptr)
     return publish_error(kNullPointer, "renderer and requirements are required", out_error);
   auto *mutable_renderer = const_cast<templarity_renderer *>(renderer);
-  Admission admission(mutable_renderer);
-  if (!admission.status().ok())
-    return publish_renderer_error(mutable_renderer, admission.status(), "renderer is not open",
-                                  out_error);
   auto *snapshot = new (std::nothrow) templarity_fallback_snapshot{};
   if (snapshot == nullptr)
     return publish_renderer_error(
@@ -710,7 +791,7 @@ templarity_renderer_render(templarity_renderer *renderer, const templarity_rende
   *out_handle = nullptr;
   if (renderer == nullptr || request == nullptr)
     return publish_error(kNullPointer, "renderer and request are required", out_error);
-  Admission admission(renderer);
+  Admission admission(renderer, AdmissionKind::kRequest);
   if (!admission.status().ok())
     return publish_renderer_error(renderer, admission.status(), "renderer is not open", out_error);
   Status status = validate_request_structure(request);
@@ -729,6 +810,15 @@ templarity_renderer_render(templarity_renderer *renderer, const templarity_rende
         renderer, {TEMPLARITY_STATUS_UNSUPPORTED_TEMPLATE, TEMPLARITY_DETAIL_UNSUPPORTED_TEMPLATE},
         "entry-free registry has no native formatter", out_error);
   }
+  WorkerQueueAdmission worker_admission(renderer);
+  if (!worker_admission.status().ok()) {
+    if (worker_admission.status().code == TEMPLARITY_STATUS_WORKER_FAILURE)
+      return publish_scoped_error(renderer, worker_admission.status(),
+                                  TEMPLARITY_FALLBACK_STATE_WORKER_LOST, validated.requirements,
+                                  "queued worker operation lost", out_error);
+    return publish_renderer_error(renderer, worker_admission.status(),
+                                  "worker queue rejected render", out_error);
+  }
   templarity::core::WorkerRenderResult worker_result;
   templarity::core::WorkerObservation observation;
   {
@@ -737,6 +827,15 @@ templarity_renderer_render(templarity_renderer *renderer, const templarity_rende
         renderer->worker->render(validated, request->fallback_policy, worker_result, observation);
   }
   if (!status.ok()) {
+    if (status.code == TEMPLARITY_STATUS_WORKER_FAILURE ||
+        observation.state == TEMPLARITY_FALLBACK_STATE_START_FAILED ||
+        observation.state == TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED ||
+        observation.state == TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL ||
+        observation.state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST) {
+      const Status queue_status = worker_admission.mark_session_lost();
+      if (!queue_status.ok())
+        status = queue_status;
+    }
     if (status.code == TEMPLARITY_STATUS_OUT_OF_MEMORY ||
         status.code == TEMPLARITY_STATUS_INTERNAL_FAILURE)
       return publish_renderer_error(renderer, status, "Python fallback render failed", out_error);
@@ -758,6 +857,18 @@ templarity_renderer_render(templarity_renderer *renderer, const templarity_rende
   status = templarity::core::validate_worker_result(worker_result.result_json, validated,
                                                     renderer->limits, checked);
   if (!status.ok()) {
+    if (status.code == TEMPLARITY_STATUS_OUT_OF_MEMORY ||
+        status.code == TEMPLARITY_STATUS_INTERNAL_FAILURE)
+      return publish_renderer_error(renderer, status, "worker result validation failed", out_error);
+    {
+      std::lock_guard<std::mutex> lock(renderer->worker_mutex);
+      const Status invalidation = renderer->worker->invalidate(validated.requirements, observation);
+      if (!invalidation.ok())
+        status = invalidation;
+    }
+    const Status queue_status = worker_admission.mark_session_lost();
+    if (!queue_status.ok())
+      status = queue_status;
     return publish_scoped_error(renderer, status, observation.state, validated.requirements,
                                 "worker result rejected", out_error);
   }

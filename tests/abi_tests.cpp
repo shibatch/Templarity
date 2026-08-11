@@ -1,9 +1,12 @@
 #include <templarity/templarity.h>
 
+#include <chrono>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <locale>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 
@@ -57,6 +60,95 @@ template <typename T> T info() {
   value.abi_version = TEMPLARITY_ABI_VERSION;
   return value;
 }
+
+struct RenderOutcome {
+  templarity_status_code status = TEMPLARITY_STATUS_INTERNAL_FAILURE;
+  templarity_detail_code detail = TEMPLARITY_DETAIL_NONE;
+  templarity_fallback_state fallback_state = TEMPLARITY_FALLBACK_STATE_UNKNOWN;
+  bool has_requirements = false;
+  bool has_complete_requirements = false;
+};
+
+RenderOutcome render_once(templarity_renderer *renderer, std::string json) {
+  auto value = request(json, TEMPLARITY_FALLBACK_ALLOW_PYTHON);
+  templarity_render_result *result = nullptr;
+  templarity_error *error = nullptr;
+  RenderOutcome outcome;
+  outcome.status = templarity_renderer_render(renderer, &value, &result, &error);
+  if (error != nullptr) {
+    auto error_info = info<templarity_error_info>();
+    if (templarity_error_get_info(error, &error_info) == TEMPLARITY_STATUS_OK) {
+      outcome.detail = error_info.detail;
+      outcome.fallback_state = error_info.fallback_state;
+      outcome.has_requirements = error_info.has_fallback_requirements != 0;
+      if (error_info.fallback_requirements != nullptr) {
+        auto requirements = info<templarity_requirements_info>();
+        outcome.has_complete_requirements =
+            templarity_fallback_requirements_get_info(error_info.fallback_requirements,
+                                                      &requirements) == TEMPLARITY_STATUS_OK &&
+            std::string_view(requirements.compatibility_profile.data,
+                             requirements.compatibility_profile.size) == kProfile &&
+            std::string_view(requirements.render_input_normalizer_identity.data,
+                             requirements.render_input_normalizer_identity.size) ==
+                "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:"
+                "cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f" &&
+            requirements.processor_identity.presence == TEMPLARITY_PRESENCE_NULL &&
+            requirements.required_capability_bits == TEMPLARITY_CAPABILITY_STRING_CONTENT;
+      }
+    }
+  }
+  templarity_render_result_release(result);
+  templarity_error_release(error);
+  return outcome;
+}
+
+#if defined(TEMPLARITY_MOCK_WORKER)
+std::string mock_path(const char *mode) {
+  std::string path = TEMPLARITY_MOCK_WORKER;
+  path.resize(path.find_last_of("/\\") + 1);
+  path += "templarity-mock-";
+  path += mode;
+  return path;
+}
+
+templarity_renderer *mock_renderer(const char *mode, std::uint64_t concurrent = 4,
+                                   std::uint64_t queued = 2, std::uint64_t startup_ms = 500,
+                                   std::uint64_t handshake_ms = 500, std::uint64_t render_ms = 1000,
+                                   std::uint64_t shutdown_ms = 500) {
+  const std::string path = mock_path(mode);
+  auto value = config(TEMPLARITY_WORKER_EXPLICIT_EXECUTABLE, path.c_str());
+  value.limits.concurrent_renders = concurrent;
+  value.limits.queued_worker_requests = queued;
+  value.limits.worker_startup_timeout_ms = startup_ms;
+  value.limits.worker_handshake_timeout_ms = handshake_ms;
+  value.limits.worker_render_timeout_ms = render_ms;
+  value.limits.worker_shutdown_timeout_ms = shutdown_ms;
+  templarity_renderer *renderer = nullptr;
+  check(templarity_renderer_create(&value, &renderer, nullptr) == TEMPLARITY_STATUS_OK,
+        "mock renderer creation succeeds");
+  return renderer;
+}
+
+templarity_fallback_requirements *probe_ready(templarity_renderer *renderer, std::string &json,
+                                              std::uint64_t *generation = nullptr) {
+  auto render_request = request(json, TEMPLARITY_FALLBACK_ALLOW_PYTHON);
+  templarity_fallback_requirements *requirements = nullptr;
+  templarity_fallback_snapshot *snapshot = nullptr;
+  check(templarity_renderer_create_requirements(renderer, &render_request, &requirements,
+                                                nullptr) == TEMPLARITY_STATUS_OK &&
+            templarity_renderer_probe_fallback(renderer, requirements, &snapshot, nullptr) ==
+                TEMPLARITY_STATUS_OK,
+        "mock worker probe completes");
+  auto fallback = info<templarity_fallback_info>();
+  check(templarity_fallback_snapshot_get_info(snapshot, &fallback) == TEMPLARITY_STATUS_OK &&
+            fallback.state == TEMPLARITY_FALLBACK_STATE_READY,
+        "mock worker publishes Ready");
+  if (generation != nullptr)
+    *generation = fallback.observation_generation;
+  templarity_fallback_snapshot_release(snapshot);
+  return requirements;
+}
+#endif
 
 void creation_registry_and_lifecycle() {
   templarity_renderer *renderer = nullptr;
@@ -235,6 +327,209 @@ void failure_atomicity() {
         "getter failure zeroes output and publishes no views");
 }
 
+#if defined(TEMPLARITY_MOCK_WORKER)
+void bounded_admission_tests() {
+  std::string json = fixture("minimal-single-string-request.json");
+  templarity_renderer *renderer = mock_renderer("render-block", 1, 1);
+  auto *requirements = probe_ready(renderer, json);
+  RenderOutcome first;
+  std::thread active([&] { first = render_once(renderer, json); });
+  std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  const RenderOutcome over = render_once(renderer, "{not-json");
+  active.join();
+  check(first.status == TEMPLARITY_STATUS_OK, "concurrent render exact-fit operation completes");
+  check(over.status == TEMPLARITY_STATUS_QUEUE_SATURATED &&
+            over.detail == TEMPLARITY_DETAIL_RENDER_CONCURRENCY_SATURATED,
+        "concurrent render one-over fails before malformed request parsing work");
+  templarity_fallback_requirements_release(requirements);
+  templarity_renderer_release(renderer);
+
+  renderer = mock_renderer("render-block", 3, 1);
+  requirements = probe_ready(renderer, json);
+  RenderOutcome queue_active;
+  RenderOutcome queue_exact;
+  std::thread first_worker([&] { queue_active = render_once(renderer, json); });
+  std::this_thread::sleep_for(std::chrono::milliseconds(40));
+  std::thread queued([&] { queue_exact = render_once(renderer, json); });
+  std::this_thread::sleep_for(std::chrono::milliseconds(40));
+  const RenderOutcome queue_over = render_once(renderer, json);
+  first_worker.join();
+  queued.join();
+  check(queue_active.status == TEMPLARITY_STATUS_OK && queue_exact.status == TEMPLARITY_STATUS_OK,
+        "one active and one exact-fit queued worker request drain");
+  check(queue_over.status == TEMPLARITY_STATUS_QUEUE_SATURATED &&
+            queue_over.detail == TEMPLARITY_DETAIL_WORKER_QUEUE_SATURATED,
+        "worker queue one-over fails without worker interaction");
+  templarity_fallback_requirements_release(requirements);
+  templarity_renderer_release(renderer);
+}
+
+void deadline_tests() {
+  std::string json = fixture("minimal-single-string-request.json");
+  templarity_renderer *renderer = mock_renderer("handshake-budget", 2, 1, 500, 200);
+  auto render_request = request(json, TEMPLARITY_FALLBACK_ALLOW_PYTHON);
+  templarity_fallback_requirements *requirements = nullptr;
+  check(templarity_renderer_create_requirements(renderer, &render_request, &requirements,
+                                                nullptr) == TEMPLARITY_STATUS_OK,
+        "deadline probe requirements created");
+  templarity_fallback_snapshot *snapshot = nullptr;
+  check(templarity_renderer_probe_fallback(renderer, requirements, &snapshot, nullptr) ==
+            TEMPLARITY_STATUS_OK,
+        "explicit handshake timeout returns a snapshot");
+  auto fallback = info<templarity_fallback_info>();
+  check(templarity_fallback_snapshot_get_info(snapshot, &fallback) == TEMPLARITY_STATUS_OK &&
+            fallback.state == TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED,
+        "complete explicit handshake uses one absolute deadline");
+  templarity_fallback_snapshot_release(snapshot);
+  templarity_fallback_requirements_release(requirements);
+  templarity_renderer_release(renderer);
+
+  renderer = mock_renderer("handshake-budget", 2, 1, 500, 200);
+  const RenderOutcome lazy = render_once(renderer, json);
+  check(lazy.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
+            lazy.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT && lazy.has_complete_requirements &&
+            lazy.fallback_state != TEMPLARITY_FALLBACK_STATE_READY,
+        "lazy handshake expiry is requirements-scoped WorkerTimeout");
+  templarity_renderer_release(renderer);
+
+  std::string large = json;
+  const std::string selected_source = "{{ messages[0].content }}";
+  large.replace(large.find(selected_source), selected_source.size(), std::string(200000, 'x'));
+  renderer = mock_renderer("render-budget", 2, 1, 500, 500, 200);
+  requirements = probe_ready(renderer, large);
+  const RenderOutcome render_budget = render_once(renderer, large);
+  check(render_budget.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
+            render_budget.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT,
+        "render send and receive share one absolute deadline");
+  templarity_fallback_requirements_release(requirements);
+  templarity_renderer_release(renderer);
+
+  renderer = mock_renderer("shutdown-budget", 2, 1, 500, 500, 500, 200);
+  requirements = probe_ready(renderer, json);
+  templarity_fallback_requirements_release(requirements);
+  templarity_error *error = nullptr;
+  const auto close_status = templarity_renderer_close(renderer, &error);
+  auto error_info = info<templarity_error_info>();
+  check(close_status == TEMPLARITY_STATUS_WORKER_FAILURE && error != nullptr &&
+            templarity_error_get_info(error, &error_info) == TEMPLARITY_STATUS_OK &&
+            error_info.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT,
+        "shutdown send, ack, exit, and reap share one absolute deadline");
+  templarity_error_release(error);
+  check(templarity_renderer_release(renderer) == TEMPLARITY_STATUS_OK,
+        "release after an already completed failed close observes idempotent Closed");
+}
+
+void worker_loss_case(const char *mode, std::uint64_t render_timeout,
+                      templarity_detail_code expected_detail) {
+  std::string json = fixture("minimal-single-string-request.json");
+  std::string second_json = fixture("named-bundle-multiturn-request.json");
+  templarity_renderer *renderer = mock_renderer(mode, 2, 1, 500, 500, render_timeout, 500);
+  std::uint64_t ready_generation = 0;
+  auto *requirements = probe_ready(renderer, json, &ready_generation);
+  auto *second_requirements = probe_ready(renderer, second_json);
+  const RenderOutcome outcome = render_once(renderer, json);
+  check(outcome.status == TEMPLARITY_STATUS_WORKER_FAILURE && outcome.detail == expected_detail &&
+            outcome.fallback_state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST &&
+            outcome.has_requirements && outcome.has_complete_requirements,
+        "lost active worker returns WorkerLost with the complete requirements tuple");
+  templarity_fallback_snapshot *snapshot = nullptr;
+  check(templarity_renderer_get_fallback_info(renderer, requirements, &snapshot, nullptr) ==
+            TEMPLARITY_STATUS_OK,
+        "non-probing lookup after worker loss succeeds");
+  auto fallback = info<templarity_fallback_info>();
+  check(templarity_fallback_snapshot_get_info(snapshot, &fallback) == TEMPLARITY_STATUS_OK &&
+            fallback.state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST &&
+            fallback.observation_generation > ready_generation,
+        "Ready observation is atomically replaced by WorkerLost");
+  const std::string lost_session(fallback.worker_session_identity.value.data,
+                                 fallback.worker_session_identity.value.size);
+  const std::uint64_t loss_generation = fallback.observation_generation;
+  templarity_fallback_snapshot_release(snapshot);
+  snapshot = nullptr;
+  check(templarity_renderer_get_fallback_info(renderer, second_requirements, &snapshot, nullptr) ==
+            TEMPLARITY_STATUS_OK,
+        "second non-probing lookup after worker loss succeeds");
+  fallback = info<templarity_fallback_info>();
+  check(templarity_fallback_snapshot_get_info(snapshot, &fallback) == TEMPLARITY_STATUS_OK &&
+            fallback.state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST &&
+            fallback.observation_generation == loss_generation,
+        "all Ready observations for one session share one WorkerLost generation");
+  templarity_fallback_snapshot_release(snapshot);
+  if (std::string_view(mode) == "render-eof") {
+    snapshot = nullptr;
+    check(templarity_renderer_probe_fallback(renderer, requirements, &snapshot, nullptr) ==
+              TEMPLARITY_STATUS_OK,
+          "later explicit probe may start a replacement session");
+    fallback = info<templarity_fallback_info>();
+    check(templarity_fallback_snapshot_get_info(snapshot, &fallback) == TEMPLARITY_STATUS_OK &&
+              fallback.state == TEMPLARITY_FALLBACK_STATE_READY &&
+              std::string(fallback.worker_session_identity.value.data,
+                          fallback.worker_session_identity.value.size) != lost_session,
+          "replacement readiness uses a distinct worker session");
+    templarity_fallback_snapshot_release(snapshot);
+  }
+  templarity_fallback_requirements_release(second_requirements);
+  templarity_fallback_requirements_release(requirements);
+  templarity_renderer_release(renderer);
+}
+
+void worker_loss_and_result_tests() {
+  worker_loss_case("render-eof", 500, TEMPLARITY_DETAIL_WORKER_LOST);
+  worker_loss_case("render-invalid", 500, TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE);
+  worker_loss_case("render-timeout", 80, TEMPLARITY_DETAIL_WORKER_TIMEOUT);
+  worker_loss_case("mode-nonnull", 500, TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE);
+  worker_loss_case("mode-one-over", 500, TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE);
+
+  std::string json = fixture("minimal-single-string-request.json");
+  templarity_renderer *renderer = mock_renderer("render-timeout", 3, 1, 500, 500, 150);
+  auto *requirements = probe_ready(renderer, json);
+  RenderOutcome active_timeout;
+  RenderOutcome queued_loss;
+  std::thread active([&] { active_timeout = render_once(renderer, json); });
+  std::this_thread::sleep_for(std::chrono::milliseconds(40));
+  std::thread queued([&] { queued_loss = render_once(renderer, json); });
+  active.join();
+  queued.join();
+  check(active_timeout.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
+            active_timeout.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT &&
+            queued_loss.status == TEMPLARITY_STATUS_WORKER_FAILURE &&
+            queued_loss.detail == TEMPLARITY_DETAIL_WORKER_LOST &&
+            queued_loss.has_complete_requirements &&
+            queued_loss.fallback_state == TEMPLARITY_FALLBACK_STATE_WORKER_LOST,
+        "one worker timeout fails the active and queued requests without retry");
+  templarity_fallback_requirements_release(requirements);
+  templarity_renderer_release(renderer);
+
+  renderer = mock_renderer("shutdown-eof");
+  requirements = probe_ready(renderer, json);
+  templarity_fallback_requirements_release(requirements);
+  check(templarity_renderer_release(renderer) == TEMPLARITY_STATUS_WORKER_FAILURE,
+        "renderer release returns the initiating shutdown failure status");
+}
+
+class GroupedNumbers final : public std::numpunct<char> {
+protected:
+  char do_thousands_sep() const override { return '~'; }
+  std::string do_grouping() const override { return "\3"; }
+};
+
+void locale_neutral_protocol_test() {
+  const std::locale prior = std::locale();
+  std::locale::global(std::locale(prior, new GroupedNumbers));
+  std::string json = fixture("minimal-single-string-request.json");
+  templarity_renderer *renderer = mock_renderer("normal");
+  auto *requirements = probe_ready(renderer, json);
+  bool renders_ok = true;
+  for (int index = 0; index < 1000; ++index)
+    renders_ok = render_once(renderer, json).status == TEMPLARITY_STATUS_OK && renders_ok;
+  templarity_fallback_requirements_release(requirements);
+  const auto release_status = templarity_renderer_release(renderer);
+  std::locale::global(prior);
+  check(renders_ok && release_status == TEMPLARITY_STATUS_OK,
+        "limits and four-digit request IDs ignore the C++ global locale");
+}
+#endif
+
 #if defined(TEMPLARITY_TEST_WORKER_EXECUTABLE)
 void worker_end_to_end() {
   auto value = config(TEMPLARITY_WORKER_EXPLICIT_EXECUTABLE, TEMPLARITY_TEST_WORKER_EXECUTABLE);
@@ -355,6 +650,12 @@ int main() {
   creation_registry_and_lifecycle();
   requirements_and_availability();
   failure_atomicity();
+#if defined(TEMPLARITY_MOCK_WORKER)
+  bounded_admission_tests();
+  deadline_tests();
+  worker_loss_and_result_tests();
+  locale_neutral_protocol_test();
+#endif
 #if defined(TEMPLARITY_TEST_WORKER_EXECUTABLE)
   worker_end_to_end();
 #endif

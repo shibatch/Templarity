@@ -197,7 +197,8 @@ Status validate_worker_result(std::string_view result_json, const ValidatedReque
     if (required_tokens == nullptr || required_tokens->type != json::Type::kArray ||
         required_tokens->array.size() > limits.special_tokens || media == nullptr ||
         media->type != json::Type::kArray || !media->array.empty() || mode == nullptr ||
-        (mode->type != json::Type::kNull && mode->type != json::Type::kString))
+        (mode->type == json::Type::kString && mode->string.size() > limits.tokenizer_mode) ||
+        mode->type != json::Type::kNull)
       return kInvalid;
     std::vector<std::pair<std::string, std::string>> expected_tokens;
     bool owns_bos = false;

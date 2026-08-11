@@ -1520,17 +1520,16 @@ initial T2 estimate.
 
 ### Phase T3: Optional Python worker
 
-Current phase. **T3.1--T3.3 are complete as one vertical slice**, ending with
-a single synchronous bounded Python-worker render path. The common request
-front end, entry-free renderer creation, deterministic worker discovery,
-handshake, probe, and `AllowPython` render became reachable together; none of
-the three internal stages was treated as an independently completed public-ABI
-state. **The current next task is T3.4**, queue/concurrency management,
-complete deadlines, restart policy, and WorkerLost recovery. This scheduling
-change did not alter the frozen T0.1--T0.3 contracts, promote the T1.4
-candidate, or authorize native dispatch. The managed executable path has been
-qualified on Linux x86_64; cross-platform process qualification remains later
-hardening work.
+Current phase. **T3.1--T3.4 are complete.** T3.1--T3.3 delivered one vertical
+slice ending with a single synchronous bounded Python-worker render path. T3.4
+then applied the frozen queue/concurrency limits, complete monotonic operation
+deadlines, terminal-session observation invalidation, no-retry queue failure,
+and explicit later-session restart rules to that reachable path. **The current
+next task is T3.5**, completing the remaining `AllowPython` integration and
+development-only `CompareWithPython` work. This scheduling change did not
+alter the frozen T0.1--T0.3 contracts, promote the T1.4 candidate, or authorize
+native dispatch. The managed executable path has been qualified on Linux
+x86_64; cross-platform process qualification remains later hardening work.
 
 Planning estimate: five to six focused implementation sessions.
 
@@ -1549,14 +1548,20 @@ Planning estimate: five to six focused implementation sessions.
    correlation, probe, and one end-to-end `AllowPython` render path. Renderer
    creation was enabled only in the same delivered slice, so no interim probe
    or render meaning was introduced.
-4. **Current task (T3.4):** complete structured protocol failures, queue and
-   concurrency management, all operation deadlines, observation invalidation,
-   restart behavior, and WorkerLost recovery frozen by T0.3. Do not retry the
-   failed render.
-5. Complete `AllowPython` integration and development-only
-   `CompareWithPython`, including exact native/fallback result and error
-   comparison once a native formatter exists; until then, qualify the Python
-   result and error path directly against retained reference evidence.
+4. **Complete stage T3.4:** structured terminal protocol failures, exact
+   `concurrent_renders` admission, the bounded single-worker queue, one
+   absolute deadline per startup, complete handshake, render, and shutdown,
+   one-generation WorkerLost replacement for every Ready observation of a
+   lost session, failure of queued work without retry, and deterministic new
+   session creation only for a later explicit operation. Release returns the
+   initiating bounded-close status. Result validation also enforces the
+   effective tokenizer-mode bound and the current tuple's exact null
+   semantics; protocol integer serialization is locale-neutral.
+5. **Current task (T3.5):** complete `AllowPython` integration and
+   development-only `CompareWithPython`, including exact native/fallback
+   result and error comparison once a native formatter exists; until then,
+   qualify the Python result and error path directly against retained reference
+   evidence.
 6. When needed, use a separate hardening session for fault injection,
    cross-platform process behavior, package-relative deployment boundaries,
    and security review.

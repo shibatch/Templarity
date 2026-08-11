@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstring>
 #include <limits>
+#include <locale>
 #include <new>
 #include <sstream>
 #include <string_view>
@@ -45,6 +46,7 @@ constexpr std::string_view kReferenceEnvironment =
 constexpr Status kWorkerGeneral{TEMPLARITY_STATUS_WORKER_FAILURE,
                                 TEMPLARITY_DETAIL_WORKER_GENERAL_FAILURE};
 constexpr Status kWorkerTimeout{TEMPLARITY_STATUS_WORKER_FAILURE, TEMPLARITY_DETAIL_WORKER_TIMEOUT};
+constexpr Status kWorkerLost{TEMPLARITY_STATUS_WORKER_FAILURE, TEMPLARITY_DETAIL_WORKER_LOST};
 constexpr Status kWorkerInvalid{TEMPLARITY_STATUS_WORKER_FAILURE,
                                 TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE};
 
@@ -155,6 +157,7 @@ void escaped(std::ostream &output, std::string_view value) {
 
 std::string limits_json(const templarity_limits_v1 &limits) {
   std::ostringstream output;
+  output.imbue(std::locale::classic());
   output << '{';
   bool first = true;
 #define EMIT_LIMIT(field)                                                                          \
@@ -170,6 +173,7 @@ std::string limits_json(const templarity_limits_v1 &limits) {
 
 std::string requirements_json(const RequirementsFacts &facts) {
   std::ostringstream output;
+  output.imbue(std::locale::classic());
   output << "{\"compatibility_profile\":";
   escaped(output, facts.compatibility_profile);
   output << ",\"render_input_normalizer_identity\":";
@@ -261,9 +265,9 @@ Status active_protocol_failure(std::string_view reason) noexcept {
   return kWorkerInvalid;
 }
 
-#if !defined(_WIN32)
 using Clock = std::chrono::steady_clock;
 
+#if !defined(_WIN32)
 int remaining_ms(Clock::time_point deadline) noexcept {
   const auto remaining =
       std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now());
@@ -281,15 +285,35 @@ void close_fd(int &fd) noexcept {
   }
 }
 
-void drain_stderr(int fd) noexcept {
+struct StderrRing {
+  std::array<char, 65536> bytes{};
+  std::size_t next = 0;
+  std::size_t size = 0;
+
+  void append(const char *source, std::size_t count) noexcept {
+    for (std::size_t index = 0; index < count; ++index) {
+      bytes[next] = source[index];
+      next = (next + 1) % bytes.size();
+      if (size != bytes.size())
+        ++size;
+    }
+  }
+};
+
+void drain_stderr(int fd, StderrRing &ring) noexcept {
   if (fd < 0)
     return;
   std::array<char, 4096> bytes{};
-  while (::read(fd, bytes.data(), bytes.size()) > 0) {
+  for (;;) {
+    const ssize_t count = ::read(fd, bytes.data(), bytes.size());
+    if (count <= 0)
+      break;
+    ring.append(bytes.data(), static_cast<std::size_t>(count));
   }
 }
 
-Status wait_io(int fd, short events, int stderr_fd, Clock::time_point deadline) noexcept {
+Status wait_io(int fd, short events, int stderr_fd, StderrRing &ring,
+               Clock::time_point deadline) noexcept {
   for (;;) {
     pollfd descriptors[2]{{fd, events, 0}, {stderr_fd, POLLIN, 0}};
     const nfds_t count = stderr_fd >= 0 ? 2U : 1U;
@@ -302,7 +326,7 @@ Status wait_io(int fd, short events, int stderr_fd, Clock::time_point deadline) 
     if (result <= 0)
       return result == 0 ? kWorkerTimeout : kWorkerGeneral;
     if (stderr_fd >= 0 && (descriptors[1].revents & POLLIN) != 0)
-      drain_stderr(stderr_fd);
+      drain_stderr(stderr_fd, ring);
     if ((descriptors[0].revents & events) != 0)
       return kOk;
     if ((descriptors[0].revents & (POLLERR | POLLHUP | POLLNVAL)) != 0)
@@ -310,12 +334,12 @@ Status wait_io(int fd, short events, int stderr_fd, Clock::time_point deadline) 
   }
 }
 
-Status write_all(int fd, int stderr_fd, const void *data, std::size_t size,
+Status write_all(int fd, int stderr_fd, StderrRing &ring, const void *data, std::size_t size,
                  Clock::time_point deadline) noexcept {
   const auto *bytes = static_cast<const unsigned char *>(data);
   std::size_t offset = 0;
   while (offset != size) {
-    Status ready = wait_io(fd, POLLOUT, stderr_fd, deadline);
+    Status ready = wait_io(fd, POLLOUT, stderr_fd, ring, deadline);
     if (!ready.ok())
       return ready;
     sigset_t blocked{};
@@ -344,12 +368,12 @@ Status write_all(int fd, int stderr_fd, const void *data, std::size_t size,
   return kOk;
 }
 
-Status read_all(int fd, int stderr_fd, void *data, std::size_t size,
+Status read_all(int fd, int stderr_fd, StderrRing &ring, void *data, std::size_t size,
                 Clock::time_point deadline) noexcept {
   auto *bytes = static_cast<unsigned char *>(data);
   std::size_t offset = 0;
   while (offset != size) {
-    Status ready = wait_io(fd, POLLIN, stderr_fd, deadline);
+    Status ready = wait_io(fd, POLLIN, stderr_fd, ring, deadline);
     if (!ready.ok())
       return ready;
     const ssize_t count = ::read(fd, bytes + offset, size - offset);
@@ -394,6 +418,7 @@ struct WorkerSession::Impl {
   std::vector<RequirementsFacts> supported;
   std::string executable;
   std::string session_identity;
+  std::string last_session_identity;
   std::string implementation_identity;
   std::string reference_identity;
 #if !defined(_WIN32)
@@ -401,37 +426,49 @@ struct WorkerSession::Impl {
   int input = -1;
   int output = -1;
   int error = -1;
+  StderrRing stderr_ring;
+  Clock::time_point operation_deadline{};
 #endif
 
   bool running() const noexcept {
 #if defined(_WIN32)
     return false;
 #else
-    return pid > 0;
+    return pid > 0 && input >= 0 && output >= 0;
 #endif
   }
 
-  void stop() noexcept {
+  Status terminate(Clock::time_point deadline) noexcept {
+    supported.clear();
 #if !defined(_WIN32)
     close_fd(input);
     close_fd(output);
     close_fd(error);
     if (pid > 0) {
       (void)::kill(pid, SIGKILL);
-      while (::waitpid(pid, nullptr, 0) < 0 && errno == EINTR) {
+      for (;;) {
+        const pid_t result = ::waitpid(pid, nullptr, WNOHANG);
+        if (result == pid || (result < 0 && errno == ECHILD)) {
+          pid = -1;
+          break;
+        }
+        if (result < 0 && errno != EINTR)
+          return kWorkerGeneral;
+        const int remaining = remaining_ms(deadline);
+        if (remaining == 0)
+          return kWorkerTimeout;
+        (void)::poll(nullptr, 0, std::min(remaining, 10));
       }
-      pid = -1;
     }
 #endif
-    supported.clear();
+    return kOk;
   }
 
 #if !defined(_WIN32)
-  Status reap_after_ack(std::uint64_t timeout_ms) noexcept {
+  Status reap_after_ack(Clock::time_point deadline) noexcept {
     close_fd(input);
     close_fd(output);
     close_fd(error);
-    const auto deadline = Clock::now() + std::chrono::milliseconds(timeout_ms);
     for (;;) {
       int child_status = 0;
       const pid_t result = ::waitpid(pid, &child_status, WNOHANG);
@@ -447,13 +484,41 @@ struct WorkerSession::Impl {
       }
       const int remaining = remaining_ms(deadline);
       if (remaining == 0) {
-        stop();
+        (void)terminate(deadline);
         return kWorkerTimeout;
       }
       (void)::poll(nullptr, 0, std::min(remaining, 10));
     }
   }
 #endif
+
+  Status invalidate_ready(Clock::time_point deadline) noexcept {
+    const std::string_view lost_session = session_identity;
+#if !defined(_WIN32)
+    (void)terminate(deadline);
+#else
+    supported.clear();
+#endif
+    const bool has_ready =
+        std::any_of(observations.begin(), observations.end(), [&lost_session](const auto &item) {
+          return item.second.state == TEMPLARITY_FALLBACK_STATE_READY &&
+                 item.second.session_identity == lost_session;
+        });
+    if (!has_ready)
+      return kOk;
+    if (generation == std::numeric_limits<std::uint64_t>::max())
+      return {TEMPLARITY_STATUS_INTERNAL_FAILURE, TEMPLARITY_DETAIL_INTERNAL_INVARIANT};
+    const std::uint64_t replacement_generation = ++generation;
+    for (auto &item : observations) {
+      if (item.second.state == TEMPLARITY_FALLBACK_STATE_READY &&
+          item.second.session_identity == lost_session) {
+        item.second.state = TEMPLARITY_FALLBACK_STATE_WORKER_LOST;
+        item.second.generation = replacement_generation;
+        item.second.diagnostic.clear();
+      }
+    }
+    return kOk;
+  }
 
   Status publish(const RequirementsFacts &requirements, templarity_fallback_state state,
                  std::string diagnostic, WorkerObservation &output) noexcept {
@@ -502,6 +567,19 @@ struct WorkerSession::Impl {
     }
   }
 
+  Status current(const RequirementsFacts &requirements, WorkerObservation &output) const noexcept {
+    try {
+      const auto found =
+          std::find_if(observations.begin(), observations.end(), [&requirements](const auto &item) {
+            return same(item.first, requirements);
+          });
+      output = found == observations.end() ? WorkerObservation{} : found->second;
+      return kOk;
+    } catch (const std::bad_alloc &) {
+      return {TEMPLARITY_STATUS_OUT_OF_MEMORY, TEMPLARITY_DETAIL_OUT_OF_MEMORY};
+    }
+  }
+
   templarity_fallback_state classify(const RequirementsFacts &requirements) const noexcept {
     bool profile = false;
     bool normalizer = false;
@@ -517,7 +595,7 @@ struct WorkerSession::Impl {
       if (candidate.processor_identity != requirements.processor_identity)
         continue;
       processor = true;
-      if ((requirements.required_capability_bits & ~candidate.required_capability_bits) == 0)
+      if (requirements.required_capability_bits == candidate.required_capability_bits)
         return TEMPLARITY_FALLBACK_STATE_READY;
     }
     if (!profile)
@@ -530,24 +608,22 @@ struct WorkerSession::Impl {
   }
 
 #if !defined(_WIN32)
-  Status send_frame(std::string_view payload, std::uint64_t timeout_ms) {
+  Status send_frame(std::string_view payload, Clock::time_point deadline) {
     if (payload.size() > limits.worker_frame_payload_bytes || payload.size() > UINT32_MAX)
       return kWorkerGeneral;
     const std::uint32_t size = static_cast<std::uint32_t>(payload.size());
     const std::array<unsigned char, 4> prefix{
         {static_cast<unsigned char>(size), static_cast<unsigned char>(size >> 8U),
          static_cast<unsigned char>(size >> 16U), static_cast<unsigned char>(size >> 24U)}};
-    const auto deadline = Clock::now() + std::chrono::milliseconds(timeout_ms);
-    Status status = write_all(input, error, prefix.data(), prefix.size(), deadline);
+    Status status = write_all(input, error, stderr_ring, prefix.data(), prefix.size(), deadline);
     if (!status.ok())
       return status;
-    return write_all(input, error, payload.data(), payload.size(), deadline);
+    return write_all(input, error, stderr_ring, payload.data(), payload.size(), deadline);
   }
 
-  Status receive_frame(std::string &payload, std::uint64_t timeout_ms) {
-    const auto deadline = Clock::now() + std::chrono::milliseconds(timeout_ms);
+  Status receive_frame(std::string &payload, Clock::time_point deadline) {
     std::array<unsigned char, 4> prefix{};
-    Status status = read_all(output, error, prefix.data(), prefix.size(), deadline);
+    Status status = read_all(output, error, stderr_ring, prefix.data(), prefix.size(), deadline);
     if (!status.ok())
       return status;
     const std::uint32_t size = static_cast<std::uint32_t>(prefix[0]) |
@@ -561,7 +637,7 @@ struct WorkerSession::Impl {
     } catch (const std::bad_alloc &) {
       return {TEMPLARITY_STATUS_OUT_OF_MEMORY, TEMPLARITY_DETAIL_OUT_OF_MEMORY};
     }
-    return read_all(output, error, payload.data(), payload.size(), deadline);
+    return read_all(output, error, stderr_ring, payload.data(), payload.size(), deadline);
   }
 
   Status resolve(std::string &path, templarity_fallback_state &failure) {
@@ -600,7 +676,16 @@ struct WorkerSession::Impl {
     return kOk;
   }
 
-  Status start(templarity_fallback_state &failure) {
+  Status start(templarity_fallback_state &failure, bool lazy_render) {
+    const auto startup_deadline =
+        Clock::now() + std::chrono::milliseconds(limits.worker_startup_timeout_ms);
+    if (pid > 0) {
+      const Status cleanup = terminate(startup_deadline);
+      if (!cleanup.ok()) {
+        failure = TEMPLARITY_FALLBACK_STATE_START_FAILED;
+        return lazy_render && cleanup.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT ? cleanup : kOk;
+      }
+    }
     session_identity.clear();
     implementation_identity.clear();
     reference_identity.clear();
@@ -608,6 +693,8 @@ struct WorkerSession::Impl {
     Status status = resolve(path, failure);
     if (!status.ok() || failure != TEMPLARITY_FALLBACK_STATE_UNKNOWN)
       return status;
+    request_id = 0;
+    stderr_ring = StderrRing{};
     int to_child[2]{-1, -1};
     int from_child[2]{-1, -1};
     int from_error[2]{-1, -1};
@@ -656,20 +743,35 @@ struct WorkerSession::Impl {
     (void)::fcntl(output, F_SETFL, ::fcntl(output, F_GETFL) | O_NONBLOCK);
     (void)::fcntl(error, F_SETFL, ::fcntl(error, F_GETFL) | O_NONBLOCK);
     pollfd descriptor{exec_status[0], POLLIN | POLLHUP, 0};
-    const int waited = ::poll(&descriptor, 1, static_cast<int>(limits.worker_startup_timeout_ms));
+    int waited = -1;
+    do {
+      waited = ::poll(&descriptor, 1, remaining_ms(startup_deadline));
+    } while (waited < 0 && errno == EINTR && remaining_ms(startup_deadline) != 0);
     int child_errno = 0;
     const ssize_t count =
         waited > 0 ? ::read(exec_status[0], &child_errno, sizeof(child_errno)) : -1;
     close_fd(exec_status[0]);
     if (waited <= 0 || count > 0) {
-      stop();
+      (void)terminate(startup_deadline);
       failure = TEMPLARITY_FALLBACK_STATE_START_FAILED;
-      return kOk;
+      const bool timed_out = waited == 0 || (waited < 0 && remaining_ms(startup_deadline) == 0);
+      return lazy_render && timed_out ? kWorkerTimeout : kOk;
     }
-    return handshake(failure);
+    return handshake(failure, lazy_render);
   }
 
-  Status handshake(templarity_fallback_state &failure) {
+  Status handshake(templarity_fallback_state &failure, bool lazy_render) {
+    const auto deadline =
+        Clock::now() + std::chrono::milliseconds(limits.worker_handshake_timeout_ms);
+    const auto fail = [this, deadline, lazy_render](templarity_fallback_state &target,
+                                                    templarity_fallback_state state,
+                                                    Status cause = kOk) {
+      (void)terminate(deadline);
+      target = state;
+      if (lazy_render && cause.detail == TEMPLARITY_DETAIL_WORKER_TIMEOUT)
+        return cause;
+      return kOk;
+    };
     std::array<unsigned char, 16> nonce_bytes{};
 #if defined(__linux__)
     std::size_t nonce_offset = 0;
@@ -683,14 +785,10 @@ struct WorkerSession::Impl {
       nonce_offset += static_cast<std::size_t>(count);
     }
     if (nonce_offset != nonce_bytes.size()) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_START_FAILED;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_START_FAILED);
     }
 #else
-    stop();
-    failure = TEMPLARITY_FALLBACK_STATE_START_FAILED;
-    return kOk;
+    return fail(failure, TEMPLARITY_FALLBACK_STATE_START_FAILED);
 #endif
     static constexpr char hex[] = "0123456789abcdef";
     std::string nonce(32, '0');
@@ -701,6 +799,7 @@ struct WorkerSession::Impl {
     const std::string effective = limits_json(limits);
     const std::string identity = sha256_identity(effective);
     std::ostringstream hello;
+    hello.imbue(std::locale::classic());
     hello << "{\"message\":\"renderer_hello\",\"magic\":\"TMPL\","
              "\"protocol_identity\":\"templarity-worker-pipe-v1\",\"protocol_version\":1,"
              "\"renderer_implementation_identity\":";
@@ -708,28 +807,23 @@ struct WorkerSession::Impl {
     hello << ",\"session_nonce\":\"" << nonce << "\",\"effective_limits\":" << effective
           << ",\"limits_identity\":\"" << identity
           << "\",\"maximum_frame_payload_bytes\":" << limits.worker_frame_payload_bytes << '}';
-    Status status = send_frame(hello.str(), limits.worker_handshake_timeout_ms);
+    Status status = send_frame(hello.str(), deadline);
     if (!status.ok()) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED, status);
     }
     std::string payload;
-    status = receive_frame(payload, limits.worker_handshake_timeout_ms);
+    status = receive_frame(payload, deadline);
     if (!status.ok()) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED, status);
     }
     json::Value root;
     status = json::parse(payload, {64, 1000000, true}, root);
     std::string failure_reason;
     if (status.ok() && protocol_failure(root, {}, failure_reason)) {
-      stop();
-      failure = failure_reason == "unsupported_version" || failure_reason == "invalid_limits"
-                    ? TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL
-                    : TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure,
+                  failure_reason == "unsupported_version" || failure_reason == "invalid_limits"
+                      ? TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL
+                      : TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
     }
     if (!status.ok() ||
         !exact_keys(root, {"message", "magic", "protocol_identity", "protocol_version",
@@ -737,9 +831,7 @@ struct WorkerSession::Impl {
                            "worker_implementation_identity", "reference_environment_identity",
                            "qualification_evidence_identity", "accepted_limits_identity",
                            "maximum_frame_payload_bytes", "supported_combinations"})) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
     }
     if (!text(root.find("message"), "worker_hello") || !text(root.find("magic"), "TMPL") ||
         !text(root.find("protocol_identity"), kProtocol) ||
@@ -748,9 +840,7 @@ struct WorkerSession::Impl {
         !text(root.find("qualification_evidence_identity"), kQualification) ||
         !text(root.find("accepted_limits_identity"), identity) ||
         !positive(root.find("maximum_frame_payload_bytes"), limits.worker_frame_payload_bytes)) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL);
     }
     const auto *session = root.find("session_identity");
     const auto *implementation = root.find("worker_implementation_identity");
@@ -758,23 +848,21 @@ struct WorkerSession::Impl {
     const auto *combinations = root.find("supported_combinations");
     if (session == nullptr || session->type != json::Type::kString ||
         !session_syntax(session->string) || !identity_syntax(implementation) ||
-        !text(reference, kReferenceEnvironment) || combinations == nullptr ||
-        combinations->type != json::Type::kArray || combinations->array.empty() ||
+        session->string == last_session_identity || !text(reference, kReferenceEnvironment) ||
+        combinations == nullptr || combinations->type != json::Type::kArray ||
+        combinations->array.empty() ||
         combinations->array.size() > limits.retained_availability_observations) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
     }
     session_identity = session->string;
+    last_session_identity = session_identity;
     implementation_identity = implementation->string;
     reference_identity = reference->string;
     supported.clear();
     for (const auto &item : combinations->array) {
       if (!exact_keys(item, {"compatibility_profile", "render_input_normalizer_identity",
                              "processor_identity", "required_capability_bits"})) {
-        stop();
-        failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-        return kOk;
+        return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
       }
       const auto *profile = item.find("compatibility_profile");
       const auto *normalizer = item.find("render_input_normalizer_identity");
@@ -791,15 +879,11 @@ struct WorkerSession::Impl {
           bits == nullptr || bits->type != json::Type::kInteger || bits->integer < 0 ||
           bits->integer_exceeds_int64 ||
           static_cast<std::uint64_t>(bits->integer) > TEMPLARITY_CAPABILITY_ALL_KNOWN) {
-        stop();
-        failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-        return kOk;
+        return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
       }
       if (processor->type == json::Type::kString &&
           !sha_urn(processor->string, "urn:templarity:processor:sha256:")) {
-        stop();
-        failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-        return kOk;
+        return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
       }
       RequirementsFacts facts{profile->string, normalizer->string, std::nullopt,
                               static_cast<std::uint64_t>(bits->integer)};
@@ -807,27 +891,22 @@ struct WorkerSession::Impl {
         facts.processor_identity = processor->string;
       if (std::any_of(supported.begin(), supported.end(),
                       [&facts](const auto &prior) { return same(prior, facts); })) {
-        stop();
-        failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-        return kOk;
+        return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
       }
       supported.push_back(std::move(facts));
     }
     payload.clear();
-    status = receive_frame(payload, limits.worker_handshake_timeout_ms);
+    status = receive_frame(payload, deadline);
     if (!status.ok()) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED, status);
     }
     status = json::parse(payload, {16, 64, true}, root);
     failure_reason.clear();
     if (status.ok() && protocol_failure(root, session_identity, failure_reason)) {
-      stop();
-      failure = failure_reason == "unsupported_version" || failure_reason == "invalid_limits"
-                    ? TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL
-                    : TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure,
+                  failure_reason == "unsupported_version" || failure_reason == "invalid_limits"
+                      ? TEMPLARITY_FALLBACK_STATE_INCOMPATIBLE_PROTOCOL
+                      : TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
     }
     const auto *passed = root.find("passed");
     const auto *diagnostic = root.find("diagnostic");
@@ -842,9 +921,7 @@ struct WorkerSession::Impl {
         diagnostic == nullptr || diagnostic->type != json::Type::kString ||
         diagnostic->string.size() > limits.diagnostic_bytes ||
         diagnostic->string.find('\0') != std::string::npos) {
-      stop();
-      failure = TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED;
-      return kOk;
+      return fail(failure, TEMPLARITY_FALLBACK_STATE_HANDSHAKE_FAILED);
     }
     return kOk;
   }
@@ -859,19 +936,7 @@ WorkerSession::~WorkerSession() { (void)shutdown(); }
 
 Status WorkerSession::get(const RequirementsFacts &requirements,
                           WorkerObservation &observation) const noexcept {
-  try {
-    const auto found =
-        std::find_if(impl_->observations.begin(), impl_->observations.end(),
-                     [&requirements](const auto &item) { return same(item.first, requirements); });
-    if (found == impl_->observations.end()) {
-      observation = WorkerObservation{};
-    } else {
-      observation = found->second;
-    }
-    return kOk;
-  } catch (const std::bad_alloc &) {
-    return {TEMPLARITY_STATUS_OUT_OF_MEMORY, TEMPLARITY_DETAIL_OUT_OF_MEMORY};
-  }
+  return impl_->current(requirements, observation);
 }
 
 Status WorkerSession::probe(const RequirementsFacts &requirements,
@@ -888,7 +953,7 @@ Status WorkerSession::probe(const RequirementsFacts &requirements,
       else
         failure = TEMPLARITY_FALLBACK_STATE_NOT_INSTALLED;
 #else
-      Status status = impl_->start(failure);
+      Status status = impl_->start(failure, false);
       if (!status.ok())
         return status;
 #endif
@@ -904,7 +969,28 @@ Status WorkerSession::probe(const RequirementsFacts &requirements,
 Status WorkerSession::render(const ValidatedRequest &request, templarity_fallback_policy policy,
                              WorkerRenderResult &result, WorkerObservation &observation) noexcept {
   try {
-    Status status = probe(request.requirements, observation);
+    templarity_fallback_state startup_failure = TEMPLARITY_FALLBACK_STATE_UNKNOWN;
+    if (!impl_->running()) {
+#if defined(_WIN32)
+      if (impl_->discovery == TEMPLARITY_WORKER_DISABLED)
+        startup_failure = TEMPLARITY_FALLBACK_STATE_DISABLED;
+      else if (impl_->discovery == TEMPLARITY_WORKER_EXPLICIT_EXECUTABLE &&
+               impl_->configured_executable.empty())
+        startup_failure = TEMPLARITY_FALLBACK_STATE_NOT_CONFIGURED;
+      else
+        startup_failure = TEMPLARITY_FALLBACK_STATE_NOT_INSTALLED;
+#else
+      Status status = impl_->start(startup_failure, true);
+      if (!status.ok()) {
+        (void)impl_->current(request.requirements, observation);
+        return status;
+      }
+#endif
+    }
+    const auto state = startup_failure == TEMPLARITY_FALLBACK_STATE_UNKNOWN
+                           ? impl_->classify(request.requirements)
+                           : startup_failure;
+    Status status = impl_->publish(request.requirements, state, {}, observation);
     if (!status.ok())
       return status;
     if (observation.state != TEMPLARITY_FALLBACK_STATE_READY)
@@ -917,12 +1003,23 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
     (void)result;
     return kWorkerGeneral;
 #else
+    impl_->operation_deadline =
+        Clock::now() + std::chrono::milliseconds(impl_->limits.worker_render_timeout_ms);
+    const auto fail_session = [this, &request, &observation](Status failure) {
+      const Status invalidation = impl_->invalidate_ready(impl_->operation_deadline);
+      const Status observed = impl_->current(request.requirements, observation);
+      if (!invalidation.ok())
+        return invalidation;
+      if (!observed.ok())
+        return observed;
+      return failure;
+    };
     if (impl_->request_id == std::numeric_limits<std::uint64_t>::max()) {
-      impl_->stop();
-      return kWorkerGeneral;
+      return fail_session(kWorkerGeneral);
     }
     const std::uint64_t request_id = ++impl_->request_id;
     std::ostringstream message;
+    message.imbue(std::locale::classic());
     message << "{\"message\":\"render_request\",\"protocol_version\":1,\"session_identity\":";
     escaped(message, impl_->session_identity);
     message << ",\"request_id\":" << request_id << ",\"compatibility_profile\":";
@@ -932,17 +1029,15 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
                                                                   : "AllowPython")
             << "\",\"requirements\":" << requirements_json(request.requirements)
             << ",\"request\":" << request.request_json << '}';
-    status = impl_->send_frame(message.str(), impl_->limits.worker_render_timeout_ms);
-    if (!status.ok()) {
-      impl_->stop();
-      return status;
-    }
+    status = impl_->send_frame(message.str(), impl_->operation_deadline);
+    if (!status.ok())
+      return fail_session(status.detail == TEMPLARITY_DETAIL_WORKER_GENERAL_FAILURE ? kWorkerLost
+                                                                                    : status);
     std::string payload;
-    status = impl_->receive_frame(payload, impl_->limits.worker_render_timeout_ms);
-    if (!status.ok()) {
-      impl_->stop();
-      return status;
-    }
+    status = impl_->receive_frame(payload, impl_->operation_deadline);
+    if (!status.ok())
+      return fail_session(status.detail == TEMPLARITY_DETAIL_WORKER_GENERAL_FAILURE ? kWorkerLost
+                                                                                    : status);
     json::Value root;
     const auto protocol_depth = static_cast<std::size_t>(impl_->limits.json_nesting) + 4U;
     const auto protocol_nodes = static_cast<std::size_t>(impl_->limits.json_nodes) + 64U;
@@ -950,21 +1045,18 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
     std::string failure_reason;
     if (status.ok() && protocol_failure(root, impl_->session_identity, failure_reason)) {
       const Status failure = active_protocol_failure(failure_reason);
-      impl_->stop();
-      return failure;
+      return fail_session(failure);
     }
     if (!status.ok() || root.type != json::Type::kObject ||
         !positive(root.find("protocol_version"), 1) ||
         !text(root.find("session_identity"), impl_->session_identity) ||
         !positive(root.find("request_id"), request_id)) {
-      impl_->stop();
-      return kWorkerInvalid;
+      return fail_session(kWorkerInvalid);
     }
     if (text(root.find("message"), "render_failure")) {
       if (!exact_keys(root, {"message", "protocol_version", "session_identity", "request_id",
                              "category", "detail", "diagnostic"})) {
-        impl_->stop();
-        return kWorkerInvalid;
+        return fail_session(kWorkerInvalid);
       }
       const auto *category = root.find("category");
       const auto *detail = root.find("detail");
@@ -974,8 +1066,7 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
           diagnostic == nullptr || diagnostic->type != json::Type::kString ||
           diagnostic->string.size() > impl_->limits.diagnostic_bytes ||
           diagnostic->string.find('\0') != std::string::npos) {
-        impl_->stop();
-        return kWorkerInvalid;
+        return fail_session(kWorkerInvalid);
       }
       const int value = static_cast<int>(detail->integer);
       if (category->string == "InvalidRequest" && value >= 20 && value <= 25)
@@ -990,19 +1081,16 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
         return {TEMPLARITY_STATUS_TEMPLATE_FAILURE, TEMPLARITY_DETAIL_NONE};
       if (category->string == "MissingVariable" && value == 44)
         return {TEMPLARITY_STATUS_MISSING_VARIABLE, TEMPLARITY_DETAIL_TEMPLATE_MISSING_VARIABLE};
-      impl_->stop();
-      return kWorkerInvalid;
+      return fail_session(kWorkerInvalid);
     }
     if (!text(root.find("message"), "render_success") ||
         !exact_keys(root,
                     {"message", "protocol_version", "session_identity", "request_id", "result"})) {
-      impl_->stop();
-      return kWorkerInvalid;
+      return fail_session(kWorkerInvalid);
     }
     const auto *worker_result = root.find("result");
     if (worker_result == nullptr || worker_result->type != json::Type::kObject) {
-      impl_->stop();
-      return kWorkerInvalid;
+      return fail_session(kWorkerInvalid);
     }
     result.result_json = payload.substr(worker_result->source_begin,
                                         worker_result->source_end - worker_result->source_begin);
@@ -1016,16 +1104,26 @@ Status WorkerSession::render(const ValidatedRequest &request, templarity_fallbac
 Status WorkerSession::shutdown() noexcept {
   try {
 #if !defined(_WIN32)
-    if (!impl_ || !impl_->running())
+    if (!impl_)
       return kOk;
+    const auto deadline =
+        Clock::now() + std::chrono::milliseconds(impl_->limits.worker_shutdown_timeout_ms);
+    if (!impl_->running()) {
+      if (impl_->pid > 0)
+        return impl_->terminate(deadline);
+      return kOk;
+    }
     std::ostringstream request;
+    request.imbue(std::locale::classic());
     request << "{\"message\":\"shutdown_request\",\"protocol_version\":1,\"session_identity\":";
     escaped(request, impl_->session_identity);
     request << '}';
-    Status status = impl_->send_frame(request.str(), impl_->limits.worker_shutdown_timeout_ms);
+    Status status = impl_->send_frame(request.str(), deadline);
     std::string payload;
     if (status.ok())
-      status = impl_->receive_frame(payload, impl_->limits.worker_shutdown_timeout_ms);
+      status = impl_->receive_frame(payload, deadline);
+    if (!status.ok() && status.detail == TEMPLARITY_DETAIL_WORKER_GENERAL_FAILURE)
+      status = kWorkerLost;
     if (status.ok()) {
       json::Value root;
       status = json::parse(payload, {8, 16, true}, root);
@@ -1041,15 +1139,41 @@ Status WorkerSession::shutdown() noexcept {
                !text(root.find("session_identity"), impl_->session_identity))
         status = kWorkerInvalid;
     }
-    if (status.ok())
-      return impl_->reap_after_ack(impl_->limits.worker_shutdown_timeout_ms);
-    impl_->stop();
+    if (status.ok()) {
+      status = impl_->reap_after_ack(deadline);
+      if (status.ok())
+        return status;
+    }
+    const Status invalidation = impl_->invalidate_ready(deadline);
+    if (!invalidation.ok())
+      return invalidation;
     return status;
 #else
     return kOk;
 #endif
   } catch (const std::bad_alloc &) {
-    impl_->stop();
+#if !defined(_WIN32)
+    const auto deadline =
+        Clock::now() + std::chrono::milliseconds(impl_->limits.worker_shutdown_timeout_ms);
+    (void)impl_->invalidate_ready(deadline);
+#endif
+    return {TEMPLARITY_STATUS_OUT_OF_MEMORY, TEMPLARITY_DETAIL_OUT_OF_MEMORY};
+  }
+}
+
+Status WorkerSession::invalidate(const RequirementsFacts &requirements,
+                                 WorkerObservation &observation) noexcept {
+  try {
+#if !defined(_WIN32)
+    const auto deadline =
+        impl_->operation_deadline == Clock::time_point{} ? Clock::now() : impl_->operation_deadline;
+    const Status invalidation = impl_->invalidate_ready(deadline);
+#else
+    const Status invalidation = impl_->invalidate_ready(Clock::now());
+#endif
+    const Status observed = impl_->current(requirements, observation);
+    return invalidation.ok() ? observed : invalidation;
+  } catch (const std::bad_alloc &) {
     return {TEMPLARITY_STATUS_OUT_OF_MEMORY, TEMPLARITY_DETAIL_OUT_OF_MEMORY};
   }
 }

@@ -339,6 +339,19 @@ void worker_result_tests() {
   check(templarity::core::validate_worker_result(json, request, limits, result).detail ==
             TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE,
         "worker result with substituted selected-source identity is rejected");
+
+  json = read_fixture("minimal-python-result.json");
+  const std::string mode_field = "\"tokenizer_mode\": null";
+  json.replace(json.find(mode_field), mode_field.size(), "\"tokenizer_mode\": \"x\"");
+  check(templarity::core::validate_worker_result(json, request, limits, result).detail ==
+            TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE,
+        "non-null tokenizer mode is rejected by result validation");
+  json = read_fixture("minimal-python-result.json");
+  json.replace(json.find(mode_field), mode_field.size(),
+               "\"tokenizer_mode\": \"" + std::string(limits.tokenizer_mode + 1, 'x') + "\"");
+  check(templarity::core::validate_worker_result(json, request, limits, result).detail ==
+            TEMPLARITY_DETAIL_WORKER_INVALID_RESPONSE,
+        "one-over tokenizer mode is rejected by result validation");
 }
 
 } // namespace

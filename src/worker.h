@@ -38,6 +38,7 @@ public:
   Status get(const RequirementsFacts &requirements, WorkerObservation &observation) const noexcept;
   Status render(const ValidatedRequest &request, templarity_fallback_policy policy,
                 WorkerRenderResult &result, WorkerObservation &observation) noexcept;
+  Status invalidate(const RequirementsFacts &requirements, WorkerObservation &observation) noexcept;
   Status shutdown() noexcept;
 
 private:

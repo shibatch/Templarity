@@ -5,14 +5,15 @@ These instructions apply to the entire repository.
 ## Project status
 
 Templarity has completed the T1 reference and registry-candidate tooling phase
-and the T2.1 native skeleton. T3.1--T3.3 are complete as one integrated
-vertical slice: the common bounded request front end, immutable requirements,
-entry-free ProjectDefault registry, renderer lifecycle, exact optional worker
-package and discovery, bounded local process protocol, probe, and the first
-synchronous `AllowPython` render are implemented. The current next task is
-T3.4 worker lifecycle and concurrency hardening; the remaining T2 native-
-formatter work stays paused. The repository contains the design contract in
-`doc/PROJECT_PLAN.md`, a portable C++17 core behind the frozen candidate C ABI,
+and the T2.1 native skeleton. T3.1--T3.4 are complete: the common bounded
+request front end, immutable requirements, entry-free ProjectDefault registry,
+renderer lifecycle, exact optional worker package and discovery, bounded local
+process protocol, probe, synchronous `AllowPython` render, queue/concurrency
+limits, complete operation deadlines, and WorkerLost handling are implemented.
+The current next task is T3.5 fallback/comparison integration; the remaining
+T2 native-formatter work stays paused. The repository contains the design
+contract in `doc/PROJECT_PLAN.md`, a portable C++17 core behind the frozen
+candidate C ABI,
 and development-only Python qualification tooling for the frozen reference
 profile and source admission, oracle evidence, identity analysis, candidate
 publication, and worker packaging. The native CMake build has four registered

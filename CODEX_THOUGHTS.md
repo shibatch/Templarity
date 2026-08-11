@@ -1744,3 +1744,67 @@ Clang formatting, three Python syntax checks without bytecode residue, shell
 syntax, Markdown relative links and final newlines, prohibited runtime-surface
 search, generated-residue inspection, and `git diff --check` passed. The three
 retained upstream model-card README newline exceptions remain byte-identical.
+
+## 2026-08-11: Applied the T3.4 reachable-worker contract follow-up
+
+The user supplied the merge-blocking review in `reply200.txt`. I applied the
+frozen T0.3 concurrency, queue, deadline, loss, close, result-correlation, and
+locale rules to the now-reachable renderer/worker path without adding retry,
+rollback, monitoring threads, native dispatch, or new contract artifacts.
+T3.4 is complete and T3.5 is now the current next task; the frozen T0.1--T0.3
+contracts, Section 19 conclusions, T1 artifacts, and paused T2 scope did not
+change.
+
+Request and requirements parsing now enters a checked `concurrent_renders`
+admission slot before parsing. Worker probes and fallback renders use one
+active wire slot plus the effective bounded queue; saturation has the frozen
+details, worker loss fails queued calls without retry, and close drains only
+the bounded admitted set. Startup, complete handshake, active render, and
+complete shutdown each use one absolute steady-clock deadline throughout
+their I/O and reap stages. Explicit probe timeout remains an observation,
+while a lazy timeout is requirements-scoped `WorkerFailure/WorkerTimeout`.
+Terminal session failure replaces every Ready observation for that session
+with WorkerLost at one checked generation; a later explicit call alone may
+start a distinct session. Renderer release returns the status of the close it
+initiates.
+
+Worker-result validation now applies the effective tokenizer-mode byte bound
+and the current exact-null rule. Capability-mask matching was corrected from
+subset acceptance to the frozen exact tuple comparison. Every protocol
+integer stream uses the classic locale. A small compiled mock worker drives
+the production ABI for exact-fit/one-over concurrent and queue admission,
+malformed pre-parse saturation, aggregate handshake/render/shutdown deadlines,
+lazy timeout mapping, EOF/invalid/timeout loss, multi-tuple one-generation
+invalidation, no-retry queued failure, later explicit restart, release
+shutdown failure, tokenizer-mode substitutions, and a custom global locale.
+
+### Problems and resolution
+
+An early local compile check was accidentally invoked directly rather than
+through the retained deadline wrapper. It was only a disposable diagnostic
+build; every recorded final CMake configuration, build, and CTest invocation
+used `tools/run_with_deadline.sh`. The first sanitizer run exposed that a
+wall-clock assertion around child termination was too narrow under ASan. The
+test now proves a single aggregate deadline by arranging two individually
+in-limit delays whose sum exceeds the operation limit and checking the
+contract outcome, without depending on scheduler or sanitizer teardown time.
+
+Two initial T1.4 verifier invocations used an invalid hash seed, then detected
+Python bytecode residue created by earlier `--help` inspection. I removed only
+those task-created cache directories, reran with the exact frozen locale,
+timezone, bytecode, and hash-seed environment, and the full qualification
+passed. A CPython 3.14 environment did not contain the T0.3 verifier's
+`jsonschema` dependency, so the unchanged verifier was rerun successfully
+with the existing system Python that provides it.
+
+### Verification
+
+Deadline-wrapped Debug static and shared Release builds with the genuine exact
+CPython 3.14 worker passed all 4/4 CTests. A Clang 21.1.8 ASan+UBSan build also
+passed all 4/4. The Release shared object still exports exactly the 16 frozen
+candidate C ABI symbols. T3.3 package/environment qualification passed; T1.4
+full qualification passed 17 bounds, four pre-read bounds, 39 negatives, 12
+manifests, and 155 frozen artifacts; and all 14 applicable non-documentation
+T0.3 checks passed, including 88 invalid cases, 54 limits, 25 transitions, and
+30 manifest entries. Exact Git comparison found no change in the retained
+formal T0.1--T1.4 selection relative to `c788262`.
