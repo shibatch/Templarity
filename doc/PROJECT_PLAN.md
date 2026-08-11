@@ -10,6 +10,9 @@ package-relative managed-worker names. T0.1 froze the first compatibility
 profile, T0.2 froze the logical v1 JSON schema family and responsibility
 contract, and T0.3 froze the `templarity_` candidate ABI v1, numeric constants,
 errors, lifecycle, limits, and managed-worker contract.
+T3 is complete: the public `AllowPython` path is qualified against the retained
+27-case Mistral/Mixtral evidence. T4.1 install/export and independent
+package/consumer qualification is the current implementation task.
 
 The renderer is developed, versioned, tested, packaged, and released as a
 project independent of Vulformer. Vulformer may consume a released Templarity
@@ -146,7 +149,7 @@ Python-enabled distribution
 
 Development qualification
   Native runtime + registry + reference worker + fixture tools
-  CompareWithPython is available
+  CompareWithPython is used only after a native formatter is eligible
 
 Raw host operation
   No renderer
@@ -461,6 +464,12 @@ requests eager worker readiness.
 Production never silently selects a different template or profile because a
 worker is unavailable.
 
+The current entry-free ProjectDefault registry has no native formatter, so
+`CompareWithPython` fails as `UnsupportedTemplate/UnsupportedTemplate` before
+worker discovery or startup. It is not a Python-only mode. Complete result and
+error comparison becomes reachable with, and is implemented alongside, the
+first native formatter.
+
 ## 9. Python fallback availability
 
 The renderer, not Vulformer or another host, owns the complete determination
@@ -607,6 +616,14 @@ The worker must:
 - support deterministic restart after process loss;
 - avoid exposing tracebacks or host paths through the stable public error
   contract.
+
+The completed T3.5 worker advertises only the nine complete requirements tuples
+derived from the retained T1.2 Mistral/Mixtral matrix. Its process-boundary
+decoder preserves the matrix's absent, null, empty, and value states and maps
+only exceptions raised by the actual pinned reference-render call. The 27
+unique cases are qualified through the public ABI as 17 successes and ten
+stable errors; all three admitted records and their exercised equivalence are
+authenticated without executing the shared case set three times.
 
 The exact operating-system sandbox and process-resource policy is a packaging
 decision, but semantic input validation is required on every platform.
@@ -1292,6 +1309,14 @@ Adding a raw or canonical identity without reference evidence is prohibited.
 - subsequent worker restart;
 - concurrent bounded requests and queue saturation;
 - no automatic installation, download, or arbitrary command execution.
+- authenticate the three exact admitted T1.2 records, source/admission
+  correlations, shared raw identity, and exercised-equivalence member set;
+- execute their shared 27-case matrix once through the public C ABI and compare
+  all observable successful result/tokenization fields or stable error pairs;
+- verify that template and missing-variable errors are nonterminal to the
+  worker session; and
+- verify that an entry-free `CompareWithPython` call fails before worker
+  startup and publishes no Python-only result.
 
 ### 15.5 Canonicalization
 
@@ -1485,8 +1510,9 @@ Planning estimate: four focused implementation sessions.
 
 ### Phase T2: First verified native formatters
 
-**Paused after T2.1 while Phase T3 is implemented.** T2.2 and the remaining
-native-formatter work resume after the compatible Python worker path is usable.
+**Paused after T2.1 while T4.1 packaging qualification is implemented.** T2.2
+and the remaining native-formatter work resume after the independent
+install/export and consumer boundary is qualified.
 T1.4 candidate publication remains review input and is not an accepted
 registry entry.
 
@@ -1518,15 +1544,16 @@ Every native entry remains subject to Section 7.4. Gemma 4 and the optional
 GPT-OSS/Harmony adapter are later qualified tracks, not hidden additions to the
 initial T2 estimate.
 
-### Phase T3: Optional Python worker
+### Phase T3: Optional Python worker — complete
 
-Current phase. **T3.1--T3.4 are complete.** T3.1--T3.3 delivered one vertical
+**T3.1--T3.5 are complete.** T3.1--T3.3 delivered one vertical
 slice ending with a single synchronous bounded Python-worker render path. T3.4
 then applied the frozen queue/concurrency limits, complete monotonic operation
 deadlines, terminal-session observation invalidation, no-retry queue failure,
-and explicit later-session restart rules to that reachable path. **The current
-next task is T3.5**, completing the remaining `AllowPython` integration and
-development-only `CompareWithPython` work. This scheduling change did not
+and explicit later-session restart rules to that reachable path. T3.5 connected
+the retained T1.2 evidence to the public `AllowPython` boundary and retained
+entry-free `CompareWithPython` failure before worker startup. This scheduling
+change did not
 alter the frozen T0.1--T0.3 contracts, promote the T1.4 candidate, or authorize
 native dispatch. The managed executable path has been qualified on Linux
 x86_64; cross-platform process qualification remains later hardening work.
@@ -1561,11 +1588,14 @@ Planning estimate: five to six focused implementation sessions.
    return, and a cleanup failure is not discarded. Result validation also
    enforces the effective tokenizer-mode bound and the current tuple's exact
    null semantics; protocol integer serialization is locale-neutral.
-5. **Current task (T3.5):** complete `AllowPython` integration and
-   development-only `CompareWithPython`, including exact native/fallback
-   result and error comparison once a native formatter exists; until then,
-   qualify the Python result and error path directly against retained reference
-   evidence.
+5. **Complete stage T3.5:** authenticated all three admitted T1.2 records and
+   their exercised equivalence; derived and advertised only their nine complete
+   requirements tuples; executed the shared 27-case matrix once through the
+   public ABI with 17 exact successes and ten stable errors; preserved
+   nonterminal template failures; and proved that entry-free
+   `CompareWithPython` fails before worker startup. Complete native/fallback
+   result and error comparison remains scheduled with the first native
+   formatter in T2.2/T2.3 or its direct follow-up.
 6. When needed, use a separate hardening session for fault injection,
    cross-platform process behavior, package-relative deployment boundaries,
    and security review.
@@ -1576,6 +1606,9 @@ generic worker rule in Section 7.4 does not create official support for a
 policy-excluded model.
 
 ### Phase T4: Independent packaging and release
+
+Current phase. **T4.1 install/export and independent package/consumer
+qualification is the next task.**
 
 Planning estimate: three to four focused implementation sessions.
 

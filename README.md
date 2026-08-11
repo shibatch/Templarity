@@ -1,13 +1,13 @@
 # Templarity
 
 Templarity is an independent, bounded Hugging Face chat-template renderer
-project. Phase T1 reference and registry-candidate tooling and T2.1's native
-build/test skeleton and bounded core interfaces are complete. The remaining T2
-native-formatter work is paused. T3.1--T3.4 now provide the first integrated,
-bounded Python-worker path, including lifecycle, concurrency, deadline, and
-WorkerLost handling; T3.5 fallback/comparison integration is the current next
-task. No production native formatter or accepted native registry entry has
-been implemented.
+project. Phase T1 reference and registry-candidate tooling, T2.1's native
+build/test skeleton and bounded core interfaces, and Phase T3 are complete.
+The retained 27-case T1.2 Mistral/Mixtral evidence is reachable through the
+public `AllowPython` C ABI with the exact separately installed worker. The
+remaining T2 native-formatter work is paused, and T4.1 install/export and
+independent package/consumer qualification is next. No production native
+formatter or accepted native registry entry has been implemented.
 
 Project documents:
 
@@ -32,6 +32,7 @@ Project documents:
 - [T1.4 retained candidate-package manifest](fixtures/t1.4/package-manifest.json)
 - [T1.4 offline reproducibility report](qualification/t1.4/reproducibility-report.json)
 - [T3.3 worker package](worker/README.md)
+- [T3.5 public-ABI oracle qualification](qualification/t3.5/verify.py)
 - [Native source map](doc/CODEMAP.md)
 
 The native library builds offline with CMake and has no external dependencies:
@@ -78,7 +79,7 @@ from C11 and C++. An authenticated entry-free ProjectDefault registry now
 permits renderer creation while continuing to authorize no native lookup or
 dispatch.
 
-T3 now precedes the remaining T2 work so that a Python-enabled installation can
+T3 preceded the remaining T2 work so that a Python-enabled installation could
 become useful before native formatters are available. T3.1--T3.4 add the common
 bounded request front end, immutable requirements, entry-free registry,
 renderer lifecycle, exact worker package and deterministic discovery, bounded
@@ -86,11 +87,17 @@ local process/pipe protocol, tuple-specific probe, and the first synchronous
 `AllowPython` render, plus bounded concurrent admission and worker queuing,
 complete monotonic operation deadlines, no-retry WorkerLost invalidation and
 later explicit restart, close-status propagation, result correlation, and
-locale-neutral protocol integers. Rendering requires the separately installed
-exact worker selected through PackageRelative or ExplicitExecutable discovery;
-an arbitrary system Python is never searched or accepted. The executable
-worker path is currently qualified on Linux x86_64. T3.5 is next; T2.2 and T2.3
-remain paused, not cancelled.
+locale-neutral protocol integers. T3.5 authenticates the three admitted exact
+T1.2 records and their exercised equivalence, advertises only their nine
+requirements tuples, and qualifies the 27 unique cases as 17 successes and ten
+stable reference errors through the public C ABI. Rendering requires the
+separately installed exact worker selected through PackageRelative or
+ExplicitExecutable discovery; an arbitrary system Python is never searched or
+accepted. The executable worker path is currently qualified on Linux x86_64.
+With no native entry or formatter, `CompareWithPython` fails closed as
+`UnsupportedTemplate` before worker startup. Full native/Python comparison is
+scheduled with the first native formatter rather than represented as an
+implemented comparison facility.
 
 Templarity's own project license and contribution policy remain open decisions.
 Model-template material is governed separately by the Apache-2.0-only initial

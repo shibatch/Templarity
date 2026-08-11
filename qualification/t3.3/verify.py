@@ -72,10 +72,20 @@ sources = {}
 for relative in ('utils/chat_template_utils.py','tokenization_utils_base.py','processing_utils.py','utils/import_utils.py','__init__.py','dependency_versions_table.py'):
     data = (root / relative).read_bytes()
     sources[relative] = [len(data), hashlib.sha256(data).hexdigest()]
+class ReturnedNone:
+    def render_jinja_template(self, **_kwargs):
+        return None
+post_render_type_error_escaped = False
+try:
+    worker_module.invoke_reference(ReturnedNone(), {'messages':[]}, '', {}, False, False)
+except TypeError:
+    post_render_type_error_escaped = True
 print(json.dumps({'python':list(sys.version_info[:3]),'implementation':sys.implementation.name,
  'versions':{name:importlib.metadata.version(name) for name in ('Jinja2','MarkupSafe','transformers','templarity-worker')},
- 'sources':sources,'worker_file':worker_module.__file__,'worker_identity':worker_module.WORKER},sort_keys=True,separators=(',',':')))
-"""
+ 'sources':sources,'worker_file':worker_module.__file__,'worker_identity':worker_module.WORKER,
+ 'supported_bits':list(worker_module.SUPPORTED_BITS),
+ 'post_render_type_error_escaped':post_render_type_error_escaped},sort_keys=True,separators=(',',':')))
+    """
     completed = subprocess.run([str(python), "-c", program], check=True, text=True,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     observed = json.loads(completed.stdout)
@@ -94,6 +104,10 @@ print(json.dumps({'python':list(sys.version_info[:3]),'implementation':sys.imple
         raise Failure("worker distribution identity mismatch")
     if observed["sources"] != expected_sources:
         raise Failure("worker Transformers source identity mismatch")
+    if observed["supported_bits"] != [0, 1, 2, 3, 9, 11, 33, 65, 8193]:
+        raise Failure("worker requirements-tuple inventory mismatch")
+    if observed["post_render_type_error_escaped"] is not True:
+        raise Failure("post-render TypeError was normalized as a template failure")
     installed_main = Path(observed["worker_file"]).read_bytes()
     artifact = next(item for item in manifest["artifacts"]
                     if item["path"] == "worker/templarity_worker/main.py")

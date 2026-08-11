@@ -13,14 +13,27 @@ PROFILE = "hf-transformers-b3a36037-cpython314-jinja316-v1"
 NORMALIZER = "urn:templarity:normalizer:hft-b3a36037:none:v1:sha256:cefe34c1e00b9b58ba155772c30838354ec0aa526c7ceec6f8475e54808d308f"
 EVIDENCE = "sha256:0289437fac9b7c01acadd995943ed6d0e44d464e0508336661af893be133af3b"
 REFERENCE = "urn:templarity:reference-environment:sha256:676956624f9b84319598a57c76b47deafde42188c8105bf5c38305ec9d13ef49"
-WORKER = "urn:templarity:worker:sha256:f362f6bb646f7c8ab726b3bd23f8b599268ab0eb0570ca75405002da0fff0078"
+WORKER = "urn:templarity:worker:sha256:bb19e299029c6f73fa000821bcffc1bf1c72905344a6f542164023383a74e1dd"
 PROTOCOL = "templarity-worker-pipe-v1"
-SUPPORTED = {
-    "compatibility_profile": PROFILE,
-    "render_input_normalizer_identity": NORMALIZER,
-    "processor_identity": None,
-    "required_capability_bits": 1,
-}
+CAPABILITY_NAMES = (
+    "StringContent", "NullContent", "StructuredContent", "System", "Developer",
+    "GenerationPrompt", "ContinueFinalMessage", "ThinkingInput", "ThinkingOption",
+    "ReasoningEffort", "ModelIdentity", "ToolDefinitions", "ToolCalls", "ToolResults",
+    "Documents", "ImagePlaceholder", "VideoPlaceholder", "AudioPlaceholder",
+    "EnvironmentDate", "OrderedObjectObservation", "ResponseContract", "BuiltInTools",
+)
+# These are exactly the nine tuples exercised by the retained T1.2 Mistral/Mixtral
+# oracle matrix. They do not advertise support for any other capability tuple.
+SUPPORTED_BITS = (0, 1, 2, 3, 9, 11, 33, 65, 8193)
+SUPPORTED = [
+    {
+        "compatibility_profile": PROFILE,
+        "render_input_normalizer_identity": NORMALIZER,
+        "processor_identity": None,
+        "required_capability_bits": bits,
+    }
+    for bits in SUPPORTED_BITS
+]
 
 LIMIT_NAMES = (
     "request_json", "json_nesting", "json_nodes", "templates", "template_name",
@@ -252,16 +265,37 @@ def selected_template(request: dict[str, Any], limits: dict[str, int]) -> tuple[
     return name, candidates[name]
 
 
+def capability_names(bits: int) -> list[str]:
+    return [name for index, name in enumerate(CAPABILITY_NAMES) if bits & (1 << index)]
+
+
+def invoke_reference(ctu: Any, request: dict[str, Any], source: str,
+                     kwargs: dict[str, Any], add_generation_prompt: bool | None,
+                     continue_final_message: bool | str) -> list[str]:
+    try:
+        observation = ctu.render_jinja_template(
+            conversations=[request["messages"]], tools=None, documents=None,
+            chat_template=source, continue_final_message=continue_final_message,
+            add_generation_prompt=add_generation_prompt, **kwargs,
+        )
+    except UndefinedError as error:
+        raise RenderFailure("MissingVariable", 44) from error
+    except (TemplateError, TypeError) as error:
+        raise RenderFailure("TemplateFailure", 0) from error
+    rendered, _indices = observation
+    return rendered
+
+
 def render(message: dict[str, Any], ctu: Any, limits: dict[str, int]) -> dict[str, Any]:
     message = exact(message, {"message", "protocol_version", "session_identity", "request_id",
                               "compatibility_profile", "fallback_policy", "requirements", "request"})
     request_id = message["request_id"]
-    requirements = exact(message["requirements"], set(SUPPORTED))
+    requirements = exact(message["requirements"], set(SUPPORTED[0]))
     if message["message"] != "render_request" or type(message["protocol_version"]) is not int or message["protocol_version"] != 1 or \
             type(request_id) is not int or not 1 <= request_id <= 2**64 - 1 or \
             type(message["fallback_policy"]) is not str or \
             message["fallback_policy"] not in {"AllowPython", "CompareWithPython"} or \
-            requirements != SUPPORTED or type(requirements["required_capability_bits"]) is not int or \
+            requirements not in SUPPORTED or type(requirements["required_capability_bits"]) is not int or \
             message["compatibility_profile"] != PROFILE:
         raise ProtocolError("invalid render request")
     request = message["request"]
@@ -276,19 +310,55 @@ def render(message: dict[str, Any], ctu: Any, limits: dict[str, int]) -> dict[st
     if type(request["messages"]) is not list or not request["messages"] or len(request["messages"]) > limits["messages"]:
         raise ProtocolError("messages invalid")
     text_total = 0
+    derived_capabilities = 0
     for item in request["messages"]:
         if type(item) is not dict or set(item) not in ({"role"}, {"role", "content"}):
             raise ProtocolError("unsupported message shape")
         role = bounded_text(item["role"], limits["role"], empty=False)
-        if role not in {"user", "assistant"}:
-            raise ProtocolError("unsupported message")
+        if role not in {"system", "developer", "user", "assistant", "tool"}:
+            raise ProtocolError("invalid message role")
+        if role == "system":
+            derived_capabilities |= 1 << 3
+        elif role == "developer":
+            derived_capabilities |= 1 << 4
+        elif role == "tool":
+            derived_capabilities |= 1 << 13
         if "content" in item:
-            content = bounded_text(item["content"], limits["text_or_reasoning_value"])
-            text_total += len(content.encode())
-            if text_total > limits["text_values_total"]:
-                raise ProtocolError("text aggregate limit")
-    if type(request["special_tokens"]) is not list or type(request["options"]) is not dict or request["options"]:
+            content = item["content"]
+            if content is None:
+                derived_capabilities |= 1 << 1
+            else:
+                content = bounded_text(content, limits["text_or_reasoning_value"])
+                derived_capabilities |= 1
+                text_total += len(content.encode())
+                if text_total > limits["text_values_total"]:
+                    raise ProtocolError("text aggregate limit")
+    if type(request["special_tokens"]) is not list or type(request["options"]) is not dict:
+        raise ProtocolError("request collections invalid")
+    options = request["options"]
+    if not set(options) <= {"add_generation_prompt", "continue_final_message"}:
         raise ProtocolError("unsupported request tuple")
+    add_generation_prompt: bool | None = False
+    if "add_generation_prompt" in options:
+        derived_capabilities |= 1 << 5
+        add_generation_prompt = options["add_generation_prompt"]
+        if add_generation_prompt is not None and type(add_generation_prompt) is not bool:
+            raise ProtocolError("generation option invalid")
+    continue_final_message: bool | str = False
+    if "continue_final_message" in options:
+        derived_capabilities |= 1 << 6
+        continuation = options["continue_final_message"]
+        if continuation is not None:
+            continuation = exact(continuation, {"enabled", "final_field"})
+            if type(continuation["enabled"]) is not bool or \
+                    type(continuation["final_field"]) is not str or \
+                    continuation["final_field"] not in {"content", "reasoning", "reasoning_content"}:
+                raise ProtocolError("continuation option invalid")
+            if continuation["enabled"]:
+                continue_final_message = bounded_text(
+                    continuation["final_field"], limits["option_non_identity_string"], empty=False)
+    if derived_capabilities != requirements["required_capability_bits"]:
+        raise ProtocolError("capability correlation failed")
     if len(request["special_tokens"]) > limits["special_tokens"]:
         raise ProtocolError("special-token count")
     kwargs: dict[str, Any] = {}
@@ -304,7 +374,7 @@ def render(message: dict[str, Any], ctu: Any, limits: dict[str, int]) -> dict[st
             token_total += len(item["value"].encode())
             if token_total > limits["special_token_values_total"]:
                 raise ProtocolError("special-token aggregate limit")
-            token_contract.append({"name": name, "value": item["value"], "atomic": True})
+            token_contract.append({"atomic": True, "name": name, "value": item["value"]})
         kwargs[name] = item["value"]
     tokenizer_identity = request["tokenizer_identity"]
     prefix = "urn:templarity:tokenizer:sha256:"
@@ -312,10 +382,8 @@ def render(message: dict[str, Any], ctu: Any, limits: dict[str, int]) -> dict[st
             len(tokenizer_identity) != len(prefix) + 64 or any(c not in "0123456789abcdef" for c in tokenizer_identity[len(prefix):]):
         raise ProtocolError("tokenizer identity invalid")
     selected_name, source = selected_template(request, limits)
-    rendered, _indices = ctu.render_jinja_template(
-        conversations=[request["messages"]], tools=None, documents=None, chat_template=source,
-        continue_final_message=False, add_generation_prompt=False, **kwargs,
-    )
+    rendered = invoke_reference(ctu, request, source, kwargs, add_generation_prompt,
+                                continue_final_message)
     if len(rendered) != 1:
         raise ProtocolError("unexpected render count")
     if len(rendered[0].encode()) > limits["rendered_utf8"]:
@@ -334,18 +402,18 @@ def render(message: dict[str, Any], ctu: Any, limits: dict[str, int]) -> dict[st
         "registry_entry_identity": None,
         "native_formatter_identity": None,
         "response_contract_identity": None,
-        "required_capabilities": ["StringContent"] if requirements["required_capability_bits"] else [],
-        "exercised_capabilities": ["StringContent"] if requirements["required_capability_bits"] else [],
+        "required_capabilities": capability_names(requirements["required_capability_bits"]),
+        "exercised_capabilities": capability_names(requirements["required_capability_bits"]),
         "tokenization_contract": {
-            "schema": "templarity.tokenization-contract.v1",
-            "tokenizer_identity": request["tokenizer_identity"],
             "add_special_tokens": False,
+            "generation_prompt_applied": False,
+            "media_annotations": [],
+            "required_special_tokens": token_contract,
+            "schema": "templarity.tokenization-contract.v1",
             "template_owns_bos": type(kwargs.get("bos_token")) is str,
             "template_owns_eos": type(kwargs.get("eos_token")) is str,
-            "generation_prompt_applied": False,
-            "required_special_tokens": token_contract,
+            "tokenizer_identity": request["tokenizer_identity"],
             "tokenizer_mode": None,
-            "media_annotations": [],
         },
     }
     return {"message": "render_success", "protocol_version": 1,
@@ -372,7 +440,7 @@ def run() -> int:
         "protocol_version": 1, "renderer_session_nonce": nonce, "session_identity": session,
         "worker_implementation_identity": WORKER, "reference_environment_identity": REFERENCE,
         "qualification_evidence_identity": EVIDENCE, "accepted_limits_identity": limits_identity,
-        "maximum_frame_payload_bytes": maximum, "supported_combinations": [SUPPORTED],
+        "maximum_frame_payload_bytes": maximum, "supported_combinations": SUPPORTED,
     }, maximum)
     rendered, _indices = ctu.render_jinja_template(
         conversations=[[{"role": "user", "content": "Hello"}]], tools=None, documents=None,
@@ -406,17 +474,7 @@ def run() -> int:
             send(sink, {"message": "render_failure", "protocol_version": 1,
                         "session_identity": session, "request_id": incoming["request_id"],
                         "category": error.category, "detail": error.detail,
-                        "diagnostic": "render result exceeded an effective bound"}, maximum)
-        except UndefinedError:
-            send(sink, {"message": "render_failure", "protocol_version": 1,
-                        "session_identity": session, "request_id": incoming["request_id"],
-                        "category": "MissingVariable", "detail": 44,
-                        "diagnostic": "template referenced a missing variable"}, maximum)
-        except TemplateError:
-            send(sink, {"message": "render_failure", "protocol_version": 1,
-                        "session_identity": session, "request_id": incoming.get("request_id", 1),
-                        "category": "TemplateFailure", "detail": 0,
-                        "diagnostic": "template rejected the request"}, maximum)
+                        "diagnostic": "reference render failed"}, maximum)
         else:
             send(sink, response, maximum)
 

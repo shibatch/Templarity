@@ -18,6 +18,12 @@ ownership rather than duplicating their rules.
 | `src/result.h`, `src/result.cpp` | Independent bounded worker-result validation, effective result-field limits, and request/result correlation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
 | `src/registry.h` | Stable entry-free ProjectDefault registry semantic identity; no entry or native authority | `tests/abi_tests.cpp` |
 | `src/worker.h`, `src/worker.cpp` | Exact discovery, synchronous managed process/pipe session, complete wire deadlines, bounded stderr draining and failure cleanup/reap, locale-neutral protocol encoding, handshake, atomic WorkerLost observations, probe, render, and shutdown | `tests/abi_tests.cpp`, using `tests/mock_worker.cpp` for deterministic terminal, reap, synchronization, and timing behavior |
-| `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `tests/abi_tests.cpp` |
+| `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker, the nine evidence-derived T1.2 requirements tuples, narrow reference-render error mapping, and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `qualification/t3.5/verify.py`, `tests/abi_tests.cpp` |
 | `src/abi.cpp` | C linkage, owned handles/errors/results, entry-free renderer lifecycle, bounded concurrent request admission and single-worker queueing, requirements, availability, probe, and render dispatch | `tests/abi_tests.cpp`, both linked smoke consumers |
 | `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 frozen candidate C ABI symbols | shared Release symbol inspection |
+
+`qualification/t3.5/verify.py` is development qualification rather than a
+production module. It authenticates the three retained T1.2 records and their
+exercised equivalence, drives all 27 unique cases through the public C ABI, and
+checks result/error publication, session reuse, and entry-free comparison
+failure.
