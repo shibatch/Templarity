@@ -125,13 +125,21 @@ def wheel_notice_members(path: Path) -> list[str]:
 
 
 def parse_locked_requirements(path: Path) -> dict[str, str]:
-    text = path.read_text(encoding="utf-8")
+    return parse_locked_text(path.read_text(encoding="utf-8"), str(path))
+
+
+def parse_locked_text(text: str, source: str) -> dict[str, str]:
     result: dict[str, str] = {}
-    for match in re.finditer(r"(?m)^([A-Za-z0-9_.-]+)==([^ \\]+) \\\n+\s+--hash=sha256:([0-9a-f]{64})$", text):
+    normalized = text.replace("\\\n", " ")
+    pattern = r"([A-Za-z0-9_.-]+)==([^ \\]+) +--hash=sha256:([0-9a-f]{64})"
+    for line in normalized.splitlines():
+        match = re.fullmatch(pattern, line.strip())
+        if match is None:
+            continue
         name, _version, digest = match.groups()
         result[normalize_name(name)] = digest
     if not result:
-        raise PackageError(f"no hash-locked requirements: {path}")
+        raise PackageError(f"no hash-locked requirements: {source}")
     return result
 
 
@@ -380,6 +388,30 @@ def verify_archive(path: Path) -> dict[str, Any]:
                 stream = archive.extractfile(member)
                 if stream is None or hashlib.sha256(stream.read()).hexdigest() != license_file["sha256"]:
                     raise PackageError(f"license file mismatched: {component['name']}")
+        package = manifest["package"]
+        if package in {"templarity-worker", "templarity-development"}:
+            requirement_path = "requirements/worker-requirements.txt" if package == "templarity-worker" else "requirements/development-requirements.txt"
+            locks = parse_locked_text(read_small(requirement_path).decode("utf-8"), requirement_path)
+            wheel_items = [item for item in manifest["members"] if item["path"].startswith("wheels/")]
+            wheels: dict[str, str] = {}
+            for item in wheel_items:
+                match = WHEEL_RE.fullmatch(PurePosixPath(item["path"]).name)
+                if match is None:
+                    raise PackageError(f"invalid bundled wheel filename: {item['path']}")
+                name = normalize_name(match.group(1))
+                if name in wheels:
+                    raise PackageError(f"duplicate bundled wheel project: {name}")
+                wheels[name] = item["sha256"]
+            if locks != wheels:
+                raise PackageError("primary lock/wheelhouse filename or hash mismatch")
+            normalized_sbom_names = {normalize_name(name) for name in sbom_names}
+            if not set(wheels).issubset(normalized_sbom_names):
+                raise PackageError("bundled wheel omitted from SBOM")
+            required = {"NOTICE.txt", "licenses/templarity/LICENSE_1_0.txt"}
+            if package == "templarity-development":
+                required.add("licenses/model-evidence/Apache-2.0.txt")
+            if not required.issubset(members):
+                raise PackageError("required package license or NOTICE missing")
     return {"package": manifest["package"], "version": manifest["version"], "members": len(members), **artifact(path)}
 
 
