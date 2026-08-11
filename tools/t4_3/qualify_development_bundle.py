@@ -73,8 +73,8 @@ def main() -> None:
             "PYTHONHASHSEED": "1", "TEMPLARITY_PACKAGE_GIT_EVIDENCE": str(evidence),
             "PATH": str(shim_dir) + os.pathsep + os.environ.get("PATH", ""),
         }
-        reference = str(args.reference_python.resolve()); validator = str(args.validator_python.resolve())
-        worker_python = str(args.worker_python.resolve()); worker = str(args.worker.resolve()); library = str(args.library.resolve())
+        reference = str(args.reference_python.absolute()); validator = str(args.validator_python.absolute())
+        worker_python = str(args.worker_python.absolute()); worker = str(args.worker.absolute()); library = str(args.library.absolute())
         run([reference, "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/verify_probe.py"], root, environment)
         run([reference, "qualification/t1.1/verify.py"], root, environment)
         run([reference, "qualification/t1.2/verify.py"], root, environment)
