@@ -6,11 +6,22 @@ part of the native library and does not discover or install Python at runtime.
 The renderer starts only the exact package-relative or host-configured absolute
 executable selected by the frozen ABI.
 
-The initial package advertises one complete requirements combination: the
-frozen profile, the no-op render-input normalizer, null processor identity, and
-`StringContent`. It is sufficient for the first bounded `AllowPython` path; it
-does not claim model-family support, native support, or capabilities outside
-that tuple.
+The package advertises exactly the nine complete requirements combinations
+exercised by the retained T1.2 Mistral/Mixtral legacy matrix: the frozen
+profile, no-op render-input normalizer, null processor identity, and capability
+masks `0`, `1`, `2`, `3`, `9`, `11`, `33`, `65`, and `8193`. These combinations
+cover only the retained combinations of string/null content, system messages,
+generation prompt, final-message continuation, and the template-rejected tool
+role. They do not declare independent capability support, a general model
+family, native support, or any other capability tuple.
+
+The process boundary preserves absent, null, empty, and non-empty message and
+BOS/EOS values and the exact option presence used by that matrix. Only the
+pinned reference-render invocation maps `UndefinedError`, `TemplateError`, and
+the retained render-time `TypeError`; protocol decoding, validation, result
+construction, and serialization errors are not normalized as template errors.
+Ordinary template and missing-variable failures leave the worker session ready
+for the next explicit request.
 
 Build and install the package during deployment into an already provisioned
 CPython 3.14 environment matching the retained profile and environment lock.
@@ -24,3 +35,10 @@ selection, runtime installation, filesystem lookup selected by request or
 model data, environment-variable lookup, or network access. Its only runtime
 transport is inherited standard input/output anonymous pipes; standard error
 is diagnostic-only and never enters the protocol.
+
+[`qualification/t3.5/verify.py`](../qualification/t3.5/verify.py) authenticates
+all three admission/oracle correlations and their equivalence evidence, then
+executes the 27 unique cases once through the public C ABI. It also proves that
+the current entry-free registry rejects `CompareWithPython` before worker
+startup. Full native/Python result and error comparison remains scheduled with
+the first native formatter.

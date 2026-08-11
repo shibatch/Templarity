@@ -1837,3 +1837,114 @@ ABI test passed ten consecutive executions. The shared object still exports
 exactly the 16 frozen C ABI symbols. T3.3 package/environment qualification,
 T1.4 full qualification, and all 14 applicable non-documentation T0.3 checks
 passed with the same retained counts recorded above.
+
+## 2026-08-11: Completed T3.5 retained-oracle fallback integration
+
+The user supplied the T3.5 implementation brief. I first fetched `origin/main`
+and confirmed that PR #11's final `2064f0b` is the parent of merge commit
+`a6159f3`, then created `t3.5-python-oracle-integration` from that merge. I read
+the affected fallback, worker, ABI, request/result, profile, T1 evidence,
+qualification, source-map, and trust-boundary material before implementation.
+No frozen-contract contradiction was found.
+
+The exact retained T1.2 matrix derives nine requirements masks: `0`, `1`, `2`,
+`3`, `9`, `11`, `33`, `65`, and `8193`. The separately installed worker now
+advertises only those complete profile/no-op-normalizer/null-processor tuples.
+Its independent process-boundary validation preserves supported system/user/
+assistant/tool roles, absent/null/empty/value message content and BOS/EOS
+tokens, generation-prompt and continuation presence/value, and exact
+capability correlation. The exception boundary now encloses only the pinned
+Transformers render call: `UndefinedError` maps to
+`MissingVariable/TemplateMissingVariable`, while render-time `TemplateError`
+and the retained `TypeError` map to `TemplateFailure/None`. Result unpacking,
+construction, validation, serialization, and protocol failures remain outside
+that mapping. The worker implementation identity is now
+`urn:templarity:worker:sha256:bb19e299029c6f73fa000821bcffc1bf1c72905344a6f542164023383a74e1dd`.
+
+The new `qualification/t3.5/verify.py` authenticates the T1.2 contract and
+fixture closures, all three admission and oracle record identities, exact
+source/admission correlations, shared case bytes, and equivalence members. It
+drives the 27 unique cases once through `templarity_renderer_render` with an
+exact ExplicitExecutable worker, requirements/result/error getters, and owned
+handle cleanup. It compares all public result fields and canonical complete
+tokenization JSON, stable error status/detail with failure atomicity, and
+arranges the unique cases so every error is followed by a success in the same
+worker session. A separate nonexistent-worker renderer proves entry-free
+`CompareWithPython` returns `UnsupportedTemplate/UnsupportedTemplate` before
+worker startup. Reproducibility mode repeats only the 17 positive cases in the
+second environment/hash-seed configuration. No native entry, formatter,
+comparison engine, ABI change, model material, runtime installer, discovery,
+network access, retry, or new control boundary was added.
+
+README, AGENTS, the project plan, worker README, and source map now mark T3.5
+and Phase T3 complete, retain fail-closed comparison until a native formatter
+exists, and set T4.1 install/export plus independent package/consumer
+qualification as the next task. I reviewed the frozen T0.3 error/worker
+contract; its semantics remain accurate and no implementation-status-only edit
+was needed. Section 19 and all frozen T0.1--T1.4 artifacts remain unchanged.
+
+### Problems and resolution
+
+The first focused public-ABI run rejected renderer creation because the ctypes
+qualification layout initially omitted the versioned prefix of
+`templarity_limits_v1`. I corrected the qualification structure to the frozen
+header layout; the full 27-case run then passed. A later T3.3 boundary-check
+edit briefly unindented its embedded subprocess program and produced an
+`IndentationError`; I fixed the source indentation and reran the complete
+qualification successfully. The first T1.4 run found one `__pycache__` created
+by an earlier explicit syntax check. I removed only that generated directory
+and the complete rerun passed. A repository-wide Clang-format diagnostic also
+reported the pre-existing byte-frozen C header/examples; the applicable check
+over mutable production and test native sources passed, and no frozen file was
+reformatted.
+
+### Verification
+
+Deadline-wrapped clean Debug static, shared Release, and Clang 21.1.8
+ASan+UBSan configurations built on Ubuntu 26.04 Linux x86_64 and each passed
+all 4/4 CTests with `-j "$(nproc)"` and `--no-tests=error`. Those runs include
+the existing lifecycle, continuous-stderr, timeout/reap, queue, concurrency,
+deadline, no-retry, and later-restart regressions. Shared export inspection
+found exactly the 16 frozen `templarity_*` symbols and no other defined export.
+
+Environment A at seed 1 passed T3.5 full qualification after authenticating
+three equivalent records and executing exactly 17 successes and ten reference
+errors. Environment B at seed 987654 passed positive-only reproducibility for
+all 17 successes. Exact CPython 3.14.4 T3.3 worker package/environment
+qualification passed, including the exact nine tuple inventory and a focused
+proof that post-render result-unpack `TypeError` is not normalized.
+
+T1.4 full qualification passed 17 exact/one-over bounds, four pre-read bounds,
+39 negative cases, 12 manifests, and 155 frozen artifacts. All 14 applicable
+non-documentation T0.3 checks passed: five schemas, nine valid messages, 88
+invalid inventory cases, six executable mutations, two contexts, 22
+capabilities, 85 numeric mappings, 54 limits, the 453,050,368-byte framing
+calculation, 25 transitions, six header checks, five dependencies, 30 manifest
+entries, and ten frozen-baseline groups. Exact comparison with `origin/main`
+found 192 selected frozen T0.1--T1.4 paths byte-identical, and Section 19 was
+byte-identical. Python and shell syntax, applicable Clang formatting, project
+Markdown links, tracked final newlines with the three retained upstream README
+exceptions, generated-residue inspection, prohibited runtime-surface search,
+and `git diff --check` passed.
+
+The final clean repeat used these exact deadline-wrapped command forms (the
+three configure commands were followed by the corresponding `cmake --build`
+and `ctest --test-dir ... -j "$(nproc)" --no-tests=error
+--output-on-failure` commands):
+
+```text
+tools/run_with_deadline.sh 2m cmake -S . -B /home/codex/tmp/templarity-t3.5-final-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=OFF -DTEMPLARITY_TEST_WORKER_EXECUTABLE=/home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker
+tools/run_with_deadline.sh 2m cmake -S . -B /home/codex/tmp/templarity-t3.5-final-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_TEST_WORKER_EXECUTABLE=/home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker
+tools/run_with_deadline.sh 2m cmake -S . -B /home/codex/tmp/templarity-t3.5-final-sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=OFF -DTEMPLARITY_TEST_WORKER_EXECUTABLE=/home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker -DCMAKE_C_COMPILER=clang-21 -DCMAKE_CXX_COMPILER=clang++-21 '-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer' '-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer' '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined'
+tools/run_with_deadline.sh 10m env PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=1 /home/codex/venv/templarity-hf-b3a36037-cpython314-a/bin/python qualification/t3.5/verify.py --mode full --library /home/codex/tmp/templarity-t3.5-final-release/libtemplarity.so --worker /home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker --nonexistent-worker /home/codex/tmp/templarity-t3.5-never-created-worker
+tools/run_with_deadline.sh 10m env PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=987654 /home/codex/venv/templarity-hf-b3a36037-cpython314-b/bin/python qualification/t3.5/verify.py --mode reproducibility --library /home/codex/tmp/templarity-t3.5-final-release/libtemplarity.so --worker /home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker
+tools/run_with_deadline.sh 10m env PYTHONDONTWRITEBYTECODE=1 /home/codex/venv/templarity-hf-b3a36037-cpython314-a/bin/python qualification/t3.3/verify.py --python /home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/python --worker /home/codex/venv/templarity-worker-hf-b3a36037-cpython314/bin/templarity-worker
+tools/run_with_deadline.sh 10m env LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=1 /home/codex/venv/templarity-hf-b3a36037-cpython314-a/bin/python qualification/t1.4/verify.py --mode full
+tools/run_with_deadline.sh 10m env LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=1 /usr/bin/python3 qualification/t0.3/verify_contract.py --checks schemas,valid_messages,invalid_case_inventory,executable_schema_mutations,contexts,capabilities,numeric_maps,limits,framing,transition_inventory,header,dependencies,manifests,frozen_baseline
+```
+
+The final repeat again produced 4/4 CTests in each build, exactly 16 exported
+ABI symbols, T3.5 `17 success / 10 error`, second-environment T3.5 `17 success`,
+T3.3 pass, T1.4 full pass, and all 14 selected T0.3 checks pass. The build
+directories and task-specific export list were then removed; the three healthy
+reusable environments under `/home/codex/venv` were retained.
