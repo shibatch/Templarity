@@ -2222,3 +2222,75 @@ scratch name. Manifests avoid self-reference; SPDX 2.3 JSON and provenance are
 explicitly unsigned evidence rather than runtime or registry authority.
 Qualification and final archive identities are recorded in the following
 entry after they are run.
+
+### T4.3 qualification and completion
+
+The final candidates were assembled offline from Git commit
+`f2314dedd7964eb596cada975e07ee703dd61203` and tree
+`9399b63778dc07cfcace8c6b05c503e5e4234eca`. The worker archive has 89 regular
+members: 30 wheels, two hash-locks, 50 license paths, README, NOTICE,
+copyright, third-party ledger, SPDX SBOM, manifest, and provenance. The
+development archive has 235 regular members: a 214-file closed development
+tree, five qualification wheels, seven license paths, README, NOTICE, lock,
+worker dependency, package Git evidence, ledger, SPDX SBOM, manifest, and
+provenance. The final external archive observations were:
+
+```text
+templarity-worker-0.1.0-linux-x86_64-cpython314.tar.gz
+  42619763 bytes
+  sha256:e156395927739c06234916d245db55e1fc2dfed6a20dae1afe54cdf3fd003c4d
+templarity-development-0.1.0-linux-x86_64-cpython314.tar.gz
+  957456 bytes
+  sha256:5f0a2e8ebefbcb5c6a0a21060824e88235a96f75d64b6cdc8bfe33ff7433e420
+```
+
+The unchanged worker wheel was 8303 bytes with SHA-256
+`af636f2a21329fc40475c1663c7ba2d7a5859f73a1b46bac19699a60380ff28c`.
+The rebuilt Transformers wheel was 12919271 bytes with SHA-256
+`0dde0d2f432d9391b3d5ff221bc5ceb5ce02b33448726600eb773f586e64740b`;
+its four installed semantic source hashes matched the frozen exact commit/tree.
+All 28 runtime and five development wheels matched their frozen filenames,
+versions, sizes, and hashes. The worker third-party ledger retained 29
+components and 49 exact license files; development retained five components
+and five license files. Mistral attribution and recorded upstream-NOTICE
+absence were preserved. `spdx-tools 0.8.5` validated both SPDX 2.3 documents;
+the worker SBOM contained the bundle, the Templarity worker component, and all
+29 third-party wheels, while development recorded its files/dependencies and
+exact external worker dependency.
+
+Fresh reusable CPython 3.14.4 environments were created under `~/venv/`.
+With `PIP_NO_INDEX=1`, both worker/reference locks and the development lock
+installed solely from extracted wheelhouses using `--require-hashes`; installer
+`pip` was then removed. The resulting environments contained exactly 30
+worker, 29 reference, and five development distributions. Wheel RECORDs,
+installed Transformers hashes, and the exact worker-entry-point shebang passed.
+The final installed worker passed T3.3 and T3.5 full with 17 successes, ten
+stable errors, same-session recovery, and entry-free Compare failure.
+
+From the final extracted development archive with no `.git`, the package-aware
+driver passed the T0.1 31-result probe, complete T1.1, T1.2, T1.3, and T1.4,
+all 14 applicable non-status-documentation T0.3 checks, T3.3, and T3.5 full.
+The frozen T1 results included 84/43/52/39 negative cases and 73/118/134/155
+frozen-artifact counts. The T4.3 verifier accepted both closed archives and
+rejected nine focused missing, unexpected, hash, wheel-lock, license, SBOM,
+duplicate, and non-regular cases. Extracted trees contained no `.git`, native
+source/library, build tree, venv, duplicated worker wheelhouse, model assets,
+or generated residue.
+
+Clean Debug static and Release shared CMake builds each passed 4/4 CTests; a
+clean Clang 21 ASan+UBSan static build also passed 4/4. Every CMake build and
+CTest used `tools/run_with_deadline.sh`, and every CTest used
+`-j "$(nproc)" --no-tests=error --output-on-failure`. The shared library
+exported exactly the 16 frozen candidate symbols and had no `libpython`, RPATH,
+or RUNPATH. Regenerated T4.2 static/shared packages retained the exact
+eight-file closed native-only inventory and contained no T4.3 material. Exact
+Git comparison found 190 selected T0.1--T1.4/worker paths byte-identical to
+`origin/main`; Section 19 remained byte-identical at SHA-256
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+
+T4.3 is complete and T4.4 clean-machine qualification, compatibility review,
+and the first stable C ABI decision are current next. Windows remains
+unperformed and unqualified for its future Vulformer integration phase.
+Stable ABI, SONAME/SOVERSION, final release naming, and cross-platform package
+compatibility remain undecided. The generated candidate archives were not
+committed to Git.
