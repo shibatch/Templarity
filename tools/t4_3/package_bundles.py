@@ -524,7 +524,13 @@ def assemble_worker(args: argparse.Namespace, inputs: dict[str, Any]) -> None:
         write_new(scratch / "README.md", worker_readme(args.output.name))
         write_new(scratch / "third-party-components.json", canonical_json({"schema": "templarity.t4.3-third-party-components.v1", "components": components}))
         namespace_seed = hashlib.sha256("".join(item["sha256"] for item in records + generated_records).encode()).hexdigest()
-        write_new(scratch / "sbom.spdx.json", canonical_json(spdx_document("templarity-worker", inputs["package_version"], namespace_seed, components)))
+        worker_component = {
+            "name": "templarity-worker", "normalized_name": "templarity-worker", "version": worker_record["version"],
+            "artifact": {key: worker_record[key] for key in ("path", "bytes", "sha256")},
+            "source_url": f"https://github.com/templarity/Templarity/tree/{git_identity()[0]}/worker",
+            "license_expression": "BSL-1.0",
+        }
+        write_new(scratch / "sbom.spdx.json", canonical_json(spdx_document("templarity-worker", inputs["package_version"], namespace_seed, components + [worker_component])))
         manifest = make_manifest(scratch, "templarity-worker", inputs["package_version"], inputs["platform"])
         manifest_bytes = canonical_json(manifest); write_new(scratch / MANIFEST, manifest_bytes)
         provenance = provenance_record("templarity-worker", inputs["package_version"], inputs["platform"], manifest_bytes, inputs, generated_records, [
