@@ -2,13 +2,17 @@
 
 Templarity is an independent, bounded Hugging Face chat-template renderer
 project. Phase T1 reference and registry-candidate tooling, T2.1's native
-build/test skeleton and bounded core interfaces, Phase T3, and T4.1 CMake
-install/export qualification are complete.
+build/test skeleton and bounded core interfaces, Phase T3, T4.1 CMake
+install/export qualification, and T4.2 native-only package qualification are
+complete. T4.2 is qualified by its Linux x86_64 static/shared packages.
 The retained 27-case T1.2 Mistral/Mixtral evidence is reachable through the
 public `AllowPython` C ABI with the exact separately installed worker. The
-remaining T2 native-formatter work is paused, and T4.2 native-only package
-qualification is next. No production native formatter or accepted native
-registry entry has been implemented.
+remaining T2 native-formatter work is paused, and T4.3 worker/development
+package qualification is the current next task. Windows build, package,
+extraction, PE, and runtime qualification have not been performed. By
+project-owner decision, Windows support belongs to a future Windows integration
+phase coordinated with Vulformer rather than to T4.2. No production native
+formatter or accepted native registry entry has been implemented.
 
 Project documents:
 
@@ -35,6 +39,8 @@ Project documents:
 - [T3.3 worker package](worker/README.md)
 - [T3.5 public-ABI oracle qualification](qualification/t3.5/verify.py)
 - [Native source map](doc/CODEMAP.md)
+- [Native-only package notes](doc/NATIVE_PACKAGING.md)
+- [Contribution policy](CONTRIBUTING.md)
 
 The native library builds offline with CMake and has no external dependencies:
 
@@ -73,11 +79,33 @@ target_link_libraries(consumer PRIVATE Templarity::templarity)
 
 Point `Templarity_DIR` at
 `/path/to/templarity-prefix/lib/cmake/Templarity` when configuring the
-consumer. T4.1 qualifies relocated local static and shared install trees; it
-does not declare a stable ABI, future-version compatibility, a redistributable
-release, or a finalized artifact name. The install tree contains only the
-native library, public header, and CMake package metadata. It does not contain
-the worker, Python package, fixtures, evidence, or model material.
+consumer. T4.1 qualified relocated local static and shared install trees with
+six files. T4.2 intentionally adds the applicable license and copyright files,
+making each current Linux archive an eight-file native-only install tree. It
+still does not declare a stable ABI, future-version compatibility, or a
+finalized release artifact name.
+
+Linux x86_64 static and shared candidate archives can be created from separate
+Release build trees with the standard CPack Archive generator:
+
+```sh
+tools/run_with_deadline.sh 10m \
+  cmake -S . -B build-package-static -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+  -DTEMPLARITY_BUILD_SHARED=OFF
+tools/run_with_deadline.sh 10m cmake --build build-package-static
+tools/run_with_deadline.sh 10m \
+  cpack --config build-package-static/CPackConfig.cmake
+```
+
+The qualified Linux names are
+`templarity-0.1.0-linux-x86_64-static.tar.gz` and
+`templarity-0.1.0-linux-x86_64-shared.tar.gz`. They contain only the native
+library, public header, relocatable CMake metadata, `LICENSE_1_0.txt`, and
+`COPYRIGHT.txt`. They do not contain Python, the worker, fixtures, evidence,
+model material, tests, internal source, or an accepted native registry entry.
+Generated archives are qualification outputs and are not committed or
+published by this repository.
 
 The first frozen reference profile identifies the exact audited Transformers
 source revision, CPython/Jinja environment, bounded observable helper surface,
@@ -132,10 +160,13 @@ With no native entry or formatter, `CompareWithPython` fails closed as
 scheduled with the first native formatter rather than represented as an
 implemented comparison facility.
 
-Templarity's own project license and contribution policy remain open decisions.
-They must be decided by the project owner before T4.2 creates a redistributable
-native-only package. Stable ABI, SONAME/SOVERSION compatibility, and release
-compatibility policy likewise remain undecided.
+Templarity-created source, public headers, build definitions, documentation,
+tests, and qualification tooling are licensed under the
+[Boost Software License 1.0](LICENSE_1_0.txt) (`BSL-1.0`). Copyright is stated
+in [COPYRIGHT.txt](COPYRIGHT.txt), and contributions follow
+[CONTRIBUTING.md](CONTRIBUTING.md). This project license does not relicense
+third-party material. Stable ABI, SONAME/SOVERSION compatibility, final release
+naming, and future-version compatibility policy remain undecided.
 Model-template material is governed separately by the Apache-2.0-only initial
 allowlist and exact file-level provenance policy in the project plan; Gemma 3
 and Llama 3.x are explicitly excluded from official support.

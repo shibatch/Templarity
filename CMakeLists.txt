@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(Templarity VERSION 0.1.0 LANGUAGES C CXX)
+project(Templarity
+  VERSION 0.1.0
+  DESCRIPTION "Bounded native chat-template rendering library"
+  LANGUAGES C CXX
+)
 
 include(CTest)
 include(GNUInstallDirs)
@@ -108,6 +112,9 @@ install(FILES
   "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
   DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
 )
+install(FILES LICENSE_1_0.txt COPYRIGHT.txt
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
+)
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(templarity PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
@@ -174,3 +181,34 @@ if(BUILD_TESTING)
   add_test(NAME TemplarityC11LinkedSmoke COMMAND templarity_c11_smoke)
   add_test(NAME TemplarityCppLinkedSmoke COMMAND templarity_cpp_smoke)
 endif()
+
+string(TOLOWER "${CMAKE_SYSTEM_NAME}" TEMPLARITY_PACKAGE_SYSTEM)
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" TEMPLARITY_PACKAGE_ARCHITECTURE)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")
+  set(TEMPLARITY_PACKAGE_ARCHITECTURE "x86_64")
+endif()
+if(WIN32)
+  set(TEMPLARITY_PACKAGE_SYSTEM "windows")
+  set(CPACK_GENERATOR ZIP)
+else()
+  set(CPACK_GENERATOR TGZ)
+endif()
+
+set(TEMPLARITY_PACKAGE_LINKAGE static)
+if(TEMPLARITY_BUILD_SHARED)
+  set(TEMPLARITY_PACKAGE_LINKAGE shared)
+endif()
+
+set(CPACK_PACKAGE_NAME "templarity")
+set(CPACK_PACKAGE_VENDOR "Templarity contributors")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
+  "Templarity native chat-template renderer (BSL-1.0)")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_FILE_NAME
+  "templarity-${PROJECT_VERSION}-${TEMPLARITY_PACKAGE_SYSTEM}-${TEMPLARITY_PACKAGE_ARCHITECTURE}-${TEMPLARITY_PACKAGE_LINKAGE}")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE_1_0.txt")
+set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
+set(CPACK_MONOLITHIC_INSTALL ON)
+set(CPACK_SOURCE_GENERATOR "")
+
+include(CPack)
