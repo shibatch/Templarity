@@ -68,10 +68,11 @@ def main() -> None:
     try:
         shim_dir = scratch / "bin"; shim_dir.mkdir()
         write_git_shim(shim_dir, evidence)
+        package_home = scratch / "home"; (package_home / "tmp").mkdir(parents=True)
         environment = {
             **os.environ, "LC_ALL": "C", "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONHASHSEED": "1", "TEMPLARITY_PACKAGE_GIT_EVIDENCE": str(evidence),
-            "PATH": str(shim_dir) + os.pathsep + os.environ.get("PATH", ""),
+            "HOME": str(package_home), "PATH": str(shim_dir) + os.pathsep + os.environ.get("PATH", ""),
         }
         reference = str(args.reference_python.absolute()); validator = str(args.validator_python.absolute())
         worker_python = str(args.worker_python.absolute()); worker = str(args.worker.absolute()); library = str(args.library.absolute())
