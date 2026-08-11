@@ -81,7 +81,8 @@ def main() -> None:
         run([reference, "qualification/t1.2/verify.py"], root, environment)
         run([reference, "qualification/t1.3/verify.py", "--mode", "full"], root, environment)
         run([reference, "qualification/t1.4/verify.py", "--mode", "full"], root, environment)
-        run([validator, "qualification/t0.3/verify_contract.py"], root, environment)
+        t0_3_checks = "schemas,valid_messages,invalid_case_inventory,executable_schema_mutations,contexts,capabilities,numeric_maps,limits,framing,transition_inventory,header,dependencies,manifests,frozen_baseline"
+        run([validator, "qualification/t0.3/verify_contract.py", "--checks", t0_3_checks], root, environment)
         run([reference, "qualification/t3.3/verify.py", "--python", worker_python, "--worker", worker], root, environment)
         run([reference, "qualification/t3.5/verify.py", "--mode", "full", "--library", library, "--worker", worker, "--nonexistent-worker", str(args.nonexistent_worker.resolve())], root, environment)
     finally:
