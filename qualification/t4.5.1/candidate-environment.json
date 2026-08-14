@@ -1,0 +1,57 @@
+{
+  "schema": "templarity.t4.5.1-candidate-environment.v1",
+  "purpose": "Clean CPython 3.14 Jinja2/MarkupSafe-only qualification environment; no production support-matrix claim.",
+  "python": {
+    "implementation": "CPython",
+    "version": "3.14.4",
+    "build": "3.14.4 (main, Jun 18 2026, 14:25:02) [GCC 15.2.0]",
+    "executable_sha256": "sha256:b8d8288faefdd300201f43fcf00f6f539a27218eeed3a3dff5ab10b9c4c99700",
+    "abi": "cpython-314-x86_64-linux-gnu"
+  },
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "distribution": "Ubuntu 26.04",
+    "glibc": "2.43"
+  },
+  "packaging_inputs": [
+    {
+      "filename": "jinja2-3.1.6-py3-none-any.whl",
+      "project": "Jinja2",
+      "version": "3.1.6",
+      "sha256": "sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+    },
+    {
+      "filename": "markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "project": "MarkupSafe",
+      "version": "3.0.3",
+      "sha256": "sha256:457a69a9577064c05a97c41f4e65148652db078a3a509039e64d3467b9e7ef97"
+    }
+  ],
+  "installed_distributions": [
+    ["Jinja2", "3.1.6"],
+    ["MarkupSafe", "3.0.3"]
+  ],
+  "installed_distribution_tree_identity_basis": "For every importlib.metadata RECORD path in ordinal path order: path, NUL, decimal byte count, NUL, lowercase SHA-256, LF.",
+  "installed_distribution_trees": [
+    {"project": "Jinja2", "file_count": 58, "bytes": 1322140, "tree_identity": "sha256:c4fa12b58aa800e7845211e321ff92fab63211bc0be13aeacdbc80f424484237"},
+    {"project": "MarkupSafe", "file_count": 15, "bytes": 96818, "tree_identity": "sha256:3f0d25b34f25db5924ec0d5075e941355cd8609a166b93a92b797fac7be6d6c4"}
+  ],
+  "installed_source_files": [
+    {"path": "jinja2/environment.py", "bytes": 61513, "sha256": "sha256:f6786b3fb0a1f8d6c65f4d30bf2af8cb2fae84d1ead8e09ceb48201ab9e2fdf9"},
+    {"path": "jinja2/sandbox.py", "bytes": 15009, "sha256": "sha256:330d9a8ad958d88f256bb15885c5f6606f41b5461c2e70f41a1ddddbd7035ab6"},
+    {"path": "jinja2/loaders.py", "bytes": 24055, "sha256": "sha256:c08ae7c63bdc6ea8795705b6f0d4a47e8b620eaf2a342c4839215b1948922c1e"},
+    {"path": "jinja2/filters.py", "bytes": 55212, "sha256": "sha256:3d0fc481df67f634a0b671906321782b98f69d8c21508ba584f9f28a691dafe9"},
+    {"path": "jinja2/defaults.py", "bytes": 1267, "sha256": "sha256:6e805c4b0efc87e969db461b697489b2a900236b8dfe60ff4ed0b27697aae705"},
+    {"path": "jinja2/tests.py", "bytes": 5926, "sha256": "sha256:54bb018551675a0f8fc52073d4c8519cd5a03f5a2f5e4de778ed452d031e0bd4"},
+    {"path": "jinja2/runtime.py", "bytes": 34249, "sha256": "sha256:80393e1af76b8895ea82c19b1e0adc2933f4629eb33d7ce1ceb2290851f78c05"},
+    {"path": "jinja2/ext.py", "bytes": 31875, "sha256": "sha256:e4f1797877e1f265c02315c71d1076c576d7a218bca44de71d23b16baeae4bb1"},
+    {"path": "jinja2/nodes.py", "bytes": 34579, "sha256": "sha256:9b50eecdcafaaa1648f0943a57226050d8a78c07f96d0ce28d29839ccb2f531f"},
+    {"path": "jinja2/compiler.py", "bytes": 74131, "sha256": "sha256:f51a42425e57f3c0479652623ec1cf876f791e1d2e029bf0149350baeb542de3"},
+    {"path": "markupsafe/__init__.py", "bytes": 13248, "sha256": "sha256:bb57cb70d0b1d0ff04ecb4facf73977fa8a99d29a09ba69e7e77b9cbe77ba38d"},
+    {"path": "markupsafe/_native.py", "bytes": 210, "sha256": "sha256:8522ecf099b3e5aa9acae7a780927791d4f93f0369056a4aae6412762a67742f"}
+  ],
+  "transformers_distribution": "absent",
+  "transformers_import": "rejected and not discoverable",
+  "environment_identity": "sha256:8764cd7f723c609428320c89ccf5bb0c5cce8df48c98e04de929f4f66cb842df"
+}

@@ -101,12 +101,16 @@ return token IDs.
 The production fallback uses Jinja2, MarkupSafe, and a Templarity-owned
 worker module. Transformers is not a Jinja dependency. The current ABI v0.1
 worker calls an exact Transformers helper because it was built as a retained
-reference/oracle path. ABI v0.2 must first test whether the documented
-Transformers chat-template helper semantics can be implemented by a thin
-Jinja2 environment. If conformance succeeds, Transformers remains a
-development and qualification oracle and is not installed in the production
-fallback environment. A production Transformers dependency requires a
-specific demonstrated semantic gap and a new project-owner decision.
+reference/oracle path. T4.5.1 established that the required documented helper
+semantics can be implemented by a thin Jinja2 environment: all 27 retained
+T1.2 cases, 50 additional reference/candidate cases, and ten candidate-only
+closed-bundle cases passed without Transformers in the candidate environment.
+The retained evidence and remaining contract inputs are documented in
+[`T4_5_1_JINJA_COMPATIBILITY.md`](T4_5_1_JINJA_COMPATIBILITY.md).
+Transformers therefore remains a development and qualification oracle and is
+not installed in the production fallback environment. Reversing that decision
+requires a specific demonstrated semantic gap and a new project-owner
+decision.
 
 The managed worker runs in a separate process using the application-private
 environment's interpreter, conceptually:
@@ -186,11 +190,17 @@ handshake/self-test checks only implementation compatibility needed to render.
 
 Python support is a packaging and qualification matrix, not part of the C ABI
 or native platform promise. Each Templarity release lists the CPython minor
-versions and platform/architecture combinations actually qualified. Patch
-versions may be accepted within a qualified minor according to the recorded
-environment contract. An absent, end-of-life, too-old, or otherwise
-unqualified interpreter is treated as no compatible interpreter for `AUTO`.
-It does not make native Templarity unavailable.
+versions and platform/architecture combinations actually qualified. CPython
+patch releases are accepted within a qualified minor unless an identified
+incompatibility requires an explicit exception. Jinja2 and MarkupSafe support
+uses the broadest behaviorally qualified version ranges; exact package hashes
+may make a provisioned environment reproducible but do not turn patch equality
+into the public compatibility contract. Linux kernel patch equality is never
+a fallback-selection condition. Platform support depends on the required
+process, pipe, timing, and filesystem facilities demonstrated by platform
+qualification. An absent, end-of-life, too-old, or otherwise unqualified
+interpreter is treated as no compatible interpreter for `AUTO`. It does not
+make native Templarity unavailable.
 
 Templarity does not accumulate compatibility branches for obsolete Python
 versions merely because a user has an old environment. Additional old-Python

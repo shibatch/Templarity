@@ -1,0 +1,16 @@
+{
+  "schema": "templarity.t4.5.1.evidence-manifest.v1",
+  "evidence_identity": "sha256:413d4963a11189b5e8a803a87b37147acc0e80c1bdbf8e3acb94ad820d2c2cb6",
+  "artifacts": [
+    {"path": "contracts/t4.5.1/bounds.json", "bytes": 386, "sha256": "6d9b4abdcafd4b8d1e42c19d04bea646618fb8c8e142ecf7e17e193392edd6a2"},
+    {"path": "fixtures/t4.5.1/cases.json", "bytes": 16460, "sha256": "da9553cb725bebc8d8ee450f984be4c233d6feedd997b40879f0450a35a51a99"},
+    {"path": "fixtures/t4.5.1/environment-delta.json", "bytes": 13191, "sha256": "43ed4366e5c4d652362e4bc04005f3aa506a77af20f604625bb3db5e1c767a91"},
+    {"path": "qualification/t4.5.1/candidate-environment.json", "bytes": 3590, "sha256": "52d3f9cc383d6b0396d025d8ad323dc2c6db46781cf6c05b3c31381387a92207"},
+    {"path": "qualification/t4.5.1/expected-comparison.json", "bytes": 1672, "sha256": "5ce15d16428f87b52ff41630726bf3b8e5562d8e75f7c1b5a7073180382a1c9b"},
+    {"path": "qualification/t4.5.1/verify.py", "bytes": 19784, "sha256": "605ca9ca5df73410c0038080ec3a73d1213d822ab9dcb4dde5d3cbaba24eb38c"},
+    {"path": "tools/t4_5_1/candidate.py", "bytes": 9567, "sha256": "eb21bca3a0bda392b297766c9b3fe6a67bc0f9a96c32d2ab44a65cf770d34210"},
+    {"path": "tools/t4_5_1/common.py", "bytes": 6147, "sha256": "a838fa05d9eb246f0d090224aea78b5b772140dc498d582262f6e072cf5bca02"},
+    {"path": "tools/t4_5_1/compare.py", "bytes": 10452, "sha256": "81976f5cb144ac4ff0396a0dc4f633cbc2966aa7741bf6e7a8b1b445b8e150ac"},
+    {"path": "tools/t4_5_1/run_side.py", "bytes": 14389, "sha256": "d9642b94a44c2332a313ac44cbf7f2ca8069f01d047a2376730b383cebfb43ea"}
+  ]
+}

@@ -23,8 +23,11 @@ native package `1.0.0`, the unchanged candidate with numeric C ABI 1,
 Git-submodule/`add_subdirectory()` boundary. The locally available release
 qualification is complete for that candidate. The project owner subsequently
 classified the implementation as unreleased ABI v0.1 rather than a formal
-stable ABI v1. There is no ABI v0.1 compatibility obligation. Templarity 0.2
-and ABI v0.2 are the current next target; their approved architecture is
+stable ABI v1. There is no ABI v0.1 compatibility obligation. T4.5.1
+established that the planned production fallback can use a thin
+Templarity-owned Jinja2 environment without Transformers. T4.5.2, the generic
+logical contract, is the current next target; the approved ABI v0.2
+architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -1802,40 +1805,51 @@ Planning estimate: three to four focused implementation sessions.
 
 ### Phase T4.5: ABI v0.2 and managed Jinja fallback
 
-Current phase. Replace the pre-release ABI v0.1 candidate without preserving
-binary compatibility. The complete project-owner direction is
+Current phase. T4.5.1 is complete and T4.5.2 is current. Replace the
+pre-release ABI v0.1 candidate without preserving binary compatibility. The
+complete project-owner direction is
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
 must turn it into new versioned contracts and qualification before changing
 production behavior.
 
-1. Define the generic bounded UTF-8 Jinja template/bundle and ordered
-   JSON-compatible context contract, including missing/null, duplicate-key,
-   number, depth, node, aggregate, deadline, result, and correlation semantics.
-2. Define a new ABI v0.2 over that contract. Preserve a Python-free native-only
+1. **Complete (T4.5.1):** the independent Jinja2/MarkupSafe-only candidate
+   matched all 27 retained T1.2 cases, 50 additional reference/candidate
+   cases, and ten candidate-only closed-bundle cases. No demonstrated semantic
+   gap requires Transformers in production. The controlled exact environment
+   is reproducibility evidence, not a kernel/dependency patch compatibility
+   requirement; see
+   [`T4_5_1_JINJA_COMPATIBILITY.md`](T4_5_1_JINJA_COMPATIBILITY.md).
+2. **Current (T4.5.2):** define the generic bounded UTF-8 Jinja
+   template/bundle and ordered JSON-compatible context contract, including
+   missing/null, duplicate-key, number, depth, node, aggregate, deadline,
+   result, and correlation semantics.
+3. Define a new ABI v0.2 over that contract. Preserve a Python-free native-only
    path, but do not preserve ABI v0.1 symbols, structures, worker discovery,
    package compatibility, or SONAME merely for compatibility.
-3. Implement the production fallback with Jinja2, MarkupSafe, and a
-   Templarity-owned worker module in a separate process. First prove the needed
-   chat-template environment without Transformers; keep Transformers as a
-   development/reference oracle unless a specific semantic gap is demonstrated
-   and approved.
-4. Implement Templarity-owned application-private provisioning with `AUTO`
+4. Implement the production fallback with Jinja2, MarkupSafe, and a
+   Templarity-owned worker module in a separate process. Keep Transformers as
+   a development/reference oracle; T4.5.1 found no semantic gap requiring it
+   in production.
+5. Implement Templarity-owned application-private provisioning with `AUTO`
    (default), `REQUIRED`, and `OFF` install modes plus explicit install,
    rebuild, status, and remove operations. Runtime must never install,
    download, upgrade, or repair dependencies.
-5. Publish the actually qualified CPython minor/platform matrix. An absent,
-   obsolete, or unqualified Python leaves native Templarity usable and makes
-   fallback unavailable; it does not create an old-Python compatibility branch.
-6. Qualify lazy persistent worker ownership, bounded process communication,
+6. Publish the actually qualified CPython minor/platform matrix and broad
+   behaviorally qualified Jinja2/MarkupSafe ranges. Accept compatible CPython
+   patches within a qualified minor and do not use Linux kernel patch equality
+   as a fallback-selection condition. An absent, obsolete, or unqualified
+   Python leaves native Templarity usable and makes fallback unavailable; it
+   does not create an old-Python compatibility branch.
+7. Qualify lazy persistent worker ownership, bounded process communication,
    control-channel EOF shutdown, abnormal parent death, no retry of the current
    failed request, later restart, and bounded termination/reap. Keep the
    interpreter, environment layout, executable, protocol, and worker identities
    private rather than freezing them into the public ABI.
-7. Preserve exact-identity admission for native dispatch while allowing a
+8. Preserve exact-identity admission for native dispatch while allowing a
    host-authorized fallback template without runtime license, copyright,
    attribution, or provenance checks. Keep template, executable, interpreter,
    environment, endpoint, and network authority outside chatbot-user input.
-8. Integrate provisioning with CMake/installers. Vulformer supplies an
+9. Integrate provisioning with CMake/installers. Vulformer supplies an
    application-private prefix, pins a Templarity submodule, and calls the public
    API; it does not select Python packages, run `pip`, or implement the worker
    protocol.
@@ -1911,7 +1925,10 @@ being absorbed into these estimates.
   Transformers remains development/reference-only unless a demonstrated
   semantic gap receives a new project-owner decision.
 - Supported CPython minors and platforms are per-release qualification facts,
-  not C ABI promises. Unsupported Python leaves native-only use available.
+  not C ABI promises. Compatible patches are accepted within qualified minors,
+  and Jinja2/MarkupSafe use broad behaviorally qualified ranges rather than
+  patch equality. Linux kernel patch equality is not a fallback selector.
+  Unsupported Python leaves native-only use available.
 - Worker process and environment details are private implementation details;
   no global worker, `PATH` discovery, shared cross-application environment, or
   machine-wide daemon is part of the design.
@@ -1962,8 +1979,9 @@ being absorbed into these estimates.
 
 - ABI v0.2 exact numeric API/ABI values, package/archive names, and
   SONAME/SOVERSION; no ABI v0.1 value is reserved for them.
-- The initial qualified CPython minor/platform matrix, exact Jinja2/MarkupSafe
-  versions, wheel acquisition/bundling policy per installer, and Windows
+- The initial qualified CPython minor/platform matrix, broad behaviorally
+  qualified Jinja2/MarkupSafe ranges, wheel acquisition/bundling policy per
+  installer, and Windows
   installer technology. These are qualification and packaging outcomes, not
   reasons to reopen the architectural decisions in Section T4.5.
 - Formal stable-ABI and future-version compatibility policy after ABI v0.2 is

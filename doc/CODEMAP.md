@@ -36,6 +36,14 @@ exercised equivalence, drives all 27 unique cases through the public C ABI, and
 checks result/error publication, session reuse, and entry-free comparison
 failure.
 
+`tools/t4_5_1` and `qualification/t4.5.1/verify.py` are development-only
+compatibility-investigation tooling, not production modules or members of the
+historical worker package. They compare the pinned Transformers reference with
+an independently authenticated Jinja2/MarkupSafe-only candidate over retained,
+additional parity, and closed named-bundle cases. The retained inputs,
+environment delta, result, and evidence identity are under `contracts/t4.5.1`,
+`fixtures/t4.5.1`, and `qualification/t4.5.1`.
+
 `qualification/t4.1/consumer` is a standalone installed-boundary project, not
 a source-tree production module. Its current T4.4 form uses only
 `find_package(Templarity 1.0.0 EXACT CONFIG REQUIRED)`, the exported target,

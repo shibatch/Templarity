@@ -12,9 +12,12 @@ current `AllowPython` C ABI with the exact separately installed worker. That
 implementation and its T4.4 `1.0.0` packaging exercise are now classified as
 the unreleased ABI v0.1 candidate, despite their existing numeric API/ABI and
 SONAME values. They establish historical qualification evidence, not a stable
-ABI or compatibility promise. The next target is ABI v0.2: a Python-free
-native core plus an optional, Templarity-provisioned, application-private
-Jinja fallback. See the
+ABI or compatibility promise. T4.5.1 has established that the new production
+fallback does not need Transformers: its independent Jinja2/MarkupSafe-only
+candidate matched all 77 reference-parity cases and ten candidate-only
+closed-bundle cases. T4.5.2, the generic logical contract for ABI v0.2, is the
+next target. ABI v0.2 retains a Python-free native core plus an optional,
+Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
 formatter work is paused. Windows build, package, extraction, PE, and runtime
 qualification have not been performed. By
@@ -33,6 +36,7 @@ Project documents:
 - [T0.2 logical bounds](contracts/t0.2/bounds.json)
 - [Frozen T0.3 error, ABI, and worker contract](doc/ERROR_ABI_WORKER_CONTRACT.md)
 - [ABI v0.2 and managed Jinja fallback direction](doc/ABI_V0_2_DIRECTION.md)
+- [T4.5.1 Jinja2-only compatibility qualification](doc/T4_5_1_JINJA_COMPATIBILITY.md)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)
