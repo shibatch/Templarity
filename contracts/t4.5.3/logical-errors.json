@@ -89,5 +89,6 @@
     {"logical":"InternalInvariant","symbol":"TEMPLARITY_V0_2_CATEGORY_INTERNAL_INVARIANT","value":"0x0210","details":[{"logical":"InvariantViolation","symbol":"TEMPLARITY_V0_2_DETAIL_INVARIANT_VIOLATION","value":"0x1f01"}]}
   ],
   "diagnostic": {"presence":"absent_or_present_including_empty","maximum_utf8_bytes":4096,"identity":false,"truncation":"truncate only at a UTF-8 code-point boundary; absence and truncation do not change category or detail"},
+  "failure_correlation": "The frozen logical category/detail and precedence are preserved even when the submitted operation ID itself is invalid. The C failure state is AVAILABLE with the exact owned bounded operation ID, or REJECTED with canonical {NULL,0} when that submitted ID failed non-empty UTF-8, NUL, or 256-byte validation.",
   "separation": "logical values appear only in an owned templarity_v0_2_logical_failure published with invocation status TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE; ABI invocation failures publish no logical-failure object"
 }

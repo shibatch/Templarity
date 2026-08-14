@@ -168,7 +168,7 @@ profile, normalizer, or capability fields.
 | `template_source` | Exact single source; empty is valid |
 | `template_members` | Closed ordered bundle of exact name/source pairs |
 | `selected_template_name` | Exact selected bundle member name |
-| `context_json` | One non-empty strict ordered-JSON UTF-8 byte view |
+| `context_json` | One strict ordered-JSON UTF-8 byte view; empty bytes are structurally valid but fail logical JSON decoding |
 | `add_generation_prompt` | Absent, null, false, or true |
 | `continuation` | Absent, null, false, true, or named final-message field |
 | `continuation_field_name` | Used only by `CONTINUATION_FIELD` |
@@ -183,15 +183,23 @@ unrepresentable. A value above 600,000 produces the logical
 `ResourceLimit/OperationTimeoutMaximum` before a deadline endpoint exists.
 Zero is the only valid already-expired timeout.
 
-The operation ID is an ABI admission key as well as logical data. To guarantee
-that every published logical failure has a valid bounded ID, the C boundary
-requires it to be non-empty valid UTF-8 without NUL and at most 256 bytes
-before an operation is admitted. Failure returns
-`INVOKE_INVALID_OPERATION_ID` and no logical-failure object. The complete
-`ResourceLimit/OperationId` numeric mapping is nevertheless retained for
-validation of logical observations crossing a later independently mutable
-private boundary; a conforming public front end does not emit it after its
-admission precondition has succeeded.
+The operation ID is a logical field and, only after it passes its logical
+rules, an active-operation correlation key. The C boundary classifies the
+submitted view once before active publication, but does not emit that
+classification until its frozen T4.5.2 position: context lexical and JSON
+failures precede operation-ID validation, while operation-ID validation
+precedes template selection. Empty or NUL-containing IDs produce
+`InvalidRequest/SemanticViolation`, invalid UTF-8 produces
+`InvalidRequest/InvalidUtf8`, and more than 256 UTF-8 bytes produces
+`ResourceLimit/OperationId`. Each is published with
+`INVOKE_LOGICAL_FAILURE`, no result, and a failure whose operation-ID state is
+`FAILURE_OPERATION_ID_REJECTED`.
+
+Both `{NULL,0}` and `{non-NULL,0}` are structurally valid byte views. For
+`context_json`, either empty representation reaches strict JSON decoding and
+produces `InvalidRequest/JsonSyntax`; it is not an ABI shape failure. A null
+pointer with a nonzero byte count remains `INVOKE_INVALID_BYTE_VIEW` and
+publishes neither result nor logical failure.
 
 All other valid-shape request bytes are logical input. Invalid template or
 context UTF-8, NUL, JSON, schema, selection, semantics, and hard maxima map to
@@ -220,11 +228,10 @@ network loader exists.
 `templarity_v0_2_invocation_status` describes whether the C call itself was
 well-formed and whether an owned logical observation was published. It has
 closed values for success, completed logical failure, null pointers, malformed
-views/arrays/structures, unknown enums, invalid operation ID, allocation
-failure, renderer state, active-ID collision, unknown cancellation target, and
-internal failure.
+views/arrays/structures, unknown enums, allocation failure, renderer state,
+active-ID collision, unknown cancellation target, and internal failure.
 
-Its values are a newly assigned closed dense range from 0 through 17 in the
+Its values are a newly assigned closed dense range from 0 through 16 in the
 v0.2 declaration order. The overlap of small integers with any historical
 status has no compatibility meaning; no invocation or logical numeric value
 is inherited from ABI v0.1.
@@ -240,13 +247,15 @@ renderer, or request validation.
 - If allocation of either owned observation fails, the call returns
   `INVOKE_OUT_OF_MEMORY` and publishes neither.
 
-Before an operation becomes visible to cancel, admission allocates the copied
-operation ID and minimum owned logical-failure storage needed to publish a
-category/detail without a diagnostic. Failure of that preparation returns
-`INVOKE_OUT_OF_MEMORY` before ID reservation. This is why a cancel call that
-has returned `INVOKE_OK` can guarantee a subsequent owned
-`Cancelled/HostCancellation` observation even under later allocation
-pressure. Optional diagnostic allocation may fail closed to absence.
+Before a valid operation ID becomes visible to cancel, admission allocates its
+copy and minimum owned logical-failure storage needed to publish a
+category/detail without a diagnostic. An invalid submitted ID instead
+requires only the minimum failure storage and never becomes cancellable.
+Failure of this preparation returns `INVOKE_OUT_OF_MEMORY` before registry
+publication. This is why a cancel call that has returned `INVOKE_OK` can
+guarantee a subsequent owned `Cancelled/HostCancellation` observation even
+under later allocation pressure. Optional diagnostic allocation may fail
+closed to absence.
 
 There is no global or thread-local last error, and call-level failures do not
 acquire an operation ID, category, detail, or diagnostic. Worker startup,
@@ -271,8 +280,18 @@ has no precedence meaning and no value is inherited from ABI v0.1.
 
 ## 8. Immutable logical failure
 
-One logical failure owns the admitted operation ID, exact category/detail, and
-an optional diagnostic. Diagnostic `VIEW_ABSENT` carries an empty view.
+One logical failure owns the exact category/detail, an explicit operation-ID
+availability state, and an optional diagnostic. When
+`operation_id_state == FAILURE_OPERATION_ID_AVAILABLE`, `operation_id` owns
+the exact submitted non-empty valid UTF-8 ID without NUL and of at most 256
+bytes. When the submitted operation ID itself failed any of those logical
+rules, `operation_id_state == FAILURE_OPERATION_ID_REJECTED` and
+`operation_id` is the canonical `{NULL,0}` view. This C-only representation
+preserves the frozen category/detail and precedence when the invalid submitted
+ID cannot satisfy the T4.5.2 JSON logical-failure schema; it does not alter
+that frozen schema or make the rejected bytes a correlation identity.
+
+Diagnostic `VIEW_ABSENT` carries an empty view.
 `VIEW_PRESENT` may carry empty text or at most 4,096 valid UTF-8 bytes. When
 internal prose is longer, it is truncated only at a UTF-8 code-point boundary.
 Absence, presence, wording, and truncation do not change category/detail
@@ -316,31 +335,37 @@ another release.
 
 A renderer accepts concurrent renders while Open. There is no public queue
 size, concurrency limit, lowered logical-limit structure, or worker session
-state. Allocation or private admission failure before a logical observation
-exists is an invocation failure. Each operation ID is unique among active
-operations in one renderer. A collision returns `OPERATION_ID_IN_USE` with no
-result or logical failure.
+state. After call-level validation, a render accepted while Open is counted as
+an in-flight synchronous call for close/drain even when its submitted
+operation ID later fails logically. Allocation or private admission failure
+before a logical observation exists is an invocation failure. Each valid
+operation ID is unique among active operations in one renderer. A collision
+returns `OPERATION_ID_IN_USE` with no result or logical failure.
 
-Under the operation-registry admission linearization, Open state and ID
-uniqueness are checked before the copied ID and minimum logical-failure
-publication storage are prepared. The ID becomes active only after that
-preparation succeeds. The renderer therefore never exposes a cancellable
-operation that lacks the resources required for the cancellation observation.
+The submitted operation ID is classified once into a bounded typed fact before
+registry publication, without changing where its logical error is observed.
+Minimum failure storage and any valid ID copy are prepared before publication.
+Only a valid unique ID enters the cancellable registry. The renderer therefore
+never exposes a cancellable operation that lacks the resources required for
+the cancellation observation; an invalid-ID call remains drainable but is
+never cancellable by ID.
 
 For every call that reaches logical request processing, one monotonic start
-timestamp is captured at public render entry. ABI pointer/structure safety,
-operation-ID admission, and timeout range validation occur before an endpoint
-may be constructed; after a valid timeout is known, the endpoint is derived
+timestamp is captured at public render entry. ABI pointer/structure safety and
+timeout range validation occur before an endpoint may be constructed; after a
+valid timeout is known, the endpoint is derived
 from that original entry timestamp. The resulting one non-resetting interval
 covers logical validation, unique-ID admission, backend work, any private queue or
 lazy startup, compilation, rendering, IPC, comparison, correlation,
 allocation, and publication. Exact-boundary completion fails as frozen in
 T4.5.2.
 
-Another thread may cancel one active operation by exact ID. Cancel validates
-that ID with the same admission rule. Under one operation-registry
-linearization point it either marks the active operation and returns `OK`, or
-observes no active match and returns `OPERATION_NOT_FOUND`. Once cancel returns
+Another thread may cancel one active operation by exact ID. Cancel first
+validates only the byte-view pointer/size shape. Any structurally valid empty,
+invalid-UTF-8, NUL-containing, over-limit, not-yet-published, or otherwise
+nonmatching ID cannot identify an active valid key and returns
+`OPERATION_NOT_FOUND`. Under one operation-registry linearization point a
+matching call marks the active operation and returns `OK`. Once cancel returns
 `OK`, the render publishes exactly `Cancelled/HostCancellation`; cancellation
 wins over an uncommitted timeout or other logical outcome. If complete
 publication removes the ID first, cancel returns `OPERATION_NOT_FOUND` and
@@ -390,7 +415,7 @@ T4.5.2 maxima are the single logical authority:
 | `object_key` | 1,024 | decoded UTF-8 bytes in one context key |
 | `string_value` | 262,144 | decoded UTF-8 bytes in one context string |
 | `number_token` | 768 | raw ASCII bytes before number conversion |
-| `operation_id` | 256 | admitted UTF-8 bytes; C invocation precondition |
+| `operation_id` | 256 | submitted UTF-8 bytes; logical `ResourceLimit/OperationId` above the maximum |
 | `tokenizer_identity` | 512 | UTF-8 bytes in request/result correlation |
 | `continuation_field_name` | 1,024 | UTF-8 bytes when continuation is named |
 | `template_source` | 524,288 | UTF-8 bytes in one borrowed source view |
@@ -416,16 +441,29 @@ header, mappings, lifecycle, or qualification model.
 
 For render, call-level checks occur in this order: required distinct output
 locations; renderer pointer; request pointer and exact structure contract;
-enum domains and pointer/count shapes; operation-ID admission; renderer state
-and active-ID uniqueness; copied-ID and minimum logical-failure storage
-allocation; and atomic active publication. Timeout maximum is then classified
-logically before deadline construction. Remaining work follows the frozen
-T4.5.2 precedence.
+and enum domains and pointer/count shapes. Both empty `context_json` view
+representations pass these shape checks. The renderer must then be Open and
+admits the call into its close/drain count. It classifies the operation ID once
+without yet publishing a logical error, allocates minimum failure storage and
+any valid ID copy, checks valid active-ID uniqueness, and atomically publishes
+only a valid ID to the cancellable registry. Timeout maximum is classified
+logically before deadline construction.
+
+Logical processing then follows frozen T4.5.2 precedence. In particular, raw
+context bound, UTF-8/BOM/NUL, and JSON syntax are observed before the stored
+operation-ID classification; operation-ID validity and its 256-byte bound are
+observed before template selection. Thus invalid JSON plus an invalid ID is
+`InvalidRequest/JsonSyntax`, while an invalid ID plus an invalid selection is
+the operation-ID `InvalidRequest/SemanticViolation`. A 257-byte valid-UTF-8 ID
+is `ResourceLimit/OperationId`. Every one of those outcomes returns
+`INVOKE_LOGICAL_FAILURE`, publishes no result, and publishes exactly one
+failure object.
 
 Input is borrowed without mutation for the complete synchronous call. The
-renderer copies the operation ID at admission so cancel never depends on
-caller storage. A caller must otherwise keep the request, member array, and
-all referenced bytes readable and unchanged until render returns. Renderer
+renderer copies a logically valid operation ID before active publication so
+cancel never depends on caller storage. A caller must otherwise keep the
+request, member array, and all referenced bytes readable and unchanged until
+render returns. Renderer
 creation similarly borrows configuration for that call and deep-copies its
 optional root before return.
 
@@ -441,8 +479,10 @@ shared-build, and shared-use macro states without linking an implementation.
 It mechanically cross-checks every type, field, enum, mapping, declaration,
 bound, state table, ownership rule, and retained-root identity. Its executable
 contract model covers request option states, view/array validation,
-publication atomicity, cancellation races, close/drain behavior, and mutation
-negatives. This defines the later implementation target; it is not fake
+publication atomicity, exact invocation status and result/failure publication
+for operation-ID `M`, `M + 1`, empty, invalid-UTF-8, and precedence cases, both
+empty context-view representations, cancellation races, close/drain behavior,
+and mutation negatives. This defines the later implementation target; it is not fake
 runtime behavior and exports no production symbol.
 
 T4.5.4 is the next session: production Jinja2/MarkupSafe-only fallback worker

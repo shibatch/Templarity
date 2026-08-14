@@ -7,6 +7,8 @@ _Static_assert(TEMPLARITY_V0_2_API_VERSION == UINT32_C(2), "API identity");
 _Static_assert(TEMPLARITY_V0_2_ABI_VERSION == UINT32_C(2), "ABI identity");
 _Static_assert(sizeof(templarity_v0_2_boolean) == sizeof(int32_t), "Boolean width");
 _Static_assert(sizeof(templarity_v0_2_invocation_status) == sizeof(int32_t), "status width");
+_Static_assert(sizeof(templarity_v0_2_failure_operation_id_state) == sizeof(int32_t),
+               "failure operation-ID state width");
 _Static_assert(sizeof(templarity_v0_2_logical_category) == sizeof(int32_t), "category width");
 _Static_assert(sizeof(templarity_v0_2_logical_detail) == sizeof(int32_t), "detail width");
 _Static_assert(sizeof(((templarity_v0_2_generation_span *)0)->start_byte) == sizeof(uint64_t),
@@ -63,6 +65,7 @@ int templarity_v0_2_c11_probe(void) {
     result.abi_version = TEMPLARITY_V0_2_ABI_VERSION;
     failure.struct_size = sizeof(failure);
     failure.abi_version = TEMPLARITY_V0_2_ABI_VERSION;
+    failure.operation_id_state = TEMPLARITY_V0_2_FAILURE_OPERATION_ID_REJECTED;
 
     (void)create;
     (void)render;

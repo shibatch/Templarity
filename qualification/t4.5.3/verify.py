@@ -376,10 +376,14 @@ def base_request() -> dict[str, Any]:
 def validate_request(request: dict[str, Any]) -> None:
     expected = set(base_request())
     require(set(request) == expected, "request must map directly without an envelope")
+    timeout = request["operation_timeout_ms"]
+    require(type(timeout) is int and 0 <= timeout <= 600000, "invalid timeout")
+    context_bytes = validate_byte_view(
+        request["context_json"], len(request["context_json"]), maximum=1048576)
+    context = strict_json(context_bytes)
+    require(type(context) is dict, "context JSON root is not an object")
     validate_byte_view(request["operation_id"], len(request["operation_id"]), text=True,
                        nonempty=True, maximum=256)
-    validate_byte_view(request["context_json"], len(request["context_json"]), text=True,
-                       nonempty=True, maximum=1048576)
     validate_byte_view(request["tokenizer_identity"], len(request["tokenizer_identity"]),
                        text=True, nonempty=True, maximum=512)
     require(request["add_generation_prompt"] in {"absent", "null", "false", "true"},
@@ -391,8 +395,6 @@ def validate_request(request: dict[str, Any]) -> None:
     require(type(request["add_special_tokens"]) is bool, "invalid add-special-tokens")
     require(request["fallback_policy"] in {"NativeOnly", "AllowPython", "CompareWithPython"},
             "unknown fallback policy")
-    timeout = request["operation_timeout_ms"]
-    require(type(timeout) is int and 0 <= timeout <= 600000, "invalid timeout")
     field = request["continuation_field_name"]
     if request["continuation"] == "field":
         validate_byte_view(field, len(field), text=True, nonempty=True, maximum=1024)
@@ -418,6 +420,104 @@ def validate_request(request: dict[str, Any]) -> None:
         require(selected in names, "selected bundle member is missing")
     else:
         raise Failure("unknown template kind")
+
+
+def invocation_observation(status: str) -> dict[str, Any]:
+    return {"status": status, "result": None, "failure": None}
+
+
+def operation_id_classification(value: bytes) -> dict[str, Any]:
+    if len(value) > 256:
+        return {"state": "REJECTED", "value": None,
+                "category": "ResourceLimit", "detail": "OperationId"}
+    try:
+        value.decode("utf-8", "strict")
+    except UnicodeDecodeError:
+        return {"state": "REJECTED", "value": None,
+                "category": "InvalidRequest", "detail": "InvalidUtf8"}
+    if not value or b"\0" in value:
+        return {"state": "REJECTED", "value": None,
+                "category": "InvalidRequest", "detail": "SemanticViolation"}
+    return {"state": "AVAILABLE", "value": value, "category": None, "detail": None}
+
+
+def logical_observation(operation: dict[str, Any], category: str,
+                        detail: str) -> dict[str, Any]:
+    available = operation["state"] == "AVAILABLE"
+    value = operation["value"] if available else None
+    return {
+        "status": "TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE",
+        "result": None,
+        "failure": {
+            "operation_id_state": (
+                "TEMPLARITY_V0_2_FAILURE_OPERATION_ID_AVAILABLE" if available else
+                "TEMPLARITY_V0_2_FAILURE_OPERATION_ID_REJECTED"
+            ),
+            "operation_id": {"data": value, "size": len(value) if value is not None else 0},
+            "category": category,
+            "detail": detail,
+        },
+    }
+
+
+def entry_observation(*, operation_data: bytes | None, operation_size: int,
+                      context_data: bytes | None, context_size: int,
+                      operation_timeout_ms: int = 1,
+                      selection_valid: bool = True) -> dict[str, Any]:
+    try:
+        operation_bytes = validate_byte_view(operation_data, operation_size)
+        context_bytes = validate_byte_view(context_data, context_size)
+    except Failure:
+        return invocation_observation("TEMPLARITY_V0_2_INVOKE_INVALID_BYTE_VIEW")
+
+    operation = operation_id_classification(operation_bytes)
+    if operation_timeout_ms > 600000:
+        return logical_observation(
+            operation, "ResourceLimit", "OperationTimeoutMaximum")
+    if len(context_bytes) > 1048576:
+        return logical_observation(operation, "ResourceLimit", "RawContextJson")
+    try:
+        context_text = context_bytes.decode("utf-8", "strict")
+    except UnicodeDecodeError:
+        return logical_observation(operation, "InvalidRequest", "InvalidUtf8")
+    if context_bytes.startswith(b"\xef\xbb\xbf"):
+        return logical_observation(operation, "InvalidRequest", "BomNotPermitted")
+    if "\0" in context_text:
+        return logical_observation(operation, "InvalidRequest", "EmbeddedNul")
+    try:
+        context = json.loads(context_text)
+    except json.JSONDecodeError:
+        return logical_observation(operation, "InvalidRequest", "JsonSyntax")
+    if type(context) is not dict:
+        return logical_observation(operation, "InvalidRequest", "SchemaViolation")
+    if operation["state"] == "REJECTED":
+        return logical_observation(operation, operation["category"], operation["detail"])
+    if not selection_valid:
+        return logical_observation(operation, "TemplateSelection", "InvalidBundle")
+    return logical_observation(operation, "FallbackDisabled", "DisabledByPolicy")
+
+
+def require_entry_observation(observed: dict[str, Any], *, category: str,
+                              detail: str, state: str,
+                              operation_id: bytes | None) -> None:
+    require(observed["status"] == "TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE",
+            "logical entry status drift")
+    require(observed["result"] is None and type(observed["failure"]) is dict,
+            "logical entry publication drift")
+    expected_state = f"TEMPLARITY_V0_2_FAILURE_OPERATION_ID_{state}"
+    expected_view = {"data": operation_id,
+                     "size": 0 if operation_id is None else len(operation_id)}
+    require(observed["failure"] == {
+        "operation_id_state": expected_state,
+        "operation_id": expected_view,
+        "category": category,
+        "detail": detail,
+    }, "logical entry object drift")
+
+
+def require_invocation_observation(observed: dict[str, Any], status: str) -> None:
+    require(observed == invocation_observation(status),
+            "invocation entry status/publication drift")
 
 
 class RendererModel:
@@ -549,6 +649,7 @@ def register_cases() -> CaseRegistry:
         "optional-boolean": "templarity_v0_2_optional_boolean",
         "fallback-policy": "templarity_v0_2_fallback_policy",
         "backend": "templarity_v0_2_backend",
+        "failure-operation-id-state": "templarity_v0_2_failure_operation_id_state",
         "invocation-status": "templarity_v0_2_invocation_status",
         "logical-category": "templarity_v0_2_logical_category",
         "logical-detail": "templarity_v0_2_logical_detail",
@@ -672,6 +773,60 @@ def register_cases() -> CaseRegistry:
         "request_json" not in {field["name"] for item in api["structures"] for field in item["fields"]},
         "additional request JSON envelope present"))
 
+    maximum_operation_id = b"x" * 256
+    registry.add("entry_model", "operation-id-exact", lambda: require_entry_observation(
+        entry_observation(
+            operation_data=maximum_operation_id, operation_size=len(maximum_operation_id),
+            context_data=b"{}", context_size=2),
+        category="FallbackDisabled", detail="DisabledByPolicy", state="AVAILABLE",
+        operation_id=maximum_operation_id))
+    registry.add("entry_model", "operation-id-over", lambda: require_entry_observation(
+        entry_observation(
+            operation_data=b"x" * 257, operation_size=257,
+            context_data=b"{}", context_size=2),
+        category="ResourceLimit", detail="OperationId", state="REJECTED",
+        operation_id=None), positive=False)
+    registry.add("entry_model", "operation-id-empty", lambda: require_entry_observation(
+        entry_observation(
+            operation_data=None, operation_size=0, context_data=b"{}", context_size=2),
+        category="InvalidRequest", detail="SemanticViolation", state="REJECTED",
+        operation_id=None), positive=False)
+    registry.add("entry_model", "operation-id-invalid-utf8", lambda: require_entry_observation(
+        entry_observation(
+            operation_data=b"\xff", operation_size=1, context_data=b"{}", context_size=2),
+        category="InvalidRequest", detail="InvalidUtf8", state="REJECTED",
+        operation_id=None), positive=False)
+    registry.add("entry_model", "json-before-invalid-operation-id",
+                 lambda: require_entry_observation(
+                     entry_observation(
+                         operation_data=None, operation_size=0,
+                         context_data=b"{", context_size=1),
+                     category="InvalidRequest", detail="JsonSyntax", state="REJECTED",
+                     operation_id=None), positive=False)
+    registry.add("entry_model", "operation-id-before-selection",
+                 lambda: require_entry_observation(
+                     entry_observation(
+                         operation_data=None, operation_size=0,
+                         context_data=b"{}", context_size=2, selection_valid=False),
+                     category="InvalidRequest", detail="SemanticViolation", state="REJECTED",
+                     operation_id=None), positive=False)
+    registry.add("entry_model", "context-empty-null-view", lambda: require_entry_observation(
+        entry_observation(
+            operation_data=b"id", operation_size=2, context_data=None, context_size=0),
+        category="InvalidRequest", detail="JsonSyntax", state="AVAILABLE",
+        operation_id=b"id"), positive=False)
+    registry.add("entry_model", "context-empty-nonnull-view", lambda: require_entry_observation(
+        entry_observation(
+            operation_data=b"id", operation_size=2, context_data=b"x", context_size=0),
+        category="InvalidRequest", detail="JsonSyntax", state="AVAILABLE",
+        operation_id=b"id"), positive=False)
+    registry.add("entry_model", "operation-id-invalid-view-shape",
+                 lambda: require_invocation_observation(
+                     entry_observation(
+                         operation_data=None, operation_size=1,
+                         context_data=b"{}", context_size=2),
+                     "TEMPLARITY_V0_2_INVOKE_INVALID_BYTE_VIEW"), positive=False)
+
     maxima = {item["name"]: item["maximum"] for item in read_json("contracts/t4.5.2/bounds.json")["limits"]}
     utf8_cases = {
         "operation-id": (maxima["operation_id"], True),
@@ -734,7 +889,10 @@ def register_cases() -> CaseRegistry:
         "result lifetime drift"))
     registry.add("publication", "failure-owns-views", lambda: require(
         "remain valid after the renderer and caller input are released" in
-        lifecycle["publication"]["owner_independence"], "failure lifetime drift"))
+        lifecycle["publication"]["owner_independence"] and
+        "state is AVAILABLE" in api["failure_operation_id"] and
+        "state is REJECTED" in api["failure_operation_id"],
+        "failure lifetime/correlation drift"))
     registry.add("publication", "result-correlation", lambda: require(
         {"operation_id", "selected_template_name", "selected_source_sha256", "backend",
          "tokenizer_identity", "add_special_tokens", "rendered_sha256"} <=
@@ -776,7 +934,7 @@ def register_cases() -> CaseRegistry:
     registry.add("lifecycle", "cancel-active", lambda: require(
         (lambda renderer: (renderer.admit("x"), renderer.cancel("x"), renderer.complete("x")))(RendererModel()) ==
         ("OK", "OK", "Cancelled/HostCancellation") and
-        "minimum owned logical-failure publication storage" in lifecycle["operation"]["admission"],
+        "minimum owned logical-failure storage" in lifecycle["operation"]["admission"],
         "cancel active drift"))
     registry.add("lifecycle", "cancel-unknown", lambda: require(
         RendererModel().cancel("x") == "OPERATION_NOT_FOUND", "cancel unknown drift"))

@@ -116,6 +116,12 @@ enum {
     TEMPLARITY_V0_2_BACKEND_COMPARED_NATIVE_AND_PYTHON = 3
 };
 
+typedef int32_t templarity_v0_2_failure_operation_id_state;
+enum {
+    TEMPLARITY_V0_2_FAILURE_OPERATION_ID_REJECTED = 0,
+    TEMPLARITY_V0_2_FAILURE_OPERATION_ID_AVAILABLE = 1
+};
+
 typedef int32_t templarity_v0_2_invocation_status;
 enum {
     TEMPLARITY_V0_2_INVOKE_OK = 0,
@@ -127,15 +133,14 @@ enum {
     TEMPLARITY_V0_2_INVOKE_UNSUPPORTED_ABI_VERSION = 6,
     TEMPLARITY_V0_2_INVOKE_RESERVED_NONZERO = 7,
     TEMPLARITY_V0_2_INVOKE_UNKNOWN_ENUM = 8,
-    TEMPLARITY_V0_2_INVOKE_INVALID_OPERATION_ID = 9,
-    TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY = 10,
-    TEMPLARITY_V0_2_INVOKE_RENDERER_CLOSING = 11,
-    TEMPLARITY_V0_2_INVOKE_RENDERER_CLOSED = 12,
-    TEMPLARITY_V0_2_INVOKE_OPERATION_ID_IN_USE = 13,
-    TEMPLARITY_V0_2_INVOKE_OPERATION_NOT_FOUND = 14,
-    TEMPLARITY_V0_2_INVOKE_INTERNAL_FAILURE = 15,
-    TEMPLARITY_V0_2_INVOKE_INVALID_CONFIGURATION = 16,
-    TEMPLARITY_V0_2_INVOKE_INVALID_OUTPUT_LOCATIONS = 17
+    TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY = 9,
+    TEMPLARITY_V0_2_INVOKE_RENDERER_CLOSING = 10,
+    TEMPLARITY_V0_2_INVOKE_RENDERER_CLOSED = 11,
+    TEMPLARITY_V0_2_INVOKE_OPERATION_ID_IN_USE = 12,
+    TEMPLARITY_V0_2_INVOKE_OPERATION_NOT_FOUND = 13,
+    TEMPLARITY_V0_2_INVOKE_INTERNAL_FAILURE = 14,
+    TEMPLARITY_V0_2_INVOKE_INVALID_CONFIGURATION = 15,
+    TEMPLARITY_V0_2_INVOKE_INVALID_OUTPUT_LOCATIONS = 16
 };
 
 typedef int32_t templarity_v0_2_logical_category;
@@ -294,11 +299,13 @@ typedef struct templarity_v0_2_logical_failure_info {
     size_t struct_size;
     uint32_t abi_version;
     uint32_t reserved_zero;
+    templarity_v0_2_failure_operation_id_state operation_id_state;
+    uint32_t reserved_zero_2;
     templarity_v0_2_byte_view operation_id;
     templarity_v0_2_logical_category category;
     templarity_v0_2_logical_detail detail;
     templarity_v0_2_optional_byte_view diagnostic;
-    uint64_t reserved_zero_2[4];
+    uint64_t reserved_zero_3[4];
 } templarity_v0_2_logical_failure_info;
 
 TEMPLARITY_V0_2_API templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL

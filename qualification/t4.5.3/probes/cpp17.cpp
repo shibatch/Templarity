@@ -9,6 +9,8 @@ static_assert(std::is_standard_layout_v<templarity_v0_2_renderer_config>);
 static_assert(std::is_standard_layout_v<templarity_v0_2_render_request>);
 static_assert(std::is_standard_layout_v<templarity_v0_2_result_info>);
 static_assert(std::is_standard_layout_v<templarity_v0_2_logical_failure_info>);
+static_assert(std::is_same_v<decltype(templarity_v0_2_logical_failure_info::operation_id_state),
+                             templarity_v0_2_failure_operation_id_state>);
 static_assert(std::is_same_v<decltype(&templarity_v0_2_renderer_create),
                              templarity_v0_2_invocation_status(TEMPLARITY_V0_2_CALL *)(
                                  const templarity_v0_2_renderer_config *,

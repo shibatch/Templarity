@@ -3106,3 +3106,45 @@ remained byte-identical with SHA-256
 No production behavior, worker, provisioner, installer, package, SONAME,
 SOVERSION, T4.5.2 artifact, historical header, or Section 19 content changed.
 T4.5.3 is complete and T4.5.4 is current.
+
+## 2026-08-14: T4.5.3 operation-ID and empty-context follow-up
+
+The user supplied a review that found one merge blocker and one contract
+clarification. T4.5.3 had incorrectly made empty, invalid-UTF-8, NUL-bearing,
+and over-limit operation IDs call-level failures, which changed the frozen
+T4.5.2 logical outcomes and its JSON-before-operation-before-selection
+precedence. It also left the two structurally valid empty `context_json` byte
+views ambiguous.
+
+I preserved T4.5.2 without reopening any frozen artifact. The v0.2 failure
+info now carries a closed operation-ID state: `AVAILABLE` owns the exact valid
+bounded correlation ID, while `REJECTED` carries canonical `{NULL,0}` when the
+submitted ID itself cannot satisfy the frozen logical-failure schema. I
+removed the call-level invalid-operation-ID status and restored empty/NUL,
+invalid-UTF-8, and 257-byte IDs to their frozen logical category/detail and
+precedence. The lifecycle now distinguishes drain admission from publication
+of a valid cancellable ID. Both `{NULL,0}` and `{non-NULL,0}` empty context
+views reach JSON decoding and produce `InvalidRequest/JsonSyntax`.
+
+Qualification added nine execution-backed entry cases that compare exact
+invocation status, result/failure publication, failure operation-ID state and
+view, category, and detail for operation-ID 256/257-byte boundaries, empty and
+invalid-UTF-8 IDs, the two required precedence combinations, both empty
+context views, and a malformed byte-view shape. Full T4.5.3 qualification
+passed 168 one-to-one cases; its 19-case positive reproducibility report stayed
+unchanged. The regenerated T4.5.3 identity is
+`sha256:9ac4dbf5745cba33b16bb998a6fb4e9bdd355987df63adc0ac46a3a0c90520b5`.
+
+The frozen T4.5.2 verifier passed 246 full and 14 reproducibility cases and
+retained identity
+`sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca`.
+A fresh Debug shared configure/build passed all four CTests. Retained T3.3
+worker qualification and T3.5 full/reproducibility qualification passed.
+The tree still contains 178 tracked JSON files: 173 strict-valid documents and
+the same five intentional invalid fixtures. Changed Python AST, strict C11 and
+C++17 probes in all three macro states, manifest bytes/identity, final
+newlines, Markdown links, and `git diff --check` passed. Project Plan Section
+19 remained byte-identical at SHA-256
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+No production source, CMake/package identity, historical ABI v0.1 artifact,
+frozen T4.5.2 artifact, or Section 19 content changed.

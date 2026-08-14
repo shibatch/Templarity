@@ -8,15 +8,15 @@
     "native_only": "an absent managed fallback root is valid and NativeOnly requires no Python or process support"
   },
   "operation": {
-    "admission": "request ABI prefix and operation ID are validated; under the operation-registry admission linearization the renderer must be Open and the ID unique, then the operation ID copy and minimum owned logical-failure publication storage are allocated before active publication, with allocation failure returning INVOKE_OUT_OF_MEMORY; the prepared ID is published atomically, and timeout above the uint64_t-representable frozen maximum is then classified as ResourceLimit/OperationTimeoutMaximum before endpoint construction",
-    "active_interval": "from successful unique-ID reservation through atomic publication of a complete result or logical failure immediately before render returns",
-    "deadline": "one monotonic start timestamp is captured at public render entry for every call that reaches logical request processing; after C argument dereference safety, operation-ID admission, and logical timeout-range validation, the endpoint is constructed from that entry timestamp; zero is already expired and the one non-resetting interval covers all logical validation, admission, execution, comparison, correlation, allocation, and publication",
+    "admission": "after call-level argument checks, the renderer must be Open and atomically admits the synchronous call into its close/drain count; the submitted operation ID is classified once into an authenticated bounded fact without publishing its later logical outcome, minimum owned logical-failure storage and any valid operation-ID copy are allocated, and a valid unique ID is published into the cancellable registry; invalid IDs remain uncancellable but their call remains drainable; allocation failure returns INVOKE_OUT_OF_MEMORY before registry publication",
+    "active_interval": "for a valid unique operation ID, from atomic cancellable-registry publication through atomic publication of a complete result or logical failure immediately before render returns; an invalid-ID call is counted for close/drain but never enters the cancellable registry",
+    "deadline": "one monotonic start timestamp is captured at public render entry for every call that reaches logical request processing; after C argument dereference safety and logical timeout-range validation, the endpoint is constructed from that entry timestamp; zero is already expired and the one non-resetting interval covers logical validation, admission, execution, comparison, correlation, allocation, and publication",
     "concurrency": "concurrent render calls on one Open renderer are permitted; no public queue size or caller-configurable concurrency limit exists; resource exhaustion before a logical operation can be published is an invocation failure",
     "uniqueness": "operation IDs are unique among active operations in one renderer; collision returns TEMPLARITY_V0_2_INVOKE_OPERATION_ID_IN_USE with no result or logical failure",
     "retry": "the current operation is executed at most once per required backend and is never automatically retried"
   },
   "cancel": {
-    "authority": "another thread may call templarity_v0_2_renderer_cancel with the exact valid UTF-8 operation ID",
+    "authority": "another thread may call templarity_v0_2_renderer_cancel with the exact valid UTF-8 operation ID after cancellable-registry publication; before that publication, or for a structurally valid empty, invalid-text, over-limit, or nonmatching view, cancel returns OPERATION_NOT_FOUND",
     "linearization": "under the renderer operation registry lock, cancel either marks one active operation cancelled and returns OK, or observes no active match and returns OPERATION_NOT_FOUND",
     "accepted_result": "once cancel returns OK, that render publishes exactly Cancelled/HostCancellation and no result; cancellation wins over deadline or another logical outcome not already published",
     "completion_race": "if result or failure publication removes the active ID first, cancel returns OPERATION_NOT_FOUND and cannot change the completed object",
@@ -49,12 +49,11 @@
     "required output-location nullness and distinctness",
     "renderer pointer",
     "structure pointer, exact size, ABI version, and all reserved-zero fields",
-    "enum domains and pointer/count shape",
-    "operation-ID non-empty UTF-8/NUL/256-byte ABI admission precondition",
-    "renderer Open state and active operation-ID uniqueness",
-    "operation-ID copy and minimum owned logical-failure storage allocation before active publication",
+    "enum domains and pointer/count shape, where both {NULL,0} and {non-NULL,0} context views are structurally valid",
+    "renderer Open state and synchronous-call close/drain admission",
+    "one bounded operation-ID classification without publishing its logical outcome; minimum failure storage and any valid ID copy allocation; valid active-ID uniqueness and cancellable-registry publication",
     "logical ResourceLimit/OperationTimeoutMaximum classification before deadline construction",
-    "frozen T4.5.2 logical precedence"
+    "frozen T4.5.2 logical precedence: raw context bound and decode including empty-byte JsonSyntax before operation-ID logical validity/bound, then template selection"
   ],
   "thread_safety": {
     "renderer_create": "independent calls are safe",
