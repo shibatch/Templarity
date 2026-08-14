@@ -2,19 +2,19 @@
   "schema": "templarity.t4.5.4-expected-reports.v1",
   "full": {
     "result": "pass",
-    "case_count": 124,
+    "case_count": 132,
     "category_counts": {
-      "bounds": 52,
+      "bounds": 53,
       "creation": 4,
       "dependencies": 8,
-      "errors": 14,
+      "errors": 15,
       "identity": 4,
       "lifecycle": 12,
-      "policy": 3,
+      "policy": 9,
       "protocol": 17,
       "render": 10
     },
-    "executed_case_identity": "sha256:24eb5d3af65a3d72f9b87598e06d28aec7f79cdaa6f84dd01714ce446d078ef3",
+    "executed_case_identity": "sha256:ef5cf1ee4537043fd4b3de8c952a2dcd70bb6b0293b03ebf135c899e55f65a44",
     "environment_delta": {
       "python_hash_seed": "17",
       "locale": "C.UTF-8",
@@ -40,6 +40,7 @@
   },
   "api_numeric_identity": 2,
   "abi_numeric_identity": 2,
+  "exported_c_symbol_count": 25,
   "exported_v0_2_symbol_count": 9,
   "logical_bound_count": 26,
   "private_protocol_identity": "templarity-private-pipe-v0.2.1",

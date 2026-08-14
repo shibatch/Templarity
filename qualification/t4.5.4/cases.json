@@ -3,9 +3,9 @@
   "categories": {
     "identity": ["frozen-roots", "header-equivalence", "symbol-surface", "protocol-identity"],
     "creation": ["absent-root", "present-root", "creation-no-activity", "invalid-root"],
-    "policy": ["native-only", "allow-python-unavailable", "compare-native-ineligible"],
+    "policy": ["native-only", "allow-python-unavailable", "compare-native-ineligible", "fallback-startup-unavailable", "allow-python-invalid-jinja", "context-before-policy", "operation-id-before-policy", "selection-before-policy", "projection-before-policy"],
     "render": ["single", "unicode", "bundle", "include", "import", "inheritance", "chat-wrapper", "structured-continuation", "generation-spans", "persistent-reuse"],
-    "errors": ["json-before-operation-id", "operation-id-rejected", "operation-id-available", "duplicate-json", "invalid-number", "malformed-number-run", "template-controlled", "undefined-use", "unsafe-access", "time-helper", "random-filter", "bundle-member-preflight", "selection", "deadline-zero"],
+    "errors": ["json-before-operation-id", "operation-id-rejected", "operation-id-available", "duplicate-json", "invalid-number", "malformed-number-run", "template-controlled", "undefined-use", "unsafe-access", "time-helper", "random-filter", "bundle-member-preflight", "selection", "deadline-zero", "deadline-over-validation-failure"],
     "bounds": [
       "raw_context_json-max", "raw_context_json-over", "json_depth-max", "json_depth-over",
       "json_nodes-max", "json_nodes-over", "object_members-max", "object_members-over",
@@ -19,7 +19,8 @@
       "include_inheritance_depth-max", "include_inheritance_depth-over", "loop_iterations-max", "loop_iterations-over",
       "range_items-max", "range_items-over", "macro_template_recursion-max", "macro_template_recursion-over",
       "generation_regions-max", "generation_regions-over", "rendered_utf8-max", "rendered_utf8-over",
-      "diagnostic_utf8-max", "diagnostic_utf8-over", "operation_timeout-max", "operation_timeout-over"
+      "diagnostic_utf8-max", "diagnostic_utf8-over", "operation_timeout-max", "operation_timeout-over",
+      "rendered_utf8-control-max"
     ],
     "protocol": ["exact-invocation", "incompatible-handshake", "malformed-response", "correlation-mismatch", "stale-response", "worker-eof", "failed-request-no-retry", "later-restart", "stderr-backpressure", "stdout-bound", "deadline-startup", "deadline-request-processing", "deadline-publication", "control-eof-shutdown", "worker-rejects-duplicate-request", "worker-rejects-trailing-request", "worker-rejects-contradictory-timeout"],
     "lifecycle": ["cancel-active", "cancel-before-worker-communication", "cancel-missing", "deadline-rendering", "close-idempotent", "result-survives-close", "failure-survives-close", "release-null", "output-alias", "no-partial-publication", "concurrent-calls", "orderly-close-reap"],

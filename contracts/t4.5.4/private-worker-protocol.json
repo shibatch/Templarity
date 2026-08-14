@@ -6,7 +6,17 @@
     "control_channel": "renderer-owned inherited anonymous stdin/stdout pipes",
     "diagnostic_channel": "renderer-owned inherited stderr pipe",
     "framing": "uint32 little-endian byte count followed by exactly that many UTF-8 JSON bytes",
-    "maximum_frame_bytes": 16777216,
+    "maximum_frame_bytes": 50677404,
+    "maximum_frame_derivation": {
+      "success_fixed_bytes_with_empty_strings_and_spans": 157,
+      "worst_json_escape_bytes_per_input_byte": 6,
+      "operation_id_input_bytes": 256,
+      "rendered_utf8_input_bytes": 8388608,
+      "generation_span_count": 8192,
+      "maximum_valid_span_object_bytes": 41,
+      "span_separators": 8191,
+      "formula": "157 + 6*256 + 6*8388608 + 8192*41 + 8191"
+    },
     "shell": false,
     "network": false
   },

@@ -24,6 +24,24 @@ ROOT = Path(__file__).resolve().parents[2]
 T452 = "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca"
 T453 = "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3"
 PROTOCOL = "templarity-private-pipe-v0.2.1"
+FRAME_MAXIMUM = 50_677_404
+V0_1_SYMBOLS = {
+    "templarity_error_get_info", "templarity_error_release",
+    "templarity_fallback_requirements_get_info", "templarity_fallback_requirements_release",
+    "templarity_fallback_snapshot_get_info", "templarity_fallback_snapshot_get_requirements",
+    "templarity_fallback_snapshot_release", "templarity_renderer_close",
+    "templarity_renderer_create", "templarity_renderer_create_requirements",
+    "templarity_renderer_get_fallback_info", "templarity_renderer_probe_fallback",
+    "templarity_renderer_release", "templarity_renderer_render",
+    "templarity_render_result_get_info", "templarity_render_result_release",
+}
+V0_2_SYMBOLS = {
+    "templarity_v0_2_renderer_create", "templarity_v0_2_renderer_render",
+    "templarity_v0_2_renderer_cancel", "templarity_v0_2_renderer_close",
+    "templarity_v0_2_renderer_release", "templarity_v0_2_result_get_info",
+    "templarity_v0_2_result_release", "templarity_v0_2_logical_failure_get_info",
+    "templarity_v0_2_logical_failure_release",
+}
 
 
 class Failure(Exception):
@@ -369,6 +387,15 @@ def child_pids() -> tuple[int, ...]:
     return tuple(int(value) for value in text.split()) if text else ()
 
 
+def exported_c_symbols(library: Path) -> set[str]:
+    output = subprocess.check_output(["nm", "-D", "--defined-only", str(library)], text=True)
+    return {
+        line.split()[-1].split("@", 1)[0]
+        for line in output.splitlines()
+        if line.split()
+    }
+
+
 def mock_root(mode: str, scratch: Path) -> tuple[Path, Path]:
     root = Path(tempfile.mkdtemp(prefix=f"mock-{mode}-", dir=scratch))
     (root / "bin").mkdir(parents=True)
@@ -404,7 +431,7 @@ if MODE=="processing-deadline": time.sleep(1)
 if MODE=="malformed-response": send({{"message":"success"}})
 elif MODE=="correlation-mismatch": send({{"message":"success","protocol":PROTOCOL,"request_id":rid+1,"operation_id":oid,"rendered_utf8":"x","generation_spans":[]}})
 elif MODE=="stale-response": send({{"message":"success","protocol":PROTOCOL,"request_id":0,"operation_id":oid,"rendered_utf8":"x","generation_spans":[]}})
-elif MODE=="stdout-bound": sys.stdout.buffer.write(struct.pack("<I",16777217)); sys.stdout.buffer.flush()
+elif MODE=="stdout-bound": sys.stdout.buffer.write(struct.pack("<I",{FRAME_MAXIMUM + 1})); sys.stdout.buffer.flush()
 elif MODE=="diagnostic-max": send({{"message":"failure","protocol":PROTOCOL,"request_id":rid,"operation_id":oid,"category":"TemplateControlled","detail":"RaisedByTemplate","diagnostic":"x"*4096}})
 elif MODE=="diagnostic-over": send({{"message":"failure","protocol":PROTOCOL,"request_id":rid,"operation_id":oid,"category":"TemplateControlled","detail":"RaisedByTemplate","diagnostic":"x"*4097}})
 elif MODE=="stderr-backpressure": send({{"message":"success","protocol":PROTOCOL,"request_id":rid,"operation_id":oid,"rendered_utf8":"ok","generation_spans":[]}})
@@ -433,9 +460,32 @@ def with_api(library: Path, root: Path, function: Callable[[Api], None]) -> None
 
 def register_basic(registry: Registry, api: Api, library: Path, managed_root: Path,
                    scratch: Path) -> None:
-    registry.add("identity", "frozen-roots", lambda: (
-        authenticate_manifest("contracts/t4.5.2/contract-manifest.json", T452),
-        authenticate_manifest("contracts/t4.5.3/contract-manifest.json", T453)))
+    def frozen_roots() -> None:
+        require(authenticate_manifest("contracts/t4.5.2/contract-manifest.json", T452) == T452,
+                "T4.5.2 frozen root drift")
+        require(authenticate_manifest("contracts/t4.5.3/contract-manifest.json", T453) == T453,
+                "T4.5.3 frozen root drift")
+        amendment = strict_json(ROOT / "contracts/t4.5.4/precedence-amendment.json")
+        implementation = strict_json(ROOT / "contracts/t4.5.4/implementation-manifest.json")
+        require(
+            [(item["path"], item["contract_identity"], item["retention"])
+             for item in amendment["historical_contracts"]] == [
+                ("contracts/t4.5.2/contract-manifest.json", T452, "byte-identical"),
+                ("contracts/t4.5.3/contract-manifest.json", T453, "byte-identical"),
+            ],
+            "precedence amendment historical authority drift")
+        require(implementation["effective_contract_authority"] == {
+            "historical_roots": ["t4.5.2-logical-contract", "t4.5.3-public-c-abi"],
+            "superseding_amendment": "contracts/t4.5.4/precedence-amendment.json",
+            "amendment_scope":
+                "Only the conflicting Jinja-dependent validation versus backend-resolution precedence.",
+        }, "implementation authority chain drift")
+        require(amendment["replaced_precedence"]["t4_5_2"]["json_pointer"] ==
+                "/precedence" and
+                amendment["replaced_precedence"]["t4_5_3"]["json_pointer"] ==
+                "/entry_and_logical_precedence/7",
+                "precedence replacement target drift")
+    registry.add("identity", "frozen-roots", frozen_roots)
 
     def header_equivalence() -> None:
         candidate = subprocess.run(["cc", "-E", "-P", "-x", "c", "-"], input=(ROOT / "contracts/t4.5.3/templarity_v0_2_candidate.h").read_bytes(), stdout=subprocess.PIPE, check=True).stdout
@@ -443,14 +493,9 @@ def register_basic(registry: Registry, api: Api, library: Path, managed_root: Pa
         require(candidate == production, "production declaration drift")
     registry.add("identity", "header-equivalence", header_equivalence)
 
-    symbols = ["templarity_v0_2_renderer_create", "templarity_v0_2_renderer_render",
-               "templarity_v0_2_renderer_cancel", "templarity_v0_2_renderer_close",
-               "templarity_v0_2_renderer_release", "templarity_v0_2_result_get_info",
-               "templarity_v0_2_result_release", "templarity_v0_2_logical_failure_get_info",
-               "templarity_v0_2_logical_failure_release"]
     registry.add("identity", "symbol-surface", lambda: require(
-        all(symbol in subprocess.check_output(["nm", "-D", "--defined-only", str(library)], text=True)
-            for symbol in symbols), "v0.2 symbol missing"))
+        exported_c_symbols(library) == V0_1_SYMBOLS | V0_2_SYMBOLS,
+        "exact shared C export set drift"))
     registry.add("identity", "protocol-identity", lambda: require(
         PROTOCOL in (ROOT / "src/v0_2.cpp").read_text() and
         PROTOCOL in (ROOT / "worker_v0_2/templarity_worker/main.py").read_text(),
@@ -476,20 +521,56 @@ def register_basic(registry: Registry, api: Api, library: Path, managed_root: Pa
                 "empty present root accepted")
     registry.add("creation", "invalid-root", invalid_root, positive=False)
 
-    def policy_failure(policy: int, category: str, detail: str, root: Path | None) -> None:
+    invalid_jinja = "{{ lipsum("
+
+    def policy_failure(policy: int, category: str, detail: str, root: Path | None,
+                       *, source: str = invalid_jinja) -> None:
         owner = api.owner
         if root is None:
             owner = api.create(None)
         saved = api.owner; api.owner = owner
         try:
-            request, keep = api.make_request(policy=policy)
+            before = child_pids()
+            request, keep = api.make_request(policy=policy, source=source)
             api.failure(request, category, detail)
+            if policy != ALLOW_PYTHON or root is None:
+                require(child_pids() == before, "policy failure unexpectedly started a worker")
         finally:
             api.owner = saved
             if root is None: require(api.lib.templarity_v0_2_renderer_release(owner) == 0, "policy release")
     registry.add("policy", "native-only", lambda: policy_failure(NATIVE_ONLY, "FallbackDisabled", "DisabledByPolicy", managed_root))
     registry.add("policy", "allow-python-unavailable", lambda: policy_failure(ALLOW_PYTHON, "FallbackUnavailable", "QualifiedFallbackUnavailable", None))
     registry.add("policy", "compare-native-ineligible", lambda: policy_failure(COMPARE, "NativeIneligible", "ExactTemplateNotEligible", managed_root))
+
+    def startup_unavailable() -> None:
+        missing = scratch / "missing-worker-root"
+        require(not missing.exists(), "startup-unavailable root unexpectedly exists")
+        def check(value: Api) -> None:
+            request, keep = value.make_request(source=invalid_jinja)
+            value.failure(request, "FallbackUnavailable", "QualifiedFallbackUnavailable")
+        with_api(library, missing, check)
+    registry.add("policy", "fallback-startup-unavailable", startup_unavailable, positive=False)
+
+    def allow_invalid_jinja() -> None:
+        request, keep = api.make_request(source=invalid_jinja)
+        api.failure(request, "TemplateSyntax", "InvalidSyntax")
+    registry.add("policy", "allow-python-invalid-jinja", allow_invalid_jinja, positive=False)
+
+    def every_policy(expected_category: str, expected_detail: str, **kwargs: Any) -> None:
+        for policy in (NATIVE_ONLY, ALLOW_PYTHON, COMPARE):
+            request, keep = api.make_request(policy=policy, **kwargs)
+            api.failure(request, expected_category, expected_detail,
+                        0 if kwargs.get("operation") == b"" else 1)
+    registry.add("policy", "context-before-policy", lambda: every_policy(
+        "InvalidRequest", "JsonSyntax", context=b"{"), positive=False)
+    registry.add("policy", "operation-id-before-policy", lambda: every_policy(
+        "InvalidRequest", "SemanticViolation", operation=b""), positive=False)
+    registry.add("policy", "selection-before-policy", lambda: every_policy(
+        "TemplateSelection", "SelectedMemberMissing",
+        members=[("only", "ok")], selected="missing"), positive=False)
+    registry.add("policy", "projection-before-policy", lambda: every_policy(
+        "InvalidRequest", "SemanticViolation", context=b'{"add_generation_prompt":false}'),
+        positive=False)
 
 
 def register_render_and_errors(registry: Registry, api: Api) -> None:
@@ -562,6 +643,13 @@ def register_render_and_errors(registry: Registry, api: Api) -> None:
         positive=False)
     registry.add("errors", "selection", lambda: fail("", "TemplateSelection", "SelectedMemberMissing", members=[("x","")], selected="missing"), positive=False)
     registry.add("errors", "deadline-zero", lambda: fail("", "DeadlineExpired", "AlreadyExpired", timeout=0), positive=False)
+    def deadline_over_validation_failure() -> None:
+        prefix = b'{"x":"'
+        suffix = b'","x":0}'
+        context = prefix + b"a" * (LIMITS["raw_context_json"] - len(prefix) - len(suffix)) + suffix
+        fail("", "DeadlineExpired", "ExpiredDuringOperation", context=context, timeout=1)
+    registry.add("errors", "deadline-over-validation-failure",
+                 deadline_over_validation_failure, positive=False)
 
 
 LIMITS = {
@@ -728,6 +816,17 @@ def register_bounds(registry: Registry, api: Api, library: Path, scratch: Path) 
             api.failure(request, "ResourceLimit", BOUND_DETAIL[name])
         registry.add("bounds", f"{name}-max", maximum_case)
         registry.add("bounds", f"{name}-over", over_case, positive=False)
+
+    def rendered_control_exact() -> None:
+        source = "{% for item in range(65536) %}" + "\x01" * 128 + "{% endfor %}"
+        request, keep = api.make_request(source=source, timeout=60000)
+        result, info = api.success(request)
+        rendered = raw(info.rendered_utf8)
+        require(len(rendered) == LIMITS["rendered_utf8"] and
+                rendered == b"\x01" * LIMITS["rendered_utf8"],
+                "exact-fit control-character response drift")
+        api.lib.templarity_v0_2_result_release(result)
+    registry.add("bounds", "rendered_utf8-control-max", rendered_control_exact)
 
 
 def register_protocol(registry: Registry, library: Path, managed_root: Path,
@@ -1064,6 +1163,7 @@ def report(mode: str, library: Path, managed_root: Path) -> dict[str, Any]:
         api.release()
         shutil.rmtree(scratch)
     identity = "sha256:" + hashlib.sha256(("\n".join(executed)+"\n").encode()).hexdigest()
+    symbols = exported_c_symbols(library)
     return {
         "schema":"templarity.t4.5.4-qualification-report.v1",
         "mode":mode,
@@ -1073,7 +1173,8 @@ def report(mode: str, library: Path, managed_root: Path) -> dict[str, Any]:
         "executed_case_identity":identity,
         "api_numeric_identity":2,
         "abi_numeric_identity":2,
-        "exported_v0_2_symbol_count":9,
+        "exported_c_symbol_count":len(symbols),
+        "exported_v0_2_symbol_count":len(symbols & V0_2_SYMBOLS),
         "logical_bound_count":26,
         "private_protocol_identity":PROTOCOL,
         "retained_t4_5_2_contract_identity":T452,
@@ -1094,7 +1195,7 @@ def verify_expected(value: dict[str, Any]) -> None:
                  "environment_delta"):
         require(value[name] == expected[mode][name], f"expected {mode} {name} drift")
     for name in ("api_numeric_identity", "abi_numeric_identity",
-                 "exported_v0_2_symbol_count", "logical_bound_count",
+                 "exported_c_symbol_count", "exported_v0_2_symbol_count", "logical_bound_count",
                  "private_protocol_identity", "retained_t4_5_2_contract_identity",
                  "retained_t4_5_3_contract_identity", "production_dependencies"):
         require(value[name] == expected[name], f"expected common {name} drift")

@@ -12,6 +12,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <limits>
 #include <map>
 #include <memory>
@@ -39,8 +40,44 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 constexpr std::string_view kProtocol = "templarity-private-pipe-v0.2.1";
-constexpr std::size_t kFrameMaximum = 16U * 1024U * 1024U;
+constexpr std::size_t kRenderedMaximum = 8U * 1024U * 1024U;
+constexpr std::size_t kGenerationSpanMaximum = 8192U;
+constexpr std::size_t kJsonWorstEscapedByte = 6U;
+constexpr std::size_t kOperationIdMaximum = 256U;
+constexpr std::size_t kMaximumSpanObjectBytes = 41U;
+constexpr std::size_t kMaximumSuccessFixedBytes = 157U;
+constexpr std::size_t kFrameMaximum =
+    kMaximumSuccessFixedBytes + kJsonWorstEscapedByte * kOperationIdMaximum +
+    kJsonWorstEscapedByte * kRenderedMaximum +
+    kGenerationSpanMaximum * kMaximumSpanObjectBytes + (kGenerationSpanMaximum - 1U);
+static_assert(kFrameMaximum == 50677404U && kFrameMaximum <= UINT32_MAX,
+              "private frame bound must carry every valid success response");
 constexpr auto kCleanupTimeout = std::chrono::seconds(2);
+
+#if defined(TEMPLARITY_V0_2_TESTING)
+struct AllocationFaultState {
+  std::mutex mutex;
+  std::condition_variable condition;
+  bool armed = false;
+  bool reached = false;
+  bool released = false;
+};
+
+AllocationFaultState allocation_fault;
+
+void allocation_fault_checkpoint() {
+  std::unique_lock<std::mutex> lock(allocation_fault.mutex);
+  if (!allocation_fault.armed)
+    return;
+  allocation_fault.reached = true;
+  allocation_fault.condition.notify_all();
+  allocation_fault.condition.wait(lock, [] { return allocation_fault.released; });
+  allocation_fault.armed = false;
+  throw std::bad_alloc();
+}
+#else
+void allocation_fault_checkpoint() {}
+#endif
 
 struct FailureValue {
   templarity_v0_2_failure_operation_id_state operation_id_state =
@@ -195,13 +232,21 @@ bool has_long_number_token(std::string_view source) noexcept {
   return false;
 }
 
+struct ContextState {
+  templarity::core::json::Value root;
+  std::uint64_t nodes = 0;
+  std::uint64_t members = 0;
+  std::uint64_t items = 0;
+};
+
 std::optional<FailureValue> validate_context(std::string_view source,
-                                             const std::optional<std::string> &operation_id) {
+                                             const std::optional<std::string> &operation_id,
+                                             ContextState &state) {
   if (source.size() > 1048576)
     return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_RAW_CONTEXT_JSON,
                    operation_id);
-  templarity::core::json::Value root;
-  const auto status = templarity::core::json::parse(source, {64, 100000, false, true}, root);
+  const auto status =
+      templarity::core::json::parse(source, {64, 100000, false, true}, state.root);
   if (!status.ok()) {
     if (status.code == TEMPLARITY_STATUS_INVALID_UTF8) {
       const auto detail = source.size() >= 3 && static_cast<unsigned char>(source[0]) == 0xefU &&
@@ -231,21 +276,20 @@ std::optional<FailureValue> validate_context(std::string_view source,
     return logical(TEMPLARITY_V0_2_CATEGORY_INVALID_REQUEST, TEMPLARITY_V0_2_DETAIL_JSON_SYNTAX,
                    operation_id);
   }
-  if (root.type != templarity::core::json::Type::kObject)
+  if (state.root.type != templarity::core::json::Type::kObject)
     return logical(TEMPLARITY_V0_2_CATEGORY_INVALID_REQUEST,
                    TEMPLARITY_V0_2_DETAIL_SCHEMA_VIOLATION, operation_id);
-  std::vector<const templarity::core::json::Value *> stack{&root};
-  std::uint64_t members = 0;
-  std::uint64_t items = 0;
+  std::vector<const templarity::core::json::Value *> stack{&state.root};
   while (!stack.empty()) {
     const auto *value = stack.back();
     stack.pop_back();
+    ++state.nodes;
     if (value->type == templarity::core::json::Type::kObject) {
       if (value->object.size() > 16384)
         return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT,
                        TEMPLARITY_V0_2_DETAIL_OBJECT_MEMBERS, operation_id);
-      members += value->object.size();
-      if (members > 65536)
+      state.members += value->object.size();
+      if (state.members > 65536)
         return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT,
                        TEMPLARITY_V0_2_DETAIL_OBJECT_MEMBERS_TOTAL, operation_id);
       for (const auto &item : value->object) {
@@ -261,8 +305,8 @@ std::optional<FailureValue> validate_context(std::string_view source,
       if (value->array.size() > 65536)
         return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_ARRAY_ITEMS,
                        operation_id);
-      items += value->array.size();
-      if (items > 99994)
+      state.items += value->array.size();
+      if (state.items > 99994)
         return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT,
                        TEMPLARITY_V0_2_DETAIL_ARRAY_ITEMS_TOTAL, operation_id);
       for (const auto &item : value->array)
@@ -276,6 +320,31 @@ std::optional<FailureValue> validate_context(std::string_view source,
                        operation_id);
     }
   }
+  return std::nullopt;
+}
+
+std::optional<FailureValue>
+validate_projected_context(const ContextState &state,
+                           const std::optional<std::string> &operation_id) {
+  if (state.root.find("add_generation_prompt") != nullptr)
+    return logical(TEMPLARITY_V0_2_CATEGORY_INVALID_REQUEST,
+                   TEMPLARITY_V0_2_DETAIL_SEMANTIC_VIOLATION, operation_id);
+
+  std::uint64_t additions = 1;
+  for (std::string_view name : {"messages", "tools", "documents"}) {
+    if (state.root.find(name) == nullptr)
+      ++additions;
+  }
+  const auto root_members = static_cast<std::uint64_t>(state.root.object.size()) + additions;
+  if (root_members > 16384)
+    return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT,
+                   TEMPLARITY_V0_2_DETAIL_OBJECT_MEMBERS, operation_id);
+  if (state.members > 65536U - additions)
+    return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT,
+                   TEMPLARITY_V0_2_DETAIL_OBJECT_MEMBERS_TOTAL, operation_id);
+  if (state.nodes > 100000U - additions)
+    return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_JSON_NODES,
+                   operation_id);
   return std::nullopt;
 }
 
@@ -593,9 +662,10 @@ bool pipe_cloexec(int descriptors[2]) noexcept {
 }
 
 int remaining_ms(Clock::time_point deadline) noexcept {
-  const auto value = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now());
-  if (value.count() <= 0)
+  const auto now = Clock::now();
+  if (now >= deadline)
     return 0;
+  const auto value = std::chrono::ceil<std::chrono::milliseconds>(deadline - now);
   return static_cast<int>(std::min<std::int64_t>(value.count(), 20));
 }
 
@@ -1232,10 +1302,10 @@ bool parse_worker_response(std::string_view payload, std::uint64_t request_id,
 }
 
 std::uint64_t total_remaining_ms(Clock::time_point deadline) noexcept {
-  const auto remaining =
-      std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now());
-  if (remaining.count() <= 0)
+  const auto now = Clock::now();
+  if (now >= deadline)
     return 0;
+  const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - now);
   return static_cast<std::uint64_t>(
       std::min<std::int64_t>(remaining.count(), static_cast<std::int64_t>(600000)));
 }
@@ -1429,22 +1499,27 @@ public:
   }
 
   ~OperationRegistration() {
-    if (!registered_)
-      return;
-    std::lock_guard<std::mutex> lock(renderer_.lifecycle_mutex);
-    renderer_.operations.erase(operation_->id);
+    if (registered_)
+      std::terminate();
   }
 
   templarity_v0_2_invocation_status status() const noexcept { return status_; }
 
-  bool complete() noexcept {
+  enum class Completion { kOrdinary, kCancelled, kDeadline };
+
+  Completion complete(const std::optional<Clock::time_point> &deadline) noexcept {
     if (!registered_)
-      return false;
+      return deadline && Clock::now() >= *deadline ? Completion::kDeadline
+                                                   : Completion::kOrdinary;
     std::lock_guard<std::mutex> lock(renderer_.lifecycle_mutex);
-    const bool cancelled = operation_->cancelled.load(std::memory_order_acquire);
+    Completion outcome = Completion::kOrdinary;
+    if (operation_->cancelled.load(std::memory_order_acquire))
+      outcome = Completion::kCancelled;
+    else if (deadline && Clock::now() >= *deadline)
+      outcome = Completion::kDeadline;
     renderer_.operations.erase(operation_->id);
     registered_ = false;
-    return cancelled;
+    return outcome;
   }
 
 private:
@@ -1457,15 +1532,40 @@ private:
 templarity_v0_2_invocation_status
 publish_failure(FailureValue value, std::unique_ptr<templarity_v0_2_logical_failure> reserved,
                 OperationRegistration &registration,
-                templarity_v0_2_logical_failure **out_failure) noexcept {
+                templarity_v0_2_logical_failure **out_failure,
+                const std::optional<Clock::time_point> &deadline = std::nullopt) noexcept {
   reserved->value.category = value.category;
   reserved->value.detail = value.detail;
   reserved->value.diagnostic = std::move(value.diagnostic);
-  if (registration.complete()) {
+  const auto completion = registration.complete(deadline);
+  if (completion == OperationRegistration::Completion::kCancelled) {
     reserved->value.category = TEMPLARITY_V0_2_CATEGORY_CANCELLED;
     reserved->value.detail = TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION;
     reserved->value.diagnostic.reset();
+  } else if (completion == OperationRegistration::Completion::kDeadline) {
+    reserved->value.category = TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED;
+    reserved->value.detail = TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION;
+    reserved->value.diagnostic.reset();
   }
+  *out_failure = reserved.release();
+  return TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE;
+}
+
+templarity_v0_2_invocation_status publish_invocation_failure(
+    templarity_v0_2_invocation_status status,
+    std::unique_ptr<templarity_v0_2_logical_failure> reserved,
+    OperationRegistration &registration, templarity_v0_2_logical_failure **out_failure,
+    const std::optional<Clock::time_point> &deadline = std::nullopt) noexcept {
+  const auto completion = registration.complete(deadline);
+  if (completion == OperationRegistration::Completion::kOrdinary)
+    return status;
+  reserved->value.category = completion == OperationRegistration::Completion::kCancelled
+                                 ? TEMPLARITY_V0_2_CATEGORY_CANCELLED
+                                 : TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED;
+  reserved->value.detail = completion == OperationRegistration::Completion::kCancelled
+                               ? TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION
+                               : TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION;
+  reserved->value.diagnostic.reset();
   *out_failure = reserved.release();
   return TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE;
 }
@@ -1474,10 +1574,15 @@ templarity_v0_2_invocation_status
 publish_result(std::unique_ptr<templarity_v0_2_result> result,
                std::unique_ptr<templarity_v0_2_logical_failure> reserved,
                OperationRegistration &registration, templarity_v0_2_result **out_result,
-               templarity_v0_2_logical_failure **out_failure) noexcept {
-  if (registration.complete()) {
-    reserved->value.category = TEMPLARITY_V0_2_CATEGORY_CANCELLED;
-    reserved->value.detail = TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION;
+               templarity_v0_2_logical_failure **out_failure, Clock::time_point deadline) noexcept {
+  const auto completion = registration.complete(deadline);
+  if (completion != OperationRegistration::Completion::kOrdinary) {
+    reserved->value.category = completion == OperationRegistration::Completion::kCancelled
+                                   ? TEMPLARITY_V0_2_CATEGORY_CANCELLED
+                                   : TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED;
+    reserved->value.detail = completion == OperationRegistration::Completion::kCancelled
+                                 ? TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION
+                                 : TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION;
     reserved->value.diagnostic.reset();
     *out_failure = reserved.release();
     return TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE;
@@ -1502,6 +1607,26 @@ template <typename Info> templarity_v0_2_invocation_status prepare_info(Info *in
 } // namespace
 
 extern "C" {
+
+#if defined(TEMPLARITY_V0_2_TESTING)
+void templarity_v0_2_test_arm_allocation_failure() {
+  std::lock_guard<std::mutex> lock(allocation_fault.mutex);
+  allocation_fault.armed = true;
+  allocation_fault.reached = false;
+  allocation_fault.released = false;
+}
+
+void templarity_v0_2_test_wait_for_allocation_failure() {
+  std::unique_lock<std::mutex> lock(allocation_fault.mutex);
+  allocation_fault.condition.wait(lock, [] { return allocation_fault.reached; });
+}
+
+void templarity_v0_2_test_release_allocation_failure() {
+  std::lock_guard<std::mutex> lock(allocation_fault.mutex);
+  allocation_fault.released = true;
+  allocation_fault.condition.notify_all();
+}
+#endif
 
 templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_create(
     const templarity_v0_2_renderer_config *config, templarity_v0_2_renderer **out_renderer) {
@@ -1583,57 +1708,71 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
     if (registration.status() != TEMPLARITY_V0_2_INVOKE_OK) {
       return registration.status();
     }
+    std::optional<Clock::time_point> operation_deadline;
     try {
+      allocation_fault_checkpoint();
       if (request->operation_timeout_ms > 600000)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT,
                                        TEMPLARITY_V0_2_DETAIL_OPERATION_TIMEOUT_MAXIMUM, valid_id),
                                std::move(reserved_failure), registration, out_failure);
-      const auto deadline = entry + std::chrono::milliseconds(request->operation_timeout_ms);
+      operation_deadline = entry + std::chrono::milliseconds(request->operation_timeout_ms);
       if (request->operation_timeout_ms == 0)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED,
                                        TEMPLARITY_V0_2_DETAIL_ALREADY_EXPIRED, valid_id),
                                std::move(reserved_failure), registration, out_failure);
-      if (auto failure = validate_context(bytes(request->context_json), valid_id))
+      ContextState context;
+      if (auto failure = validate_context(bytes(request->context_json), valid_id, context))
         return publish_failure(std::move(*failure), std::move(reserved_failure), registration,
-                               out_failure);
+                               out_failure, operation_deadline);
       if (id_failure)
-        return publish_failure(*id_failure, std::move(reserved_failure), registration, out_failure);
+        return publish_failure(*id_failure, std::move(reserved_failure), registration, out_failure,
+                               operation_deadline);
       if (operation->cancelled.load(std::memory_order_acquire))
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_CANCELLED,
                                        TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION, valid_id),
-                               std::move(reserved_failure), registration, out_failure);
-      if (Clock::now() >= deadline)
+                               std::move(reserved_failure), registration, out_failure,
+                               operation_deadline);
+      if (Clock::now() >= *operation_deadline)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED,
                                        TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION, valid_id),
-                               std::move(reserved_failure), registration, out_failure);
+                               std::move(reserved_failure), registration, out_failure,
+                               operation_deadline);
 
       RequestValue copied;
       if (auto failure = copy_logical_request(*request, valid_id, copied))
         return publish_failure(std::move(*failure), std::move(reserved_failure), registration,
-                               out_failure);
+                               out_failure, operation_deadline);
+      if (auto failure = validate_projected_context(context, valid_id))
+        return publish_failure(std::move(*failure), std::move(reserved_failure), registration,
+                               out_failure, operation_deadline);
       if (request->fallback_policy == TEMPLARITY_V0_2_NATIVE_ONLY)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_FALLBACK_DISABLED,
                                        TEMPLARITY_V0_2_DETAIL_DISABLED_BY_POLICY, valid_id),
-                               std::move(reserved_failure), registration, out_failure);
+                               std::move(reserved_failure), registration, out_failure,
+                               operation_deadline);
       if (request->fallback_policy == TEMPLARITY_V0_2_COMPARE_WITH_PYTHON)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_NATIVE_INELIGIBLE,
                                        TEMPLARITY_V0_2_DETAIL_EXACT_TEMPLATE_NOT_ELIGIBLE,
                                        valid_id),
-                               std::move(reserved_failure), registration, out_failure);
+                               std::move(reserved_failure), registration, out_failure,
+                               operation_deadline);
       if (!renderer->root_present)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_FALLBACK_UNAVAILABLE,
                                        TEMPLARITY_V0_2_DETAIL_QUALIFIED_FALLBACK_UNAVAILABLE,
                                        valid_id),
-                               std::move(reserved_failure), registration, out_failure);
+                               std::move(reserved_failure), registration, out_failure,
+                               operation_deadline);
 
-      WorkerOutcome worker = run_worker(*renderer, copied, deadline, operation);
+      WorkerOutcome worker = run_worker(*renderer, copied, *operation_deadline, operation);
       if (worker.failure)
         return publish_failure(std::move(*worker.failure), std::move(reserved_failure),
-                               registration, out_failure);
+                               registration, out_failure, operation_deadline);
       auto result =
           std::unique_ptr<templarity_v0_2_result>(new (std::nothrow) templarity_v0_2_result{});
       if (!result) {
-        return TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY;
+        return publish_invocation_failure(TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY,
+                                          std::move(reserved_failure), registration, out_failure,
+                                          operation_deadline);
       }
       try {
         result->operation_id = copied.operation_id;
@@ -1647,30 +1786,20 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
         result->rendered_digest = digest(result->rendered_utf8);
         reserved_failure->value.operation_id = copied.operation_id;
       } catch (const std::bad_alloc &) {
-        return TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY;
-      }
-      if (Clock::now() >= deadline) {
-#if !defined(_WIN32)
-        discard_worker(*renderer);
-#endif
-        return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED,
-                                       TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION, valid_id),
-                               std::move(reserved_failure), registration, out_failure);
+        return publish_invocation_failure(TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY,
+                                          std::move(reserved_failure), registration, out_failure,
+                                          operation_deadline);
       }
       return publish_result(std::move(result), std::move(reserved_failure), registration,
-                            out_result, out_failure);
+                            out_result, out_failure, *operation_deadline);
     } catch (const std::bad_alloc &) {
-      if (operation && operation->cancelled.load(std::memory_order_acquire))
-        return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_CANCELLED,
-                                       TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION, std::nullopt),
-                               std::move(reserved_failure), registration, out_failure);
-      return TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY;
+      return publish_invocation_failure(TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY,
+                                        std::move(reserved_failure), registration, out_failure,
+                                        operation_deadline);
     } catch (...) {
-      if (operation && operation->cancelled.load(std::memory_order_acquire))
-        return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_CANCELLED,
-                                       TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION, std::nullopt),
-                               std::move(reserved_failure), registration, out_failure);
-      return TEMPLARITY_V0_2_INVOKE_INTERNAL_FAILURE;
+      return publish_invocation_failure(TEMPLARITY_V0_2_INVOKE_INTERNAL_FAILURE,
+                                        std::move(reserved_failure), registration, out_failure,
+                                        operation_deadline);
     }
   } catch (const std::bad_alloc &) {
     return TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY;

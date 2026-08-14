@@ -23,6 +23,15 @@ requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
 
+The frozen T4.5.2/T4.5.3 bytes and identities remain historical authorities.
+The project-owner-approved
+[`precedence-amendment.json`](../contracts/t4.5.4/precedence-amendment.json)
+supersedes only their conflicting ordering of Jinja-dependent validation and
+backend resolution. Generic native context, operation-ID, selection, wrapper
+projection/default, and projected-tree accounting checks remain before policy.
+Jinja-dependent checks run only through an actually available selected
+backend; they never require Python for `NativeOnly` or a future native backend.
+
 ## Native portability boundary
 
 The native core is usable without Python. Its target is a conforming hosted

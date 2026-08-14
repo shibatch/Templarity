@@ -21,7 +21,11 @@ and ABI identities 2, three opaque objects, and nine versioned declarations.
 T4.5.4 implements those declarations in the source-tree library together with
 the production Jinja2/MarkupSafe-only worker and private Linux pipe/process
 integration. Its real-library/full-worker qualification passes 124/124 cases,
-and its positive-only reproducibility qualification passes 17/17. T4.5.5,
+and its positive-only reproducibility qualification passes 17/17. A
+project-owner-approved T4.5.4 amendment preserves the frozen T4.5.2/T4.5.3
+artifacts byte-for-byte while correcting only the conflicting boundary between
+generic native validation, backend resolution, and Jinja-dependent validation;
+the follow-up full qualification passes 132/132 cases. T4.5.5,
 application-private environment provisioning, is the current next target.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
@@ -48,6 +52,7 @@ Project documents:
 - [T4.5.2 contract manifest](contracts/t4.5.2/contract-manifest.json)
 - [Definition-only ABI v0.2 public C contract](doc/ABI_V0_2_C_CONTRACT.md)
 - [T4.5.3 ABI contract manifest](contracts/t4.5.3/contract-manifest.json)
+- [Effective ABI v0.2 precedence amendment](contracts/t4.5.4/precedence-amendment.json)
 - [Production ABI v0.2 source-tree header](include/templarity/templarity_v0_2.h)
 - [Private ABI v0.2 worker implementation](doc/PRIVATE_V0_2_WORKER.md)
 - [T4.5.4 implementation manifest](contracts/t4.5.4/implementation-manifest.json)

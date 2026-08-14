@@ -31,7 +31,10 @@ public C ABI v0.2 over that contract with numeric API/ABI identities 2, three
 opaque objects, and nine versioned functions. T4.5.4 implemented those nine
 functions, the production Jinja2/MarkupSafe-only fallback worker, and the
 private Linux pipe/process integration, with 124-case full and 17-case
-positive-only reproducibility qualifications. T4.5.5 application-private
+positive-only reproducibility qualifications. Its project-owner-approved
+follow-up retains the frozen T4.5.2/T4.5.3 artifacts byte-for-byte, supersedes
+only their conflicting Jinja-validation/backend-resolution precedence, and
+passes 132 full cases. T4.5.5 application-private
 environment provisioning is the current next target; the approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
@@ -1844,12 +1847,19 @@ production behavior.
 4. **Complete (T4.5.4):** implemented the nine frozen C declarations, a
    production Jinja2/MarkupSafe-only `templarity_worker` module, and direct
    lazy launch from an explicitly configured managed root over private
-   inherited pipes. The 124-case full qualification exercises the compiled
+   inherited pipes. The initial 124-case full qualification exercises the compiled
    library and real worker, while the 17-case positive-only run establishes
    the requested hash-seed/timezone reproducibility delta. Transformers is
    absent from the production dependency graph. The protocol and environment
    layout remain private, replaceable implementation details; see
-   [`PRIVATE_V0_2_WORKER.md`](PRIVATE_V0_2_WORKER.md).
+   [`PRIVATE_V0_2_WORKER.md`](PRIVATE_V0_2_WORKER.md). A narrow
+   project-owner-approved
+   [`precedence-amendment.json`](../contracts/t4.5.4/precedence-amendment.json)
+   retains every T4.5.2/T4.5.3 byte while moving Jinja-dependent validation
+   behind actual backend availability. Generic native context, operation-ID,
+   selection, wrapper projection/default, and projected-tree accounting remain
+   before policy. The amended full qualification passes 132 cases; the
+   positive-only selection remains 17 cases.
 5. **Current (T4.5.5):** implement Templarity-owned application-private provisioning with `AUTO`
    (default), `REQUIRED`, and `OFF` install modes plus explicit install,
    rebuild, status, and remove operations. Runtime must never install,

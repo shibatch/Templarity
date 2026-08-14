@@ -3265,3 +3265,57 @@ upstream exceptions, generated-residue inspection, manifest recomputation, and
 `ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
 T4.5.4 is complete; T4.5.5 provisioning and maintenance remain current and
 were not implemented or decided here.
+
+## 2026-08-14: T4.5.4 precedence and production follow-up
+
+Review found a real conflict between frozen T4.5.2's backend-after-Jinja
+precedence and frozen T4.5.3's requirement that `NativeOnly` use no Python or
+process support. The project owner approved a narrow superseding amendment
+rather than a duplicate native Jinja parser. I retained every T4.5.2/T4.5.3
+byte and identity, added a machine-readable amendment that points to both
+historical roots and replaces only the conflicting precedence, and linked it
+from the T4.5.4 implementation authority chain. Native ingress now owns strict
+context, operation-ID, template/bundle selection, wrapper reserved-name and
+default projection, and projected-tree re-accounting before policy. Jinja
+syntax, environment, AST, and include-graph checks run only after a usable
+selected backend is available.
+
+The same follow-up corrected three production issues. Positive fractional
+deadline budgets now round up for poll and wire transport while monotonic
+comparison remains the sole expiry authority; every logical phase outcome is
+held until the common completion boundary so deadline and accepted cancel
+retain precedence. Every exit after operation-registry publication now uses
+one locked completion linearization. A private fault-injection CTest proves
+that an accepted concurrent cancel wins over an injected allocation failure
+and that ordinary allocation failure removes the registry entry without
+partial publication. The private frame maximum is now the derived 50,677,404
+bytes required by a worst-case valid 8 MiB rendered success response. A real
+subprocess case returns an exact-fit 8 MiB control-character result over the
+approximately 50 MiB JSON frame. Shared-symbol qualification compares the
+complete `nm -D --defined-only` set to exactly the retained 16 plus the nine
+v0.2 functions and reports the measured 25/9 counts.
+
+The first self-review found that discarding a valid worker when a deadline was
+first observed during publication could kill the next concurrent request after
+that worker had already been reused. I restricted worker invalidation to the
+existing I/O/protocol deadline paths, where the session is actually unusable;
+the completion boundary still publishes the required deadline outcome. A
+second review found no further production or authority-boundary issue.
+
+Focused and complete verification used these commands and outcomes:
+
+- `tools/run_with_deadline.sh 120 cmake -S . -B ~/tmp/templarity-t454-followup-debug-shared -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_V0_2_TEST_MANAGED_ROOT=~/venv/templarity-t4.5.4-worker` and the corresponding `cmake --build ... -j "$(nproc)"` passed.
+- `tools/run_with_deadline.sh 180 ctest --test-dir ~/tmp/templarity-t454-followup-debug-shared -j "$(nproc)" --output-on-failure --no-tests=error` passed all six tests.
+- T4.5.4 `verify.py --mode full` with seed 17/UTC passed 132/132 cases, and `--mode reproducibility` with seed 8675309/Pacific-Honolulu passed 17/17. The full executed identity is `sha256:ef5cf1ee4537043fd4b3de8c952a2dcd70bb6b0293b03ebf135c899e55f65a44`.
+- A fresh `-fsanitize=address,undefined` Debug shared configure/build and `ASAN_OPTIONS=detect_leaks=1` parallel CTest passed all six tests.
+- Unchanged T4.5.2 passed 246 full and 14 reproducibility cases at `sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca`; unchanged T4.5.3 passed 174 full and 19 reproducibility cases at `sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3`.
+- Retained T4.5.1 full/reproducibility, T3.3 worker package/environment, and T3.5 full/reproducibility qualifications passed against the fresh library.
+
+The final implementation-manifest identity is
+`sha256:a28e699bd18f742469f3e1721dea6ef9cabe606b682b7fa086388a654b65c5ed`;
+the qualification-evidence identity is
+`sha256:73a2d2cdbecd6c130a3b82922060811df049f78d546ec03667c18621bf195c7f`.
+Project Plan Section 19 remains byte-identical at
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+No model weights, tokenizer assets, inference, gated artifact, runtime network,
+T4.5.5 provisioning, native formatter, or Windows implementation was added.

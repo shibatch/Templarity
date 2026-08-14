@@ -1,8 +1,20 @@
 # Private ABI v0.2 worker integration
 
-T4.5.4 implements the frozen public ABI v0.2 with a private, replaceable local
-process component. This document describes implementation facts; it does not
-add a public worker, discovery, readiness, protocol, or package contract.
+T4.5.4 implements the frozen public C declarations and the effective ABI v0.2
+logical authority with a private, replaceable local process component. This
+document describes implementation facts; it does not add a public worker,
+discovery, readiness, protocol, or package contract.
+
+The effective public authority is the byte-identical frozen T4.5.2 and T4.5.3
+contracts plus the narrow
+[`precedence-amendment.json`](../contracts/t4.5.4/precedence-amendment.json).
+The amendment changes only the conflicting phase boundary. Native ingress owns
+strict context, operation-ID, template/bundle selection, generic wrapper
+reserved-name/default projection, and projected-tree re-accounting before
+policy resolution. Jinja syntax, static environment, AST, and include graph
+checks occur only after a selected backend is actually available to evaluate
+them. Consequently `NativeOnly`, native-ineligible `CompareWithPython`, and an
+unavailable fallback do not start Python merely to inspect Jinja.
 
 The renderer deep-copies the optional managed-fallback root at creation and
 performs no filesystem or process work then. A render that actually needs
@@ -14,7 +26,10 @@ global Python installations. Windows process support remains unimplemented.
 
 The child communicates only through inherited standard-input, standard-output,
 and diagnostic pipes. Frames have a four-byte little-endian payload length and
-a 16 MiB hard payload maximum. Strict closed JSON messages bind the private
+a 50,677,404-byte hard payload maximum. This is the exact worst-case valid
+success frame: fixed envelope, six-byte JSON escaping of every byte in a
+256-byte operation ID and 8 MiB rendered result, and 8,192 maximum-sized valid
+span objects plus separators. Strict closed JSON messages bind the private
 protocol identity `templarity-private-pipe-v0.2.1`, a startup nonce, a strictly
 increasing request number, and the exact public operation ID. The handshake
 also runs a fixed compatibility self-test. Malformed framing, duplicate JSON
@@ -29,6 +44,11 @@ bounded stderr while reading or writing protocol traffic, applies the one
 public operation deadline throughout startup and I/O, and terminates and reaps
 an unusable child. Close drains admitted renders, requests orderly child
 shutdown, and uses a private two-second termination/reap bound if necessary.
+Positive fractional milliseconds are rounded up only for poll and worker-budget
+transport; the monotonic clock comparison remains the sole expiry authority.
+Every exit after operation-registry publication uses one locked completion
+linearization, so an accepted cancel always publishes
+`Cancelled/HostCancellation`, including an allocation failure racing it.
 
 The production module under `worker_v0_2/` imports only the Python standard
 library, Jinja2, and MarkupSafe. It does not import the historical worker,
@@ -42,7 +62,7 @@ The authenticated private protocol description is
 The implementation manifest retains the exact production source and direct
 tests, while the qualification evidence manifest retains the independent case
 inventory, expected report, environment observation, and verifier. The full
-qualification executes 124 uniquely registered cases through the compiled
+qualification executes 132 uniquely registered cases through the compiled
 shared library and real subprocess. A separately inventoried 17-case positive
 selection reproduces under a second hash seed and non-UTC timezone. These are
 Linux x86_64 implementation observations, not the future CPython/platform or

@@ -217,6 +217,23 @@ if(TEMPLARITY_BUILD_TESTS)
       TEMPLARITY_V0_2_TEST_MANAGED_ROOT="${TEMPLARITY_V0_2_TEST_MANAGED_ROOT}")
   endif()
 
+  add_executable(templarity_v0_2_fault_tests
+    tests/v0_2_fault_tests.cpp
+    src/v0_2.cpp
+    $<TARGET_OBJECTS:templarity_core_objects>
+  )
+  target_compile_features(templarity_v0_2_fault_tests PRIVATE cxx_std_17)
+  target_include_directories(templarity_v0_2_fault_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+  )
+  target_compile_definitions(templarity_v0_2_fault_tests PRIVATE TEMPLARITY_V0_2_TESTING)
+  target_link_libraries(templarity_v0_2_fault_tests PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(templarity_v0_2_fault_tests PRIVATE
+      -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+  endif()
+
   if(TEMPLARITY_BUILD_SHARED)
     target_compile_definitions(templarity_c11_smoke PRIVATE TEMPLARITY_EXPECT_SHARED_USE)
     target_compile_definitions(templarity_cpp_smoke PRIVATE TEMPLARITY_EXPECT_SHARED_USE)
@@ -227,6 +244,7 @@ if(TEMPLARITY_BUILD_TESTS)
   add_test(NAME TemplarityC11LinkedSmoke COMMAND templarity_c11_smoke)
   add_test(NAME TemplarityCppLinkedSmoke COMMAND templarity_cpp_smoke)
   add_test(NAME TemplarityV02Test COMMAND templarity_v0_2_tests)
+  add_test(NAME TemplarityV02FaultTest COMMAND templarity_v0_2_fault_tests)
 endif()
 
 if(TEMPLARITY_ENABLE_PACKAGING)

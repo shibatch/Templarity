@@ -28,7 +28,7 @@ native-package members.
 | `src/worker.h`, `src/worker.cpp` | Exact discovery, synchronous managed process/pipe session, complete wire deadlines, bounded stderr draining and failure cleanup/reap, locale-neutral protocol encoding, handshake, atomic WorkerLost observations, probe, render, and shutdown | `tests/abi_tests.cpp`, using `tests/mock_worker.cpp` for deterministic terminal, reap, synchronization, and timing behavior |
 | `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker, the nine evidence-derived T1.2 requirements tuples, narrow reference-render error mapping, and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `qualification/t3.5/verify.py`, `tests/abi_tests.cpp` |
 | `src/abi.cpp` | C linkage, owned handles/errors/results, entry-free renderer lifecycle, bounded concurrent request admission and single-worker queueing, requirements, availability, probe, and render dispatch | `tests/abi_tests.cpp`, both linked smoke consumers |
-| `src/v0_2.cpp` | Nine frozen ABI v0.2 functions, owned renderer/result/failure objects, strict native ingress, policy dispatch, operation registry, deadline/cancellation/close lifecycle, and private POSIX worker launch/framing/correlation/reap | `tests/v0_2_tests.cpp`, `qualification/t4.5.4/verify.py` |
+| `src/v0_2.cpp` | Nine frozen ABI v0.2 functions, owned renderer/result/failure objects, amended generic-projection/backend authority split, strict native ingress, policy dispatch, single operation-completion linearization, deadline/cancellation/close lifecycle, and private POSIX worker launch/framing/correlation/reap | `tests/v0_2_tests.cpp`, allocation/cancel fault injection in `tests/v0_2_fault_tests.cpp`, `qualification/t4.5.4/verify.py` |
 | `worker_v0_2/templarity_worker/` | Standalone production Jinja2/MarkupSafe engine and private length-prefixed worker module; no Transformers, model, tokenizer, plugin, installer, filesystem-loader, or network dependency | real subprocess cases in `qualification/t4.5.4/verify.py` |
 | `cmake/templarity.exports.map` | ELF shared-library export restriction retaining all 16 ABI v0.1 candidate symbols and exposing the nine source-tree ABI v0.2 symbols | shared symbol inspection in retained T4.4 and T4.5.4 qualification |
 | `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Historical ABI v0.1 candidate's native 1.0.0 static/shared build, isolated subproject options, relocatable `Templarity::templarity` export, same-major package metadata, `SOVERSION 1`, and standard CPack Archive metadata with installed project license/copyright | relocated `qualification/t4.1/consumer` static/shared tests, `qualification/t4.4/add_subdirectory`, `qualification/t4.4/verify.py` |
@@ -56,7 +56,9 @@ The normative document and machine inventories are authenticated by
 `contracts/t4.5.3/contract-manifest.json`; the later T4.5.4 implementation does
 not modify those frozen files.
 
-`contracts/t4.5.4/private-worker-protocol.json` records the replaceable private
+`contracts/t4.5.4/precedence-amendment.json` preserves the frozen T4.5.2 and
+T4.5.3 roots byte-for-byte and replaces only their conflicting
+Jinja-validation/backend-resolution order. `contracts/t4.5.4/private-worker-protocol.json` records the replaceable private
 process protocol rather than a public ABI promise. The production source and
 its direct tests are authenticated by
 `contracts/t4.5.4/implementation-manifest.json`; the real-library/full-worker

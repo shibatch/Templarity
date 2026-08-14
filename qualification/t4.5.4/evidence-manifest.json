@@ -3,14 +3,14 @@
   "release": "T4.5.4",
   "status": "qualified-linux-x86_64-observation",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
-  "contract_identity": "sha256:7d19d149140627a2918d014bea38bdffbb8fb2d65e9af9a4cde2b8d296df97a7",
+  "contract_identity": "sha256:73a2d2cdbecd6c130a3b82922060811df049f78d546ec03667c18621bf195c7f",
   "artifacts": [
-    {"path":"qualification/t4.5.4/cases.json","bytes":3593,"sha256":"3c1ad0a2aedef6f94e5eef967f02971b0b606f35a1cb0f448e91078d0063dda5"},
+    {"path":"qualification/t4.5.4/cases.json","bytes":3836,"sha256":"0aaf01117fefbc2dc4fd968f80555e708a2ae97a315458bc736700e8fab1088b"},
     {"path":"qualification/t4.5.4/environment.json","bytes":496,"sha256":"65e7088b28fb85f1ab9445e7524617a1b366ea6b00f18f2b6c2a30f6c5fb4d60"},
-    {"path":"qualification/t4.5.4/expected-report.json","bytes":1534,"sha256":"7d385bb5709e18e616779ccf9abea13334a51a0189c557cbea4ca5f095f49aa3"},
-    {"path":"qualification/t4.5.4/verify.py","bytes":61392,"sha256":"cca47720dc9e4dc32ff53615efea5697c9077ffeca9a6c88e2b8455215e3972b"}
+    {"path":"qualification/t4.5.4/expected-report.json","bytes":1567,"sha256":"9b1e452fe2e63f13e9cb582e35d0d24b38d73309a4ea885219ebc0f1b1792fe0"},
+    {"path":"qualification/t4.5.4/verify.py","bytes":67005,"sha256":"f2c41cd0d33719f76702f3303bd990ea36fe431e02b4ce66fdea422884d2486e"}
   ],
   "retained_roots": [
-    {"name":"t4.5.4-production-implementation","path":"contracts/t4.5.4/implementation-manifest.json","bytes":3226,"sha256":"335e5a783a9aef4e057c8c86e7e246f755745822c5e47653dbd5d8d83efdaa8a","contract_identity":"sha256:b4dfd693940744e44002e65b61dd722779f422de0862eedf813ff6bfae9ee23d"}
+    {"name":"t4.5.4-production-implementation","path":"contracts/t4.5.4/implementation-manifest.json","bytes":3810,"sha256":"18ff9589d20d036f49a75b10b8e21834c17464ef136fb5ed5febeb3004ef853d","contract_identity":"sha256:a28e699bd18f742469f3e1721dea6ef9cabe606b682b7fa086388a654b65c5ed"}
   ]
 }
