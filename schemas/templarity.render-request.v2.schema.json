@@ -17,7 +17,7 @@
   },
   "$defs": {
     "value": {"anyOf":[
-      {"type":"null"},{"type":"boolean"},{"type":"integer","minimum":-9223372036854775808,"maximum":9223372036854775807},{"type":"number"},
+      {"type":"null"},{"type":"boolean"},{"type":"integer","minimum":-9223372036854775808,"maximum":9223372036854775807},{"allOf":[{"type":"number"},{"not":{"type":"integer"}}]},
       {"type":"string","maxLength":262144,"pattern":"^[^\\u0000]*$"},
       {"type":"array","maxItems":65536,"items":{"$ref":"#/$defs/value"}},
       {"type":"object","maxProperties":16384,"additionalProperties":{"$ref":"#/$defs/value"}}
@@ -30,6 +30,6 @@
       "continue_final_message":{"oneOf":[{"type":["boolean","null"]},{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\u0000]+$"}]},
       "track_generation":{"type":"boolean"}
     }},
-    "tokenization": {"type":"object","additionalProperties":false,"required":["tokenizer_identity","add_special_tokens"],"properties":{"tokenizer_identity":{"type":"string","minLength":1,"maxLength":512,"pattern":"^urn:templarity:tokenizer:sha256:[0-9a-f]{64}$"},"add_special_tokens":{"type":"boolean"}}}
+    "tokenization": {"type":"object","additionalProperties":false,"required":["tokenizer_identity","add_special_tokens"],"properties":{"tokenizer_identity":{"type":"string","minLength":1,"maxLength":512,"pattern":"^[^\\u0000]+$"},"add_special_tokens":{"type":"boolean"}}}
   }
 }

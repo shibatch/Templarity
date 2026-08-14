@@ -16,6 +16,6 @@
     "selected_source_identity":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
     "backend":{"enum":["Native","PythonFallback","ComparedNativeAndPython"]},
     "generation_spans":{"type":"array","maxItems":8192,"items":{"type":"object","additionalProperties":false,"required":["start_byte","end_byte"],"properties":{"start_byte":{"type":"integer","minimum":0,"maximum":8388608},"end_byte":{"type":"integer","minimum":0,"maximum":8388608}}}},
-    "tokenization":{"type":"object","additionalProperties":false,"required":["tokenizer_identity","add_special_tokens","rendered_identity"],"properties":{"tokenizer_identity":{"type":"string","maxLength":512,"pattern":"^urn:templarity:tokenizer:sha256:[0-9a-f]{64}$"},"add_special_tokens":{"type":"boolean"},"rendered_identity":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"}}}
+    "tokenization":{"type":"object","additionalProperties":false,"required":["tokenizer_identity","add_special_tokens","rendered_identity"],"properties":{"tokenizer_identity":{"type":"string","minLength":1,"maxLength":512,"pattern":"^[^\\u0000]+$"},"add_special_tokens":{"type":"boolean"},"rendered_identity":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"}}}
   }
 }

@@ -3,24 +3,24 @@
   "release": "T4.5.2",
   "status": "frozen",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF.",
-  "contract_identity": "sha256:46aa0de8a4d7ef58c723689cb5e7037c8bb4be5020b70712737e0a1c59a39aee",
+  "contract_identity": "sha256:abcd476ed6911e926aa4bfdf954324d374bbedec96aeb8d8255a4efc4dc64afc",
   "json_schema_dialect": "https://json-schema.org/draft/2020-12/schema",
   "artifacts": [
-    {"path":"contracts/t4.5.2/bounds.json","bytes":3363,"sha256":"e844c17fae5415e57cc1d194349ce75701632a99e7e8469e601978c776f1546a"},
+    {"path":"contracts/t4.5.2/bounds.json","bytes":3472,"sha256":"7dbd47cd989524edc58ed65d4c1f6a72bfb2cce1d0ca920fbd7534a25a83100f"},
     {"path":"contracts/t4.5.2/environment.json","bytes":2767,"sha256":"086f154e1018b53a942861ff9e35d142e8d28a3437dfe3e67f961e198eed19c8"},
     {"path":"contracts/t4.5.2/errors.json","bytes":2481,"sha256":"bb3b6d13c04aa6fe25b0e31ba2c99b2c4b1de3978560caed4e8b3a224540e693"},
-    {"path":"doc/ABI_V0_2_LOGICAL_CONTRACT.md","bytes":14951,"sha256":"7d0270a65c35ee2bf6ba248a1c27aa119c33bc3182aed0b7dbaa58410f5d33c4"},
-    {"path":"fixtures/t4.5.2/cases.json","bytes":6224,"sha256":"c753654ad38bf746b3e365f0d4c51395b1d6967f435914c2f18434cfa58422bb"},
+    {"path":"doc/ABI_V0_2_LOGICAL_CONTRACT.md","bytes":15894,"sha256":"472eed667eb79f16d9ce6b6adf65e6ec54ff58afad94e43b671f5fa6c9c46093"},
+    {"path":"fixtures/t4.5.2/cases.json","bytes":6478,"sha256":"18aee2ca5b6a1613ad4940d8b4c035049a7c0d9503cbf35327245318d663d5a4"},
     {"path":"fixtures/t4.5.2/valid-errors.json","bytes":2067,"sha256":"f17ee8a7e315bbb7706ed63ba7344c5d9c52b61daed8bc0a52becf0e1d20df64"},
     {"path":"fixtures/t4.5.2/valid-request.json","bytes":659,"sha256":"ae2ee79045f41ef1b388c194156b273d82ef7877655eb8d8587f4b3af585c9ae"},
     {"path":"fixtures/t4.5.2/valid-result.json","bytes":593,"sha256":"8b92cdb57387267dc44e2b7e319810c0633475851ff98c9360492ca78b02d830"},
     {"path":"qualification/t4.5.2/environment.json","bytes":649,"sha256":"a489440a1a06f7f6d0170aff9fd2cd5dd9ec6516dd5c1b83f80402d381a21036"},
-    {"path":"qualification/t4.5.2/expected-report.json","bytes":2495,"sha256":"5cd67cf2668532d8833b3d9c79a32be644359c3a07957755495a71b17e97ce63"},
-    {"path":"qualification/t4.5.2/verify.py","bytes":49532,"sha256":"b759f5c64451ae6984b68bb550a3747a28c29aeff6a876df233eb8218fce94c0"},
+    {"path":"qualification/t4.5.2/expected-report.json","bytes":2495,"sha256":"bdc22be4426304c252c0eaf0aaa977d1455dca8249a260252dc39947f70b1594"},
+    {"path":"qualification/t4.5.2/verify.py","bytes":58339,"sha256":"b97dd23fca1c47af43d6c0b93dfb8e265aa7240ed6358b2d7d5205658520e763"},
     {"path":"schemas/templarity.logical-error.v2.schema.json","bytes":3326,"sha256":"39b0656499f7c5335f47eb5f63baadd12a276bedaee0f382df2ca82391f179d1"},
-    {"path":"schemas/templarity.render-request.v2.schema.json","bytes":2866,"sha256":"32496cae488c6670b4609bc0d35eb07f2ed1ef31cebaed3695d7e82595a051b6"},
-    {"path":"schemas/templarity.render-result.v2.schema.json","bytes":1853,"sha256":"443ebc5b5583692254fb860befbf3a035679c6711d24cff894b2df3e7c871f86"},
-    {"path":"tools/t4_5_2/contract_model.py","bytes":29264,"sha256":"096bec115b56c306cdecdf619c74ff1e47c6567e54d0c579e75d0f9d155f1331"}
+    {"path":"schemas/templarity.render-request.v2.schema.json","bytes":2872,"sha256":"e2401a3b59b3214c735265514dd0a40d4f099a0d03ea6526613625aaa4e88774"},
+    {"path":"schemas/templarity.render-result.v2.schema.json","bytes":1834,"sha256":"114b6b082a851a209b113173d4bd7afd923d9d68a96f5712a3129ac5c0ce6ef3"},
+    {"path":"tools/t4_5_2/contract_model.py","bytes":34325,"sha256":"946ddda075620452263ddc98b24ed3a9543d859c80438c17731ca6266bc0c729"}
   ],
   "retained_roots": [
     {"name":"t4.5.1-evidence","path":"qualification/t4.5.1/evidence-manifest.json","bytes":2256,"sha256":"1b708e6813205dd60c1dc987299aed867541cca5a4b27fb9e361516d0b12135f"}

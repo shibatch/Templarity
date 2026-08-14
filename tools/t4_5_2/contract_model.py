@@ -278,6 +278,8 @@ class RenderState:
         self.limits = limits
         self.loop_iterations = 0
         self.macro_depth = 0
+        self.template_depth = 0
+        self.active_templates: list[str] = []
         self.generation_regions = 0
         self.blocks: list[str] = []
         self.spans: list[tuple[int, int]] = []
@@ -329,6 +331,37 @@ def make_environment(limits: dict[str, int], loader: Any = None) -> Any:
                 start = len("".join(state.blocks).encode())
                 state.spans.append((start, start + len(emitted.encode())))
             return emitted
+
+    class BoundedTemplate(jinja2.Template):
+        @classmethod
+        def from_code(cls, environment: Any, code: Any, globals: Any,
+                      uptodate: Any = None) -> Any:
+            template = super().from_code(environment, code, globals, uptodate)
+            original = template.root_render_func
+
+            def bounded_root(*args: Any, **kwargs: Any) -> Iterator[str]:
+                state = environment._templarity_state
+                if state is None:
+                    yield from original(*args, **kwargs)
+                    return
+                name = template.name
+                if name is not None and name in state.active_templates:
+                    fail("ResourceLimit", "IncludeCycle")
+                state.template_depth = checked_add(state.template_depth, 1)
+                enforce_bound("include_inheritance_depth", state.template_depth, state.limits)
+                if name is not None:
+                    state.active_templates.append(name)
+                try:
+                    yield from original(*args, **kwargs)
+                finally:
+                    if name is not None:
+                        require_name = state.active_templates.pop()
+                        if require_name != name:
+                            fail("InternalInvariant", "InvariantViolation")
+                    state.template_depth -= 1
+
+            template.root_render_func = bounded_root
+            return template
 
     class Environment(ImmutableSandboxedEnvironment):
         _json_types = {dict, list, str, int, float, bool, type(None)}
@@ -390,6 +423,7 @@ def make_environment(limits: dict[str, int], loader: Any = None) -> Any:
         loader=loader, autoescape=False, trim_blocks=True, lstrip_blocks=True,
         keep_trailing_newline=False, extensions=[Generation, jinja2.ext.loopcontrols],
     )
+    environment.template_class = BoundedTemplate
     environment.globals.pop("lipsum", None)
     environment.filters.pop("random", None)
     environment.globals.pop("range", None)
@@ -553,12 +587,28 @@ def execution_plan(policy: str, *, native_eligible: bool, fallback_available: bo
     return ["Native", "PythonFallback"] if backend == "ComparedNativeAndPython" else [backend]
 
 
-def execute_plan(plan: list[str], outcomes: dict[str, LogicalFailure | None], calls: list[str]) -> None:
+def execute_plan(plan: list[str], outcomes: dict[str, dict[str, Any] | LogicalFailure | None],
+                 calls: list[str]) -> list[dict[str, Any]]:
+    observations: list[dict[str, Any]] = []
     for backend in plan:
         calls.append(backend)
         outcome = outcomes.get(backend)
-        if outcome is not None:
-            raise outcome
+        if isinstance(outcome, LogicalFailure):
+            observations.append({"error":{"category":outcome.category, "detail":outcome.detail}})
+        else:
+            observations.append({} if outcome is None else outcome)
+    if len(observations) == 1:
+        error = observations[0].get("error")
+        if error is not None:
+            fail(error["category"], error["detail"])
+        return observations
+    if len(observations) != 2:
+        fail("InternalInvariant", "InvariantViolation")
+    compare_observations(observations[0], observations[1])
+    error = observations[0].get("error")
+    if error is not None:
+        fail(error["category"], error["detail"])
+    return observations
 
 
 def deadline_outcome(timeout_ms: int, elapsed_ms: int, *, cancelled: bool = False) -> None:
@@ -570,6 +620,68 @@ def deadline_outcome(timeout_ms: int, elapsed_ms: int, *, cancelled: bool = Fals
         fail("DeadlineExpired", "ExactBoundary")
     if elapsed_ms > timeout_ms:
         fail("DeadlineExpired", "ExpiredDuringOperation")
+
+
+class OperationDeadline:
+    def __init__(self, timeout_ms: int) -> None:
+        self.timeout_ms = timeout_ms
+        self.elapsed_ms = 0
+        deadline_outcome(timeout_ms, 0)
+
+    def advance(self, duration_ms: int) -> None:
+        if type(duration_ms) is not int or type(duration_ms) is bool or duration_ms < 0:
+            fail("InternalInvariant", "InvariantViolation")
+        self.elapsed_ms = checked_add(self.elapsed_ms, duration_ms)
+        deadline_outcome(self.timeout_ms, self.elapsed_ms)
+
+
+def execute_operation_model(request: dict[str, Any], context_bytes: bytes,
+                            limits: dict[str, int], phase_costs: dict[str, int],
+                            *, native_eligible: bool, fallback_available: bool,
+                            cancelled: bool = False) -> tuple[str, str]:
+    if cancelled:
+        deadline_outcome(request.get("operation_timeout_ms", 0), 0, cancelled=True)
+    deadline = OperationDeadline(request.get("operation_timeout_ms", 0))
+
+    def phase(name: str, function: Any) -> Any:
+        failure: LogicalFailure | None = None
+        result: Any = None
+        try:
+            result = function()
+        except LogicalFailure as error:
+            failure = error
+        deadline.advance(phase_costs.get(name, 0))
+        if failure is not None:
+            raise failure
+        return result
+
+    def validation_phase() -> dict[str, Any]:
+        context = strict_decode(context_bytes, limits)
+        validate_operation(request, limits)
+        return context
+
+    context = phase("validation", validation_phase)
+    source, selected, mapping = phase("selection", lambda: select_template(request.get("template"), limits))
+
+    def environment_phase() -> tuple[dict[str, Any], Any]:
+        projected = project_context(context, request.get("chat_options", {}), limits)
+        environment = make_environment(
+            limits, loader=None if selected is None else __import__("jinja2").DictLoader(mapping),
+        )
+        preflight_environment(environment, source)
+        if mapping:
+            validate_literal_template_graph(mapping, limits)
+        return projected, environment
+
+    projected, environment = phase("environment", environment_phase)
+    backend = phase("backend", lambda: resolve_backend(
+        request.get("fallback_policy"), native_eligible=native_eligible,
+        fallback_available=fallback_available,
+    ))
+    template = environment.from_string(source) if selected is None else environment.get_template(selected)
+    rendered, _spans = phase("render", lambda: render_bounded(environment, template, projected, limits))
+    phase("result", lambda: measure_result_metadata({"rendered_utf8":rendered}, limits))
+    return backend, rendered
 
 
 def compare_observations(left: dict[str, Any], right: dict[str, Any]) -> None:

@@ -254,83 +254,170 @@ def exact_qualification_environment() -> str:
     return identity
 
 
-def bound_scenario(name: str, limits: dict[str, int]) -> None:
+def utf8_text(byte_count: int) -> str:
+    require(byte_count >= 0, "negative UTF-8 target")
+    return "雪" * (byte_count // 3) + "x" * (byte_count % 3)
+
+
+def expected_result_metadata_size(value: dict[str, Any]) -> int:
+    stack: list[Any] = [value]
+    logical = 0
+    while stack:
+        member = stack.pop()
+        if type(member) is dict:
+            logical += 8
+            for name, child in member.items():
+                logical += len(name.encode())
+                if name != "rendered_utf8":
+                    stack.append(child)
+        elif type(member) is list:
+            logical += 8
+            stack.extend(member)
+        elif type(member) is str:
+            logical += len(member.encode())
+        elif type(member) in {int, bool, type(None)}:
+            logical += 8
+        else:
+            raise Failure("invalid independent metadata value")
+    return logical
+
+
+def result_with_metadata_size(target: int, limits: dict[str, int]) -> dict[str, Any]:
+    for span_count in range(max(0, target // 42 - 32), target // 42 + 2):
+        result = {
+            "schema":"templarity.render-result.v2", "operation_id":"雪", "rendered_utf8":"",
+            "template_selection":{"kind":"bundle", "name":"n"},
+            "selected_source_identity":"sha256:" + "0" * 64, "backend":"Native",
+            "generation_spans":[{"start_byte":0, "end_byte":0} for _ in range(span_count)],
+            "tokenization":{"tokenizer_identity":"雪", "add_special_tokens":False,
+                            "rendered_identity":"sha256:" + "0" * 64},
+        }
+        size = expected_result_metadata_size(result)
+        capacities = ((result, "operation_id", 256),
+                      (result["template_selection"], "name", 256),
+                      (result["tokenization"], "tokenizer_identity", 512))
+        if size <= target <= size + sum(maximum - len(container[field].encode()) for container, field, maximum in capacities):
+            remaining = target - size
+            for container, field, maximum in capacities:
+                addition = min(remaining, maximum - len(container[field].encode()))
+                container[field] += "x" * addition
+                remaining -= addition
+            require(remaining == 0, "metadata target construction failed")
+            require(expected_result_metadata_size(result) == target, "independent metadata size mismatch")
+            return result
+    raise Failure(f"cannot construct schema-valid result metadata size {target}")
+
+
+def bound_scenario(name: str, observed: int, limits: dict[str, int]) -> None:
     if name == "raw_context_json":
-        model.strict_decode(b'{"x":"abc"}', limits)
+        require(observed >= 2, "raw target too small")
+        model.strict_decode(b"{}" + b" " * (observed - 2), limits)
     elif name == "json_depth":
-        model.validate_context({"x":{"y":1}}, limits)
+        value: Any = 0
+        for _ in range(observed - 1):
+            value = {"x":value}
+        model.validate_context(value, limits)
     elif name == "json_nodes":
-        model.validate_context({"x":[1, 2]}, limits)
+        leaves = observed - 3
+        model.validate_context({"a":[0] * (leaves // 2), "b":[0] * (leaves - leaves // 2)}, limits)
     elif name == "object_members":
-        model.validate_context({"a":1, "b":2, "c":3}, limits)
+        model.validate_context({f"k{i}":0 for i in range(observed)}, limits)
     elif name == "object_members_total":
-        model.validate_context({"a":{"b":1}, "c":2}, limits)
+        remaining = observed - 1
+        groups = []
+        while remaining:
+            count = min(remaining, limits["object_members"])
+            groups.append({f"k{i}":0 for i in range(count)})
+            remaining -= count
+        model.validate_context({"g":groups}, limits)
     elif name == "array_items":
-        model.validate_context({"x":[1, 2, 3]}, limits)
+        model.validate_context({"x":[0] * observed}, limits)
     elif name == "array_items_total":
-        model.validate_context({"x":[[1, 2], [3, 4]]}, limits)
+        outer_count = observed // 2
+        inner_count = observed - outer_count
+        model.validate_context({"x":[[0] * inner_count] + [0] * (outer_count - 1)}, limits)
     elif name == "object_key":
-        model.validate_context({"abc":1}, limits)
+        model.validate_context({utf8_text(observed):0}, limits)
     elif name == "string_value":
-        model.validate_context({"x":"abc"}, limits)
+        model.validate_context({"x":utf8_text(observed)}, limits)
     elif name == "number_token":
-        model.strict_decode(b'{"x":123}', limits)
+        token = b"0." + b"1" * (observed - 2)
+        model.strict_decode(b'{"x":' + token + b'}', limits)
     elif name == "decoded_context":
-        model.project_context({"x":"abc"}, {}, limits)
+        projected_default_cost = 75
+        require(observed > projected_default_cost, "decoded target too small")
+        remaining = observed - projected_default_cost - 8
+        context: dict[str, Any] = {}
+        index = 0
+        while remaining:
+            key = f"k{index}"
+            require(remaining >= len(key), "decoded target construction failed")
+            value_size = min(limits["string_value"], remaining - len(key))
+            context[key] = utf8_text(value_size)
+            remaining -= len(key) + value_size
+            index += 1
+        model.project_context(context, {}, limits)
     elif name in {"operation_id", "tokenizer_identity", "continuation_field_name", "operation_timeout"}:
         request = base_request()
-        request["operation_id"] = "abc"
-        request["chat_options"]["continue_final_message"] = "abc"
-        request["operation_timeout_ms"] = 3
+        if name == "operation_id":
+            request["operation_id"] = utf8_text(observed)
+        elif name == "tokenizer_identity":
+            request["tokenization"]["tokenizer_identity"] = utf8_text(observed)
+        elif name == "continuation_field_name":
+            request["chat_options"]["continue_final_message"] = utf8_text(observed)
+        else:
+            request["operation_timeout_ms"] = observed
         model.validate_operation(request, limits)
     elif name == "template_source":
-        model.select_template({"kind":"single", "source":"abc"}, limits)
+        model.select_template({"kind":"single", "source":utf8_text(observed)}, limits)
     elif name == "template_member_name":
-        model.select_template({"kind":"bundle", "members":[{"name":"abc", "source":"x"}], "selected":"abc"}, limits)
+        member_name = utf8_text(observed)
+        model.select_template({"kind":"bundle", "members":[{"name":member_name, "source":""}], "selected":member_name}, limits)
     elif name == "template_members":
-        model.select_template({"kind":"bundle", "members":[{"name":str(i), "source":"x"} for i in range(3)], "selected":"0"}, limits)
+        model.select_template({"kind":"bundle", "members":[{"name":str(i), "source":""} for i in range(observed)], "selected":"0"}, limits)
     elif name == "template_sources_total":
-        model.select_template({"kind":"bundle", "members":[{"name":"a", "source":"ab"}, {"name":"b", "source":"cd"}], "selected":"a"}, limits)
+        remaining = observed
+        members = []
+        while remaining:
+            size = min(remaining, limits["template_source"])
+            members.append({"name":str(len(members)), "source":utf8_text(size)})
+            remaining -= size
+        model.select_template({"kind":"bundle", "members":members, "selected":"0"}, limits)
     elif name == "template_ast_nodes":
-        model.validate_literal_template_graph({"a":"{% for x in [1,2] %}{{ x }}{% endfor %}"}, limits)
+        require(observed >= 3, "AST target too small")
+        source = "{{[" + ",".join("0" for _ in range(observed - 3)) + "]}}"
+        model.validate_literal_template_graph({"a":source}, limits)
     elif name == "include_inheritance_depth":
-        model.validate_literal_template_graph({"a":"{% include 'b' %}", "b":"{% include 'c' %}", "c":"x"}, limits)
+        import jinja2
+        mapping = {f"t{i}":("x" if i == observed - 1 else "{% include targets[" + str(i) + "] %}")
+                   for i in range(observed)}
+        environment = model.make_environment(limits, loader=jinja2.DictLoader(mapping))
+        model.render_bounded(environment, environment.get_template("t0"),
+                             {"targets":[f"t{i + 1}" for i in range(observed - 1)], "index":0}, limits)
     elif name == "loop_iterations":
-        render("{% for x in [1,2,3] %}{{ x }}{% endfor %}", {}, limits)
+        first = observed // 2
+        render("{% for x in range(first) %}{% endfor %}{% for x in range(second) %}{% endfor %}",
+               {"first":first, "second":observed - first}, limits)
     elif name == "range_items":
-        render("{{ range(3)|list|length }}", {}, limits)
+        render("{{ range(count)|list|length }}", {"count":observed}, limits)
     elif name == "macro_template_recursion":
-        render("{% macro r(n) %}{% if n %}{{ r(n-1) }}{% endif %}{% endmacro %}{{ r(3) }}", {}, limits)
+        render("{% macro r(n) %}{% if n %}{{ r(n-1) }}{% endif %}{% endmacro %}{{ r(count) }}",
+               {"count":observed - 1}, limits)
     elif name == "generation_regions":
-        render("{% generation %}a{% endgeneration %}{% generation %}b{% endgeneration %}", {}, limits)
+        render("{% generation %}{% endgeneration %}" * observed, {}, limits)
     elif name == "rendered_utf8":
-        render("abc", {}, limits)
+        chunk = utf8_text(limits["string_value"])
+        repetitions, remainder = divmod(observed, len(chunk.encode()))
+        render("{{ chunk * repetitions }}{{ suffix }}",
+               {"chunk":chunk, "repetitions":repetitions, "suffix":utf8_text(remainder)}, limits)
     elif name == "result_metadata":
-        model.measure_result_metadata(read_json("fixtures/t4.5.2/valid-result.json"), limits)
+        result = result_with_metadata_size(observed, limits)
+        Draft202012Validator(read_json("schemas/templarity.render-result.v2.schema.json")).validate(result)
+        model.measure_result_metadata(result, limits)
     elif name == "diagnostic_utf8":
-        model.bounded_diagnostic("abc", limits)
+        model.bounded_diagnostic(utf8_text(observed), limits)
     else:
         raise Failure(f"no real bound path for {name}")
-
-
-def minimum_bound(name: str, defaults: dict[str, int]) -> int:
-    upper = defaults[name]
-    bound_scenario(name, defaults)
-    low = 0
-    while low < upper:
-        middle = (low + upper) // 2
-        trial = dict(defaults)
-        trial[name] = middle
-        try:
-            bound_scenario(name, trial)
-        except model.LogicalFailure as error:
-            require((error.category, error.detail) == ("ResourceLimit", model.BOUND_DETAILS[name]),
-                    f"wrong bound path for {name}: {error}")
-            low = middle + 1
-        else:
-            upper = middle
-    require(low > 0, f"bound path did not consume {name}")
-    return low
 
 
 @contextmanager
@@ -381,6 +468,10 @@ def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: d
     errors = read_json("contracts/t4.5.2/errors.json")["categories"]
     add("schemas", "valid-request", lambda: validators["render-request"].validate(request), positive=True)
     add("schemas", "valid-result", lambda: validators["render-result"].validate(result), positive=True)
+    overflow_request = copy.deepcopy(request)
+    overflow_request["context"] = {"overflow":1 << 63}
+    add("schemas", "context-integer-overflow",
+        lambda: expect_schema_failure(validators["render-request"], overflow_request))
     require(len(valid_errors) == len(errors), "valid error fixture/category count mismatch")
     by_category = {item["category"]: item for item in valid_errors}
     require(set(by_category) == set(errors), "valid error fixtures do not cover vocabulary")
@@ -410,6 +501,33 @@ def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: d
         model.render_bounded(env, env.get_template("main"), {}, limits)
     for case_id, mapping in graph_cases.items():
         add("template_loader", case_id, lambda mapping=mapping: graph_success(mapping), positive=case_id == "include")
+    def dynamic_import() -> None:
+        mapping = {"main":"{% import library as lib %}{{ lib.m() }}",
+                   "lib":"{% macro m() %}M{% endmacro %}"}
+        model.validate_literal_template_graph(mapping, limits)
+        environment = model.make_environment(limits, loader=jinja2.DictLoader(mapping))
+        rendered, _spans = model.render_bounded(environment, environment.get_template("main"), {"library":"lib"}, limits)
+        require(rendered == "M", "dynamic import changed")
+    add("template_loader", "dynamic-import", dynamic_import)
+    def dynamic_inheritance() -> None:
+        mapping = {"main":"{% extends parent %}{% block x %}C{% endblock %}",
+                   "base":"B{% block x %}{% endblock %}"}
+        model.validate_literal_template_graph(mapping, limits)
+        environment = model.make_environment(limits, loader=jinja2.DictLoader(mapping))
+        rendered, _spans = model.render_bounded(environment, environment.get_template("main"), {"parent":"base"}, limits)
+        require(rendered == "BC", "dynamic inheritance changed")
+    add("template_loader", "dynamic-inheritance", dynamic_inheritance)
+    add("template_loader", "dynamic-depth-exact",
+        lambda: bound_scenario("include_inheritance_depth", limits["include_inheritance_depth"], limits),
+        positive=True)
+    add("template_loader", "dynamic-depth-over", lambda: expect_failure(
+        lambda: bound_scenario("include_inheritance_depth", limits["include_inheritance_depth"] + 1, limits),
+        "ResourceLimit", "IncludeInheritanceDepth"))
+    def dynamic_cycle() -> None:
+        environment = model.make_environment(limits, loader=jinja2.DictLoader({"a":"{% include target %}"}))
+        expect_failure(lambda: model.render_bounded(environment, environment.get_template("a"), {"target":"a"}, limits),
+                       "ResourceLimit", "IncludeCycle")
+    add("template_loader", "dynamic-cycle", dynamic_cycle)
     add("template_loader", "duplicate-name", lambda: expect_failure(lambda: model.select_template({"kind":"bundle", "members":[{"name":"a","source":""},{"name":"a","source":""}], "selected":"a"}, limits), "TemplateSelection", "DuplicateTemplateName"))
     add("template_loader", "missing-selected", lambda: expect_failure(lambda: model.select_template({"kind":"bundle", "members":[{"name":"a","source":""}], "selected":"b"}, limits), "TemplateSelection", "SelectedMemberMissing"))
     add("template_loader", "missing-include", lambda: expect_failure(lambda: model.validate_literal_template_graph({"a":"{% include 'b' %}"}, limits), "TemplateSelection", "SelectedMemberMissing"))
@@ -497,9 +615,8 @@ def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: d
     add("render", "span-invalid-boundary", lambda: expect_failure(lambda: model.validate_spans("雪", [(1,2)]), "InternalInvariant", "InvariantViolation"))
     for case_id, name in (("loop-bound","loop_iterations"),("range-bound","range_items"),("macro-recursion-bound","macro_template_recursion"),("output-bound","rendered_utf8")):
         def render_bound(name: str = name) -> None:
-            required = minimum_bound(name, limits)
-            trial = dict(limits); trial[name] = required - 1
-            expect_failure(lambda: bound_scenario(name, trial), "ResourceLimit", model.BOUND_DETAILS[name])
+            expect_failure(lambda: bound_scenario(name, limits[name] + 1, limits),
+                           "ResourceLimit", model.BOUND_DETAILS[name])
         add("render", case_id, render_bound)
     add("render", "numeric-big-integer", lambda: require(render("{{ 9223372036854775807 + 1 }}", {}, limits)[0] == "9223372036854775808", "standard integer arithmetic"), positive=True)
     add("render", "numeric-infinity", lambda: require(render("{{ 1e308 * 1e308 }}", {}, limits)[0] == "inf", "standard infinity result"), positive=True)
@@ -527,9 +644,44 @@ def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: d
         require(calls == [failed], "backend failure was retried")
     add("policy_deadline", "no-retry-native-failure", lambda: no_retry(["Native"], "Native"))
     add("policy_deadline", "no-retry-fallback-failure", lambda: no_retry(["PythonFallback"], "PythonFallback"))
+    def compare_after_left_failure() -> None:
+        calls: list[str] = []
+        left = model.LogicalFailure("TemplateEvaluation", "InvalidOperation")
+        expect_failure(lambda: model.execute_plan(
+            ["Native", "PythonFallback"], {"Native":left, "PythonFallback":{}}, calls),
+            "ComparisonMismatch", "SuccessErrorMismatch")
+        require(calls == ["Native", "PythonFallback"], "comparison did not execute both sides")
+    add("policy_deadline", "compare-runs-both-after-left-failure", compare_after_left_failure)
+    def compare_equal_failures() -> None:
+        calls: list[str] = []
+        failure = model.LogicalFailure("TemplateEvaluation", "InvalidOperation")
+        expect_failure(lambda: model.execute_plan(
+            ["Native", "PythonFallback"], {"Native":failure, "PythonFallback":failure}, calls),
+            "TemplateEvaluation", "InvalidOperation")
+        require(calls == ["Native", "PythonFallback"], "equal-failure comparison skipped one side")
+    add("policy_deadline", "compare-equal-failures", compare_equal_failures)
     add("policy_deadline", "deadline-already-expired", lambda: expect_failure(lambda: model.deadline_outcome(0,0), "DeadlineExpired", "AlreadyExpired"))
     add("policy_deadline", "deadline-exact-boundary", lambda: expect_failure(lambda: model.deadline_outcome(10,10), "DeadlineExpired", "ExactBoundary"))
     add("policy_deadline", "deadline-during-operation", lambda: expect_failure(lambda: model.deadline_outcome(10,11), "DeadlineExpired", "ExpiredDuringOperation"))
+    def deadline_pipeline_request() -> tuple[dict[str, Any], bytes]:
+        pipeline_request = base_request()
+        pipeline_request["operation_timeout_ms"] = 6
+        return pipeline_request, b'{"messages":[{"role":"user","content":"hello"}]}'
+    def non_reset_pipeline() -> None:
+        pipeline_request, context = deadline_pipeline_request()
+        costs = {"validation":1, "selection":1, "environment":1, "backend":1, "render":1, "result":2}
+        expect_failure(lambda: model.execute_operation_model(
+            pipeline_request, context, limits, costs, native_eligible=False, fallback_available=True),
+            "DeadlineExpired", "ExpiredDuringOperation")
+    add("policy_deadline", "deadline-non-reset-pipeline", non_reset_pipeline)
+    def deadline_over_phase_failure() -> None:
+        pipeline_request, context = deadline_pipeline_request()
+        pipeline_request["template"] = {}
+        costs = {"validation":4, "selection":3}
+        expect_failure(lambda: model.execute_operation_model(
+            pipeline_request, context, limits, costs, native_eligible=False, fallback_available=True),
+            "DeadlineExpired", "ExpiredDuringOperation")
+    add("policy_deadline", "deadline-wins-over-phase-failure", deadline_over_phase_failure)
     add("policy_deadline", "cancelled", lambda: expect_failure(lambda: model.deadline_outcome(10,1,cancelled=True), "Cancelled", "HostCancellation"))
 
     def prefix_failure(mutator: Callable[[dict[str, Any], dict[str, int]], bytes], category: str, detail: str, *, cancelled: bool = False) -> None:
@@ -546,16 +698,12 @@ def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: d
     add("precedence", "static-environment-before-backend", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("template", {"kind":"single","source":"{{ strftime_now('%F') }}"}) or b'{}'), "UnsupportedEnvironment", "TimeHelperUnavailable"))
     add("precedence", "deadline-before-context", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("operation_timeout_ms",0) or b"\xff"), "DeadlineExpired", "AlreadyExpired"))
 
-    minimum_cache: dict[str, int] = {}
     for name in limits:
         def exact(name: str = name) -> None:
-            required = minimum_cache.setdefault(name, minimum_bound(name, limits))
-            trial = dict(limits); trial[name] = required
-            bound_scenario(name, trial)
+            bound_scenario(name, limits[name], limits)
         def over(name: str = name) -> None:
-            required = minimum_cache.setdefault(name, minimum_bound(name, limits))
-            trial = dict(limits); trial[name] = required - 1
-            expect_failure(lambda: bound_scenario(name, trial), "ResourceLimit", model.BOUND_DETAILS[name])
+            expect_failure(lambda: bound_scenario(name, limits[name] + 1, limits),
+                           "ResourceLimit", model.BOUND_DETAILS[name])
         add("bounds", f"{name}-exact", exact, positive=True)
         add("bounds", f"{name}-over", over)
 
@@ -606,14 +754,17 @@ def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: d
             mutation_detected(lambda: require(type(model.strict_decode(b"[]", limits)) is dict, "top-level validation removed"), "validation removal")
     add("mutations", "validation-removal", validation_mutation)
     def bound_mutation() -> None:
-        required = minimum_bound("string_value", limits)
-        trial = dict(limits); trial["string_value"] = required - 1
         with patched(model, "enforce_bound", lambda _name, _observed, _limits: None):
-            mutation_detected(lambda: expect_failure(lambda: bound_scenario("string_value", trial), "ResourceLimit", "StringValue"), "bound removal")
+            mutation_detected(lambda: expect_failure(
+                lambda: bound_scenario("string_value", limits["string_value"] + 1, limits),
+                "ResourceLimit", "StringValue"), "bound removal")
     add("mutations", "bound-removal", bound_mutation)
     def deadline_mutation() -> None:
-        with patched(model, "deadline_outcome", lambda *_args, **_kwargs: None):
-            mutation_detected(lambda: expect_failure(lambda: model.deadline_outcome(0,0), "DeadlineExpired", "AlreadyExpired"), "deadline removal")
+        def resetting_advance(deadline: Any, duration_ms: int) -> None:
+            model.deadline_outcome(deadline.timeout_ms, duration_ms)
+            deadline.elapsed_ms = duration_ms
+        with patched(model.OperationDeadline, "advance", resetting_advance):
+            mutation_detected(lambda: non_reset_pipeline(), "deadline reset")
     add("mutations", "deadline-removal", deadline_mutation)
     def correlation_mutation() -> None:
         with patched(model, "correlate", lambda *_args, **_kwargs: None):

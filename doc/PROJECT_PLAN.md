@@ -1825,7 +1825,7 @@ production behavior.
    strict input numbers, qualified standard Jinja expression semantics, a
    closed environment without a time helper, UTF-8 generation spans, excluded
    ambient RNG helpers, bounds, errors, policy, deadline, result, and
-   correlation semantics. The execution-backed 236-case full qualification,
+   correlation semantics. The execution-backed 246-case full qualification,
    14-case positive-only reproducibility qualification, and
    authenticated artifact family are described in
    [`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md).

@@ -59,7 +59,12 @@ size counts each decoded key and string byte and eight bytes for each
 container, number, Boolean, and null. Depth counts the context root as one;
 nodes count every value but not names. All aggregates use unsigned 64-bit
 checked addition before comparison. Exact fit is accepted and one unit over
-fails. The complete inventory is
+fails. Every listed maximum is reachable without first violating another
+listed maximum. Consequently the total-array-item maximum accounts for the
+root and array nodes required by the node maximum, and result metadata has its
+own reachable maximum below the schema's otherwise possible aggregate. The
+qualification constructs the declared `M` and `M + 1` observations directly
+and uses multibyte values for UTF-8-byte units. The complete inventory is
 [`bounds.json`](../contracts/t4.5.2/bounds.json).
 
 ## 3. Template and closed loader
@@ -78,8 +83,11 @@ bytes, with no normalization, line-ending conversion, trimming, or prefix.
 Include, import, `from` import, inheritance, and macro lookup use only exact
 names in the same request bundle. A single source has no loader. A missing
 name fails; lookup never falls through to a filesystem, package, environment,
-URL, or network loader. Active include/inheritance cycles fail and all active
-template frames share the one depth bound.
+URL, or network loader. Static and dynamically selected include, import, and
+inheritance frames share one runtime active-frame counter. The root is frame
+one, an exact active depth of 32 is accepted, and entry to frame 33 fails.
+Re-entry of an already active named template, including through a dynamic
+selection, fails as `ResourceLimit/IncludeCycle`.
 
 Every member is parsed in the closed environment before backend selection.
 The aggregate AST-node bound covers all members. Input-determinable name,
@@ -194,7 +202,9 @@ required native side of `CompareWithPython`.
 `AllowPython` prefers eligible native execution; otherwise it uses an
 available qualified fallback. A failed native or fallback render is not
 retried through another backend. `CompareWithPython` requires both and runs
-each once.
+each once. Failure of the first side does not skip the second: both complete
+logical observations are collected before their success/error relation is
+compared.
 
 Comparison covers rendered bytes, selection, selected-source identity,
 generation spans, tokenizer identity, add-special-token value, rendered hash,
@@ -204,11 +214,13 @@ facts are excluded. Equal failures return that failure. Unequal successes,
 errors, or success/error relations fail with the matching comparison detail.
 A matched success reports `ComparedNativeAndPython`.
 
-One monotonic deadline begins at public operation entry. The host timeout is
-0–600,000 ms; zero is already expired. Validation, selection, backend
+One absolute monotonic deadline begins at public operation entry. The host
+timeout is 0–600,000 ms; zero is already expired. Validation, selection, backend
 resolution, queueing, any lazy startup, compilation, rendering, IPC, result
-validation, comparison, and publication consume the same interval. It never
-resets. Completion at the exact deadline fails. Cancellation and expiry are
+validation, comparison, and publication consume the same interval. Every
+phase observes elapsed time against that same entry-derived endpoint; no
+phase constructs a new relative interval. Completion at the exact deadline
+fails. Cancellation and expiry are
 checked at defined observable phase boundaries; when expiry is observed at a
 boundary it wins over a simultaneous phase result. Both publish no partial
 success. Process termination, recovery, and cleanup deadlines belong to later
@@ -243,9 +255,10 @@ The T4.5.2 verifier is an executable contract model, not production code. It
 strictly parses every new JSON artifact, meta-validates the Draft 2020-12
 schemas, and maps every authenticated case ID to exactly one executed check,
 with identical declared, registered, selected, and executed sets. Full mode
-executes real contract-model paths for all cases, including every bound's
-exact-fit and one-over observation plus focused validation, bound, deadline,
-correlation, and precedence mutation negatives. It authenticates the entire
+executes real contract-model paths for all cases, including input observations
+of every machine-readable contract maximum `M` and `M + 1` plus focused
+validation, bound, deadline, correlation, and precedence mutation negatives.
+It authenticates the entire
 T4.5.1 evidence chain and recomputes the aggregate contract identity. Full
 mode runs all environment-independent negatives; reproducibility mode repeats
 only the explicitly listed positive observations under an independent hash

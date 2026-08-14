@@ -5,22 +5,22 @@
       "schema": "templarity.t4.5.2-qualification-report.v2",
       "mode": "full",
       "result": "pass",
-      "case_count": 236,
+      "case_count": 246,
       "category_counts": {
         "strict_json": 23,
-        "schemas": 36,
-        "template_loader": 13,
+        "schemas": 37,
+        "template_loader": 18,
         "environment": 24,
         "projection_continuation": 18,
         "render": 15,
-        "policy_deadline": 14,
+        "policy_deadline": 18,
         "precedence": 9,
         "bounds": 56,
         "correlation": 13,
         "evidence": 7,
         "mutations": 8
       },
-      "executed_case_identity": "sha256:a9f2e4821dcea2a2ce8e066157cf93b39f0f445086a7b912307d1c85053a2bb5",
+      "executed_case_identity": "sha256:6a99290fbde5b35526248f6edf75975770dbd99a7c854c4060ae49810073d9a7",
       "bound_count": 28,
       "error_category_count": 16,
       "generation_span_unit": "half-open UTF-8 bytes",
@@ -29,7 +29,7 @@
       "environment_spec_identity": "sha256:a75ebbb4ea7280e8304c299e013acf99e4a5d92c5abb3eb4bbd835655ce3cc18",
       "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
       "retained_t4_5_1_authenticated": true,
-      "observation_identity": "sha256:1161f3ff9f69bf4475d4e54ec9af78a26463f197ddb89c26f681b6dcf4c3f51e"
+      "observation_identity": "sha256:ed1e55fc43c58063164a5eec42d5bb97d4abad7fe7db4f5e6880b93d066bbb16"
     },
     "reproducibility": {
       "schema": "templarity.t4.5.2-qualification-report.v2",
