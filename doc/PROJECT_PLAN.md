@@ -1813,7 +1813,7 @@ must turn it into new versioned contracts and qualification before changing
 production behavior.
 
 1. **Complete (T4.5.1):** the independent Jinja2/MarkupSafe-only candidate
-   matched all 27 retained T1.2 cases, 50 additional reference/candidate
+   matched all 27 retained T1.2 cases, 55 additional reference/candidate
    cases, and ten candidate-only closed-bundle cases. No demonstrated semantic
    gap requires Transformers in production. The controlled exact environment
    is reproducibility evidence, not a kernel/dependency patch compatibility

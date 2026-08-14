@@ -7,12 +7,12 @@ reproduced every exercised behavior required from the pinned Transformers
 reference, and no semantic gap requires Transformers in the production ABI
 v0.2 fallback. Transformers remains a development and qualification oracle.
 
-The comparison covered all 27 retained T1.2 cases, 50 additional
+The comparison covered all 27 retained T1.2 cases, 55 additional
 reference-versus-candidate cases, and 10 candidate-only closed named-bundle
-cases. All 77 parity cases matched exactly. The candidate-only cases
+cases. All 82 parity cases matched exactly. The candidate-only cases
 established deterministic in-memory selection, include, import, macro import,
 and inheritance, plus fail-closed duplicate, missing, outside-bundle, and
-inclusion-cycle behavior. The retained report contains 63 successful and 24
+inclusion-cycle behavior. The retained report contains 67 successful and 25
 error outcomes across both parity and candidate-only sets.
 
 This result is investigation evidence. It does not freeze the ABI v0.2 logical
@@ -165,13 +165,17 @@ UTF-8 byte spans at the public byte-oriented boundary while treating the
 pinned character spans as reference evidence; that recommendation is not yet
 a frozen contract.
 
-Continuation matched for ordinary, empty, repeated, Unicode,
-whitespace-sensitive, named-field, omitted, and transformed final values, and
-for the generation-prompt conflict. The pinned algorithm locates the last
-sentinel. If a template renders the final field twice, an earlier private
-sentinel can remain in output; the focused case records that exact behavior
-rather than hiding it. Omitted or transformed sentinel output produces the
-exact pinned `ValueError`.
+Continuation matched for ordinary strings and structured JSON content,
+including empty, repeated, Unicode, whitespace-sensitive, named-field,
+omitted, and transformed final values, and for the generation-prompt conflict.
+For structured content, both sides select the last object containing `text`
+even when a later non-text block exists. Empty and Unicode/whitespace text,
+multiple text blocks, and the exact no-text `ValueError` also matched. The
+pinned algorithm locates the last sentinel. If a template renders the final
+field or selected structured text twice, an earlier private sentinel can
+remain in output; focused cases record that exact behavior rather than hiding
+it. Omitted or transformed sentinel output produces the exact pinned
+`ValueError`.
 
 Named-template lookup uses only the validated supplied mapping. Missing names,
 `../outside`, and `/etc/passwd` are ordinary closed-loader misses, not
@@ -220,6 +224,14 @@ availability, output and exception mismatches, malformed/truncated evidence,
 closed-bundle escapes, and partial publication. The reproducibility mode runs
 the positive authenticated comparison without repeating environment-
 independent negatives.
+
+The evidence manifest also binds the retained inputs that the new driver reads.
+It authenticates the frozen profile, follows its declared evidence-manifest
+identity to the probe, expected output, and probe verifier, then follows the
+T1.2 qualification evidence to the existing contract and fixture manifests.
+Those nested manifests authenticate the capture plan and retained oracle used
+by the comparison. A focused negative mutates the retained oracle bytes and
+requires rejection at that declared identity boundary.
 
 Locally executed regression included the retained T0.1 probe in every
 reference invocation, T3.3 package/environment qualification, T3.5 full

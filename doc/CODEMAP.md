@@ -42,7 +42,10 @@ historical worker package. They compare the pinned Transformers reference with
 an independently authenticated Jinja2/MarkupSafe-only candidate over retained,
 additional parity, and closed named-bundle cases. The retained inputs,
 environment delta, result, and evidence identity are under `contracts/t4.5.1`,
-`fixtures/t4.5.1`, and `qualification/t4.5.1`.
+`fixtures/t4.5.1`, and `qualification/t4.5.1`. The T4.5.1 evidence verifier
+also follows the existing profile and T1.2 evidence/contract/fixture manifests
+to authenticate the retained probe, expected output, capture plan, and oracle
+that the comparison reads.
 
 `qualification/t4.1/consumer` is a standalone installed-boundary project, not
 a source-tree production module. Its current T4.4 form uses only

@@ -2794,3 +2794,42 @@ source/build/tests, the historical worker, frozen T0.1--T1.4 paths, and T3/T4
 package inputs unchanged. A direct extraction comparison also showed Project
 Plan Section 19 byte-identical to merged main. T4.5.1 is therefore implemented
 and T4.5.2 is current.
+
+## 2026-08-14: T4.5.1 structured-continuation and retained-input follow-up
+
+PR review found two evidence blockers in the otherwise accepted T4.5.1
+direction. The independent candidate implemented structured-list
+`continue_final_message`, but the parity inventory had exercised only string
+and named-field values. The T4.5.1 evidence manifest also authenticated its
+new files without binding the retained profile probe, T1.2 capture plan, and
+oracle that the driver reads.
+
+I added five reference/candidate structured-continuation cases. They cover
+reverse selection of the last text block when a later non-text block exists,
+the exact no-text `ValueError`, empty text, Unicode plus trailing whitespace,
+multiple text blocks, and the pinned marker-residue behavior when the selected
+text is rendered twice. All five matched exactly. The retained report now has
+82 parity cases (27 retained plus 55 additional), ten candidate-only cases,
+67 successful outcomes, and 25 errors; the continuation category contains 14
+cases.
+
+I extended the T4.5.1 evidence boundary without duplicating the historical
+artifact inventories. It authenticates the frozen profile root, follows the
+profile-declared evidence-manifest byte identity to `probe.py`,
+`expected-output.json`, and `verify_probe.py`, authenticates the T1.2
+qualification evidence root, follows that manifest to the frozen contract and
+fixture manifests, validates their declared artifact identities and T1.2
+contract identity, and requires the exact capture plan and retained oracle
+used by the comparison. A focused full-mode negative mutates one byte in the
+retained oracle override and requires rejection at its existing fixture-
+manifest identity.
+
+Full qualification with reference environment A and hash seed 1 passed 27
+retained, 55 added parity, and ten candidate-only cases, including the retained
+manifest chain and mutation negative. Independent reproducibility
+qualification with reference environment B and hash seed 987654 produced the
+same report. Documentation counts, continuation findings, evidence-boundary
+description, status summaries, and CODEMAP were updated. Production source,
+the public header, historical worker, CMake, frozen T0.1--T1.4 files, Project
+Plan Section 19, and the broad production version-support decision remain
+unchanged.

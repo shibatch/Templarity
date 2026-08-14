@@ -1,16 +1,21 @@
 {
   "schema": "templarity.t4.5.1.evidence-manifest.v1",
-  "evidence_identity": "sha256:413d4963a11189b5e8a803a87b37147acc0e80c1bdbf8e3acb94ad820d2c2cb6",
+  "identity_basis": "T4.5.1 artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF.",
+  "evidence_identity": "sha256:6c02e3ba74cebff18b8883dac7cb0d20b9fe5a70daf9e398d191f1b65e80f5a2",
   "artifacts": [
     {"path": "contracts/t4.5.1/bounds.json", "bytes": 386, "sha256": "6d9b4abdcafd4b8d1e42c19d04bea646618fb8c8e142ecf7e17e193392edd6a2"},
-    {"path": "fixtures/t4.5.1/cases.json", "bytes": 16460, "sha256": "da9553cb725bebc8d8ee450f984be4c233d6feedd997b40879f0450a35a51a99"},
-    {"path": "fixtures/t4.5.1/environment-delta.json", "bytes": 13191, "sha256": "43ed4366e5c4d652362e4bc04005f3aa506a77af20f604625bb3db5e1c767a91"},
+    {"path": "fixtures/t4.5.1/cases.json", "bytes": 18583, "sha256": "5838ed656733f8405c26f19aa50d74d148af3ef279023e6090ce36e3c1c13db9"},
+    {"path": "fixtures/t4.5.1/environment-delta.json", "bytes": 13502, "sha256": "3b8e8979d176fcb3646c76903abf2b2648b987b623a5a0e16f49a3350f25df8a"},
     {"path": "qualification/t4.5.1/candidate-environment.json", "bytes": 3590, "sha256": "52d3f9cc383d6b0396d025d8ad323dc2c6db46781cf6c05b3c31381387a92207"},
-    {"path": "qualification/t4.5.1/expected-comparison.json", "bytes": 1672, "sha256": "5ce15d16428f87b52ff41630726bf3b8e5562d8e75f7c1b5a7073180382a1c9b"},
-    {"path": "qualification/t4.5.1/verify.py", "bytes": 19784, "sha256": "605ca9ca5df73410c0038080ec3a73d1213d822ab9dcb4dde5d3cbaba24eb38c"},
+    {"path": "qualification/t4.5.1/expected-comparison.json", "bytes": 1673, "sha256": "48d0bf841a2c1307b9fc0e8f95a2c802f88642aa0a228444b7443947816cc792"},
+    {"path": "qualification/t4.5.1/verify.py", "bytes": 27787, "sha256": "7c43a29dbcfa7e25d6e508c70f1e375e93acad7844ef3216404f810804ebe1a7"},
     {"path": "tools/t4_5_1/candidate.py", "bytes": 9567, "sha256": "eb21bca3a0bda392b297766c9b3fe6a67bc0f9a96c32d2ab44a65cf770d34210"},
     {"path": "tools/t4_5_1/common.py", "bytes": 6147, "sha256": "a838fa05d9eb246f0d090224aea78b5b772140dc498d582262f6e072cf5bca02"},
     {"path": "tools/t4_5_1/compare.py", "bytes": 10452, "sha256": "81976f5cb144ac4ff0396a0dc4f633cbc2966aa7741bf6e7a8b1b445b8e150ac"},
     {"path": "tools/t4_5_1/run_side.py", "bytes": 14389, "sha256": "d9642b94a44c2332a313ac44cbf7f2ca8069f01d047a2376730b383cebfb43ea"}
+  ],
+  "retained_roots": [
+    {"name": "reference-profile", "path": "profiles/hf-transformers-b3a36037-cpython314-jinja316-v1/profile.json", "bytes": 9906, "sha256": "e6a05ffb15f48240bd650eccc43ea3dafa203ddcc72bd6f2cf1015f3484f628c"},
+    {"name": "t1.2-qualification-evidence", "path": "qualification/t1.2/evidence-manifest.json", "bytes": 884, "sha256": "dbd76ea0876b632c266e351f4ba76cbf599a3ada174d77ad5b9ffe5ec5109938"}
   ]
 }

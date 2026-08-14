@@ -14,7 +14,7 @@ the unreleased ABI v0.1 candidate, despite their existing numeric API/ABI and
 SONAME values. They establish historical qualification evidence, not a stable
 ABI or compatibility promise. T4.5.1 has established that the new production
 fallback does not need Transformers: its independent Jinja2/MarkupSafe-only
-candidate matched all 77 reference-parity cases and ten candidate-only
+candidate matched all 82 reference-parity cases and ten candidate-only
 closed-bundle cases. T4.5.2, the generic logical contract for ABI v0.2, is the
 next target. ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the

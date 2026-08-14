@@ -103,7 +103,7 @@ worker module. Transformers is not a Jinja dependency. The current ABI v0.1
 worker calls an exact Transformers helper because it was built as a retained
 reference/oracle path. T4.5.1 established that the required documented helper
 semantics can be implemented by a thin Jinja2 environment: all 27 retained
-T1.2 cases, 50 additional reference/candidate cases, and ten candidate-only
+T1.2 cases, 55 additional reference/candidate cases, and ten candidate-only
 closed-bundle cases passed without Transformers in the candidate environment.
 The retained evidence and remaining contract inputs are documented in
 [`T4_5_1_JINJA_COMPATIBILITY.md`](T4_5_1_JINJA_COMPATIBILITY.md).

@@ -23,7 +23,7 @@ installed-package metadata, and the isolated Git-submodule/`add_subdirectory()`
 boundary as a pre-release ABI v0.1 candidate. The project owner subsequently
 decided that no formal 1.0 or stable ABI has been released and that ABI v0.1
 compatibility will not constrain the next ABI. T4.5.1 is complete: an
-independent Jinja2/MarkupSafe-only candidate matched all 77 reference-parity
+independent Jinja2/MarkupSafe-only candidate matched all 82 reference-parity
 cases and ten candidate-only closed-bundle cases, so no demonstrated semantic
 gap requires Transformers in production. T4.5.2, the generic bounded Jinja and
 ordered-JSON logical contract, is the current next task in the Templarity 0.2 /
