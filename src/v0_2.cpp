@@ -54,6 +54,17 @@ static_assert(kFrameMaximum == 50677404U && kFrameMaximum <= UINT32_MAX,
               "private frame bound must carry every valid success response");
 constexpr auto kCleanupTimeout = std::chrono::seconds(2);
 
+enum class DeadlineRelation { kBefore, kExact, kAfter };
+
+DeadlineRelation deadline_relation(Clock::time_point observed,
+                                   Clock::time_point deadline) noexcept {
+  if (observed < deadline)
+    return DeadlineRelation::kBefore;
+  if (observed == deadline)
+    return DeadlineRelation::kExact;
+  return DeadlineRelation::kAfter;
+}
+
 #if defined(TEMPLARITY_V0_2_TESTING)
 struct AllocationFaultState {
   std::mutex mutex;
@@ -64,6 +75,20 @@ struct AllocationFaultState {
 };
 
 AllocationFaultState allocation_fault;
+std::atomic<int> completion_clock_relation{0};
+
+Clock::time_point completion_observation(Clock::time_point deadline) noexcept {
+  switch (completion_clock_relation.exchange(0, std::memory_order_acq_rel)) {
+  case 1:
+    return deadline - Clock::duration{1};
+  case 2:
+    return deadline;
+  case 3:
+    return deadline + Clock::duration{1};
+  default:
+    return Clock::now();
+  }
+}
 
 void allocation_fault_checkpoint() {
   std::unique_lock<std::mutex> lock(allocation_fault.mutex);
@@ -77,6 +102,8 @@ void allocation_fault_checkpoint() {
 }
 #else
 void allocation_fault_checkpoint() {}
+
+Clock::time_point completion_observation(Clock::time_point) noexcept { return Clock::now(); }
 #endif
 
 struct FailureValue {
@@ -1505,18 +1532,30 @@ public:
 
   templarity_v0_2_invocation_status status() const noexcept { return status_; }
 
-  enum class Completion { kOrdinary, kCancelled, kDeadline };
+  enum class Completion { kOrdinary, kCancelled, kDeadlineExact, kDeadlineAfter };
 
   Completion complete(const std::optional<Clock::time_point> &deadline) noexcept {
+    const auto deadline_completion = [&deadline]() noexcept {
+      if (!deadline)
+        return Completion::kOrdinary;
+      switch (deadline_relation(completion_observation(*deadline), *deadline)) {
+      case DeadlineRelation::kBefore:
+        return Completion::kOrdinary;
+      case DeadlineRelation::kExact:
+        return Completion::kDeadlineExact;
+      case DeadlineRelation::kAfter:
+        return Completion::kDeadlineAfter;
+      }
+      std::terminate();
+    };
     if (!registered_)
-      return deadline && Clock::now() >= *deadline ? Completion::kDeadline
-                                                   : Completion::kOrdinary;
+      return deadline_completion();
     std::lock_guard<std::mutex> lock(renderer_.lifecycle_mutex);
     Completion outcome = Completion::kOrdinary;
     if (operation_->cancelled.load(std::memory_order_acquire))
       outcome = Completion::kCancelled;
-    else if (deadline && Clock::now() >= *deadline)
-      outcome = Completion::kDeadline;
+    else
+      outcome = deadline_completion();
     renderer_.operations.erase(operation_->id);
     registered_ = false;
     return outcome;
@@ -1528,6 +1567,18 @@ private:
   bool registered_ = false;
   templarity_v0_2_invocation_status status_ = TEMPLARITY_V0_2_INVOKE_OK;
 };
+
+templarity_v0_2_logical_detail
+deadline_detail(OperationRegistration::Completion completion) noexcept {
+  switch (completion) {
+  case OperationRegistration::Completion::kDeadlineExact:
+    return TEMPLARITY_V0_2_DETAIL_EXACT_BOUNDARY;
+  case OperationRegistration::Completion::kDeadlineAfter:
+    return TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION;
+  default:
+    std::terminate();
+  }
+}
 
 templarity_v0_2_invocation_status
 publish_failure(FailureValue value, std::unique_ptr<templarity_v0_2_logical_failure> reserved,
@@ -1542,9 +1593,9 @@ publish_failure(FailureValue value, std::unique_ptr<templarity_v0_2_logical_fail
     reserved->value.category = TEMPLARITY_V0_2_CATEGORY_CANCELLED;
     reserved->value.detail = TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION;
     reserved->value.diagnostic.reset();
-  } else if (completion == OperationRegistration::Completion::kDeadline) {
+  } else if (completion != OperationRegistration::Completion::kOrdinary) {
     reserved->value.category = TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED;
-    reserved->value.detail = TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION;
+    reserved->value.detail = deadline_detail(completion);
     reserved->value.diagnostic.reset();
   }
   *out_failure = reserved.release();
@@ -1564,7 +1615,7 @@ templarity_v0_2_invocation_status publish_invocation_failure(
                                  : TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED;
   reserved->value.detail = completion == OperationRegistration::Completion::kCancelled
                                ? TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION
-                               : TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION;
+                               : deadline_detail(completion);
   reserved->value.diagnostic.reset();
   *out_failure = reserved.release();
   return TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE;
@@ -1582,7 +1633,7 @@ publish_result(std::unique_ptr<templarity_v0_2_result> result,
                                    : TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED;
     reserved->value.detail = completion == OperationRegistration::Completion::kCancelled
                                  ? TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION
-                                 : TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION;
+                                 : deadline_detail(completion);
     reserved->value.diagnostic.reset();
     *out_failure = reserved.release();
     return TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE;
@@ -1625,6 +1676,10 @@ void templarity_v0_2_test_release_allocation_failure() {
   std::lock_guard<std::mutex> lock(allocation_fault.mutex);
   allocation_fault.released = true;
   allocation_fault.condition.notify_all();
+}
+
+void templarity_v0_2_test_arm_completion_clock_relation(int relation) {
+  completion_clock_relation.store(relation, std::memory_order_release);
 }
 #endif
 
@@ -1710,7 +1765,6 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
     }
     std::optional<Clock::time_point> operation_deadline;
     try {
-      allocation_fault_checkpoint();
       if (request->operation_timeout_ms > 600000)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT,
                                        TEMPLARITY_V0_2_DETAIL_OPERATION_TIMEOUT_MAXIMUM, valid_id),
@@ -1720,6 +1774,7 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED,
                                        TEMPLARITY_V0_2_DETAIL_ALREADY_EXPIRED, valid_id),
                                std::move(reserved_failure), registration, out_failure);
+      allocation_fault_checkpoint();
       ContextState context;
       if (auto failure = validate_context(bytes(request->context_json), valid_id, context))
         return publish_failure(std::move(*failure), std::move(reserved_failure), registration,

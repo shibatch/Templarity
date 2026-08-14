@@ -3319,3 +3319,46 @@ Project Plan Section 19 remains byte-identical at
 `ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
 No model weights, tokenizer assets, inference, gated artifact, runtime network,
 T4.5.5 provisioning, native formatter, or Windows implementation was added.
+
+## 2026-08-14: T4.5.4 reply238 deadline and amendment-reference follow-up
+
+The user supplied the `reply238.txt` review for pull request 21. I corrected
+the one remaining P1 by replacing the completion boundary's binary deadline
+test with one shared before/exact/after classification. Exact completion now
+publishes `DeadlineExpired/ExactBoundary`; later completion remains
+`DeadlineExpired/ExpiredDuringOperation`, and accepted cancellation retains
+its frozen precedence. A test-only one-shot clock observation exercises all
+three relations without changing the production clock. The private fault test
+also reaches the same exact-boundary mapping through ordinary logical-failure,
+allocation-derived invocation-failure, and, when the qualified managed root is
+configured, successful-result publication paths. I moved the existing
+test-only allocation checkpoint after valid deadline construction so that the
+invocation-failure test actually reaches the common completion boundary;
+production behavior is unchanged because that checkpoint is a no-op outside
+the private test build.
+
+I corrected the amendment's frozen Markdown section reference to
+`3. Template and closed loader`. The T4.5.4 qualification now resolves both
+JSON pointers, resolves that exact Markdown heading, verifies the quoted rule
+inside its section, and verifies every named bound and logical detail. The
+first focused fault-test run exposed that the old injected allocation point
+preceded deadline construction and therefore correctly returned invocation
+OOM without deadline precedence. Moving only the private checkpoint resolved
+that test-design issue. An attempted retained T4.5.2 run also used the wrong
+reusable environment, which lacked `jsonschema`; rerunning with the existing
+`~/venv/templarity-t4.5.2-contract` environment passed.
+
+Final deadline-wrapped verification comprised a Debug shared configure/build
+and 6/6 parallel CTests; a Clang 21 ASan+UBSan static build and 6/6 parallel
+CTests with leak detection; T4.5.4 full 132/132 and reproducibility 17/17;
+retained T4.5.2 full 246/246 and reproducibility 14/14; and retained T4.5.3
+full 174/174 and reproducibility 19/19. `git clang-format --diff` reported no
+changed-line formatting delta. Strict JSON, Python AST, final-newline,
+manifest authentication, and `git diff --check` checks passed. The final
+implementation identity is
+`sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc`;
+the qualification-evidence identity is
+`sha256:b41099905ac2e2c071a3d51bffbe240b7da6282716ac1f252945d79a66e02711`.
+Frozen T4.5.2, frozen T4.5.3, Project Plan Section 19, public headers, public
+symbols, worker protocol, and the 132/17 qualification inventories were not
+changed.

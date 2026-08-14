@@ -66,6 +66,35 @@ def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return value
 
 
+def resolve_json_pointer(document: Any, pointer: str) -> Any:
+    require(pointer.startswith("/"), f"invalid JSON pointer: {pointer}")
+    current = document
+    for encoded in pointer[1:].split("/"):
+        token = encoded.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict):
+            require(token in current, f"missing JSON pointer target: {pointer}")
+            current = current[token]
+        elif isinstance(current, list):
+            require(token.isdigit(), f"non-numeric array pointer token: {pointer}")
+            index = int(token)
+            require(index < len(current), f"array pointer is out of range: {pointer}")
+            current = current[index]
+        else:
+            raise Failure(f"JSON pointer traverses a scalar: {pointer}")
+    return current
+
+
+def markdown_section(path: Path, section: str) -> str:
+    heading = f"## {section}"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    matches = [index for index, line in enumerate(lines) if line == heading]
+    require(len(matches) == 1, f"missing or ambiguous Markdown section: {path}:{heading}")
+    start = matches[0] + 1
+    end = next((index for index in range(start, len(lines)) if lines[index].startswith("## ")),
+               len(lines))
+    return "\n".join(lines[start:end])
+
+
 def authenticate_manifest(relative: str, expected: str | None = None) -> str:
     manifest = strict_json(ROOT / relative)
     require([item["path"] for item in manifest["artifacts"]] ==
@@ -480,11 +509,33 @@ def register_basic(registry: Registry, api: Api, library: Path, managed_root: Pa
             "amendment_scope":
                 "Only the conflicting Jinja-dependent validation versus backend-resolution precedence.",
         }, "implementation authority chain drift")
-        require(amendment["replaced_precedence"]["t4_5_2"]["json_pointer"] ==
-                "/precedence" and
-                amendment["replaced_precedence"]["t4_5_3"]["json_pointer"] ==
-                "/entry_and_logical_precedence/7",
-                "precedence replacement target drift")
+        replaced_t452 = amendment["replaced_precedence"]["t4_5_2"]
+        replaced_t453 = amendment["replaced_precedence"]["t4_5_3"]
+        errors = strict_json(ROOT / replaced_t452["path"])
+        lifecycle = strict_json(ROOT / replaced_t453["path"])
+        require(replaced_t452["json_pointer"] == "/precedence" and
+                resolve_json_pointer(errors, replaced_t452["json_pointer"]) ==
+                errors["precedence"], "T4.5.2 precedence target drift")
+        require(replaced_t453["json_pointer"] == "/entry_and_logical_precedence/7" and
+                resolve_json_pointer(lifecycle, replaced_t453["json_pointer"]) ==
+                lifecycle["entry_and_logical_precedence"][7],
+                "T4.5.3 precedence target drift")
+
+        affected = replaced_t452["affected_rules"]
+        documented = affected[0]
+        section = markdown_section(ROOT / documented["path"], documented["section"])
+        require(documented["rule"] in section,
+                "amendment Markdown rule does not exist in its referenced section")
+        bounds = strict_json(ROOT / affected[1]["path"])
+        bound_names = {item["name"] for item in bounds["limits"]}
+        require(set(affected[1]["names"]) <= bound_names,
+                "amendment bound target does not exist")
+        logical_details = {detail for details in errors["categories"].values()
+                           for detail in details}
+        require(set(affected[2]["details"]) <= logical_details,
+                "amendment logical-detail target does not exist")
+        require(affected[3]["detail"] in logical_details,
+                "amendment selected-member target does not exist")
     registry.add("identity", "frozen-roots", frozen_roots)
 
     def header_equivalence() -> None:

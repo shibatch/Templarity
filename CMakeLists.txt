@@ -228,6 +228,10 @@ if(TEMPLARITY_BUILD_TESTS)
     ${CMAKE_CURRENT_SOURCE_DIR}/src
   )
   target_compile_definitions(templarity_v0_2_fault_tests PRIVATE TEMPLARITY_V0_2_TESTING)
+  if(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
+    target_compile_definitions(templarity_v0_2_fault_tests PRIVATE
+      TEMPLARITY_V0_2_TEST_MANAGED_ROOT="${TEMPLARITY_V0_2_TEST_MANAGED_ROOT}")
+  endif()
   target_link_libraries(templarity_v0_2_fault_tests PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(templarity_v0_2_fault_tests PRIVATE

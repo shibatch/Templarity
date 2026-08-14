@@ -25,7 +25,7 @@
       "affected_rules": [
         {
           "path": "doc/ABI_V0_2_LOGICAL_CONTRACT.md",
-          "section": "3. Template selection and bundles",
+          "section": "3. Template and closed loader",
           "rule": "Every member is parsed in the closed environment before backend selection."
         },
         {
