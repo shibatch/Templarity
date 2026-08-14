@@ -3186,3 +3186,82 @@ generated-residue hygiene, and `git diff --check` passed. Project Plan Section
 19 remained byte-identical. No production source, CMake/package identity,
 historical ABI v0.1 artifact, frozen T4.5.2 artifact, or Section 19 content
 changed.
+
+## 2026-08-14: T4.5.4 production Jinja fallback and private process integration
+
+The user requested the real T4.5.4 implementation from merged main, while
+preserving the seven-session T4.5 decomposition and every frozen T4.5.1--T4.5.3
+artifact. I added a source-tree ABI v0.2 declaration that preprocesses exactly
+to the frozen T4.5.3 header, implemented all nine functions and opaque-object
+lifetimes in the native library, and retained all 16 historical v0.1 exports.
+`NativeOnly` and native-ineligible `CompareWithPython` remain Python-free and
+fail closed. `AllowPython` lazily launches the exact configured
+`<root>/bin/python -I -m templarity_worker` command without a shell, `PATH`, or
+environment discovery.
+
+The new standalone production module depends only on CPython, Jinja2, and
+MarkupSafe. It owns strict ordered JSON/context handling, the closed Jinja
+environment, single and bundle loading, dynamic frame and execution bounds,
+chat projection, continuation, UTF-8 generation spans, and the frozen logical
+failure mapping. The native side owns C-ingress safety, operation admission,
+one entry-derived deadline, cancellation, close/drain, complete publication,
+and a renderer-owned POSIX child over inherited anonymous pipes. The private
+length-prefixed protocol is `templarity-private-pipe-v0.2.1`; it authenticates
+its startup compatibility, closes every message shape, correlates request and
+operation IDs, bounds stdout/stderr, and terminates/reaps invalid sessions.
+It is explicitly not a public ABI or stable compatibility promise.
+
+The first green full run had 110 cases. The first adversarial review found a
+possible failure-object leak under allocation pressure, ambiguous empty-view
+construction, loss of an unreaped child PID on bounded cleanup failure, and
+insufficient phase-specific lifecycle/deadline coverage. I converted
+publication ownership to `unique_ptr`, retained unreaped state, tightened the
+number-token classifier, and added startup/processing/rendering/publication
+deadline, queued cancellation, concurrency, orderly reap, EOF, and hostile
+protocol cases. The fix/re-review run passed. The second adversarial review
+found that the worker did not explicitly close the nested private request or
+reject a contradictory remaining timeout, cancel could allocate an unbounded
+nonmatching key, and bundle preflight duplicated parsing. I closed and tested
+the inner protocol, rejected impossible cancellation keys before allocation,
+and combined environment/graph analysis into one preflight parse per member.
+The second fix/re-review run also passed; final source searches found no
+Transformers/historical-worker reuse, model/tool import, runtime installer,
+network client, shell/PATH lookup, retry, public protocol/PID exposure, or
+Section 19 edit. A final ownership pass then found that allocation failure
+after operation-registry publication could defeat a cancellation that had
+already returned success. I made the preallocated operation-ID copy the sole
+publication source and added an inner exception boundary that preserves the
+required cancellation result without further allocation.
+
+The final T4.5.4 full qualification passed 124 uniquely registered cases:
+identity 4, creation 4, policy 3, render 10, errors 14, bounds 52, protocol 17,
+lifecycle 12, and dependencies 8. Its executed-case identity is
+`sha256:24eb5d3af65a3d72f9b87598e06d28aec7f79cdaa6f84dd01714ce446d078ef3`.
+The explicit 17-case positive-only selection reproduced with
+`PYTHONHASHSEED=8675309`, `LC_ALL=C.UTF-8`, and `TZ=Pacific/Honolulu`; the full
+run used seed 17 and UTC. The exact observation environment was CPython 3.14.4,
+Jinja2 3.1.6, and MarkupSafe 3.0.3, with no installed or importable Transformers
+distribution and no native `libpython` dependency. The authenticated
+implementation identity is
+`sha256:b4dfd693940744e44002e65b61dd722779f422de0862eedf813ff6bfae9ee23d`;
+the qualification evidence identity is
+`sha256:7d19d149140627a2918d014bea38bdffbb8fb2d65e9af9a4cde2b8d296df97a7`.
+
+A fresh Debug shared configure/build and all five parallel CTests passed. The
+same five passed with ASan/UBSan and leak detection. Retained T4.5.3 passed
+174 full and 19 reproducibility cases at its unchanged public-C-definition
+identity; T4.5.2 passed 246/246 and 14/14 at
+`sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca`.
+Retained T4.5.1 passed 27 retained, 55 added parity, and ten candidate-only
+cases in both modes. T3.3 package/environment qualification passed, and T3.5
+passed 17 success/10 error full plus 17-success reproducibility cases against
+the fresh library.
+
+Strict accounting found 184 repository JSON files: 179 strict-valid and the
+same five intentional duplicate/non-finite negatives. Python AST parsing,
+Markdown relative links, final-newline accounting with the three exact retained
+upstream exceptions, generated-residue inspection, manifest recomputation, and
+`git diff --check` passed. Project Plan Section 19 remained byte-identical at
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+T4.5.4 is complete; T4.5.5 provisioning and maintenance remain current and
+were not implemented or decided here.

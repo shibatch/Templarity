@@ -30,7 +30,10 @@ generic bounded Jinja and ordered-JSON logical contract. T4.5.3 is complete: it
 froze a definition-only public C ABI v0.2 with numeric API/ABI identities 2,
 three opaque objects, nine versioned functions, and no production export.
 T4.5.4, production Jinja2/MarkupSafe-only fallback worker and private process
-integration, is the current next task in the Templarity 0.2 / ABI v0.2 redesign
+integration, is complete. The source-tree library implements all nine v0.2
+functions, and the real native/subprocess qualification passes 124 full and 17
+positive-only reproducibility cases. T4.5.5 application-private environment
+provisioning is the current next task in the Templarity 0.2 / ABI v0.2 redesign
 recorded in `doc/ABI_V0_2_DIRECTION.md`. Exact qualification
 environment identities are reproducibility evidence, not requirements for
 Linux kernel or dependency patch equality; production support should cover
@@ -51,7 +54,7 @@ historical ABI v0.1 candidate,
 and development-only Python qualification tooling for the frozen reference
 profile and source admission, oracle evidence, identity analysis, candidate
 publication, and qualified worker/development packaging. The native CMake
-build has four registered CTest smoke/core tests. The retained T1.4 registry candidate still has no
+build has five registered CTest smoke/core tests. The retained T1.4 registry candidate still has no
 native formatter, accepted-registry status, runtime lookup, or dispatch
 authority.
 
@@ -82,7 +85,9 @@ contract. Its v2 schemas and machine-readable environment, error, bounds, and
 qualification inventories do not alter or supersede the retained v1 files.
 `doc/ABI_V0_2_C_CONTRACT.md` is the normative definition-only T4.5.3 public C
 ABI contract. Its contract-local candidate header and authenticated machine
-inventories are not installed or implemented production surface.
+inventories remain frozen definition artifacts. T4.5.4 implements an
+automatically checked equivalent source-tree declaration without changing or
+installing the frozen header; installer exposure remains future work.
 
 Before changing a contract or adding implementation, inspect every affected
 section of that document. Update all sections that express the changed rule,

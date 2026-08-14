@@ -28,9 +28,11 @@ established that the planned production fallback can use a thin
 Templarity-owned Jinja2 environment without Transformers. T4.5.2 froze and
 qualified the generic logical contract. T4.5.3 froze the definition-only new
 public C ABI v0.2 over that contract with numeric API/ABI identities 2, three
-opaque objects, and nine versioned functions. T4.5.4, production
-Jinja2/MarkupSafe-only fallback worker and private process integration, is the
-current next target; the approved ABI v0.2 architecture is
+opaque objects, and nine versioned functions. T4.5.4 implemented those nine
+functions, the production Jinja2/MarkupSafe-only fallback worker, and the
+private Linux pipe/process integration, with 124-case full and 17-case
+positive-only reproducibility qualifications. T4.5.5 application-private
+environment provisioning is the current next target; the approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -1810,7 +1812,7 @@ Planning estimate: three to four focused implementation sessions.
 
 ### Phase T4.5: ABI v0.2 and managed Jinja fallback
 
-Current phase. T4.5.1 through T4.5.3 are complete and T4.5.4 is current. Replace the
+Current phase. T4.5.1 through T4.5.4 are complete and T4.5.5 is current. Replace the
 pre-release ABI v0.1 candidate without preserving binary compatibility. The
 complete project-owner direction is
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
@@ -1837,13 +1839,18 @@ production behavior.
    contract with numeric API/ABI identities 2, three opaque owning objects,
    nine versioned symbols, exact request/result/failure mappings, and qualified
    ownership, cancellation, close/drain, and publication rules. The
-   contract-local candidate header is neither installed nor implemented; see
+   contract-local candidate header remains an unchanged definition artifact; see
    [`ABI_V0_2_C_CONTRACT.md`](ABI_V0_2_C_CONTRACT.md).
-4. **Current (T4.5.4):** implement the production fallback with Jinja2, MarkupSafe, and a
-   Templarity-owned worker module in a separate process. Keep Transformers as
-   a development/reference oracle; T4.5.1 found no semantic gap requiring it
-   in production.
-5. Implement Templarity-owned application-private provisioning with `AUTO`
+4. **Complete (T4.5.4):** implemented the nine frozen C declarations, a
+   production Jinja2/MarkupSafe-only `templarity_worker` module, and direct
+   lazy launch from an explicitly configured managed root over private
+   inherited pipes. The 124-case full qualification exercises the compiled
+   library and real worker, while the 17-case positive-only run establishes
+   the requested hash-seed/timezone reproducibility delta. Transformers is
+   absent from the production dependency graph. The protocol and environment
+   layout remain private, replaceable implementation details; see
+   [`PRIVATE_V0_2_WORKER.md`](PRIVATE_V0_2_WORKER.md).
+5. **Current (T4.5.5):** implement Templarity-owned application-private provisioning with `AUTO`
    (default), `REQUIRED`, and `OFF` install modes plus explicit install,
    rebuild, status, and remove operations. Runtime must never install,
    download, upgrade, or repair dependencies.

@@ -4,6 +4,7 @@
 #include "utf8.h"
 
 #include <charconv>
+#include <cmath>
 #include <new>
 #include <unordered_set>
 
@@ -241,10 +242,14 @@ private:
       }
       if (bytes_[position_] == '0') {
         ++position_;
-        return kLexical;
+        if (!limits_.allow_v0_2_decimal || position_ >= bytes_.size() ||
+            bytes_[position_] != '.')
+          return kLexical;
       }
     }
-    if (bytes_[position_] == '0') {
+    if (position_ > begin && bytes_[position_ - 1] == '0' && bytes_[begin] == '-') {
+      /* The leading zero of a negative v0.2 decimal was consumed above. */
+    } else if (bytes_[position_] == '0') {
       ++position_;
       if (position_ < bytes_.size() && bytes_[position_] >= '0' && bytes_[position_] <= '9') {
         while (position_ < bytes_.size() && bytes_[position_] >= '0' && bytes_[position_] <= '9') {
@@ -259,8 +264,30 @@ private:
     } else {
       return kSyntax;
     }
+    if (position_ < bytes_.size() && bytes_[position_] == '.') {
+      if (!limits_.allow_v0_2_decimal)
+        return kLexical;
+      ++position_;
+      const std::size_t fractional_begin = position_;
+      while (position_ < bytes_.size() && bytes_[position_] >= '0' &&
+             bytes_[position_] <= '9')
+        ++position_;
+      if (position_ == fractional_begin || bytes_[position_ - 1] == '0' ||
+          (position_ < bytes_.size() &&
+           (bytes_[position_] == 'e' || bytes_[position_] == 'E')))
+        return kLexical;
+      const auto token = bytes_.substr(begin, position_ - begin);
+      double result = 0.0;
+      const auto converted = std::from_chars(token.data(), token.data() + token.size(), result);
+      if (converted.ec != std::errc{} || converted.ptr != token.data() + token.size() ||
+          !std::isfinite(result) || result == 0.0)
+        return kRange;
+      output.type = Type::kFloat;
+      output.floating = result;
+      return kOk;
+    }
     if (position_ < bytes_.size() &&
-        (bytes_[position_] == '.' || bytes_[position_] == 'e' || bytes_[position_] == 'E')) {
+        (bytes_[position_] == 'e' || bytes_[position_] == 'E')) {
       while (position_ < bytes_.size() &&
              ((bytes_[position_] >= '0' && bytes_[position_] <= '9') || bytes_[position_] == '.' ||
               bytes_[position_] == 'e' || bytes_[position_] == 'E' || bytes_[position_] == '+' ||

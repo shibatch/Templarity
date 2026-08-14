@@ -13,10 +13,12 @@ T4.5.2 froze the implementation-independent logical contract in
 [`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md). T4.5.3 froze
 the definition-only public C boundary in
 [`ABI_V0_2_C_CONTRACT.md`](ABI_V0_2_C_CONTRACT.md): numeric API and ABI
-identities 2, three opaque objects, and nine versioned functions. No production
-library implements those declarations yet. T4.5.4, the production
-Jinja2/MarkupSafe-only fallback worker and private process integration, is the
-current next target. There is no
+identities 2, three opaque objects, and nine versioned functions. T4.5.4 now
+implements those declarations in the source-tree library and supplies the
+production Jinja2/MarkupSafe-only worker plus the qualified private Linux
+pipe/process integration. The private protocol remains replaceable and is
+documented in [`PRIVATE_V0_2_WORKER.md`](PRIVATE_V0_2_WORKER.md). T4.5.5
+application-private provisioning is the current next target. There is no
 requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
@@ -241,4 +243,6 @@ T3 worker qualification, and T4 package qualification remain valid records of
 what was built and tested. They do not constrain the new ABI or make the
 historical worker the production ABI v0.2 design. Implementation must create
 new versioned contracts and qualification rather than editing retained frozen
-artifacts in place.
+artifacts in place. T4.5.4 follows that rule with a separate production module,
+source-tree header, private protocol description, and authenticated
+qualification while leaving the retained artifacts unchanged.

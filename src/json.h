@@ -12,7 +12,7 @@
 
 namespace templarity::core::json {
 
-enum class Type { kNull, kBoolean, kInteger, kString, kArray, kObject };
+enum class Type { kNull, kBoolean, kInteger, kFloat, kString, kArray, kObject };
 
 struct Value {
   Type type = Type::kNull;
@@ -20,6 +20,7 @@ struct Value {
   std::int64_t integer = 0;
   std::uint64_t unsigned_integer = 0;
   bool integer_exceeds_int64 = false;
+  double floating = 0.0;
   std::string string;
   std::vector<Value> array;
   std::vector<std::pair<std::string, Value>> object;
@@ -33,6 +34,7 @@ struct ParseLimits {
   std::size_t maximum_depth;
   std::size_t maximum_nodes;
   bool allow_uint64 = false;
+  bool allow_v0_2_decimal = false;
 };
 
 Status parse(std::string_view bytes, ParseLimits limits, Value &output) noexcept;

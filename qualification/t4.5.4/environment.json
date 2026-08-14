@@ -1,0 +1,15 @@
+{
+  "schema": "templarity.t4.5.4-qualification-environment.v1",
+  "role": "Exact T4.5.4 production-worker qualification observation, not a future support range",
+  "python": "CPython 3.14.4",
+  "platform": "Linux x86_64",
+  "dependencies": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3"
+  },
+  "forbidden_distribution": "transformers",
+  "hash_seed_delta": ["17", "8675309"],
+  "locale": "C.UTF-8",
+  "timezone_delta": ["UTC", "Pacific/Honolulu"],
+  "linux_kernel_identity_required": false
+}

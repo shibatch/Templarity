@@ -1,0 +1,53 @@
+{
+  "schema": "templarity.t4.5.4-expected-reports.v1",
+  "full": {
+    "result": "pass",
+    "case_count": 124,
+    "category_counts": {
+      "bounds": 52,
+      "creation": 4,
+      "dependencies": 8,
+      "errors": 14,
+      "identity": 4,
+      "lifecycle": 12,
+      "policy": 3,
+      "protocol": 17,
+      "render": 10
+    },
+    "executed_case_identity": "sha256:24eb5d3af65a3d72f9b87598e06d28aec7f79cdaa6f84dd01714ce446d078ef3",
+    "environment_delta": {
+      "python_hash_seed": "17",
+      "locale": "C.UTF-8",
+      "timezone": "UTC"
+    }
+  },
+  "reproducibility": {
+    "result": "pass",
+    "case_count": 17,
+    "category_counts": {
+      "creation": 2,
+      "dependencies": 3,
+      "identity": 2,
+      "policy": 2,
+      "render": 8
+    },
+    "executed_case_identity": "sha256:0737c741632c05cd71e2e9e90928ce9521cf60ea0c70c8b2d36eff5a20097a2b",
+    "environment_delta": {
+      "python_hash_seed": "8675309",
+      "locale": "C.UTF-8",
+      "timezone": "Pacific/Honolulu"
+    }
+  },
+  "api_numeric_identity": 2,
+  "abi_numeric_identity": 2,
+  "exported_v0_2_symbol_count": 9,
+  "logical_bound_count": 26,
+  "private_protocol_identity": "templarity-private-pipe-v0.2.1",
+  "retained_t4_5_2_contract_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+  "retained_t4_5_3_contract_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+  "production_dependencies": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3",
+    "Transformers": null
+  }
+}
