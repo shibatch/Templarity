@@ -1,0 +1,12 @@
+{
+  "schema": "templarity.t4.5.1-investigation-bounds.v1",
+  "case_inventory_json_bytes": 524288,
+  "cases": 128,
+  "template_source_utf8_bytes": 262144,
+  "named_template_members": 32,
+  "named_template_sources_utf8_bytes": 524288,
+  "context_json_bytes": 524288,
+  "rendered_utf8_bytes": 1048576,
+  "side_observation_json_bytes": 8388608,
+  "comparison_report_json_bytes": 16777216
+}

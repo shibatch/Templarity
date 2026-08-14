@@ -22,10 +22,16 @@ material now uses BSL-1.0 and the contribution policy is recorded in
 installed-package metadata, and the isolated Git-submodule/`add_subdirectory()`
 boundary as a pre-release ABI v0.1 candidate. The project owner subsequently
 decided that no formal 1.0 or stable ABI has been released and that ABI v0.1
-compatibility will not constrain the next ABI. The current next task is the
-Templarity 0.2 / ABI v0.2 redesign recorded in
-`doc/ABI_V0_2_DIRECTION.md`: a Python-independent native core, a generic Jinja
-input, and an application-private Templarity-provisioned Python fallback.
+compatibility will not constrain the next ABI. T4.5.1 is complete: an
+independent Jinja2/MarkupSafe-only candidate matched all 82 reference-parity
+cases and ten candidate-only closed-bundle cases, so no demonstrated semantic
+gap requires Transformers in production. T4.5.2, the generic bounded Jinja and
+ordered-JSON logical contract, is the current next task in the Templarity 0.2 /
+ABI v0.2 redesign recorded in `doc/ABI_V0_2_DIRECTION.md`. Exact qualification
+environment identities are reproducibility evidence, not requirements for
+Linux kernel or dependency patch equality; production support should cover
+broad behaviorally qualified ranges, with CPython compatibility expressed at
+minor-version granularity.
 Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration

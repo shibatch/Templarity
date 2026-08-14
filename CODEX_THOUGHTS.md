@@ -2686,3 +2686,150 @@ ABI v0.1 behavior from the ABI v0.2 plan. Frozen contracts, the public header,
 production source, build definitions, qualification artifacts, package
 identities, and Project Plan Section 19 were not changed. This is a
 documentation-only design update, so no native build or CTest was required.
+
+## 2026-08-14: T4.5.1 Jinja2-only compatibility investigation
+
+The user requested T4.5.1 from the latest merged main and then clarified that
+production compatibility must be practical across broad version ranges:
+Linux kernel patch equality is not a support condition, CPython compatibility
+is at most minor-granular, and exact package versions used for reproducible
+evidence must not silently become the public support range. I pulled merged
+`origin/main` commit `54dce9c`, created branch
+`t4.5.1-jinja2-compatibility-investigation`, read the complete required design,
+contract, worker, reference, admission, oracle, packaging, and qualification
+inputs, and left Project Plan Section 19 and frozen T0.1--T1.4 artifacts
+unchanged.
+
+I traced the authenticated Transformers
+`render_jinja_template()` implementation and its compilation, sandbox,
+environment additions, tool/document preprocessing, generation tracking,
+continuation, and error paths at commit
+`b3a36037d3feb22e3f0174b3dd4248fcc0f0f722`, tree
+`28cbc41359c860a1e1727958ca5037d2abf3a01b`. I also inspected the installed
+Jinja2 3.1.6 and MarkupSafe 3.0.3 sources. The independent candidate imports
+only Jinja2/MarkupSafe and the standard library, builds an immutable sandbox
+with the exact selected configuration, implements the narrow nonstandard chat
+helpers, supports a closed in-memory named-template bundle, and consumes only
+bounded JSON-compatible values. It is development evidence outside both native
+production source and the historical worker package.
+
+The retained comparison contains all 27 T1.2 cases, 50 new both-side cases,
+and ten candidate-only bundle cases. All 77 reference/candidate cases matched
+exactly; the candidate-only cases established deterministic selection,
+include/import/inheritance, and fail-closed duplicate, missing, escape, and
+cycle outcomes. The 63 successes and 24 errors cover standard expressions,
+scope, loops, macros, filters/tests, sandboxing, `raise_exception`, exact
+Transformers `tojson`, tool/document data, generation prompt, continuation,
+generation tracking, UTF-8 span conversion, and resource behavior. The only
+ordinary environment delta was the private generation-extension class name.
+No demonstrated semantic gap requires Transformers in the production
+fallback. Dynamic time authority, public generation-span units, and treatment
+of nondeterministic standard helpers remain explicit T4.5.2 contract choices.
+
+I created the reusable clean environment
+`/home/codex/venv/templarity-t4.5.1-jinja316-cpython314` with CPython 3.14.4
+and only Jinja2 3.1.6 and MarkupSafe 3.0.3. Its verifier checks exact
+distribution, selected installed-source, and complete installed-tree
+identities, absence of an
+importable or installed Transformers distribution, and an import guard. A
+focused negative injected a fake Transformers package and failed before
+rendering; using the full reference environment as the candidate also failed
+the closed distribution boundary. These exact identities reproduce this
+controlled observation point. The design documents now explicitly distinguish
+them from production support: CPython patches are accepted within qualified
+minors absent a concrete exception, Jinja2/MarkupSafe use broad behaviorally
+qualified ranges, and Linux kernel patch equality is not a fallback selector.
+
+Initial development exposed two qualification mistakes. Reusing the retained
+reference runner inside the new process collided with the new helper module
+name, so the reference driver now authenticates by running the retained
+31-family probe before invoking the pinned helper directly. Resolving the venv
+interpreter symlink lost its environment, so the verifier preserves the
+absolute venv executable path while separately hashing the resolved binary.
+The first negative identity mutation also showed that the comparator had not
+fixed both environment identities; it now rejects any reference or candidate
+identity substitution before comparison.
+
+The historical T1.2 full CLI was invoked but stopped before its cases because
+the current kernel is `7.0.0-29-generic` and the frozen environment lock names
+`7.0.0-28-generic`. Per the project-owner decision, reproducing a kernel patch
+is neither practical nor a semantic compatibility condition. I did not edit
+the frozen verifier or report a fabricated pass. The new T4.5.1 verifier
+instead authenticates the relevant exact reference source/environment facts,
+runs the retained probe and all retained cases, and records the legacy stop.
+
+Final T4.5.1 full qualification with reference environment A and hash seed 1
+passed 27 retained, 50 additional parity, and ten candidate-only cases. The
+independent reproducibility run with reference environment B and hash seed
+987654 produced the identical retained report. A fresh Debug shared native
+build passed all four CTests with the required parallel/no-tests-error options;
+T3.3 passed its complete package/environment verification; and T3.5 passed
+three authenticated records with 17 successful and ten stable-error public-ABI
+cases. All configure/build/test/qualification invocations used
+`tools/run_with_deadline.sh`. The T4.5.1 evidence manifest checks every retained
+investigation input, tool, expected result, and verifier by byte count and
+SHA-256, plus one aggregate identity.
+
+Two mandatory self-review cycles covered the complete diff and directly
+affected evidence. The first adversarial review found that the stale-expected
+negative was tautological and that authentication covered only selected
+installed dependency files. I corrected the verifier to run itself against a
+mutated expected report and require exact-comparison failure, then added full
+RECORD-path tree identities for all 58 Jinja2 and 15 MarkupSafe installed
+files. Full and independent reproducibility qualification passed again after
+the report, environment identity, and evidence manifest were regenerated. The
+second complete review found no source, fixture, expected-result, or test
+issue, but found stale Project Plan wording that still described exact
+Jinja2/MarkupSafe versions as a future packaging choice. I changed it to broad
+behaviorally qualified ranges and aligned the retained support decision. A
+final targeted reread found no remaining blocker or intentionally deferred
+concern beyond the three named T4.5.2 public-contract choices.
+
+Final structural checks parsed all six new JSON artifacts with duplicate-key,
+finite-number, and UTF-8 enforcement; parsed all five Python sources without
+creating bytecode; checked changed-document relative links and every changed
+file's final newline; found no retained bytecode, wheels, or task scratch
+output; and passed `git diff --check`. Exact Git comparisons showed production
+source/build/tests, the historical worker, frozen T0.1--T1.4 paths, and T3/T4
+package inputs unchanged. A direct extraction comparison also showed Project
+Plan Section 19 byte-identical to merged main. T4.5.1 is therefore implemented
+and T4.5.2 is current.
+
+## 2026-08-14: T4.5.1 structured-continuation and retained-input follow-up
+
+PR review found two evidence blockers in the otherwise accepted T4.5.1
+direction. The independent candidate implemented structured-list
+`continue_final_message`, but the parity inventory had exercised only string
+and named-field values. The T4.5.1 evidence manifest also authenticated its
+new files without binding the retained profile probe, T1.2 capture plan, and
+oracle that the driver reads.
+
+I added five reference/candidate structured-continuation cases. They cover
+reverse selection of the last text block when a later non-text block exists,
+the exact no-text `ValueError`, empty text, Unicode plus trailing whitespace,
+multiple text blocks, and the pinned marker-residue behavior when the selected
+text is rendered twice. All five matched exactly. The retained report now has
+82 parity cases (27 retained plus 55 additional), ten candidate-only cases,
+67 successful outcomes, and 25 errors; the continuation category contains 14
+cases.
+
+I extended the T4.5.1 evidence boundary without duplicating the historical
+artifact inventories. It authenticates the frozen profile root, follows the
+profile-declared evidence-manifest byte identity to `probe.py`,
+`expected-output.json`, and `verify_probe.py`, authenticates the T1.2
+qualification evidence root, follows that manifest to the frozen contract and
+fixture manifests, validates their declared artifact identities and T1.2
+contract identity, and requires the exact capture plan and retained oracle
+used by the comparison. A focused full-mode negative mutates one byte in the
+retained oracle override and requires rejection at its existing fixture-
+manifest identity.
+
+Full qualification with reference environment A and hash seed 1 passed 27
+retained, 55 added parity, and ten candidate-only cases, including the retained
+manifest chain and mutation negative. Independent reproducibility
+qualification with reference environment B and hash seed 987654 produced the
+same report. Documentation counts, continuation findings, evidence-boundary
+description, status summaries, and CODEMAP were updated. Production source,
+the public header, historical worker, CMake, frozen T0.1--T1.4 files, Project
+Plan Section 19, and the broad production version-support decision remain
+unchanged.

@@ -1,0 +1,71 @@
+{
+  "schema": "templarity.t4.5.1-environment-delta.v1",
+  "reference": {
+    "profile": "hf-transformers-b3a36037-cpython314-jinja316-v1",
+    "transformers_repository": "https://github.com/huggingface/transformers.git",
+    "transformers_commit": "b3a36037d3feb22e3f0174b3dd4248fcc0f0f722",
+    "transformers_tree": "28cbc41359c860a1e1727958ca5037d2abf3a01b",
+    "chat_template_utils_path": "src/transformers/utils/chat_template_utils.py",
+    "chat_template_utils_bytes": 26143,
+    "chat_template_utils_sha256": "sha256:3125114cf05646e7bc526ec30a6838da15bc9aa4591e42527e1012eaca3d276d"
+  },
+  "candidate": {
+    "environment_identity": "sha256:8764cd7f723c609428320c89ccf5bb0c5cce8df48c98e04de929f4f66cb842df",
+    "dependencies": ["Jinja2==3.1.6", "MarkupSafe==3.0.3"],
+    "transformers": "absent and import-blocked"
+  },
+  "ordinary_environment_snapshot": {
+    "environment_class": "jinja2.sandbox.ImmutableSandboxedEnvironment",
+    "undefined_class": "jinja2.runtime.Undefined",
+    "autoescape": false,
+    "trim_blocks": true,
+    "lstrip_blocks": true,
+    "loader": null,
+    "extensions": ["loopcontrols", "generation-tracking implementation with side-specific class name"],
+    "globals": ["cycler", "dict", "joiner", "lipsum", "namespace", "raise_exception", "range", "strftime_now"],
+    "filters": ["abs", "attr", "batch", "capitalize", "center", "count", "d", "default", "dictsort", "e", "escape", "filesizeformat", "first", "float", "forceescape", "format", "groupby", "indent", "int", "items", "join", "last", "length", "list", "lower", "map", "max", "min", "pprint", "random", "reject", "rejectattr", "replace", "reverse", "round", "safe", "select", "selectattr", "slice", "sort", "string", "striptags", "sum", "title", "tojson", "trim", "truncate", "unique", "upper", "urlencode", "urlize", "wordcount", "wordwrap", "xmlattr"],
+    "tests": ["!=", "<", "<=", "==", ">", ">=", "boolean", "callable", "defined", "divisibleby", "eq", "equalto", "escaped", "even", "false", "filter", "float", "ge", "greaterthan", "gt", "in", "integer", "iterable", "le", "lessthan", "lower", "lt", "mapping", "ne", "none", "number", "odd", "sameas", "sequence", "string", "test", "true", "undefined", "upper"],
+    "policies": {"compiler.ascii_str": true, "ext.i18n.trimmed": false, "json.dumps_function": null, "json.dumps_kwargs": {"sort_keys": true}, "truncate.leeway": 5, "urlize.extra_schemes": null, "urlize.rel": "noopener", "urlize.target": null}
+  },
+  "classification_vocabulary": [
+    "standard_jinja_unchanged",
+    "standard_jinja_configuration",
+    "transformers_environment_addition",
+    "transformers_wrapper_outside_jinja",
+    "excluded_by_json_only_boundary",
+    "templarity_direction_requirement",
+    "unresolved_project_owner_decision"
+  ],
+  "items": [
+    {"surface":"environment class and sandbox","classification":"standard_jinja_configuration","reference_behavior":"jinja2.sandbox.ImmutableSandboxedEnvironment","candidate_behavior":"same class","evidence":["standard/immutable-list","standard/public-string-methods"]},
+    {"surface":"undefined class and lookup","classification":"standard_jinja_configuration","reference_behavior":"ordinary jinja2.runtime.Undefined; mapping item lookup precedes attribute fallback where applicable","candidate_behavior":"same default","evidence":["standard/undefined-string-and-condition","standard/undefined-arithmetic-error","standard/attribute-style-object-lookup"]},
+    {"surface":"autoescape","classification":"standard_jinja_configuration","reference_behavior":"disabled default","candidate_behavior":"disabled default","evidence":["standard/autoescape-disabled"]},
+    {"surface":"whitespace","classification":"standard_jinja_configuration","reference_behavior":"trim_blocks=true and lstrip_blocks=true; keep_trailing_newline=false and other defaults unchanged","candidate_behavior":"same","evidence":["standard/whitespace"]},
+    {"surface":"ordinary loader","classification":"standard_jinja_configuration","reference_behavior":"none because from_string compiles one source","candidate_behavior":"none for one source","evidence":["ordinary_environment_equal"]},
+    {"surface":"closed named-template loader","classification":"templarity_direction_requirement","reference_behavior":"render_jinja_template has no named-bundle loader","candidate_behavior":"one fresh DictLoader over the validated unique in-memory member map; no filesystem or package fallback","evidence":["bundle/explicit-selection","bundle/include","bundle/import","bundle/macro-from-import","bundle/inheritance","bundle/missing-selection","bundle/duplicate-member","bundle/outside-relative-lookup","bundle/outside-absolute-lookup"]},
+    {"surface":"standard globals","classification":"standard_jinja_unchanged","reference_behavior":"cycler, dict, joiner, lipsum, namespace, range","candidate_behavior":"same","evidence":["ordinary_environment_equal","standard/range"]},
+    {"surface":"raise_exception","classification":"transformers_environment_addition","reference_behavior":"raises jinja2.exceptions.TemplateError with the supplied value","candidate_behavior":"narrow equivalent","evidence":["chat/raise-exception"]},
+    {"surface":"strftime_now","classification":"transformers_environment_addition","reference_behavior":"datetime.now().strftime(format), using process-local wall clock","candidate_behavior":"feasibility helper matches the call, but dynamic output is deliberately not qualified","evidence":["chat/time-helper-literal-format","decision/dynamic-time-authority"]},
+    {"surface":"standard filters","classification":"standard_jinja_unchanged","reference_behavior":"all Jinja2 3.1.6 defaults except tojson replacement","candidate_behavior":"same complete default set except the same replacement","evidence":["ordinary_environment_equal","standard/chained-filters"]},
+    {"surface":"tojson","classification":"transformers_environment_addition","reference_behavior":"direct json.dumps with ensure_ascii=false, indent=null, separators=null, sort_keys=false defaults; no HTML escaping","candidate_behavior":"narrow equivalent over JSON-only values","evidence":["chat/tojson-unicode-order-html","chat/tojson-options"]},
+    {"surface":"tests","classification":"standard_jinja_unchanged","reference_behavior":"complete Jinja2 3.1.6 default test set","candidate_behavior":"same","evidence":["ordinary_environment_equal","standard/tests"]},
+    {"surface":"policies","classification":"standard_jinja_unchanged","reference_behavior":"complete Jinja2 3.1.6 default policies","candidate_behavior":"same","evidence":["ordinary_environment_equal"]},
+    {"surface":"loop controls","classification":"standard_jinja_configuration","reference_behavior":"jinja2.ext.loopcontrols enabled","candidate_behavior":"same extension","evidence":["standard/break","standard/continue"]},
+    {"surface":"generation tag","classification":"transformers_environment_addition","reference_behavior":"AssistantTracker records Python string character offsets while generate streams blocks","candidate_behavior":"independent GenerationTracker with equal outputs and character offsets; driver also derives UTF-8 byte offsets","evidence":["chat/generation-no-tag","chat/generation-one","chat/generation-unicode","chat/generation-multiple","chat/generation-control-flow","chat/generation-region-not-emitted"]},
+    {"surface":"generation public span unit","classification":"unresolved_project_owner_decision","reference_behavior":"Python character offsets, not UTF-8 bytes or tokens","candidate_behavior":"records both character and derived UTF-8 byte spans as investigation evidence","evidence":["decision/generation-public-span-unit"]},
+    {"surface":"callable and attribute exposure","classification":"standard_jinja_configuration","reference_behavior":"sandbox permits safe public methods and rejects internal or known mutable operations","candidate_behavior":"same over JSON projection objects","evidence":["standard/public-string-methods","standard/ordered-object-iteration","standard/immutable-list"]},
+    {"surface":"arbitrary Python objects and callbacks","classification":"excluded_by_json_only_boundary","reference_behavior":"wrapper can inspect Conversation objects and convert Python callables to tool schemas","candidate_behavior":"not accepted; messages, tools, and documents are JSON data only","evidence":["chat/data-only-messages-tools-documents"]},
+    {"surface":"tool preprocessing","classification":"transformers_wrapper_outside_jinja","reference_behavior":"dicts pass through; Python functions/methods are converted; other values fail","candidate_behavior":"data-only dicts pass through; callable conversion is omitted by the approved boundary","evidence":["chat/data-only-messages-tools-documents"]},
+    {"surface":"document preprocessing","classification":"transformers_wrapper_outside_jinja","reference_behavior":"every present document must be a dict; title/text are not wrapper-enforced","candidate_behavior":"same rule over JSON data","evidence":["chat/data-only-messages-tools-documents"]},
+    {"surface":"messages/tools/documents injection","classification":"transformers_wrapper_outside_jinja","reference_behavior":"provided as fixed template variables","candidate_behavior":"same, with all other context copied from strict ordered JSON","evidence":["chat/data-only-messages-tools-documents"]},
+    {"surface":"add_generation_prompt","classification":"transformers_wrapper_outside_jinja","reference_behavior":"always passed as a template variable and adds nothing by itself","candidate_behavior":"same; absent maps to false in this investigation","evidence":["chat/add-generation-prompt-absent","chat/add-generation-prompt-null","chat/add-generation-prompt-false","chat/add-generation-prompt-true"]},
+    {"surface":"continue_final_message","classification":"transformers_wrapper_outside_jinja","reference_behavior":"deep copy, field selection, private sentinel append, reverse search for the last text block in structured JSON content, last sentinel search, suffix removal, and exact wrapper failures","candidate_behavior":"narrow equivalent over string and structured JSON messages","evidence":["chat/continuation-ordinary","chat/continuation-empty","chat/continuation-repeated","chat/continuation-unicode","chat/continuation-whitespace-trim","chat/continuation-omitted","chat/continuation-transformed","chat/continuation-named-field","chat/continuation-generation-conflict","chat/continuation-structured-last-text","chat/continuation-structured-no-text","chat/continuation-structured-empty-text","chat/continuation-structured-unicode-whitespace","chat/continuation-structured-repeated-last-text"]},
+    {"surface":"template selection","classification":"templarity_direction_requirement","reference_behavior":"historical tokenizer/processor selection is outside render_jinja_template","candidate_behavior":"single source or explicit exact member of a closed ordered unique bundle; final selection rules remain T4.5.2 contract work","evidence":["bundle/explicit-selection"]},
+    {"surface":"compilation and caching","classification":"transformers_wrapper_outside_jinja","reference_behavior":"one lru_cache around from_string compilation; outputs do not expose cache state","candidate_behavior":"fresh investigation environment per case; later worker may use a bounded private cache without changing logical results","evidence":["deterministic repetition"]},
+    {"surface":"syntax, undefined, explicit-template, and runtime exceptions","classification":"standard_jinja_unchanged","reference_behavior":"Jinja exception types/messages propagate from compilation/render; wrapper ValueError/TypeError remains distinct","candidate_behavior":"same exact type and message in every exercised parity case; comparison performs no normalization","evidence":["standard/syntax-error","standard/undefined-arithmetic-error","chat/raise-exception","standard/runtime-error"]},
+    {"surface":"missing, null, and empty values","classification":"standard_jinja_unchanged","reference_behavior":"missing creates Undefined, null is None, and empty strings/arrays/objects remain values","candidate_behavior":"same JSON projection","evidence":["chat/missing-null-empty","retained T1.2 matrix"]},
+    {"surface":"JSON object order and finite numbers","classification":"templarity_direction_requirement","reference_behavior":"Python dict insertion order is observable; finite Python numbers use Jinja/Python behavior","candidate_behavior":"strict decoder preserves member order and accepts only finite JSON numbers","evidence":["standard/ordered-object-iteration","standard/json-scalars"]},
+    {"surface":"nondeterministic standard helpers","classification":"unresolved_project_owner_decision","reference_behavior":"random filter and lipsum global are standard Jinja surfaces with nondeterministic authority","candidate_behavior":"present because complete standard Jinja is selected, but no nondeterministic fixture is frozen","evidence":["decision/nondeterministic-standard-helpers"]},
+    {"surface":"resource and termination constructs","classification":"templarity_direction_requirement","reference_behavior":"sandboxed range rejects more than 100000 items; recursion, include cycles, expansion, and data iteration can consume bounded worker time/memory","candidate_behavior":"same range behavior; named include cycle fails; T4.5.2 must assign input/output/depth/count/deadline bounds","evidence":["standard/range-hard-limit","bundle/include-cycle"]}
+  ]
+}
