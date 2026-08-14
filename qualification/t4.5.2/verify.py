@@ -259,106 +259,64 @@ def utf8_text(byte_count: int) -> str:
     return "雪" * (byte_count // 3) + "x" * (byte_count % 3)
 
 
-def expected_result_metadata_size(value: dict[str, Any]) -> int:
-    stack: list[Any] = [value]
-    logical = 0
-    while stack:
-        member = stack.pop()
-        if type(member) is dict:
-            logical += 8
-            for name, child in member.items():
-                logical += len(name.encode())
-                if name != "rendered_utf8":
-                    stack.append(child)
-        elif type(member) is list:
-            logical += 8
-            stack.extend(member)
-        elif type(member) is str:
-            logical += len(member.encode())
-        elif type(member) in {int, bool, type(None)}:
-            logical += 8
-        else:
-            raise Failure("invalid independent metadata value")
-    return logical
+def execute_complete(request: dict[str, Any], context: Any, limits: dict[str, int],
+                     *, context_bytes: bytes | None = None) -> tuple[str, str]:
+    encoded = context_bytes
+    if encoded is None:
+        encoded = json.dumps(context, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    return model.execute_operation_model(
+        request, encoded, limits, {}, native_eligible=True, fallback_available=False,
+    )
 
 
-def result_with_metadata_size(target: int, limits: dict[str, int]) -> dict[str, Any]:
-    for span_count in range(max(0, target // 42 - 32), target // 42 + 2):
-        result = {
-            "schema":"templarity.render-result.v2", "operation_id":"雪", "rendered_utf8":"",
-            "template_selection":{"kind":"bundle", "name":"n"},
-            "selected_source_identity":"sha256:" + "0" * 64, "backend":"Native",
-            "generation_spans":[{"start_byte":0, "end_byte":0} for _ in range(span_count)],
-            "tokenization":{"tokenizer_identity":"雪", "add_special_tokens":False,
-                            "rendered_identity":"sha256:" + "0" * 64},
-        }
-        size = expected_result_metadata_size(result)
-        capacities = ((result, "operation_id", 256),
-                      (result["template_selection"], "name", 256),
-                      (result["tokenization"], "tokenizer_identity", 512))
-        if size <= target <= size + sum(maximum - len(container[field].encode()) for container, field, maximum in capacities):
-            remaining = target - size
-            for container, field, maximum in capacities:
-                addition = min(remaining, maximum - len(container[field].encode()))
-                container[field] += "x" * addition
-                remaining -= addition
-            require(remaining == 0, "metadata target construction failed")
-            require(expected_result_metadata_size(result) == target, "independent metadata size mismatch")
-            return result
-    raise Failure(f"cannot construct schema-valid result metadata size {target}")
+def empty_template_request() -> dict[str, Any]:
+    request = base_request()
+    request["fallback_policy"] = "NativeOnly"
+    request["template"] = {"kind":"single", "source":""}
+    return request
 
 
 def bound_scenario(name: str, observed: int, limits: dict[str, int]) -> None:
     if name == "raw_context_json":
         require(observed >= 2, "raw target too small")
-        model.strict_decode(b"{}" + b" " * (observed - 2), limits)
+        execute_complete(empty_template_request(), None, limits,
+                         context_bytes=b"{}" + b" " * (observed - 2))
     elif name == "json_depth":
         value: Any = 0
         for _ in range(observed - 1):
             value = {"x":value}
-        model.validate_context(value, limits)
+        execute_complete(empty_template_request(), value, limits)
     elif name == "json_nodes":
-        leaves = observed - 3
-        model.validate_context({"a":[0] * (leaves // 2), "b":[0] * (leaves - leaves // 2)}, limits)
+        leaves = observed - 7
+        execute_complete(empty_template_request(),
+                         {"a":[0] * (leaves // 2), "b":[0] * (leaves - leaves // 2)}, limits)
     elif name == "object_members":
-        model.validate_context({f"k{i}":0 for i in range(observed)}, limits)
+        execute_complete(empty_template_request(), {f"k{i}":0 for i in range(observed - 4)}, limits)
     elif name == "object_members_total":
-        remaining = observed - 1
+        remaining = observed - 5
         groups = []
         while remaining:
             count = min(remaining, limits["object_members"])
             groups.append({f"k{i}":0 for i in range(count)})
             remaining -= count
-        model.validate_context({"g":groups}, limits)
+        execute_complete(empty_template_request(), {"g":groups}, limits)
     elif name == "array_items":
-        model.validate_context({"x":[0] * observed}, limits)
+        execute_complete(empty_template_request(), {"x":[0] * observed}, limits)
     elif name == "array_items_total":
-        outer_count = observed // 2
-        inner_count = observed - outer_count
-        model.validate_context({"x":[[0] * inner_count] + [0] * (outer_count - 1)}, limits)
+        first = min(observed, limits["array_items"])
+        execute_complete(empty_template_request(),
+                         {"messages":[0] * first, "x":[0] * (observed - first),
+                          "tools":None, "documents":None}, limits)
     elif name == "object_key":
-        model.validate_context({utf8_text(observed):0}, limits)
+        execute_complete(empty_template_request(), {utf8_text(observed):0}, limits)
     elif name == "string_value":
-        model.validate_context({"x":utf8_text(observed)}, limits)
+        execute_complete(empty_template_request(), {"x":utf8_text(observed)}, limits)
     elif name == "number_token":
         token = b"0." + b"1" * (observed - 2)
-        model.strict_decode(b'{"x":' + token + b'}', limits)
-    elif name == "decoded_context":
-        projected_default_cost = 75
-        require(observed > projected_default_cost, "decoded target too small")
-        remaining = observed - projected_default_cost - 8
-        context: dict[str, Any] = {}
-        index = 0
-        while remaining:
-            key = f"k{index}"
-            require(remaining >= len(key), "decoded target construction failed")
-            value_size = min(limits["string_value"], remaining - len(key))
-            context[key] = utf8_text(value_size)
-            remaining -= len(key) + value_size
-            index += 1
-        model.project_context(context, {}, limits)
+        execute_complete(empty_template_request(), None, limits,
+                         context_bytes=b'{"x":' + token + b'}')
     elif name in {"operation_id", "tokenizer_identity", "continuation_field_name", "operation_timeout"}:
-        request = base_request()
+        request = empty_template_request()
         if name == "operation_id":
             request["operation_id"] = utf8_text(observed)
         elif name == "tokenizer_identity":
@@ -367,14 +325,23 @@ def bound_scenario(name: str, observed: int, limits: dict[str, int]) -> None:
             request["chat_options"]["continue_final_message"] = utf8_text(observed)
         else:
             request["operation_timeout_ms"] = observed
-        model.validate_operation(request, limits)
+        execute_complete(request, {}, limits)
     elif name == "template_source":
-        model.select_template({"kind":"single", "source":utf8_text(observed)}, limits)
+        request = empty_template_request()
+        request["template"] = {"kind":"single", "source":utf8_text(observed)}
+        execute_complete(request, {}, limits)
     elif name == "template_member_name":
         member_name = utf8_text(observed)
-        model.select_template({"kind":"bundle", "members":[{"name":member_name, "source":""}], "selected":member_name}, limits)
+        request = empty_template_request()
+        request["template"] = {"kind":"bundle", "members":[{"name":member_name, "source":""}],
+                               "selected":member_name}
+        execute_complete(request, {}, limits)
     elif name == "template_members":
-        model.select_template({"kind":"bundle", "members":[{"name":str(i), "source":""} for i in range(observed)], "selected":"0"}, limits)
+        request = empty_template_request()
+        request["template"] = {"kind":"bundle",
+                               "members":[{"name":str(i), "source":""} for i in range(observed)],
+                               "selected":"0"}
+        execute_complete(request, {}, limits)
     elif name == "template_sources_total":
         remaining = observed
         members = []
@@ -382,38 +349,49 @@ def bound_scenario(name: str, observed: int, limits: dict[str, int]) -> None:
             size = min(remaining, limits["template_source"])
             members.append({"name":str(len(members)), "source":utf8_text(size)})
             remaining -= size
-        model.select_template({"kind":"bundle", "members":members, "selected":"0"}, limits)
+        request = empty_template_request()
+        request["template"] = {"kind":"bundle", "members":members, "selected":"0"}
+        execute_complete(request, {}, limits)
     elif name == "template_ast_nodes":
         require(observed >= 3, "AST target too small")
         source = "{{[" + ",".join("0" for _ in range(observed - 3)) + "]}}"
-        model.validate_literal_template_graph({"a":source}, limits)
+        request = empty_template_request()
+        request["template"] = {"kind":"bundle", "members":[{"name":"a", "source":source}],
+                               "selected":"a"}
+        execute_complete(request, {}, limits)
     elif name == "include_inheritance_depth":
-        import jinja2
         mapping = {f"t{i}":("x" if i == observed - 1 else "{% include targets[" + str(i) + "] %}")
                    for i in range(observed)}
-        environment = model.make_environment(limits, loader=jinja2.DictLoader(mapping))
-        model.render_bounded(environment, environment.get_template("t0"),
-                             {"targets":[f"t{i + 1}" for i in range(observed - 1)], "index":0}, limits)
+        request = empty_template_request()
+        request["template"] = {"kind":"bundle",
+                               "members":[{"name":key, "source":value} for key, value in mapping.items()],
+                               "selected":"t0"}
+        execute_complete(request, {"targets":[f"t{i + 1}" for i in range(observed - 1)]}, limits)
     elif name == "loop_iterations":
         first = observed // 2
-        render("{% for x in range(first) %}{% endfor %}{% for x in range(second) %}{% endfor %}",
-               {"first":first, "second":observed - first}, limits)
+        request = empty_template_request()
+        request["template"]["source"] = "{% for x in range(first) %}{% endfor %}{% for x in range(second) %}{% endfor %}"
+        execute_complete(request, {"first":first, "second":observed - first}, limits)
     elif name == "range_items":
-        render("{{ range(count)|list|length }}", {"count":observed}, limits)
+        request = empty_template_request()
+        request["template"]["source"] = "{{ range(count)|list|length }}"
+        execute_complete(request, {"count":observed}, limits)
     elif name == "macro_template_recursion":
-        render("{% macro r(n) %}{% if n %}{{ r(n-1) }}{% endif %}{% endmacro %}{{ r(count) }}",
-               {"count":observed - 1}, limits)
+        request = empty_template_request()
+        request["template"]["source"] = "{% macro r(n) %}{% if n %}{{ r(n-1) }}{% endif %}{% endmacro %}{{ r(count) }}"
+        execute_complete(request, {"count":observed - 1}, limits)
     elif name == "generation_regions":
-        render("{% generation %}{% endgeneration %}" * observed, {}, limits)
+        request = empty_template_request()
+        request["template"]["source"] = "{% generation %}{% endgeneration %}" * observed
+        execute_complete(request, {}, limits)
     elif name == "rendered_utf8":
         chunk = utf8_text(limits["string_value"])
         repetitions, remainder = divmod(observed, len(chunk.encode()))
-        render("{{ chunk * repetitions }}{{ suffix }}",
-               {"chunk":chunk, "repetitions":repetitions, "suffix":utf8_text(remainder)}, limits)
-    elif name == "result_metadata":
-        result = result_with_metadata_size(observed, limits)
-        Draft202012Validator(read_json("schemas/templarity.render-result.v2.schema.json")).validate(result)
-        model.measure_result_metadata(result, limits)
+        request = empty_template_request()
+        request["template"]["source"] = "{{ chunk * repetitions }}{{ suffix }}"
+        execute_complete(request,
+                         {"chunk":chunk, "repetitions":repetitions,
+                          "suffix":utf8_text(remainder)}, limits)
     elif name == "diagnostic_utf8":
         model.bounded_diagnostic(utf8_text(observed), limits)
     else:
@@ -682,6 +660,16 @@ def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: d
             pipeline_request, context, limits, costs, native_eligible=False, fallback_available=True),
             "DeadlineExpired", "ExpiredDuringOperation")
     add("policy_deadline", "deadline-wins-over-phase-failure", deadline_over_phase_failure)
+    def invalid_timeout(value: Any) -> None:
+        pipeline_request, _context = deadline_pipeline_request()
+        pipeline_request["operation_timeout_ms"] = value
+        expect_failure(lambda: model.execute_operation_model(
+            pipeline_request, b"\xff", limits, {}, native_eligible=False, fallback_available=True),
+            "InvalidRequest", "SemanticViolation")
+    add("policy_deadline", "timeout-negative", lambda: invalid_timeout(-1))
+    add("policy_deadline", "timeout-string", lambda: invalid_timeout("10"))
+    add("policy_deadline", "timeout-null", lambda: invalid_timeout(None))
+    add("policy_deadline", "timeout-boolean", lambda: invalid_timeout(True))
     add("policy_deadline", "cancelled", lambda: expect_failure(lambda: model.deadline_outcome(10,1,cancelled=True), "Cancelled", "HostCancellation"))
 
     def prefix_failure(mutator: Callable[[dict[str, Any], dict[str, int]], bytes], category: str, detail: str, *, cancelled: bool = False) -> None:

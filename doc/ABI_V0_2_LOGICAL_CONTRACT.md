@@ -54,17 +54,19 @@ bounds still apply. `tojson` fails as `TemplateEvaluation/InvalidOperation`
 when its value cannot be represented by the finite JSON policy in Section 4.
 
 Raw limits count source bytes before unescaping. Key, string, template, output,
-span, and diagnostic units are UTF-8 bytes after decoding. Context logical
-size counts each decoded key and string byte and eight bytes for each
-container, number, Boolean, and null. Depth counts the context root as one;
+span, and diagnostic units are UTF-8 bytes after decoding. Depth counts the
+context root as one;
 nodes count every value but not names. All aggregates use unsigned 64-bit
 checked addition before comparison. Exact fit is accepted and one unit over
 fails. Every listed maximum is reachable without first violating another
-listed maximum. Consequently the total-array-item maximum accounts for the
-root and array nodes required by the node maximum, and result metadata has its
-own reachable maximum below the schema's otherwise possible aggregate. The
-qualification constructs the declared `M` and `M + 1` observations directly
-and uses multibyte values for UTF-8-byte units. The complete inventory is
+listed maximum on its complete applicable ingress-to-result or failure path.
+Consequently the total-array-item maximum accounts for the root and array
+nodes required by the node maximum. Derived decoded-context and result-metadata
+aggregates have no separate limit: their component bounds already constrain
+them, and a second derived ceiling would make otherwise valid component
+maxima unreachable. The qualification constructs the declared `M` and
+`M + 1` observations on those complete paths and uses multibyte values for
+UTF-8-byte units. The complete inventory is
 [`bounds.json`](../contracts/t4.5.2/bounds.json).
 
 ## 3. Template and closed loader
@@ -214,8 +216,11 @@ facts are excluded. Equal failures return that failure. Unequal successes,
 errors, or success/error relations fail with the matching comparison detail.
 A matched success reports `ComparedNativeAndPython`.
 
-One absolute monotonic deadline begins at public operation entry. The host
-timeout is 0–600,000 ms; zero is already expired. Validation, selection, backend
+The host timeout's JSON type and 0–600,000 ms range are validated before a
+deadline endpoint is constructed; Boolean, null, string, negative, and
+over-maximum values are request or resource failures, never deadline
+observations. For a valid timeout, one absolute monotonic deadline begins at
+public operation entry; zero is already expired. Validation, selection, backend
 resolution, queueing, any lazy startup, compilation, rendering, IPC, result
 validation, comparison, and publication consume the same interval. Every
 phase observes elapsed time against that same entry-derived endpoint; no
@@ -240,8 +245,9 @@ operation on undefined that raises maps to `UndefinedUse/UndefinedOperation`.
 Template-controlled, syntax, evaluation, continuation, resource, policy,
 deadline, cancellation, and comparison failures remain distinct.
 
-Within one operation the normative stage order is: cancellation or an already
-expired deadline; raw bound; UTF-8/BOM/NUL and JSON lexical gates; schema and
+Within one operation the normative stage order is: cancellation; timeout type
+and range validation; an already expired valid deadline; raw bound;
+UTF-8/BOM/NUL and JSON lexical gates; schema and
 semantic validation; template selection and input bounds; template syntax and
 static unsupported surface; backend resolution; execution resource/template outcome;
 deadline observation; result resource/correlation invariant; comparison.

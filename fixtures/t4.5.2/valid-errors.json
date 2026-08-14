@@ -1,7 +1,7 @@
 [
   {"schema":"templarity.logical-error.v2","operation_id":"error-01","category":"InvalidRequest","detail":"JsonSyntax"},
   {"schema":"templarity.logical-error.v2","operation_id":"error-02","category":"TemplateSelection","detail":"InvalidBundle"},
-  {"schema":"templarity.logical-error.v2","operation_id":"error-03","category":"ResourceLimit","detail":"DecodedContext"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-03","category":"ResourceLimit","detail":"JsonNodes"},
   {"schema":"templarity.logical-error.v2","operation_id":"error-04","category":"UnsupportedEnvironment","detail":"TimeHelperUnavailable"},
   {"schema":"templarity.logical-error.v2","operation_id":"error-05","category":"TemplateSyntax","detail":"InvalidSyntax"},
   {"schema":"templarity.logical-error.v2","operation_id":"error-06","category":"UndefinedUse","detail":"UndefinedOperation"},

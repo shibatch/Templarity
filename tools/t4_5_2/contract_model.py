@@ -19,7 +19,7 @@ BOUND_DETAILS = {
     "raw_context_json":"RawContextJson", "json_depth":"JsonDepth", "json_nodes":"JsonNodes",
     "object_members":"ObjectMembers", "object_members_total":"ObjectMembersTotal",
     "array_items":"ArrayItems", "array_items_total":"ArrayItemsTotal", "object_key":"ObjectKey",
-    "string_value":"StringValue", "number_token":"NumberToken", "decoded_context":"DecodedContext",
+    "string_value":"StringValue", "number_token":"NumberToken",
     "operation_id":"OperationId", "tokenizer_identity":"TokenizerIdentity",
     "continuation_field_name":"ContinuationFieldName", "template_source":"TemplateSource",
     "template_member_name":"TemplateMemberName", "template_members":"TemplateMembers",
@@ -27,7 +27,7 @@ BOUND_DETAILS = {
     "include_inheritance_depth":"IncludeInheritanceDepth", "loop_iterations":"LoopIterations",
     "range_items":"RangeItems", "macro_template_recursion":"MacroTemplateRecursion",
     "generation_regions":"GenerationRegions", "rendered_utf8":"RenderedUtf8",
-    "result_metadata":"ResultMetadata", "diagnostic_utf8":"DiagnosticUtf8",
+    "diagnostic_utf8":"DiagnosticUtf8",
     "operation_timeout":"OperationTimeoutMaximum",
 }
 
@@ -167,7 +167,6 @@ def validate_context(root: dict[str, Any], limits: dict[str, int]) -> int:
             logical = checked_add(logical, 8)
         else:
             fail("InvalidRequest", "SchemaViolation")
-        enforce_bound("decoded_context", logical, limits)
     return logical
 
 
@@ -183,7 +182,18 @@ def project_context(context: dict[str, Any], options: dict[str, Any], limits: di
     return projected
 
 
-def validate_operation(request: dict[str, Any], limits: dict[str, int]) -> None:
+def validate_operation_timeout(request: dict[str, Any], limits: dict[str, int]) -> int:
+    timeout = request.get("operation_timeout_ms")
+    if type(timeout) is not int or timeout < 0:
+        fail("InvalidRequest", "SemanticViolation")
+    enforce_bound("operation_timeout", timeout, limits)
+    return timeout
+
+
+def validate_operation(request: dict[str, Any], limits: dict[str, int],
+                       *, timeout_validated: bool = False) -> None:
+    if not timeout_validated:
+        validate_operation_timeout(request, limits)
     operation_id = request.get("operation_id")
     tokenizer = request.get("tokenization", {}).get("tokenizer_identity")
     if type(operation_id) is not str or not operation_id or "\0" in operation_id:
@@ -195,10 +205,6 @@ def validate_operation(request: dict[str, Any], limits: dict[str, int]) -> None:
     option = request.get("chat_options", {}).get("continue_final_message")
     if type(option) is str:
         enforce_bound("continuation_field_name", len(option.encode()), limits)
-    timeout = request.get("operation_timeout_ms")
-    if type(timeout) is not int or type(timeout) is bool or timeout < 0:
-        fail("InvalidRequest", "SemanticViolation")
-    enforce_bound("operation_timeout", timeout, limits)
 
 
 def select_template(spec: dict[str, Any], limits: dict[str, int]) -> tuple[str, str | None, dict[str, str]]:
@@ -641,7 +647,8 @@ def execute_operation_model(request: dict[str, Any], context_bytes: bytes,
                             cancelled: bool = False) -> tuple[str, str]:
     if cancelled:
         deadline_outcome(request.get("operation_timeout_ms", 0), 0, cancelled=True)
-    deadline = OperationDeadline(request.get("operation_timeout_ms", 0))
+    timeout = validate_operation_timeout(request, limits)
+    deadline = OperationDeadline(timeout)
 
     def phase(name: str, function: Any) -> Any:
         failure: LogicalFailure | None = None
@@ -657,7 +664,7 @@ def execute_operation_model(request: dict[str, Any], context_bytes: bytes,
 
     def validation_phase() -> dict[str, Any]:
         context = strict_decode(context_bytes, limits)
-        validate_operation(request, limits)
+        validate_operation(request, limits, timeout_validated=True)
         return context
 
     context = phase("validation", validation_phase)
@@ -679,8 +686,27 @@ def execute_operation_model(request: dict[str, Any], context_bytes: bytes,
         fallback_available=fallback_available,
     ))
     template = environment.from_string(source) if selected is None else environment.get_template(selected)
-    rendered, _spans = phase("render", lambda: render_bounded(environment, template, projected, limits))
-    phase("result", lambda: measure_result_metadata({"rendered_utf8":rendered}, limits))
+    rendered, spans = phase("render", lambda: render_bounded(environment, template, projected, limits))
+
+    def result_phase() -> None:
+        selection = {"kind":"single"} if selected is None else {"kind":"bundle", "name":selected}
+        result = {
+            "schema":"templarity.render-result.v2",
+            "operation_id":request["operation_id"],
+            "rendered_utf8":rendered,
+            "template_selection":selection,
+            "selected_source_identity":sha256_identity(source.encode()),
+            "backend":backend,
+            "generation_spans":[{"start_byte":start, "end_byte":end} for start, end in spans],
+            "tokenization":{
+                "tokenizer_identity":request["tokenization"]["tokenizer_identity"],
+                "add_special_tokens":request["tokenization"]["add_special_tokens"],
+                "rendered_identity":sha256_identity(rendered.encode()),
+            },
+        }
+        correlate(request, result, limits)
+
+    phase("result", result_phase)
     return backend, rendered
 
 
@@ -717,31 +743,6 @@ def correlate(request: dict[str, Any], result: dict[str, Any], limits: dict[str,
     enforce_bound("generation_regions", len(result.get("generation_spans", [])), limits)
     spans = [(item["start_byte"], item["end_byte"]) for item in result.get("generation_spans", [])]
     validate_spans(rendered, spans)
-    measure_result_metadata(result, limits)
-
-
-def measure_result_metadata(value: dict[str, Any], limits: dict[str, int]) -> int:
-    stack = [value]
-    logical = 0
-    while stack:
-        member = stack.pop()
-        if type(member) is dict:
-            logical = checked_add(logical, 8)
-            for name, child in member.items():
-                logical = checked_add(logical, len(name.encode()))
-                if name != "rendered_utf8":
-                    stack.append(child)
-        elif type(member) is list:
-            logical = checked_add(logical, 8)
-            stack.extend(member)
-        elif type(member) is str:
-            logical = checked_add(logical, len(member.encode()))
-        elif type(member) in {int, bool, type(None)}:
-            logical = checked_add(logical, 8)
-        else:
-            fail("InternalInvariant", "InvariantViolation")
-        enforce_bound("result_metadata", logical, limits)
-    return logical
 
 
 def bounded_diagnostic(value: str, limits: dict[str, int]) -> str:
@@ -752,13 +753,13 @@ def bounded_diagnostic(value: str, limits: dict[str, int]) -> str:
 def operation_prefix(request: dict[str, Any], context_bytes: bytes, limits: dict[str, int],
                      *, native_eligible: bool, fallback_available: bool,
                      cancelled: bool = False) -> str:
-    timeout = request.get("operation_timeout_ms", -1)
     if cancelled:
         deadline_outcome(1, 0, cancelled=True)
+    timeout = validate_operation_timeout(request, limits)
     if timeout == 0:
         deadline_outcome(0, 0)
     context = strict_decode(context_bytes, limits)
-    validate_operation(request, limits)
+    validate_operation(request, limits, timeout_validated=True)
     source, _selected, mapping = select_template(request.get("template"), limits)
     project_context(context, request.get("chat_options", {}), limits)
     environment = make_environment(limits)

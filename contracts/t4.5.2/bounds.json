@@ -8,11 +8,10 @@
     {"name":"object_members","maximum":16384,"unit":"members","scope":"one_object"},
     {"name":"object_members_total","maximum":65536,"unit":"checked_members","scope":"context"},
     {"name":"array_items","maximum":65536,"unit":"items","scope":"one_array"},
-    {"name":"array_items_total","maximum":99998,"unit":"checked_items","scope":"context","measurement":"maximum reachable beneath the 100000-node bound: root object plus at least one array container"},
+    {"name":"array_items_total","maximum":99994,"unit":"checked_items","scope":"complete_template_visible_projection","measurement":"maximum reachable beneath the 100000-node bound: root object, two arrays required by the per-array maximum, tools and documents values, and the wrapper-owned generation-prompt value consume six nodes"},
     {"name":"object_key","maximum":1024,"unit":"decoded_utf8_bytes","scope":"one_key"},
     {"name":"string_value","maximum":262144,"unit":"decoded_utf8_bytes","scope":"one_string"},
     {"name":"number_token","maximum":768,"unit":"raw_ascii_bytes","scope":"one_number"},
-    {"name":"decoded_context","maximum":2097152,"unit":"logical_bytes","scope":"complete_template_visible_projection","measurement":"decoded key and string UTF-8 bytes plus 8 bytes for each container, number, boolean, and null; includes wrapper-owned injected values"},
     {"name":"operation_id","maximum":256,"unit":"decoded_utf8_bytes","scope":"operation"},
     {"name":"tokenizer_identity","maximum":512,"unit":"decoded_utf8_bytes","scope":"operation_and_result"},
     {"name":"continuation_field_name","maximum":1024,"unit":"decoded_utf8_bytes","scope":"operation"},
@@ -27,7 +26,6 @@
     {"name":"macro_template_recursion","maximum":128,"unit":"active_calls","scope":"render"},
     {"name":"generation_regions","maximum":8192,"unit":"emitted_regions","scope":"result"},
     {"name":"rendered_utf8","maximum":8388608,"unit":"utf8_bytes","scope":"result"},
-    {"name":"result_metadata","maximum":262144,"unit":"logical_bytes","scope":"result","measurement":"member names and string bytes plus 8 bytes for every container, integer, boolean, and null; rendered bytes excluded"},
     {"name":"diagnostic_utf8","maximum":4096,"unit":"utf8_bytes","scope":"failure"},
     {"name":"operation_timeout","maximum":600000,"unit":"milliseconds","scope":"operation","measurement":"one non-resetting monotonic interval beginning at public entry"}
   ]

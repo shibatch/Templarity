@@ -13,15 +13,15 @@
         "environment": 24,
         "projection_continuation": 18,
         "render": 15,
-        "policy_deadline": 18,
+        "policy_deadline": 22,
         "precedence": 9,
-        "bounds": 56,
+        "bounds": 52,
         "correlation": 13,
         "evidence": 7,
         "mutations": 8
       },
-      "executed_case_identity": "sha256:6a99290fbde5b35526248f6edf75975770dbd99a7c854c4060ae49810073d9a7",
-      "bound_count": 28,
+      "executed_case_identity": "sha256:170067719de51c52551d71c4ced7a51e4f4b3b0ea3d3f610004380fad6aab568",
+      "bound_count": 26,
       "error_category_count": 16,
       "generation_span_unit": "half-open UTF-8 bytes",
       "time_helper": "excluded with static TimeHelperUnavailable",
@@ -29,7 +29,7 @@
       "environment_spec_identity": "sha256:a75ebbb4ea7280e8304c299e013acf99e4a5d92c5abb3eb4bbd835655ce3cc18",
       "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
       "retained_t4_5_1_authenticated": true,
-      "observation_identity": "sha256:ed1e55fc43c58063164a5eec42d5bb97d4abad7fe7db4f5e6880b93d066bbb16"
+      "observation_identity": "sha256:3db953e20ec8b7492e64d3ecf3d707b564dd08aa039c1d64596c60161b81c8ff"
     },
     "reproducibility": {
       "schema": "templarity.t4.5.2-qualification-report.v2",
@@ -48,7 +48,7 @@
         "evidence": 1
       },
       "executed_case_identity": "sha256:e4687a0596c042d3415139a39875f1659da714ed4de1af7f180968153070db67",
-      "bound_count": 28,
+      "bound_count": 26,
       "error_category_count": 16,
       "generation_span_unit": "half-open UTF-8 bytes",
       "time_helper": "excluded with static TimeHelperUnavailable",
@@ -56,7 +56,7 @@
       "environment_spec_identity": "sha256:a75ebbb4ea7280e8304c299e013acf99e4a5d92c5abb3eb4bbd835655ce3cc18",
       "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
       "retained_t4_5_1_authenticated": true,
-      "observation_identity": "sha256:0babbaaffc54f24605fcb3e32d7302d5123403a2ba3e882fad48554a26f3e71d"
+      "observation_identity": "sha256:81dc8172bcb0d8ab430368717720b89079570468c665b1087783b0baf840f13d"
     }
   }
 }
