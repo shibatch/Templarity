@@ -26,9 +26,11 @@ classified the implementation as unreleased ABI v0.1 rather than a formal
 stable ABI v1. There is no ABI v0.1 compatibility obligation. T4.5.1
 established that the planned production fallback can use a thin
 Templarity-owned Jinja2 environment without Transformers. T4.5.2 froze and
-qualified the generic logical contract. T4.5.3, definition of the new public
-ABI v0.2 over that contract, is the current next target; the approved ABI v0.2
-architecture is
+qualified the generic logical contract. T4.5.3 froze the definition-only new
+public C ABI v0.2 over that contract with numeric API/ABI identities 2, three
+opaque objects, and nine versioned functions. T4.5.4, production
+Jinja2/MarkupSafe-only fallback worker and private process integration, is the
+current next target; the approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -726,8 +728,9 @@ decision, but semantic input validation is required on every platform.
 
 ## 11. Render result and tokenization contract
 
-The exact v1 schema below is retained ABI v0.1 evidence. ABI v0.2 defines a new
-versioned result/correlation contract while preserving the responsibility
+The exact v1 schema below is retained ABI v0.1 evidence. T4.5.3 defines the new
+versioned ABI v0.2 result/correlation boundary in
+[`ABI_V0_2_C_CONTRACT.md`](ABI_V0_2_C_CONTRACT.md) while preserving the responsibility
 boundary: Templarity publishes rendered UTF-8 and correlation facts, and the
 host tokenizes that exact text with its exact tokenizer and
 `add_special_tokens=false`.
@@ -793,9 +796,10 @@ and compares final IDs with the pinned reference environment.
 ## 12. Error model
 
 The exact categories and numeric maps below belong to the retained ABI v0.1
-contract. ABI v0.2 must define a complete replacement error contract before
-implementation; it must not silently inherit numeric values merely for
-compatibility.
+contract. T4.5.3 defines the complete replacement ABI v0.2 logical and
+invocation error mapping in
+[`ABI_V0_2_C_CONTRACT.md`](ABI_V0_2_C_CONTRACT.md), without inheriting v0.1
+numeric values merely for compatibility.
 
 Expected failures are structured and stable. T0.3 freezes their exact numeric
 status/detail mapping in
@@ -1806,7 +1810,7 @@ Planning estimate: three to four focused implementation sessions.
 
 ### Phase T4.5: ABI v0.2 and managed Jinja fallback
 
-Current phase. T4.5.1 and T4.5.2 are complete and T4.5.3 is current. Replace the
+Current phase. T4.5.1 through T4.5.3 are complete and T4.5.4 is current. Replace the
 pre-release ABI v0.1 candidate without preserving binary compatibility. The
 complete project-owner direction is
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
@@ -1829,10 +1833,13 @@ production behavior.
    14-case positive-only reproducibility qualification, and
    authenticated artifact family are described in
    [`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md).
-3. **Current (T4.5.3):** define a new ABI v0.2 over that contract. Preserve a Python-free native-only
-   path, but do not preserve ABI v0.1 symbols, structures, worker discovery,
-   package compatibility, or SONAME merely for compatibility.
-4. Implement the production fallback with Jinja2, MarkupSafe, and a
+3. **Complete (T4.5.3):** froze the definition-only C ABI v0.2 over that
+   contract with numeric API/ABI identities 2, three opaque owning objects,
+   nine versioned symbols, exact request/result/failure mappings, and qualified
+   ownership, cancellation, close/drain, and publication rules. The
+   contract-local candidate header is neither installed nor implemented; see
+   [`ABI_V0_2_C_CONTRACT.md`](ABI_V0_2_C_CONTRACT.md).
+4. **Current (T4.5.4):** implement the production fallback with Jinja2, MarkupSafe, and a
    Templarity-owned worker module in a separate process. Keep Transformers as
    a development/reference oracle; T4.5.1 found no semantic gap requiring it
    in production.
@@ -1940,6 +1947,10 @@ being absorbed into these estimates.
   machine-wide daemon is part of the design.
 - ABI v0.2 accepts a bounded generic Jinja template/bundle and ordered
   JSON-compatible context, not a fixed model-specific message structure.
+- ABI v0.2 uses independent numeric API and ABI identities 2. Its
+  definition-only public surface has exactly three opaque owning objects and
+  nine `templarity_v0_2_` functions. T4.5.3 does not decide package/archive
+  names, SONAME, SOVERSION, or a stable-ABI promise.
 - Native admission/provenance governs native support evidence and dispatch;
   fallback does not perform runtime copyright, license, attribution, or
   provenance checks on a host-authorized template.
@@ -1968,8 +1979,10 @@ being absorbed into these estimates.
   envelope object order is not semantically observable.
 - Template-visible v1 numbers are signed 64-bit canonical integers. Floating
   point, exponent, negative-zero, NaN, and infinite values are rejected.
-- Compatibility profile and fallback policy remain typed outer-call fields;
-  caller capability bits or names never authorize rendering.
+- In historical ABI v0.1, compatibility profile and fallback policy remain
+  typed outer-call fields; caller capability bits or names never authorize
+  rendering. The ABI v0.2 request carries fallback policy directly and exposes
+  no profile or capability field.
 - Render-input normalizer identity is an explicit profile/name/version plus
   exact semantic-contract digest; empty string never represents none.
 - Logical hard maxima, exact-fit/one-over behavior, and host-versus-renderer
@@ -1983,8 +1996,9 @@ being absorbed into these estimates.
 
 ## 18. Open decisions
 
-- ABI v0.2 exact numeric API/ABI values, package/archive names, and
-  SONAME/SOVERSION; no ABI v0.1 value is reserved for them.
+- ABI v0.2 package/archive names and SONAME/SOVERSION. Its numeric API and ABI
+  identities are independently frozen as 2; no ABI v0.1 package or shared-
+  library identity is reserved for the new implementation.
 - The initial qualified CPython minor/platform matrix, broad behaviorally
   qualified Jinja2/MarkupSafe ranges, wheel acquisition/bundling policy per
   installer, and Windows

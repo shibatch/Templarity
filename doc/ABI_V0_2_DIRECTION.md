@@ -9,9 +9,14 @@ and T4 qualification artifacts remain unchanged historical ABI v0.1 candidate
 evidence until ABI v0.2 is implemented. They are not a formally released or
 compatibility-supported ABI v1.
 
-T4.5.2 has frozen the implementation-independent logical contract in
-[`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md). T4.5.3, the
-public ABI definition over that contract, is the current next target. There is no
+T4.5.2 froze the implementation-independent logical contract in
+[`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md). T4.5.3 froze
+the definition-only public C boundary in
+[`ABI_V0_2_C_CONTRACT.md`](ABI_V0_2_C_CONTRACT.md): numeric API and ABI
+identities 2, three opaque objects, and nine versioned functions. No production
+library implements those declarations yet. T4.5.4, the production
+Jinja2/MarkupSafe-only fallback worker and private process integration, is the
+current next target. There is no
 requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.

@@ -1,0 +1,40 @@
+{
+  "schema": "templarity.abi-v0.2-c-qualification-inventory.v1",
+  "categories": {
+    "identity": ["api-numeric", "abi-numeric", "numeric-basis", "definition-only", "versioned-prefix"],
+    "types": ["opaque-renderer", "opaque-result", "opaque-logical-failure", "byte-view", "sha256", "optional-byte-view", "template-member", "template-member-view", "renderer-config", "render-request", "generation-span", "generation-span-view", "result-info", "logical-failure-info"],
+    "enums": ["boolean", "optional-view-state", "template-kind", "nullable-boolean", "continuation-kind", "optional-boolean", "fallback-policy", "backend", "failure-operation-id-state", "invocation-status", "logical-category", "logical-detail"],
+    "symbols": ["renderer-create", "renderer-render", "renderer-cancel", "renderer-close", "renderer-release", "result-get-info", "result-release", "logical-failure-get-info", "logical-failure-release"],
+    "views": ["null-zero-byte-view", "null-nonzero-byte-view", "non-null-empty-byte-view", "invalid-utf8", "embedded-nul", "null-zero-array-view", "null-nonzero-array-view", "borrowed-input-lifetime"],
+    "configuration": ["absent-native-only", "absent-nonempty", "present-root", "present-empty", "present-invalid-text", "present-over-limit"],
+    "request": ["single-empty-source", "single-rejects-bundle", "bundle-ordered-selection", "bundle-duplicate-name", "bundle-empty-name", "bundle-missing-selection", "context-is-raw-json-view", "generation-prompt-four-states", "continuation-five-states", "continuation-field-requirement", "tracking-three-states", "add-special-tokens-two-states", "fallback-three-policies", "timeout-zero", "timeout-maximum", "timeout-over-maximum", "operation-id-required", "tokenizer-identity-required", "no-json-envelope"],
+    "entry_model": ["operation-id-exact", "operation-id-over", "operation-id-empty", "operation-id-invalid-utf8", "operation-id-nul-over", "operation-id-invalid-utf8-over", "json-before-invalid-operation-id", "duplicate-before-invalid-operation-id", "nan-before-invalid-operation-id", "exponent-before-invalid-operation-id", "negative-zero-before-invalid-operation-id", "operation-id-before-selection", "context-empty-null-view", "context-empty-nonnull-view", "operation-id-invalid-view-shape"],
+    "utf8_limits": ["operation-id", "tokenizer-identity", "continuation-field-name", "template-source", "template-member-name", "context-json", "managed-fallback-root", "rendered-utf8", "diagnostic-utf8"],
+    "bounds": ["raw_context_json", "json_depth", "json_nodes", "object_members", "object_members_total", "array_items", "array_items_total", "object_key", "string_value", "number_token", "operation_id", "tokenizer_identity", "continuation_field_name", "template_source", "template_member_name", "template_members", "template_sources_total", "template_ast_nodes", "include_inheritance_depth", "loop_iterations", "range_items", "macro_template_recursion", "generation_regions", "rendered_utf8", "diagnostic_utf8", "operation_timeout"],
+    "publication": ["success-all-or-nothing", "logical-failure-all-or-nothing", "invocation-failure-publishes-neither", "result-owns-views", "failure-owns-views", "result-correlation", "source-sha256-width", "rendered-sha256-width", "span-width-and-unit", "diagnostic-bound-and-truncation", "getters-zero-before-publication", "allocation-failure"],
+    "lifecycle": ["create-open", "concurrent-render", "active-id-unique", "cancel-active", "cancel-unknown", "cancel-completion-race", "deadline-entry", "cancel-precedence", "close-drains", "close-rejects-render", "concurrent-close-joins", "closed-idempotent", "release-null", "release-close-drain", "immutable-read-concurrency", "no-retry"],
+    "closure": ["standalone-c11", "standalone-cpp17", "shared-build-annotations", "shared-use-annotations", "native-only-standard-headers", "no-python-link", "no-v0.1-worker-objects", "no-message-envelope", "no-registry-profile-processor-media-capability", "no-worker-selection-authority", "no-public-limit-copy", "removed-aggregates-absent", "no-callbacks"],
+    "evidence": ["aggregate-identity", "artifact-inventory", "retained-root-bytes", "retained-root-identity", "retained-root-artifacts", "manifest-path-order", "artifact-mutation", "retained-root-mutation", "mapping-mutation", "manifest-identity-mutation"]
+  },
+  "reproducibility_cases": [
+    "identity/api-numeric",
+    "identity/abi-numeric",
+    "types/render-request",
+    "enums/logical-detail",
+    "symbols/renderer-render",
+    "views/null-zero-byte-view",
+    "configuration/absent-native-only",
+    "request/bundle-ordered-selection",
+    "request/generation-prompt-four-states",
+    "utf8_limits/template-source",
+    "bounds/rendered_utf8",
+    "publication/result-correlation",
+    "lifecycle/cancel-active",
+    "lifecycle/close-drains",
+    "closure/standalone-c11",
+    "closure/standalone-cpp17",
+    "closure/native-only-standard-headers",
+    "evidence/aggregate-identity",
+    "evidence/retained-root-identity"
+  ]
+}

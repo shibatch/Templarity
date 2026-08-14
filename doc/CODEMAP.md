@@ -43,6 +43,15 @@ closed environment and error vocabularies, bounds, v2 schemas, fixtures,
 expected report, complete verifier, and retained T4.5.1 evidence root are
 authenticated by `contracts/t4.5.2/contract-manifest.json`.
 
+`contracts/t4.5.3/templarity_v0_2_candidate.h` is a contract-local,
+definition-only public ABI v0.2 candidate and is not installed or implemented.
+`qualification/t4.5.3/probes/c11.c`, `probes/cpp17.cpp`, and `verify.py` are
+development-only compile and contract-model checks for every new declaration,
+mapping, ownership/lifetime rule, lifecycle state, and retained T4.5.2 root.
+The normative document and machine inventories are authenticated by
+`contracts/t4.5.3/contract-manifest.json`; no production module or CMake target
+was added.
+
 `tools/t4_5_1` and `qualification/t4.5.1/verify.py` are development-only
 compatibility-investigation tooling, not production modules or members of the
 historical worker package. They compare the pinned Transformers reference with

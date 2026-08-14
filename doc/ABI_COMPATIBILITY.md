@@ -12,8 +12,9 @@ The public declaration and observable candidate behavior in
 reclassification. Consumers of the current source should start with the
 [implemented C API guide](C_API.md); the
 [external Doxygen reference](C_API_REFERENCE.dox) documents every declaration
-without modifying the header. Templarity 0.2 and ABI v0.2 are the next target;
-the approved architecture is recorded in
+without modifying the header. T4.5.3 separately froze the definition-only
+[ABI v0.2 public C contract](ABI_V0_2_C_CONTRACT.md); its contract-local header
+is not installed or implemented. The broader architecture is recorded in
 [ABI v0.2 and managed Jinja fallback](ABI_V0_2_DIRECTION.md).
 
 ## Version identities
@@ -29,6 +30,13 @@ version are independent. The historical ABI v0.1 candidate has:
 
 The worker and development packages remain independently versioned at `0.1.0`.
 
+The definition-only ABI v0.2 contract independently sets
+`TEMPLARITY_V0_2_API_VERSION == 2` and
+`TEMPLARITY_V0_2_ABI_VERSION == 2`, with exactly nine
+`templarity_v0_2_` declarations. Those numbers mean the second public API and
+binary-layout generation; they do not decide a package version, SONAME,
+SOVERSION, or stable-ABI promise.
+
 ## Compatibility policy
 
 There is no compatibility obligation from ABI v0.1 to ABI v0.2. The next ABI
@@ -36,14 +44,18 @@ may replace the current functions, structures, values, worker boundary,
 package-version behavior, and SONAME/SOVERSION. It must use new versioned
 contracts rather than editing the retained T0.2/T0.3 artifacts in place.
 Formal stable ABI and future-version compatibility policy will be decided only
-after ABI v0.2 is implemented and qualified.
+after ABI v0.2 is implemented and qualified. The definition-only T4.5.3
+contract therefore creates an implementation target, not a compatibility
+promise for a shipped library.
 
 ## API revision policy
 
 A documentation clarification that changes no public declaration or
 externally observable meaning does not change the candidate's numeric values.
-This rule does not promote those values to a stable release. ABI v0.2 will
-define its own consumer-detectable API/ABI revisions and extension policy.
+This rule does not promote those values to a stable release. ABI v0.2 has its
+own consumer-detectable numeric API/ABI identities and exact-size T4.5.3
+structure rule; no forward-compatible extension tail is accepted by this
+definition.
 
 Native package version, API version, and ABI version are independent and need
 not advance together or have equal numeric values. The worker, compatibility
