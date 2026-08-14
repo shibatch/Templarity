@@ -4,12 +4,12 @@
   "categories": {
     "InvalidRequest":["InvalidUtf8","BomNotPermitted","EmbeddedNul","JsonSyntax","DuplicateMember","InvalidNumber","SchemaViolation","SemanticViolation"],
     "TemplateSelection":["InvalidBundle","DuplicateTemplateName","SelectedMemberMissing"],
-    "ResourceLimit":["CheckedOverflow","RawContextJson","JsonDepth","JsonNodes","ObjectMembers","ObjectMembersTotal","ArrayItems","ArrayItemsTotal","ObjectKey","StringValue","NumberToken","DecodedContext","TemplateSource","TemplateMemberName","TemplateMembers","TemplateSourcesTotal","TemplateAstNodes","IncludeInheritanceDepth","IncludeCycle","LoopIterations","RangeItems","MacroTemplateRecursion","GenerationRegions","RenderedUtf8","ResultMetadata","DiagnosticUtf8","OperationTimeoutMaximum"],
-    "UnsupportedEnvironment":["UnsupportedGlobal","UnsupportedFilter","UnsupportedTest","UnsupportedExtension","RandomUnavailable","LipsumUnavailable","TimeAuthorityRequired","InvalidTimeAuthority","TimeFormatUnsupported","UnsafeAccess"],
+    "ResourceLimit":["CheckedOverflow","RawContextJson","JsonDepth","JsonNodes","ObjectMembers","ObjectMembersTotal","ArrayItems","ArrayItemsTotal","ObjectKey","StringValue","NumberToken","DecodedContext","OperationId","TokenizerIdentity","ContinuationFieldName","TemplateSource","TemplateMemberName","TemplateMembers","TemplateSourcesTotal","TemplateAstNodes","IncludeInheritanceDepth","IncludeCycle","LoopIterations","RangeItems","MacroTemplateRecursion","GenerationRegions","RenderedUtf8","ResultMetadata","DiagnosticUtf8","OperationTimeoutMaximum"],
+    "UnsupportedEnvironment":["UnsupportedGlobal","UnsupportedFilter","UnsupportedTest","UnsupportedExtension","RandomUnavailable","LipsumUnavailable","TimeHelperUnavailable","UnsafeAccess"],
     "TemplateSyntax":["InvalidSyntax"],
     "UndefinedUse":["UndefinedOperation"],
     "TemplateControlled":["RaisedByTemplate"],
-    "TemplateEvaluation":["InvalidOperation","NonFiniteResult"],
+    "TemplateEvaluation":["InvalidOperation"],
     "ContinuationFailure":["ConflictWithGenerationPrompt","ConflictWithGenerationTracking","FinalMessageMissing","SelectedFieldMissing","SelectedFieldNotReferenced","StructuredTextMissing","FinalValueNotRendered"],
     "DeadlineExpired":["AlreadyExpired","ExpiredDuringOperation","ExactBoundary"],
     "Cancelled":["HostCancellation"],
@@ -19,6 +19,6 @@
     "ComparisonMismatch":["SuccessMismatch","ErrorMismatch","SuccessErrorMismatch"],
     "InternalInvariant":["InvariantViolation"]
   },
-  "precedence": ["Cancelled","DeadlineExpired","InvalidRequest","TemplateSelection","ResourceLimit.input","UnsupportedEnvironment.static","TemplateSyntax","NativeIneligible_or_fallback_resolution","ResourceLimit.execution","TemplateControlled_or_UndefinedUse_or_TemplateEvaluation_or_ContinuationFailure","DeadlineExpired.observed_at_boundary","ResourceLimit.result","InternalInvariant","ComparisonMismatch"],
+  "precedence": ["Cancelled","DeadlineExpired","InvalidRequest","TemplateSelection","ResourceLimit.input","TemplateSyntax","UnsupportedEnvironment.static","NativeIneligible_or_fallback_resolution","ResourceLimit.execution","TemplateControlled_or_UndefinedUse_or_TemplateEvaluation_or_ContinuationFailure","DeadlineExpired.observed_at_boundary","ResourceLimit.result","InternalInvariant","ComparisonMismatch"],
   "publication": "failure contains category, detail, operation_id, and optional bounded diagnostic; it contains no rendered bytes, spans, or tokenization result"
 }

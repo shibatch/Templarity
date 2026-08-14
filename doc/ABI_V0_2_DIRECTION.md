@@ -86,12 +86,13 @@ data rather than separately frozen C structure fields.
 JSON-compatible value domain, plus the documented Templarity chat-template
 environment. It does not mean arbitrary Python objects, caller-supplied Python
 callbacks, arbitrary Jinja plugins, model or tokenizer loading, tokenization,
-or inference. The initial environment is intended to include standard Jinja
-filters and tests, loop controls, JSON rendering, template-controlled errors,
-explicit time input or a documented time helper, generation tracking,
-generation-prompt behavior, final-message continuation, and named-template
-selection. The exact environment and observable errors must be qualified
-before ABI v0.2 is frozen.
+or inference. The frozen logical environment includes standard Jinja filters
+and tests, loop controls, JSON rendering, template-controlled errors,
+generation tracking, generation-prompt behavior, final-message continuation,
+and named-template selection. It exposes no time helper; dates and times may
+be supplied only as ordinary bounded context data without Templarity assigning
+calendar or clock semantics. The exact environment and observable errors are
+qualified by T4.5.2.
 
 The production result remains rendered UTF-8 plus the host-tokenization and
 correlation facts needed by the caller. Host tokenization uses the host-owned

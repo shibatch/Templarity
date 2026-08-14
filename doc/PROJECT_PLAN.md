@@ -1822,9 +1822,11 @@ production behavior.
    [`T4_5_1_JINJA_COMPATIBILITY.md`](T4_5_1_JINJA_COMPATIBILITY.md).
 2. **Complete (T4.5.2):** froze the generic bounded UTF-8 Jinja
    template/bundle and ordered JSON-compatible context contract, including
-   strict numbers, a closed environment, UTF-8 generation spans, explicit UTC
-   time authority, excluded ambient RNG helpers, bounds, errors, policy,
-   deadline, result, and correlation semantics. The 175-case qualification and
+   strict input numbers, qualified standard Jinja expression semantics, a
+   closed environment without a time helper, UTF-8 generation spans, excluded
+   ambient RNG helpers, bounds, errors, policy, deadline, result, and
+   correlation semantics. The execution-backed 236-case full qualification,
+   14-case positive-only reproducibility qualification, and
    authenticated artifact family are described in
    [`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md).
 3. **Current (T4.5.3):** define a new ABI v0.2 over that contract. Preserve a Python-free native-only

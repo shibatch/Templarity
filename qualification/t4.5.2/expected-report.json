@@ -1,28 +1,62 @@
 {
-  "schema": "templarity.t4.5.2-qualification-report.v1",
-  "result": "pass",
-  "case_count": 175,
-  "category_counts": {
-    "strict_json": 26,
-    "value_states": 8,
-    "template_loader": 14,
-    "environment": 19,
-    "chat_wrapper": 20,
-    "generation_spans": 10,
-    "time_rng": 9,
-    "policy_deadline": 15,
-    "errors_precedence": 9,
-    "bounds": 25,
-    "correlation": 15,
-    "evidence": 5
-  },
-  "bound_count": 25,
-  "error_category_count": 16,
-  "generation_span_unit": "half-open UTF-8 bytes",
-  "time_authority": "host-owned UTC second",
-  "nondeterministic_helpers": "random and lipsum excluded",
-  "environment_inventory_identity": "sha256:aca3a44b77a1feb29bd48bf989d9e1f2c5b61db28dbc845d6caf27055432606b",
-  "retained_t4_5_1_authenticated": true,
-  "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
-  "observation_identity": "sha256:d66a45c94b15c7962a716a4704da0d125cfc65cde8b20b3a2aef42fef42b605b"
+  "schema": "templarity.t4.5.2-expected-reports.v2",
+  "reports": {
+    "full": {
+      "schema": "templarity.t4.5.2-qualification-report.v2",
+      "mode": "full",
+      "result": "pass",
+      "case_count": 236,
+      "category_counts": {
+        "strict_json": 23,
+        "schemas": 36,
+        "template_loader": 13,
+        "environment": 24,
+        "projection_continuation": 18,
+        "render": 15,
+        "policy_deadline": 14,
+        "precedence": 9,
+        "bounds": 56,
+        "correlation": 13,
+        "evidence": 7,
+        "mutations": 8
+      },
+      "executed_case_identity": "sha256:a9f2e4821dcea2a2ce8e066157cf93b39f0f445086a7b912307d1c85053a2bb5",
+      "bound_count": 28,
+      "error_category_count": 16,
+      "generation_span_unit": "half-open UTF-8 bytes",
+      "time_helper": "excluded with static TimeHelperUnavailable",
+      "nondeterministic_helpers": "random and lipsum excluded",
+      "environment_spec_identity": "sha256:a75ebbb4ea7280e8304c299e013acf99e4a5d92c5abb3eb4bbd835655ce3cc18",
+      "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
+      "retained_t4_5_1_authenticated": true,
+      "observation_identity": "sha256:1161f3ff9f69bf4475d4e54ec9af78a26463f197ddb89c26f681b6dcf4c3f51e"
+    },
+    "reproducibility": {
+      "schema": "templarity.t4.5.2-qualification-report.v2",
+      "mode": "reproducibility",
+      "result": "pass",
+      "case_count": 14,
+      "category_counts": {
+        "strict_json": 2,
+        "schemas": 2,
+        "template_loader": 1,
+        "environment": 2,
+        "projection_continuation": 1,
+        "render": 3,
+        "policy_deadline": 1,
+        "correlation": 1,
+        "evidence": 1
+      },
+      "executed_case_identity": "sha256:e4687a0596c042d3415139a39875f1659da714ed4de1af7f180968153070db67",
+      "bound_count": 28,
+      "error_category_count": 16,
+      "generation_span_unit": "half-open UTF-8 bytes",
+      "time_helper": "excluded with static TimeHelperUnavailable",
+      "nondeterministic_helpers": "random and lipsum excluded",
+      "environment_spec_identity": "sha256:a75ebbb4ea7280e8304c299e013acf99e4a5d92c5abb3eb4bbd835655ce3cc18",
+      "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
+      "retained_t4_5_1_authenticated": true,
+      "observation_identity": "sha256:0babbaaffc54f24605fcb3e32d7302d5123403a2ba3e882fad48554a26f3e71d"
+    }
+  }
 }

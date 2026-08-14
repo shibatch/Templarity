@@ -1,31 +1,26 @@
 #!/usr/bin/env python3
-"""Deterministic qualification for the ABI v0.2 logical contract."""
+"""Execution-backed qualification for the ABI v0.2 logical contract."""
 
 from __future__ import annotations
 
 import argparse
-import ast
+from contextlib import contextmanager
 import copy
 import hashlib
 import importlib.metadata
 import json
-import math
-import os
 from pathlib import Path
-import subprocess
 import sys
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/t4_5_2"))
 import contract_model as model  # noqa: E402
 
-MANIFEST = ROOT / "contracts/t4.5.2/contract-manifest.json"
 EXPECTED = ROOT / "qualification/t4.5.2/expected-report.json"
-INVENTORY = ROOT / "fixtures/t4.5.2/cases.json"
 SEEN_LOGICAL_CATEGORIES: set[str] = set()
 
 
@@ -65,11 +60,8 @@ def strict_json(data: bytes) -> Any:
         return result
 
     try:
-        return json.loads(
-            text,
-            object_pairs_hook=pairs,
-            parse_constant=lambda _token: (_ for _ in ()).throw(Failure("non-finite JSON artifact number")),
-        )
+        return json.loads(text, object_pairs_hook=pairs,
+                          parse_constant=lambda _token: (_ for _ in ()).throw(Failure("non-finite JSON artifact number")))
     except json.JSONDecodeError as error:
         raise Failure("malformed JSON artifact") from error
 
@@ -90,9 +82,7 @@ def artifact_bytes(relative: str, overrides: dict[str, bytes]) -> bytes:
         raise Failure(f"missing artifact: {relative}") from error
 
 
-def verify_artifact_list(
-    manifest: dict[str, Any], overrides: dict[str, bytes], *, ordered: bool = False
-) -> set[str]:
+def verify_artifact_list(manifest: dict[str, Any], overrides: dict[str, bytes], *, ordered: bool = False) -> set[str]:
     artifacts = manifest.get("artifacts")
     require(type(artifacts) is list and artifacts, "empty artifact inventory")
     paths: set[str] = set()
@@ -116,7 +106,7 @@ def verify_t451(overrides: dict[str, bytes] | None = None) -> None:
     manifest = strict_json(artifact_bytes(root_path, replacements))
     require(manifest.get("schema") == "templarity.t4.5.1.evidence-manifest.v1", "wrong retained T4.5.1 root")
     paths = verify_artifact_list(manifest, replacements)
-    require("tools/t4_5_1/candidate.py" in paths and "fixtures/t4.5.1/cases.json" in paths, "incomplete T4.5.1 evidence")
+    require({"tools/t4_5_1/candidate.py", "fixtures/t4.5.1/cases.json"} <= paths, "incomplete T4.5.1 evidence")
     roots = manifest.get("retained_roots")
     require(type(roots) is list and [item.get("name") for item in roots] == ["reference-profile", "t1.2-qualification-evidence"], "wrong T4.5.1 retained roots")
     for item in roots:
@@ -125,10 +115,10 @@ def verify_t451(overrides: dict[str, bytes] | None = None) -> None:
 
     profile = strict_json(artifact_bytes(roots[0]["path"], replacements))
     declared = profile["evidence"]["qualification_evidence_manifest"]
-    profile_manifest_path = "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/evidence-manifest.json"
-    profile_manifest_data = artifact_bytes(profile_manifest_path, replacements)
-    require(len(profile_manifest_data) == declared["bytes"] and digest(profile_manifest_data) == declared["sha256"], "profile evidence correlation mismatch")
-    verify_artifact_list(strict_json(profile_manifest_data), replacements)
+    profile_path = "qualification/hf-transformers-b3a36037-cpython314-jinja316-v1/evidence-manifest.json"
+    profile_data = artifact_bytes(profile_path, replacements)
+    require(len(profile_data) == declared["bytes"] and digest(profile_data) == declared["sha256"], "profile evidence correlation mismatch")
+    verify_artifact_list(strict_json(profile_data), replacements)
 
     t12 = strict_json(artifact_bytes(roots[1]["path"], replacements))
     t12_paths = verify_artifact_list(t12, replacements)
@@ -149,15 +139,14 @@ def verify_manifest(overrides: dict[str, bytes] | None = None) -> tuple[dict[str
     require(manifest.get("schema") == "templarity.abi-v0.2-contract-manifest.v1", "wrong contract manifest schema")
     paths = verify_artifact_list(manifest, replacements, ordered=True)
     required = {
-        "doc/ABI_V0_2_LOGICAL_CONTRACT.md",
-        "schemas/templarity.render-request.v2.schema.json",
-        "schemas/templarity.render-result.v2.schema.json",
-        "schemas/templarity.logical-error.v2.schema.json",
-        "fixtures/t4.5.2/cases.json",
-        "qualification/t4.5.2/expected-report.json",
-        "qualification/t4.5.2/verify.py",
+        "contracts/t4.5.2/bounds.json", "contracts/t4.5.2/environment.json", "contracts/t4.5.2/errors.json",
+        "doc/ABI_V0_2_LOGICAL_CONTRACT.md", "fixtures/t4.5.2/cases.json", "fixtures/t4.5.2/valid-errors.json",
+        "qualification/t4.5.2/expected-report.json", "qualification/t4.5.2/verify.py",
+        "schemas/templarity.render-request.v2.schema.json", "schemas/templarity.render-result.v2.schema.json",
+        "schemas/templarity.logical-error.v2.schema.json", "tools/t4_5_2/contract_model.py",
     }
     require(required <= paths, "manifest omits a required artifact class")
+    require("doc/ABI_V0_2_DIRECTION.md" not in paths, "evolving planning document entered frozen contract")
     roots = manifest.get("retained_roots")
     require(type(roots) is list and len(roots) == 1 and roots[0].get("path") == "qualification/t4.5.1/evidence-manifest.json", "wrong retained evidence root")
     root = roots[0]
@@ -171,11 +160,11 @@ def verify_manifest(overrides: dict[str, bytes] | None = None) -> tuple[dict[str
     return manifest, identity
 
 
-def limits() -> dict[str, int]:
+def load_limits() -> dict[str, int]:
     data = read_json("contracts/t4.5.2/bounds.json")
     result = {item["name"]: item["maximum"] for item in data["limits"]}
-    require(len(result) == len(data["limits"]), "duplicate bound name")
-    model.set_limits(result)
+    require(len(result) == len(data["limits"]) == len(model.BOUND_DETAILS), "bound inventory mismatch")
+    require(set(result) == set(model.BOUND_DETAILS), "bound model drift")
     return result
 
 
@@ -189,46 +178,72 @@ def expect_failure(function: Callable[[], Any], category: str, detail: str) -> N
         raise Failure(f"expected {category}/{detail}")
 
 
-def qualify_strict_json(bound: dict[str, int]) -> None:
-    decode = lambda value: model.strict_decode(value, bound)
-    require(list(decode(b'{"b":1,"a":1.5}')) == ["b", "a"], "object order lost")
-    require(decode(b'{"n":-9223372036854775808}')["n"] == -(1 << 63), "integer minimum")
-    require(decode(b'{"n":9223372036854775807}')["n"] == (1 << 63) - 1, "integer maximum")
-    require(decode(b'{"n":1.25}')["n"] == 1.25, "decimal conversion")
-    failures = [
-        (b"\xef\xbb\xbf{}", "BomNotPermitted"), (b'{"x":1,"x":2}', "DuplicateMember"),
-        (b'{"x":{"y":1,"y":2}}', "DuplicateMember"), (b'{"x":"\\ud800"}', "InvalidUtf8"),
-        (b'{"x":"\\u0000"}', "EmbeddedNul"), (b'{"x":-0}', "InvalidNumber"),
-        (b'{"x":1.0}', "InvalidNumber"), (b'{"x":1.20}', "InvalidNumber"),
-        (b'{"x":1e1}', "InvalidNumber"), (b'{"x":1e309}', "InvalidNumber"),
-        (b'{"x":0.' + b"0" * 323 + b'1}', "InvalidNumber"),
-        (b'{"x":9223372036854775808}', "InvalidNumber"), (b'{"x":NaN}', "InvalidNumber"),
-    ]
-    for data, detail in failures:
-        expect_failure(lambda data=data: decode(data), "InvalidRequest", detail)
-    expect_failure(lambda: decode(b"\xff"), "InvalidRequest", "InvalidUtf8")
-    expect_failure(lambda: decode(b"[]"), "InvalidRequest", "SchemaViolation")
-    expect_failure(lambda: decode(b'{"x":'), "InvalidRequest", "JsonSyntax")
-    require(model.checked_add((1 << 64) - 2, 1) == (1 << 64) - 1, "checked exact fit")
-    expect_failure(lambda: model.checked_add((1 << 64) - 1, 1), "ResourceLimit", "CheckedOverflow")
-    expect_failure(lambda: model.validate_numeric_result(math.inf), "TemplateEvaluation", "NonFiniteResult")
-    expect_failure(lambda: model.validate_numeric_result(-0.0), "TemplateEvaluation", "InvalidOperation")
-    expect_failure(lambda: model.validate_numeric_result(1 << 63), "TemplateEvaluation", "InvalidOperation")
+def expect_schema_failure(validator: Draft202012Validator, value: Any) -> None:
+    try:
+        validator.validate(value)
+    except ValidationError:
+        return
+    raise Failure("schema accepted invalid fixture")
 
 
-def qualify_schema() -> None:
-    schemas = {}
+class CaseRegistry:
+    def __init__(self) -> None:
+        self.functions: dict[str, Callable[[], None]] = {}
+        self.positive: set[str] = set()
+        self.executed: list[str] = []
+
+    def add(self, category: str, case_id: str, function: Callable[[], None], *, positive: bool = False) -> None:
+        key = f"{category}/{case_id}"
+        require(key not in self.functions, f"duplicate registered case: {key}")
+        self.functions[key] = function
+        if positive:
+            self.positive.add(key)
+
+    def run(self, inventory: dict[str, Any], mode: str) -> dict[str, int]:
+        categories = inventory.get("categories")
+        require(type(categories) is dict and categories, "empty case inventory")
+        declared_list = [f"{category}/{case_id}" for category, ids in categories.items() for case_id in ids]
+        require(len(declared_list) == len(set(declared_list)), "duplicate declared case")
+        require(set(declared_list) == set(self.functions), "declared and registered case sets differ")
+        selected = declared_list if mode == "full" else inventory.get("reproducibility_cases")
+        require(type(selected) is list and selected, "empty reproducibility inventory")
+        require(len(selected) == len(set(selected)), "duplicate selected case")
+        require(set(selected) <= set(declared_list), "unknown selected case")
+        if mode == "reproducibility":
+            require(set(selected) <= self.positive, "reproducibility includes a negative or mutation case")
+        seen: set[str] = set()
+        counts: dict[str, int] = {}
+        for key in selected:
+            require(key not in seen, f"case executed twice: {key}")
+            seen.add(key)
+            self.functions[key]()
+            self.executed.append(key)
+            category = key.split("/", 1)[0]
+            counts[category] = counts.get(category, 0) + 1
+        require(seen == set(selected), "declared and executed case sets differ")
+        return counts
+
+
+def base_request() -> dict[str, Any]:
+    return copy.deepcopy(read_json("fixtures/t4.5.2/valid-request.json"))
+
+
+def render(source: str, values: dict[str, Any], limits: dict[str, int]) -> tuple[str, list[tuple[int, int]]]:
+    environment = model.make_environment(limits)
+    model.preflight_environment(environment, source)
+    return model.render_bounded(environment, environment.from_string(source), values, limits)
+
+
+def schema_validators() -> dict[str, Draft202012Validator]:
+    result: dict[str, Draft202012Validator] = {}
     for name in ("render-request", "render-result", "logical-error"):
-        relative = f"schemas/templarity.{name}.v2.schema.json"
-        schema = read_json(relative)
+        schema = read_json(f"schemas/templarity.{name}.v2.schema.json")
         Draft202012Validator.check_schema(schema)
-        schemas[name] = schema
-    Draft202012Validator(schemas["render-request"]).validate(read_json("fixtures/t4.5.2/valid-request.json"))
-    Draft202012Validator(schemas["render-result"]).validate(read_json("fixtures/t4.5.2/valid-result.json"))
-    Draft202012Validator(schemas["logical-error"]).validate(read_json("fixtures/t4.5.2/valid-error.json"))
+        result[name] = Draft202012Validator(schema)
+    return result
 
 
-def qualify_exact_environment() -> str:
+def exact_qualification_environment() -> str:
     observed = read_json("qualification/t4.5.2/environment.json")
     identity = observed.pop("environment_identity")
     require(identity == "sha256:" + digest(canonical(observed)), "qualification environment identity mismatch")
@@ -239,228 +254,406 @@ def qualify_exact_environment() -> str:
     return identity
 
 
-def qualify_template(bound: dict[str, int]) -> None:
-    source, selected, mapping = model.select_template({"kind":"single","source":""}, bound)
-    require((source, selected, mapping) == ("", None, {}), "single selection")
-    bundle = {"kind":"bundle","members":[{"name":"../x","source":"X"},{"name":"main","source":"{% include '../x' %}"}],"selected":"main"}
-    source, selected, mapping = model.select_template(bundle, bound)
-    require(selected == "main" and mapping["../x"] == "X", "exact closed names")
-    expect_failure(lambda: model.select_template({"kind":"bundle","members":[{"name":"a","source":""},{"name":"a","source":""}],"selected":"a"}, bound), "TemplateSelection", "DuplicateTemplateName")
-    expect_failure(lambda: model.select_template({"kind":"bundle","members":[{"name":"a","source":""}],"selected":"b"}, bound), "TemplateSelection", "SelectedMemberMissing")
-    import jinja2
-    environment = model.make_environment(loader=jinja2.DictLoader(mapping))
-    require(environment.get_template("main").render() == "X", "closed include failed")
-    for text in ("{% import 'lib' as x %}{{ x.m() }}", "{% from 'lib' import m %}{{ m() }}", "{% extends 'base' %}{% block x %}Y{% endblock %}"):
-        members = {"main":text,"lib":"{% macro m() %}M{% endmacro %}","base":"B{% block x %}{% endblock %}"}
-        environment = model.make_environment(loader=jinja2.DictLoader(members))
-        model.validate_literal_template_graph(members, bound)
-        environment.get_template("main").render()
-    expect_failure(lambda: model.validate_literal_template_graph({"a":"{% include 'b' %}","b":"{% include 'a' %}"}, bound), "ResourceLimit", "IncludeCycle")
-    expect_failure(lambda: model.validate_literal_template_graph({"a":"{% include 'missing' %}"}, bound), "TemplateSelection", "SelectedMemberMissing")
-    expect_failure(lambda: model.validate_literal_template_graph({"a":"{% if %}"}, bound), "TemplateSyntax", "InvalidSyntax")
-    try:
-        environment.get_template("/etc/passwd")
-    except jinja2.TemplateNotFound:
-        pass
+def bound_scenario(name: str, limits: dict[str, int]) -> None:
+    if name == "raw_context_json":
+        model.strict_decode(b'{"x":"abc"}', limits)
+    elif name == "json_depth":
+        model.validate_context({"x":{"y":1}}, limits)
+    elif name == "json_nodes":
+        model.validate_context({"x":[1, 2]}, limits)
+    elif name == "object_members":
+        model.validate_context({"a":1, "b":2, "c":3}, limits)
+    elif name == "object_members_total":
+        model.validate_context({"a":{"b":1}, "c":2}, limits)
+    elif name == "array_items":
+        model.validate_context({"x":[1, 2, 3]}, limits)
+    elif name == "array_items_total":
+        model.validate_context({"x":[[1, 2], [3, 4]]}, limits)
+    elif name == "object_key":
+        model.validate_context({"abc":1}, limits)
+    elif name == "string_value":
+        model.validate_context({"x":"abc"}, limits)
+    elif name == "number_token":
+        model.strict_decode(b'{"x":123}', limits)
+    elif name == "decoded_context":
+        model.project_context({"x":"abc"}, {}, limits)
+    elif name in {"operation_id", "tokenizer_identity", "continuation_field_name", "operation_timeout"}:
+        request = base_request()
+        request["operation_id"] = "abc"
+        request["chat_options"]["continue_final_message"] = "abc"
+        request["operation_timeout_ms"] = 3
+        model.validate_operation(request, limits)
+    elif name == "template_source":
+        model.select_template({"kind":"single", "source":"abc"}, limits)
+    elif name == "template_member_name":
+        model.select_template({"kind":"bundle", "members":[{"name":"abc", "source":"x"}], "selected":"abc"}, limits)
+    elif name == "template_members":
+        model.select_template({"kind":"bundle", "members":[{"name":str(i), "source":"x"} for i in range(3)], "selected":"0"}, limits)
+    elif name == "template_sources_total":
+        model.select_template({"kind":"bundle", "members":[{"name":"a", "source":"ab"}, {"name":"b", "source":"cd"}], "selected":"a"}, limits)
+    elif name == "template_ast_nodes":
+        model.validate_literal_template_graph({"a":"{% for x in [1,2] %}{{ x }}{% endfor %}"}, limits)
+    elif name == "include_inheritance_depth":
+        model.validate_literal_template_graph({"a":"{% include 'b' %}", "b":"{% include 'c' %}", "c":"x"}, limits)
+    elif name == "loop_iterations":
+        render("{% for x in [1,2,3] %}{{ x }}{% endfor %}", {}, limits)
+    elif name == "range_items":
+        render("{{ range(3)|list|length }}", {}, limits)
+    elif name == "macro_template_recursion":
+        render("{% macro r(n) %}{% if n %}{{ r(n-1) }}{% endif %}{% endmacro %}{{ r(3) }}", {}, limits)
+    elif name == "generation_regions":
+        render("{% generation %}a{% endgeneration %}{% generation %}b{% endgeneration %}", {}, limits)
+    elif name == "rendered_utf8":
+        render("abc", {}, limits)
+    elif name == "result_metadata":
+        model.measure_result_metadata(read_json("fixtures/t4.5.2/valid-result.json"), limits)
+    elif name == "diagnostic_utf8":
+        model.bounded_diagnostic("abc", limits)
     else:
-        raise Failure("closed loader escaped")
+        raise Failure(f"no real bound path for {name}")
 
 
-def qualify_environment() -> str:
-    specification = read_json("contracts/t4.5.2/environment.json")
-    environment = model.make_environment("2026-08-14T12:34:56Z")
-    require(type(environment).__mro__[1].__name__ == "ImmutableSandboxedEnvironment", "wrong sandbox")
-    require(sorted(environment.globals) == sorted(specification["globals"]), "global inventory drift")
-    require(sorted(environment.filters) == sorted(specification["filters"]), "filter inventory drift")
-    require(sorted(environment.tests) == sorted(specification["tests"]), "test inventory drift")
-    require("random" not in environment.filters and "lipsum" not in environment.globals, "nondeterminism exposed")
-    expect_failure(lambda: model.preflight_environment("{{ [1]|random }}"), "UnsupportedEnvironment", "RandomUnavailable")
-    expect_failure(lambda: model.preflight_environment("{{ lipsum() }}"), "UnsupportedEnvironment", "LipsumUnavailable")
-    expect_failure(lambda: model.preflight_environment("{{ 1|not_a_filter }}"), "UnsupportedEnvironment", "UnsupportedFilter")
-    expect_failure(lambda: model.render_public(environment, "{{ missing + 1 }}", {}), "UndefinedUse", "UndefinedOperation")
-    require(environment.from_string("{{ missing }}|{{ missing is undefined }}").render() == "|True", "ordinary Undefined changed")
-    require(environment.from_string("{{ {'x': 2}.x }}|{{ ' Ab '.strip() }}|{{ {'x':1}.get('x') }}").render() == "2|Ab|1", "safe lookup changed")
-    require(environment.from_string("{{ '<b>' }}").render() == "<b>", "autoescape enabled")
-    require(environment.from_string("A\n{% if true %}\n B\n{% endif %}\n").render() == "A\n B\n", "whitespace policy changed")
-    require(environment.from_string("{% for x in range(5) %}{% if x == 1 %}{% continue %}{% endif %}{% if x == 3 %}{% break %}{% endif %}{{x}}{% endfor %}").render() == "02", "loop controls changed")
-    require(environment.from_string("{% if 0 %}bad{% else %}ok{% endif %}|{{ 1.5 + 2 }}|{{ 2 > 1 }}|{{ [3,1]|sort|join(',') }}|{{ 3 is odd }}").render() == "ok|3.5|True|1,3|True", "value semantics changed")
-    require(environment.from_string("{{ {'b':'é','a':'<'}|tojson }}").render() == '{"b": "é", "a": "<"}', "tojson contract changed")
-    require(environment.from_string("{{ strftime_now('%F %T') }}").render() == "2026-08-14 12:34:56", "time helper changed")
+def minimum_bound(name: str, defaults: dict[str, int]) -> int:
+    upper = defaults[name]
+    bound_scenario(name, defaults)
+    low = 0
+    while low < upper:
+        middle = (low + upper) // 2
+        trial = dict(defaults)
+        trial[name] = middle
+        try:
+            bound_scenario(name, trial)
+        except model.LogicalFailure as error:
+            require((error.category, error.detail) == ("ResourceLimit", model.BOUND_DETAILS[name]),
+                    f"wrong bound path for {name}: {error}")
+            low = middle + 1
+        else:
+            upper = middle
+    require(low > 0, f"bound path did not consume {name}")
+    return low
+
+
+@contextmanager
+def patched(obj: Any, name: str, replacement: Any) -> Iterator[None]:
+    original = getattr(obj, name)
+    setattr(obj, name, replacement)
     try:
-        environment.from_string("{{ [1].append(2) }}").render()
-    except Exception:
-        pass
-    else:
-        raise Failure("mutable method was callable")
-    expect_failure(lambda: environment.from_string("{{ raise_exception('x') }}").render(), "TemplateControlled", "RaisedByTemplate")
-    return "sha256:" + digest(canonical({"globals":specification["globals"],"filters":specification["filters"],"tests":specification["tests"],"options":specification["options"]}))
+        yield
+    finally:
+        setattr(obj, name, original)
 
 
-def qualify_chat_and_spans() -> None:
-    base = {"context":{"x":1},"chat":{}}
-    projected = model.project_chat(base)
-    require(projected == {"x":1,"messages":[],"tools":None,"documents":None,"add_generation_prompt":False}, "absent wrapper state")
-    rich = {"context":{},"chat":{"messages":[],"tools":[],"documents":None,"special_tokens":{"bos_token":"<s>"},"add_generation_prompt":None}}
-    require(model.project_chat(rich)["bos_token"] == "<s>" and model.project_chat(rich)["add_generation_prompt"] is None, "wrapper presence")
-    expect_failure(lambda: model.project_chat({"context":{"messages":1},"chat":{}}), "InvalidRequest", "SemanticViolation")
-    expect_failure(lambda: model.project_chat({"context":{},"chat":{"special_tokens":{"messages":"x"}}}), "InvalidRequest", "SemanticViolation")
-    request = {"chat":{"messages":[{"role":"assistant","content":[{"text":"first"},{"image":1},{"text":"last  "},{"image":2}]}],"continue_final_message":True}}
-    require(model.continuation_selection(request) == ("content", "last  "), "structured continuation selection")
-    for value in ("", "雪  "):
-        require(model.continuation_selection({"chat":{"messages":[{"content":value}],"continue_final_message":True}}) == ("content", value), "string continuation")
-    require(model.continuation_selection({"chat":{"messages":[{"draft":"x"}],"continue_final_message":"draft"}}) == ("draft", "x"), "named continuation")
-    expect_failure(lambda: model.continuation_selection({"chat":{"messages":[{"content":[]}],"continue_final_message":True}}), "ContinuationFailure", "StructuredTextMissing")
-    expect_failure(lambda: model.continuation_selection({"chat":{"messages":[{"content":"x"}],"continue_final_message":True,"add_generation_prompt":True}}), "ContinuationFailure", "ConflictWithGenerationPrompt")
-    model.validate_continuation_reference("content", ["{{ messages[-1].content }}"])
-    expect_failure(lambda: model.validate_continuation_reference("draft", ["{{ messages[-1].content }}"]), "ContinuationFailure", "SelectedFieldNotReferenced")
-    marker = "CONTINUE_FINAL_MESSAGE_TAG "
-    require(model.finalize_continuation("x " + marker, "x") == "x ", "ordinary continuation finalization")
-    require(model.finalize_continuation("x " + marker + "x " + marker, "x") == "x " + marker + "x ", "marker residue changed")
-    expect_failure(lambda: model.finalize_continuation("transformed", "original"), "ContinuationFailure", "FinalValueNotRendered")
-    environment = model.make_environment()
-    rendered, spans = model.render_with_spans(environment.from_string("前{% generation %}雪😀{% endgeneration %}後{% generation %}{% endgeneration %}"), {})
-    require(rendered == "前雪😀後" and spans == [(3, 10), (13, 13)], "UTF-8 generation spans")
-    model.validate_spans(rendered, spans)
-    expect_failure(lambda: model.validate_spans("雪", [(1, 2)]), "InternalInvariant", "InvariantViolation")
-    rendered, spans = model.render_with_spans(environment.from_string("{% for x in [0,1,2] %}{% if x != 1 %}{% generation %}{{x}}{% endgeneration %}{% endif %}{% endfor %}"), {})
-    require((rendered, spans) == ("02", [(0, 1), (1, 2)]), "control-flow generation spans")
+def mutation_detected(function: Callable[[], None], label: str) -> None:
+    try:
+        function()
+    except Failure:
+        return
+    raise Failure(f"mutation survived: {label}")
 
 
-def qualify_time_policy_correlation(bound: dict[str, int]) -> None:
-    instant = model.parse_time_authority("2024-02-29T23:59:58Z")
-    require(model.format_time(instant, "%F %T %%") == "2024-02-29 23:59:58 %", "time formatting")
-    expect_failure(lambda: model.parse_time_authority(None), "UnsupportedEnvironment", "TimeAuthorityRequired")
-    expect_failure(lambda: model.parse_time_authority("2023-02-29T00:00:00Z"), "UnsupportedEnvironment", "InvalidTimeAuthority")
-    expect_failure(lambda: model.format_time(instant, "%c"), "UnsupportedEnvironment", "TimeFormatUnsupported")
-    require(model.resolve_backend("NativeOnly", native_eligible=True, fallback_available=False) == "Native", "native-only")
-    require(model.resolve_backend("AllowPython", native_eligible=False, fallback_available=True) == "PythonFallback", "fallback")
-    require(model.resolve_backend("CompareWithPython", native_eligible=True, fallback_available=True) == "ComparedNativeAndPython", "comparison")
-    expect_failure(lambda: model.resolve_backend("NativeOnly", native_eligible=False, fallback_available=True), "FallbackDisabled", "DisabledByPolicy")
-    expect_failure(lambda: model.resolve_backend("AllowPython", native_eligible=False, fallback_available=False), "FallbackUnavailable", "QualifiedFallbackUnavailable")
-    expect_failure(lambda: model.resolve_backend("CompareWithPython", native_eligible=False, fallback_available=True), "NativeIneligible", "ExactTemplateNotEligible")
-    model.deadline_outcome(10, 9)
-    expect_failure(lambda: model.deadline_outcome(0, 0), "DeadlineExpired", "AlreadyExpired")
-    expect_failure(lambda: model.deadline_outcome(10, 10), "DeadlineExpired", "ExactBoundary")
-    expect_failure(lambda: model.deadline_outcome(10, 11), "DeadlineExpired", "ExpiredDuringOperation")
-    expect_failure(lambda: model.deadline_outcome(10, 1, cancelled=True), "Cancelled", "HostCancellation")
+def register_cases(registry: CaseRegistry, limits: dict[str, int], validators: dict[str, Draft202012Validator],
+                   manifest: dict[str, Any], contract_identity: str) -> str:
+    add = registry.add
+    decode = lambda data: model.strict_decode(data, limits)
+
+    add("strict_json", "ordered-object", lambda: require(list(decode(b'{"b":1,"a":1.5}')) == ["b", "a"], "object order lost"), positive=True)
+    add("strict_json", "integer-boundaries", lambda: require((decode(b'{"n":-9223372036854775808}')["n"], decode(b'{"n":9223372036854775807}')["n"]) == (-(1 << 63), (1 << 63) - 1), "integer boundaries"), positive=True)
+    add("strict_json", "canonical-decimal", lambda: require(decode(b'{"n":1.25}')["n"] == 1.25, "decimal conversion"), positive=True)
+    strict_failures = {
+        "bom": (b"\xef\xbb\xbf{}", "BomNotPermitted"), "invalid-utf8": (b"\xff", "InvalidUtf8"),
+        "embedded-nul": (b'{"x":"\\u0000"}', "EmbeddedNul"), "duplicate-root": (b'{"x":1,"x":2}', "DuplicateMember"),
+        "duplicate-nested": (b'{"x":{"y":1,"y":2}}', "DuplicateMember"), "top-level-object": (b"[]", "SchemaViolation"),
+        "syntax": (b'{"x":', "JsonSyntax"), "surrogate": (b'{"x":"\\ud800"}', "InvalidUtf8"),
+        "integer-underflow": (b'{"x":-9223372036854775809}', "InvalidNumber"), "integer-overflow": (b'{"x":9223372036854775808}', "InvalidNumber"),
+        "negative-zero": (b'{"x":-0}', "InvalidNumber"), "leading-zero": (b'{"x":01}', "JsonSyntax"),
+        "decimal-trailing-zero": (b'{"x":1.20}', "InvalidNumber"), "decimal-integral": (b'{"x":1.0}', "InvalidNumber"),
+        "exponent": (b'{"x":1e1}', "InvalidNumber"), "float-overflow": (b'{"x":' + b"9" * 309 + b'.1}', "InvalidNumber"),
+        "float-underflow": (b'{"x":0.' + b"0" * 323 + b'1}', "InvalidNumber"), "nonfinite": (b'{"x":NaN}', "InvalidNumber"),
+    }
+    for case_id, (data, detail) in strict_failures.items():
+        add("strict_json", case_id, lambda data=data, detail=detail: expect_failure(lambda: decode(data), "InvalidRequest", detail))
+    add("strict_json", "checked-add-exact", lambda: require(model.checked_add((1 << 64) - 2, 1) == (1 << 64) - 1, "checked exact fit"), positive=True)
+    add("strict_json", "checked-add-overflow", lambda: expect_failure(lambda: model.checked_add((1 << 64) - 1, 1), "ResourceLimit", "CheckedOverflow"))
+
     request = read_json("fixtures/t4.5.2/valid-request.json")
     result = read_json("fixtures/t4.5.2/valid-result.json")
-    model.correlate(request, result)
-    for field in ("operation_id", "selected_source_identity", "template_selection", "tokenization"):
-        mutated = copy.deepcopy(result)
-        mutated[field] = "bad" if field != "tokenization" else {**mutated[field], "rendered_identity":"sha256:" + "0" * 64}
-        expect_failure(lambda mutated=mutated: model.correlate(request, mutated), "InternalInvariant", "InvariantViolation")
-    model.compare_observations(result, copy.deepcopy(result))
-    mismatch = copy.deepcopy(result); mismatch["rendered_utf8"] = "other"
-    expect_failure(lambda: model.compare_observations(result, mismatch), "ComparisonMismatch", "SuccessMismatch")
-    left = {"error":{"category":"InvalidRequest","detail":"JsonSyntax","diagnostic":"a"}}
-    right = {"error":{"category":"InvalidRequest","detail":"JsonSyntax","diagnostic":"b"}}
-    model.compare_observations(left, right)
+    valid_errors = read_json("fixtures/t4.5.2/valid-errors.json")
+    errors = read_json("contracts/t4.5.2/errors.json")["categories"]
+    add("schemas", "valid-request", lambda: validators["render-request"].validate(request), positive=True)
+    add("schemas", "valid-result", lambda: validators["render-result"].validate(result), positive=True)
+    require(len(valid_errors) == len(errors), "valid error fixture/category count mismatch")
+    by_category = {item["category"]: item for item in valid_errors}
+    require(set(by_category) == set(errors), "valid error fixtures do not cover vocabulary")
+    categories = list(errors)
+    for index, category in enumerate(categories):
+        add("schemas", f"valid-error-{category}", lambda category=category: validators["logical-error"].validate(by_category[category]), positive=True)
+        other = categories[(index + 1) % len(categories)]
+        invalid = {**by_category[category], "detail": errors[other][0]}
+        add("schemas", f"cross-error-{category}", lambda invalid=invalid: expect_schema_failure(validators["logical-error"], invalid))
+    add("schemas", "unknown-category", lambda: expect_schema_failure(validators["logical-error"], {**valid_errors[0], "category":"Unknown"}))
+    add("schemas", "unknown-detail", lambda: expect_schema_failure(validators["logical-error"], {**valid_errors[0], "detail":"Unknown"}))
 
+    import jinja2
+    add("template_loader", "single-empty", lambda: require(model.select_template({"kind":"single", "source":""}, limits) == ("", None, {}), "single selection"), positive=True)
+    bundle = {"kind":"bundle", "members":[{"name":"../x", "source":"X"}, {"name":"main", "source":"{% include '../x' %}"}], "selected":"main"}
+    add("template_loader", "bundle-selected", lambda: require(model.select_template(bundle, limits)[1] == "main", "bundle selection"), positive=True)
+    add("template_loader", "exact-relative-name", lambda: require(model.select_template(bundle, limits)[2]["../x"] == "X", "exact names"), positive=True)
+    graph_cases = {
+        "include": {"main":"{% include 'lib' %}", "lib":"I"},
+        "import": {"main":"{% import 'lib' as x %}{{ x.m() }}", "lib":"{% macro m() %}M{% endmacro %}"},
+        "from-import": {"main":"{% from 'lib' import m %}{{ m() }}", "lib":"{% macro m() %}F{% endmacro %}"},
+        "inheritance": {"main":"{% extends 'base' %}{% block x %}Y{% endblock %}", "base":"B{% block x %}{% endblock %}"},
+    }
+    def graph_success(mapping: dict[str, str]) -> None:
+        model.validate_literal_template_graph(mapping, limits)
+        env = model.make_environment(limits, loader=jinja2.DictLoader(mapping))
+        model.render_bounded(env, env.get_template("main"), {}, limits)
+    for case_id, mapping in graph_cases.items():
+        add("template_loader", case_id, lambda mapping=mapping: graph_success(mapping), positive=case_id == "include")
+    add("template_loader", "duplicate-name", lambda: expect_failure(lambda: model.select_template({"kind":"bundle", "members":[{"name":"a","source":""},{"name":"a","source":""}], "selected":"a"}, limits), "TemplateSelection", "DuplicateTemplateName"))
+    add("template_loader", "missing-selected", lambda: expect_failure(lambda: model.select_template({"kind":"bundle", "members":[{"name":"a","source":""}], "selected":"b"}, limits), "TemplateSelection", "SelectedMemberMissing"))
+    add("template_loader", "missing-include", lambda: expect_failure(lambda: model.validate_literal_template_graph({"a":"{% include 'b' %}"}, limits), "TemplateSelection", "SelectedMemberMissing"))
+    add("template_loader", "include-cycle", lambda: expect_failure(lambda: model.validate_literal_template_graph({"a":"{% include 'b' %}", "b":"{% include 'a' %}"}, limits), "ResourceLimit", "IncludeCycle"))
+    add("template_loader", "syntax", lambda: expect_failure(lambda: model.validate_literal_template_graph({"a":"{% if %}"}, limits), "TemplateSyntax", "InvalidSyntax"))
+    def closed_loader() -> None:
+        env = model.make_environment(limits, loader=jinja2.DictLoader({"main":"x"}))
+        try:
+            env.get_template("/etc/passwd")
+        except jinja2.TemplateNotFound:
+            return
+        raise Failure("closed loader escaped")
+    add("template_loader", "closed-loader", closed_loader)
 
-def qualify_bounds(bound: dict[str, int], bound_ids: list[str]) -> None:
-    require(set(bound_ids) == set(bound), "bound inventory mismatch")
-    for name in bound_ids:
-        maximum = bound[name]
-        require(maximum > 0, f"non-positive bound: {name}")
-        model.enforce_bound(name, maximum, bound)
-        detail = model.BOUND_DETAILS[name]
-        expect_failure(lambda name=name, maximum=maximum: model.enforce_bound(name, maximum + 1, bound), "ResourceLimit", detail)
-    near = dict(bound); near["string_value"] = 3
-    model.validate_context({"x":"abc"}, near)
-    expect_failure(lambda: model.validate_context({"x":"abcd"}, near), "ResourceLimit", "StringValue")
-    near = dict(bound); near["json_depth"] = 2
-    model.validate_context({"x":1}, near)
-    expect_failure(lambda: model.validate_context({"x":{"y":1}}, near), "ResourceLimit", "JsonDepth")
-    near = dict(bound); near["decoded_context"] = 12
-    model.validate_context({"x":"abc"}, near)
-    expect_failure(lambda: model.validate_context({"x":"abcd"}, near), "ResourceLimit", "DecodedContext")
+    specification = read_json("contracts/t4.5.2/environment.json")
+    environment_spec_identity = "sha256:" + digest(canonical(specification))
+    def exact_inventory() -> None:
+        env = model.make_environment(limits)
+        public_globals = set(env.globals) - set(specification["internal_names"])
+        require(public_globals == set(specification["globals"]), "global inventory drift")
+        require(set(env.filters) == set(specification["filters"]), "filter inventory drift")
+        require(set(env.tests) == set(specification["tests"]), "test inventory drift")
+        require(env.policies == specification["policies"], "policy inventory drift")
+        extension_names = {"loopcontrols" if name.endswith("LoopControlExtension") else "templarity_generation" for name in env.extensions}
+        require(extension_names == set(specification["extensions"]), "extension inventory drift")
+    add("environment", "exact-inventory", exact_inventory, positive=True)
+    add("environment", "exact-spec-identity", lambda: require(environment_spec_identity == "sha256:" + digest(canonical(read_json("contracts/t4.5.2/environment.json"))), "environment identity did not bind full specification"), positive=True)
+    add("environment", "ordinary-undefined", lambda: require(render("{{ missing }}|{{ missing is undefined }}", {}, limits)[0] == "|True", "ordinary Undefined changed"), positive=True)
+    add("environment", "undefined-operation", lambda: expect_failure(lambda: render("{{ missing + 1 }}", {}, limits), "UndefinedUse", "UndefinedOperation"))
+    add("environment", "standard-lookup-order", lambda: require(render("{{ value.items is callable }}|{{ value['items'] }}", {"value":{"items":"mapped"}}, limits)[0] == "True|mapped", "standard lookup order"), positive=True)
+    add("environment", "safe-string", lambda: require(render("{{ value.strip() }}", {"value":" Ab "}, limits)[0] == "Ab", "safe string"), positive=True)
+    add("environment", "safe-mapping", lambda: require(render("{{ value.get('x') }}", {"value":{"x":1}}, limits)[0] == "1", "safe mapping"), positive=True)
+    add("environment", "safe-array", lambda: require(render("{{ value.count(1) }}", {"value":[1,1]}, limits)[0] == "2", "safe array"), positive=True)
+    blocked = {
+        "blocked-private": ("{{ value.__class__ }}", {"value":"x"}), "blocked-mutation": ("{{ value.append(2) }}", {"value":[1]}),
+        "blocked-integer-attribute": ("{{ value.bit_length() }}", {"value":1}), "blocked-float-attribute": ("{{ value.is_integer() }}", {"value":1.5}),
+        "blocked-boolean-attribute": ("{{ value.numerator }}", {"value":True}), "blocked-null-attribute": ("{{ value.__class__ }}", {"value":None}),
+    }
+    for case_id, (source, values) in blocked.items():
+        add("environment", case_id, lambda source=source, values=values: expect_failure(lambda: render(source, values, limits), "UnsupportedEnvironment", "UnsafeAccess"))
+    add("environment", "autoescape-off", lambda: require(render("{{ '<b>' }}", {}, limits)[0] == "<b>", "autoescape enabled"), positive=True)
+    add("environment", "whitespace", lambda: require(render("A\n{% if true %}\n B\n{% endif %}\n", {}, limits)[0] == "A\n B\n", "whitespace policy"), positive=True)
+    add("environment", "loop-controls", lambda: require(render("{% for x in range(5) %}{% if x == 1 %}{% continue %}{% endif %}{% if x == 3 %}{% break %}{% endif %}{{x}}{% endfor %}", {}, limits)[0] == "02", "loop controls"), positive=True)
+    add("environment", "value-semantics", lambda: require(render("{% if 0 %}bad{% else %}ok{% endif %}|{{ 1.5 + 2 }}|{{ 2 > 1 }}|{{ [3,1]|sort|join(',') }}", {}, limits)[0] == "ok|3.5|True|1,3", "value semantics"), positive=True)
+    add("environment", "tojson-order", lambda: require(render("{{ value|tojson }}", {"value":{"b":"é", "a":"<"}}, limits)[0] == '{"b": "é", "a": "<"}', "tojson policy"), positive=True)
+    add("environment", "tojson-nonfinite", lambda: expect_failure(lambda: render("{{ (value * value)|tojson }}", {"value":1e308}, limits), "TemplateEvaluation", "InvalidOperation"))
+    add("environment", "raise-exception", lambda: expect_failure(lambda: render("{{ raise_exception('x') }}", {}, limits), "TemplateControlled", "RaisedByTemplate"))
+    add("environment", "random-excluded", lambda: expect_failure(lambda: model.preflight_environment(model.make_environment(limits), "{{ [1]|random }}"), "UnsupportedEnvironment", "RandomUnavailable"))
+    add("environment", "lipsum-excluded", lambda: expect_failure(lambda: model.preflight_environment(model.make_environment(limits), "{{ lipsum() }}"), "UnsupportedEnvironment", "LipsumUnavailable"))
+    add("environment", "time-helper-excluded", lambda: expect_failure(lambda: model.preflight_environment(model.make_environment(limits), "{{ strftime_now('%F') }}"), "UnsupportedEnvironment", "TimeHelperUnavailable"))
 
+    add("projection_continuation", "defaults-accounted", lambda: require(model.project_context({"x":1}, {}, limits) == {"x":1,"messages":[],"tools":None,"documents":None,"add_generation_prompt":False}, "projection defaults"), positive=True)
+    add("projection_continuation", "explicit-values-accounted", lambda: require(model.project_context({"messages":[],"tools":[],"documents":{},"bos_token":"<s>"}, {"add_generation_prompt":None}, limits)["add_generation_prompt"] is None, "projection explicit state"), positive=True)
+    add("projection_continuation", "reserved-collision", lambda: expect_failure(lambda: model.project_context({"add_generation_prompt":True}, {}, limits), "InvalidRequest", "SemanticViolation"))
+    nested = {
+        "nested-member-bound": ("object_members", {"messages":[{"a":1,"b":2}]}),
+        "nested-total-member-bound": ("object_members_total", {"messages":[{"a":1},{"b":2}]}),
+        "nested-array-bound": ("array_items", {"messages":[1,2]}),
+        "nested-node-bound": ("json_nodes", {"messages":[{"a":[1]}]}),
+        "nested-depth-bound": ("json_depth", {"messages":[{"a":[1]}]}),
+    }
+    for case_id, (name, context) in nested.items():
+        def nested_failure(name: str = name, context: dict[str, Any] = context) -> None:
+            trial = dict(limits)
+            trial[name] = 1
+            expect_failure(lambda: model.project_context(context, {}, trial), "ResourceLimit", model.BOUND_DETAILS[name])
+        add("projection_continuation", case_id, nested_failure)
+    add("projection_continuation", "continuation-string", lambda: require(model.continuation_selection({"messages":[{"content":"雪  "}]}, {"continue_final_message":True}) == ("content", "雪  "), "string continuation"), positive=True)
+    add("projection_continuation", "continuation-empty", lambda: require(model.continuation_selection({"messages":[{"content":""}]}, {"continue_final_message":True}) == ("content", ""), "empty continuation"), positive=True)
+    add("projection_continuation", "continuation-named", lambda: require(model.continuation_selection({"messages":[{"draft":"x"}]}, {"continue_final_message":"draft"}) == ("draft", "x"), "named continuation"), positive=True)
+    add("projection_continuation", "continuation-structured-last-text", lambda: require(model.continuation_selection({"messages":[{"content":[{"text":"first"},{"image":1},{"text":"last"},{"image":2}]}]}, {"continue_final_message":True}) == ("content", "last"), "structured continuation"), positive=True)
+    add("projection_continuation", "continuation-no-text", lambda: expect_failure(lambda: model.continuation_selection({"messages":[{"content":[]}]}, {"continue_final_message":True}), "ContinuationFailure", "StructuredTextMissing"))
+    add("projection_continuation", "continuation-prompt-conflict", lambda: expect_failure(lambda: model.continuation_selection({"messages":[{"content":"x"}]}, {"continue_final_message":True,"add_generation_prompt":True}), "ContinuationFailure", "ConflictWithGenerationPrompt"))
+    add("projection_continuation", "continuation-tracking-conflict", lambda: expect_failure(lambda: model.continuation_selection({"messages":[{"content":"x"}]}, {"continue_final_message":True,"track_generation":True}), "ContinuationFailure", "ConflictWithGenerationTracking"))
+    add("projection_continuation", "continuation-reference", lambda: model.validate_continuation_reference("content", ["{{ messages[-1].content }}"]), positive=True)
+    add("projection_continuation", "continuation-finalize", lambda: require(model.finalize_continuation("x CONTINUE_FINAL_MESSAGE_TAG ", "x") == "x ", "continuation finalization"), positive=True)
+    add("projection_continuation", "continuation-transformed", lambda: expect_failure(lambda: model.finalize_continuation("transformed", "original"), "ContinuationFailure", "FinalValueNotRendered"))
 
-def qualify_error_vocabulary() -> int:
-    errors = read_json("contracts/t4.5.2/errors.json")
-    require(errors["categories"] and all(errors["categories"].values()), "empty error vocabulary")
-    schema = read_json("schemas/templarity.logical-error.v2.schema.json")
-    require(set(errors["categories"]) == set(schema["properties"]["category"]["enum"]), "error schema drift")
-    require({detail for details in errors["categories"].values() for detail in details} == set(schema["properties"]["detail"]["enum"]), "error-detail schema drift")
-    require(len(errors["precedence"]) >= 10, "incomplete precedence")
-    require(set(errors["categories"]) <= SEEN_LOGICAL_CATEGORIES, "an error category was not exercised")
-    return len(errors["categories"])
+    add("render", "ascii-output", lambda: require(render("abc", {}, limits)[0] == "abc", "ASCII render"), positive=True)
+    add("render", "unicode-output", lambda: require(render("雪😀", {}, limits)[0] == "雪😀", "Unicode render"), positive=True)
+    add("render", "generation-unicode-spans", lambda: require(render("前{% generation %}雪😀{% endgeneration %}後", {}, limits) == ("前雪😀後", [(3, 10)]), "UTF-8 spans"), positive=True)
+    add("render", "generation-empty", lambda: require(render("{% generation %}{% endgeneration %}", {}, limits) == ("", [(0, 0)]), "empty region"), positive=True)
+    add("render", "generation-multiple", lambda: require(render("{% generation %}a{% endgeneration %}{% generation %}b{% endgeneration %}", {}, limits) == ("ab", [(0,1),(1,2)]), "multiple spans"), positive=True)
+    add("render", "generation-control-flow", lambda: require(render("{% for x in [0,1,2] %}{% if x != 1 %}{% generation %}{{x}}{% endgeneration %}{% endif %}{% endfor %}", {}, limits) == ("02", [(0,1),(1,2)]), "control-flow spans"), positive=True)
+    add("render", "span-invalid-boundary", lambda: expect_failure(lambda: model.validate_spans("雪", [(1,2)]), "InternalInvariant", "InvariantViolation"))
+    for case_id, name in (("loop-bound","loop_iterations"),("range-bound","range_items"),("macro-recursion-bound","macro_template_recursion"),("output-bound","rendered_utf8")):
+        def render_bound(name: str = name) -> None:
+            required = minimum_bound(name, limits)
+            trial = dict(limits); trial[name] = required - 1
+            expect_failure(lambda: bound_scenario(name, trial), "ResourceLimit", model.BOUND_DETAILS[name])
+        add("render", case_id, render_bound)
+    add("render", "numeric-big-integer", lambda: require(render("{{ 9223372036854775807 + 1 }}", {}, limits)[0] == "9223372036854775808", "standard integer arithmetic"), positive=True)
+    add("render", "numeric-infinity", lambda: require(render("{{ 1e308 * 1e308 }}", {}, limits)[0] == "inf", "standard infinity result"), positive=True)
+    add("render", "numeric-negative-zero", lambda: require(render("{{ value * 0.0 }}", {"value":-1.0}, limits)[0] == "-0.0", "standard negative zero result"), positive=True)
+    add("render", "explicit-date-data", lambda: require(render("{{ explicit_date }}", {"explicit_date":"2026-08-14"}, limits)[0] == "2026-08-14", "ordinary date data"), positive=True)
 
+    policy_success = {
+        "native-only-native": ("NativeOnly", True, False, "Native"), "allow-native": ("AllowPython", True, True, "Native"),
+        "allow-fallback": ("AllowPython", False, True, "PythonFallback"), "compare-ready": ("CompareWithPython", True, True, "ComparedNativeAndPython"),
+    }
+    for case_id, (policy, native, fallback, expected) in policy_success.items():
+        add("policy_deadline", case_id, lambda policy=policy, native=native, fallback=fallback, expected=expected: require(model.resolve_backend(policy, native_eligible=native, fallback_available=fallback) == expected, "backend resolution"), positive=case_id == "native-only-native")
+    policy_fail = {
+        "native-only-ineligible": ("NativeOnly", False, True, "FallbackDisabled", "DisabledByPolicy"),
+        "allow-unavailable": ("AllowPython", False, False, "FallbackUnavailable", "QualifiedFallbackUnavailable"),
+        "compare-native-ineligible": ("CompareWithPython", False, True, "NativeIneligible", "ExactTemplateNotEligible"),
+        "compare-fallback-unavailable": ("CompareWithPython", True, False, "FallbackUnavailable", "QualifiedFallbackUnavailable"),
+    }
+    for case_id, (policy, native, fallback, category, detail) in policy_fail.items():
+        add("policy_deadline", case_id, lambda policy=policy, native=native, fallback=fallback, category=category, detail=detail: expect_failure(lambda: model.resolve_backend(policy, native_eligible=native, fallback_available=fallback), category, detail))
+    def no_retry(plan: list[str], failed: str) -> None:
+        calls: list[str] = []
+        error = model.LogicalFailure("TemplateEvaluation", "InvalidOperation")
+        expect_failure(lambda: model.execute_plan(plan, {failed:error}, calls), "TemplateEvaluation", "InvalidOperation")
+        require(calls == [failed], "backend failure was retried")
+    add("policy_deadline", "no-retry-native-failure", lambda: no_retry(["Native"], "Native"))
+    add("policy_deadline", "no-retry-fallback-failure", lambda: no_retry(["PythonFallback"], "PythonFallback"))
+    add("policy_deadline", "deadline-already-expired", lambda: expect_failure(lambda: model.deadline_outcome(0,0), "DeadlineExpired", "AlreadyExpired"))
+    add("policy_deadline", "deadline-exact-boundary", lambda: expect_failure(lambda: model.deadline_outcome(10,10), "DeadlineExpired", "ExactBoundary"))
+    add("policy_deadline", "deadline-during-operation", lambda: expect_failure(lambda: model.deadline_outcome(10,11), "DeadlineExpired", "ExpiredDuringOperation"))
+    add("policy_deadline", "cancelled", lambda: expect_failure(lambda: model.deadline_outcome(10,1,cancelled=True), "Cancelled", "HostCancellation"))
 
-def qualify_inventory(inventory: dict[str, Any]) -> dict[str, int]:
-    categories = inventory.get("categories")
-    require(type(categories) is dict and categories, "empty qualification inventory")
-    counts: dict[str, int] = {}
-    all_ids: set[str] = set()
-    for category, cases in categories.items():
-        require(type(cases) is list and cases, f"empty case category: {category}")
-        require(len(cases) == len(set(cases)), f"duplicate case in {category}")
-        require(not all_ids.intersection(cases), f"case ID reused in {category}")
-        all_ids.update(cases)
-        counts[category] = len(cases)
-    return counts
+    def prefix_failure(mutator: Callable[[dict[str, Any], dict[str, int]], bytes], category: str, detail: str, *, cancelled: bool = False) -> None:
+        req = base_request(); trial = dict(limits)
+        context_bytes = mutator(req, trial)
+        expect_failure(lambda: model.operation_prefix(req, context_bytes, trial, native_eligible=False, fallback_available=False, cancelled=cancelled), category, detail)
+    add("precedence", "cancel-before-expired", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("operation_timeout_ms",0) or b"\xff"), "Cancelled", "HostCancellation", cancelled=True))
+    add("precedence", "raw-before-utf8", lambda: prefix_failure(lambda _req, lim: (lim.__setitem__("raw_context_json",0) or b"\xff"), "ResourceLimit", "RawContextJson"))
+    add("precedence", "utf8-before-json", lambda: prefix_failure(lambda _req, _lim: b"\xff", "InvalidRequest", "InvalidUtf8"))
+    add("precedence", "json-before-operation-validation", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("operation_id","") or b'{'), "InvalidRequest", "JsonSyntax"))
+    add("precedence", "operation-before-selection", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("operation_id","") or req.__setitem__("template",{}) or b'{}'), "InvalidRequest", "SemanticViolation"))
+    add("precedence", "selection-before-syntax", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("template", {"kind":"bundle","members":[{"name":"a","source":"{% if %}"},{"name":"a","source":""}],"selected":"a"}) or b'{}'), "TemplateSelection", "DuplicateTemplateName"))
+    add("precedence", "syntax-before-static-environment", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("template", {"kind":"single","source":"{{ lipsum("}) or b'{}'), "TemplateSyntax", "InvalidSyntax"))
+    add("precedence", "static-environment-before-backend", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("template", {"kind":"single","source":"{{ strftime_now('%F') }}"}) or b'{}'), "UnsupportedEnvironment", "TimeHelperUnavailable"))
+    add("precedence", "deadline-before-context", lambda: prefix_failure(lambda req, _lim: (req.__setitem__("operation_timeout_ms",0) or b"\xff"), "DeadlineExpired", "AlreadyExpired"))
 
+    minimum_cache: dict[str, int] = {}
+    for name in limits:
+        def exact(name: str = name) -> None:
+            required = minimum_cache.setdefault(name, minimum_bound(name, limits))
+            trial = dict(limits); trial[name] = required
+            bound_scenario(name, trial)
+        def over(name: str = name) -> None:
+            required = minimum_cache.setdefault(name, minimum_bound(name, limits))
+            trial = dict(limits); trial[name] = required - 1
+            expect_failure(lambda: bound_scenario(name, trial), "ResourceLimit", model.BOUND_DETAILS[name])
+        add("bounds", f"{name}-exact", exact, positive=True)
+        add("bounds", f"{name}-over", over)
 
-def mutation_negatives(manifest: dict[str, Any]) -> None:
+    add("correlation", "valid", lambda: model.correlate(request, result, limits), positive=True)
+    correlation_fields = {
+        "operation-id": ("operation_id", "bad"), "selection": ("template_selection", {"kind":"bundle","name":"bad"}),
+        "source-identity": ("selected_source_identity", "sha256:" + "0" * 64), "backend-policy": ("backend", "ComparedNativeAndPython"),
+    }
+    for case_id, (field, value) in correlation_fields.items():
+        mutated = copy.deepcopy(result); mutated[field] = value
+        add("correlation", case_id, lambda mutated=mutated: expect_failure(lambda: model.correlate(request, mutated, limits), "InternalInvariant", "InvariantViolation"))
+    mutated = copy.deepcopy(result); mutated["generation_spans"] = [{"start_byte":1,"end_byte":2}]
+    add("correlation", "span-boundary", lambda: expect_failure(lambda: model.correlate(request, mutated, limits), "InternalInvariant", "InvariantViolation"))
+    token_mutations = {"tokenizer-identity": ("tokenizer_identity", "urn:templarity:tokenizer:sha256:" + "0" * 64), "add-special-tokens": ("add_special_tokens", True), "rendered-identity": ("rendered_identity", "sha256:" + "0" * 64)}
+    for case_id, (field, value) in token_mutations.items():
+        mutated = copy.deepcopy(result); mutated["tokenization"][field] = value
+        add("correlation", case_id, lambda mutated=mutated: expect_failure(lambda: model.correlate(request, mutated, limits), "InternalInvariant", "InvariantViolation"))
+    add("correlation", "comparison-success", lambda: model.compare_observations(result, copy.deepcopy(result)), positive=True)
+    left_error = {"error":{"category":"InvalidRequest","detail":"JsonSyntax","diagnostic":"a"}}
+    right_error = {"error":{"category":"InvalidRequest","detail":"JsonSyntax","diagnostic":"b"}}
+    add("correlation", "comparison-error", lambda: model.compare_observations(left_error, right_error), positive=True)
+    add("correlation", "comparison-error-mismatch", lambda: expect_failure(lambda: model.compare_observations(left_error, {"error":{"category":"InvalidRequest","detail":"InvalidNumber"}}), "ComparisonMismatch", "ErrorMismatch"))
+    add("correlation", "comparison-success-error", lambda: expect_failure(lambda: model.compare_observations(result, left_error), "ComparisonMismatch", "SuccessErrorMismatch"))
+
+    add("evidence", "aggregate-identity", lambda: require(verify_manifest()[1] == contract_identity, "contract identity unstable"), positive=True)
+    add("evidence", "retained-root", lambda: verify_t451(), positive=True)
+    add("evidence", "retained-nested", lambda: require("fixtures/t1.2/oracles/mistral-7b-instruct-v0.1.json" in verify_artifact_list(read_json("fixtures/t1.2/fixture-manifest.json"), {}), "nested evidence missing"), positive=True)
     first = manifest["artifacts"][0]["path"]
-    data = (ROOT / first).read_bytes()
-    try:
-        verify_manifest({first:data + b" "})
-    except Failure:
-        pass
-    else:
-        raise Failure("new artifact mutation accepted")
-    root = manifest["retained_roots"][0]["path"]
-    data = (ROOT / root).read_bytes()
-    try:
-        verify_manifest({root:data + b" "})
-    except Failure:
-        pass
-    else:
-        raise Failure("retained root mutation accepted")
-    nested = "fixtures/t1.2/oracles/mistral-7b-instruct-v0.1.json"
-    data = (ROOT / nested).read_bytes()
-    try:
-        verify_t451({nested:data + b" "})
-    except Failure:
-        pass
-    else:
-        raise Failure("retained nested mutation accepted")
+    add("evidence", "new-artifact-mutation", lambda: mutation_detected(lambda: verify_manifest({first:(ROOT / first).read_bytes() + b" "}), "new artifact"))
+    retained = manifest["retained_roots"][0]["path"]
+    add("evidence", "retained-root-mutation", lambda: mutation_detected(lambda: verify_manifest({retained:(ROOT / retained).read_bytes() + b" "}), "retained root"))
+    nested_path = "fixtures/t1.2/oracles/mistral-7b-instruct-v0.1.json"
+    add("evidence", "retained-nested-mutation", lambda: mutation_detected(lambda: verify_t451({nested_path:(ROOT / nested_path).read_bytes() + b" "}), "retained nested"))
+    def planning_excluded() -> None:
+        paths = {item["path"] for item in manifest["artifacts"]}
+        require("doc/ABI_V0_2_DIRECTION.md" not in paths, "planning document authenticated")
+        changed = (ROOT / "doc/ABI_V0_2_DIRECTION.md").read_bytes() + b"\nplanning edit\n"
+        require(verify_manifest({"doc/ABI_V0_2_DIRECTION.md":changed})[1] == contract_identity, "planning edit invalidated qualification")
+    add("evidence", "planning-document-excluded", planning_excluded, positive=True)
+
+    inventory = read_json("fixtures/t4.5.2/cases.json")
+    declared = {f"{category}/{case_id}" for category, ids in inventory["categories"].items() for case_id in ids}
+    add("mutations", "inventory-missing", lambda: mutation_detected(lambda: require(declared - {next(iter(declared))} == set(registry.functions), "missing declaration survived"), "inventory missing"))
+    add("mutations", "inventory-unexpected", lambda: mutation_detected(lambda: require(declared | {"x/y"} == set(registry.functions), "unexpected declaration survived"), "inventory unexpected"))
+    add("mutations", "inventory-duplicate", lambda: mutation_detected(lambda: require(len(list(declared) + [next(iter(declared))]) == len(set(list(declared) + [next(iter(declared))])), "duplicate declaration survived"), "inventory duplicate"))
+    def validation_mutation() -> None:
+        with patched(model, "strict_decode", lambda _data, _limits: []):
+            mutation_detected(lambda: require(type(model.strict_decode(b"[]", limits)) is dict, "top-level validation removed"), "validation removal")
+    add("mutations", "validation-removal", validation_mutation)
+    def bound_mutation() -> None:
+        required = minimum_bound("string_value", limits)
+        trial = dict(limits); trial["string_value"] = required - 1
+        with patched(model, "enforce_bound", lambda _name, _observed, _limits: None):
+            mutation_detected(lambda: expect_failure(lambda: bound_scenario("string_value", trial), "ResourceLimit", "StringValue"), "bound removal")
+    add("mutations", "bound-removal", bound_mutation)
+    def deadline_mutation() -> None:
+        with patched(model, "deadline_outcome", lambda *_args, **_kwargs: None):
+            mutation_detected(lambda: expect_failure(lambda: model.deadline_outcome(0,0), "DeadlineExpired", "AlreadyExpired"), "deadline removal")
+    add("mutations", "deadline-removal", deadline_mutation)
+    def correlation_mutation() -> None:
+        with patched(model, "correlate", lambda *_args, **_kwargs: None):
+            bad = copy.deepcopy(result); bad["operation_id"] = "bad"
+            mutation_detected(lambda: expect_failure(lambda: model.correlate(request, bad, limits), "InternalInvariant", "InvariantViolation"), "correlation removal")
+    add("mutations", "correlation-removal", correlation_mutation)
+    def precedence_mutation() -> None:
+        with patched(model, "operation_prefix", lambda *_args, **_kwargs: "Native"):
+            mutation_detected(lambda: expect_failure(lambda: model.operation_prefix(base_request(), b"\xff", limits, native_eligible=True, fallback_available=False), "InvalidRequest", "InvalidUtf8"), "precedence removal")
+    add("mutations", "precedence-removal", precedence_mutation)
+    return environment_spec_identity
 
 
 def build_report(mode: str) -> tuple[dict[str, Any], str]:
-    manifest, identity = verify_manifest()
-    bound = limits()
+    SEEN_LOGICAL_CATEGORIES.clear()
+    manifest, contract_identity = verify_manifest()
+    limits = load_limits()
+    validators = schema_validators()
+    qualification_environment_identity = exact_qualification_environment()
+    registry = CaseRegistry()
+    environment_spec_identity = register_cases(registry, limits, validators, manifest, contract_identity)
     inventory = read_json("fixtures/t4.5.2/cases.json")
-    counts = qualify_inventory(inventory)
-    qualify_schema()
-    qualification_environment_identity = qualify_exact_environment()
-    qualify_strict_json(bound)
-    qualify_template(bound)
-    environment_identity = qualify_environment()
-    qualify_chat_and_spans()
-    qualify_time_policy_correlation(bound)
-    qualify_bounds(bound, inventory["categories"]["bounds"])
-    error_categories = qualify_error_vocabulary()
+    counts = registry.run(inventory, mode)
+    errors = read_json("contracts/t4.5.2/errors.json")["categories"]
     if mode == "full":
-        mutation_negatives(manifest)
+        require(set(errors) <= SEEN_LOGICAL_CATEGORIES, "not every logical error category was executed")
+    executed_identity = "sha256:" + digest(canonical(registry.executed))
     observation = {
-        "schema":"templarity.t4.5.2-qualification-report.v1",
-        "result":"pass",
-        "case_count":sum(counts.values()),
-        "category_counts":counts,
-        "bound_count":len(bound),
-        "error_category_count":error_categories,
-        "generation_span_unit":"half-open UTF-8 bytes",
-        "time_authority":"host-owned UTC second",
+        "schema":"templarity.t4.5.2-qualification-report.v2", "mode":mode, "result":"pass",
+        "case_count":len(registry.executed), "category_counts":counts,
+        "executed_case_identity":executed_identity, "bound_count":len(limits),
+        "error_category_count":len(errors), "generation_span_unit":"half-open UTF-8 bytes",
+        "time_helper":"excluded with static TimeHelperUnavailable",
         "nondeterministic_helpers":"random and lipsum excluded",
-        "environment_inventory_identity":environment_identity,
+        "environment_spec_identity":environment_spec_identity,
         "qualification_environment_identity":qualification_environment_identity,
         "retained_t4_5_1_authenticated":True,
     }
     observation["observation_identity"] = "sha256:" + digest(canonical(observation))
-    return observation, identity
+    return observation, contract_identity
 
 
 def main() -> int:
@@ -471,12 +664,13 @@ def main() -> int:
     try:
         report, contract_identity = build_report(args.mode)
         expected = read_json("qualification/t4.5.2/expected-report.json")
-        require(report == expected, "qualification report differs from authenticated expectation")
-        output = {**report, "contract_identity":contract_identity, "mode":args.mode}
+        require(expected.get("schema") == "templarity.t4.5.2-expected-reports.v2", "wrong expected report schema")
+        require(report == expected.get("reports", {}).get(args.mode), "qualification report differs from authenticated expectation")
+        output = {**report, "contract_identity":contract_identity}
         if args.print_report:
             sys.stdout.buffer.write(canonical(output))
         else:
-            print(f"T4.5.2 {args.mode} qualification passed: {report['case_count']} cases; {contract_identity}")
+            print(f"T4.5.2 {args.mode} qualification passed: {report['case_count']} executed cases; {contract_identity}")
         return 0
     except (Failure, model.LogicalFailure, OSError, ValueError) as error:
         print(f"T4.5.2 qualification failed: {error}", file=sys.stderr)

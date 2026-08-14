@@ -2903,3 +2903,61 @@ expected observation and exact qualification-environment identities are in
 the historical worker, frozen T0.1--T1.4 artifacts, ABI v0.1 artifacts, and
 Project Plan Section 19 remain unchanged. T4.5.2 is complete, T4.5.3 is
 current, and the seven-session T4.5 plan remains unchanged.
+
+## 2026-08-14: T4.5.2 execution-backed contract follow-up
+
+PR review identified seven related qualification and contract blockers. The
+175-item inventory had been counted without a one-to-one execution record;
+chat-wrapper fields bypassed complete context accounting; template-result
+numeric rules exceeded qualified standard Jinja behavior; the evolving ABI
+direction document was included in the frozen manifest; the error schema did
+not constrain category/detail pairs; scalar attribute policy and environment
+identity were incomplete; and the proposed time authority added an
+unjustified calendar contract.
+
+I replaced the counter with a registry that requires identical declared,
+registered, selected, and executed case sets. Full mode now executes 236 cases,
+including 56 real-path exact-fit/one-over checks for all 28 bounds, nested
+wrapper aggregate negatives, category/detail schema cross-mutations, real
+precedence collisions, and focused removal mutants for validation, bounds,
+deadline, correlation, and precedence. Reproducibility mode executes only 14
+explicit positive observations. Messages, tools, documents, and special-token
+values now enter through the one strict ordered JSON context; wrapper defaults
+are projected and the entire result is re-accounted. Operation ID, tokenizer
+identity, and continuation-field bounds were added to the machine inventory.
+
+The logical contract now follows standard qualified Jinja/Python expression
+semantics after signed-64/finite-binary64 ingress, including large intermediate
+integers, infinity, and negative zero. The finite `tojson` policy remains a
+stable evaluation gate. Integer, float, Boolean, and null values expose no
+attributes; the full environment specification is the environment identity.
+`strftime_now` and its calendar/time authority were removed and map statically
+to `TimeHelperUnavailable`; explicit date values remain ordinary bounded
+context data. The logical-error schema now has one category-specific branch
+per category, with one valid retained fixture per category and cross-category
+and unknown negatives. The evolving direction document was removed from the
+contract manifest, and qualification proves that a self-consistent edit to it
+does not change the frozen identity.
+
+Two complete contract/model review cycles followed these changes. The first
+found result-correlation bound gaps, incorrect exclusion of the
+`rendered_utf8` member name from metadata accounting, and a syntax/static-
+environment precedence mismatch; all were corrected. The second mechanically
+cross-checked bounds, schema maxima, error branches, environment inventory,
+and all 236 case mappings, then executed all 229 non-manifest-dependent cases
+without a failure. It also exposed and corrected the qualified Jinja security-
+exception path and made the non-finite `tojson` observation derive from valid
+finite context input.
+
+Final T4.5.2 full qualification passed 236 executed cases with contract
+identity `sha256:46aa0de8a4d7ef58c723689cb5e7037c8bb4be5020b70712737e0a1c59a39aee`.
+The independent hash-seed/locale/timezone run passed its 14 positive cases.
+T4.5.1 full and reproducibility qualification again passed 27 retained, 55
+added-parity, and ten candidate-only cases; T3.3 worker-package qualification
+passed; a fresh Debug shared build passed all four CTests with the required
+parallel/no-tests-error options; and T3.5 passed three authenticated records
+with 17 successes and ten stable errors. All blocking commands used
+`tools/run_with_deadline.sh`. All repository JSON parsed, `git diff --check`
+passed, and the task-specific build directory under `~/tmp/` was removed.
+Production source, public ABI, frozen T0.1--T1.4 artifacts, and Section 19 were
+not changed.

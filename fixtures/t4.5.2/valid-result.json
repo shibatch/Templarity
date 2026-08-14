@@ -9,7 +9,6 @@
   "tokenization": {
     "tokenizer_identity": "urn:templarity:tokenizer:sha256:1111111111111111111111111111111111111111111111111111111111111111",
     "add_special_tokens": false,
-    "special_tokens": {"bos_token":"<s>"},
     "rendered_identity": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
   }
 }

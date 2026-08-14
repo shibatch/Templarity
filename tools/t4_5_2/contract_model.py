@@ -1,12 +1,11 @@
-"""Executable model for the T4.5.2 implementation-independent logical contract.
+"""Execution-backed model for the T4.5.2 logical contract.
 
-This is qualification tooling, not the ABI v0.2 native front end or worker.
+This development-only module is not the ABI v0.2 front end or worker.
 """
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from datetime import datetime, timezone
+from copy import deepcopy
 import hashlib
 import json
 import math
@@ -16,13 +15,13 @@ from typing import Any, Iterator
 
 INTEGER = re.compile(r"(?:0|-?[1-9][0-9]*)\Z")
 DECIMAL = re.compile(r"-?(?:0|[1-9][0-9]*)\.[0-9]*[1-9]\Z")
-TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
-ALLOWED_TIME_DIRECTIVES = {"%Y", "%m", "%d", "%H", "%M", "%S", "%F", "%T", "%%"}
 BOUND_DETAILS = {
     "raw_context_json":"RawContextJson", "json_depth":"JsonDepth", "json_nodes":"JsonNodes",
-    "object_members":"ObjectMembers", "object_members_total":"ObjectMembersTotal", "array_items":"ArrayItems",
-    "array_items_total":"ArrayItemsTotal", "object_key":"ObjectKey", "string_value":"StringValue",
-    "number_token":"NumberToken", "decoded_context":"DecodedContext", "template_source":"TemplateSource",
+    "object_members":"ObjectMembers", "object_members_total":"ObjectMembersTotal",
+    "array_items":"ArrayItems", "array_items_total":"ArrayItemsTotal", "object_key":"ObjectKey",
+    "string_value":"StringValue", "number_token":"NumberToken", "decoded_context":"DecodedContext",
+    "operation_id":"OperationId", "tokenizer_identity":"TokenizerIdentity",
+    "continuation_field_name":"ContinuationFieldName", "template_source":"TemplateSource",
     "template_member_name":"TemplateMemberName", "template_members":"TemplateMembers",
     "template_sources_total":"TemplateSourcesTotal", "template_ast_nodes":"TemplateAstNodes",
     "include_inheritance_depth":"IncludeInheritanceDepth", "loop_iterations":"LoopIterations",
@@ -61,18 +60,8 @@ def enforce_bound(name: str, observed: int, limits: dict[str, int]) -> None:
         fail("ResourceLimit", BOUND_DETAILS[name])
 
 
-def validate_numeric_result(value: int | float) -> None:
-    if type(value) is int and type(value) is not bool and not -(1 << 63) <= value <= (1 << 63) - 1:
-        fail("TemplateEvaluation", "InvalidOperation")
-    if type(value) is float:
-        if not math.isfinite(value):
-            fail("TemplateEvaluation", "NonFiniteResult")
-        if value == 0.0 and math.copysign(1.0, value) < 0:
-            fail("TemplateEvaluation", "InvalidOperation")
-
-
-def _decode_integer(token: str) -> int:
-    if len(token) > 768:
+def _decode_integer(token: str, limits: dict[str, int]) -> int:
+    if len(token.encode()) > limits["number_token"]:
         fail("ResourceLimit", "NumberToken")
     if not INTEGER.fullmatch(token) or token == "-0":
         fail("InvalidRequest", "InvalidNumber")
@@ -82,8 +71,8 @@ def _decode_integer(token: str) -> int:
     return value
 
 
-def _decode_decimal(token: str) -> float:
-    if len(token) > 768:
+def _decode_decimal(token: str, limits: dict[str, int]) -> float:
+    if len(token.encode()) > limits["number_token"]:
         fail("ResourceLimit", "NumberToken")
     if not DECIMAL.fullmatch(token):
         fail("InvalidRequest", "InvalidNumber")
@@ -94,15 +83,12 @@ def _decode_decimal(token: str) -> float:
 
 
 def strict_decode(data: bytes, limits: dict[str, int]) -> dict[str, Any]:
-    if len(data) > limits["raw_context_json"]:
-        fail("ResourceLimit", "RawContextJson")
+    enforce_bound("raw_context_json", len(data), limits)
     if data.startswith(b"\xef\xbb\xbf"):
         fail("InvalidRequest", "BomNotPermitted")
     try:
         text = data.decode("utf-8", "strict")
     except UnicodeDecodeError:
-        fail("InvalidRequest", "InvalidUtf8")
-    if any(0xD800 <= ord(character) <= 0xDFFF for character in text):
         fail("InvalidRequest", "InvalidUtf8")
 
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -117,8 +103,8 @@ def strict_decode(data: bytes, limits: dict[str, int]) -> dict[str, Any]:
         value = json.loads(
             text,
             object_pairs_hook=pairs,
-            parse_int=_decode_integer,
-            parse_float=_decode_decimal,
+            parse_int=lambda token: _decode_integer(token, limits),
+            parse_float=lambda token: _decode_decimal(token, limits),
             parse_constant=lambda _token: fail("InvalidRequest", "InvalidNumber"),
         )
     except LogicalFailure:
@@ -131,38 +117,34 @@ def strict_decode(data: bytes, limits: dict[str, int]) -> dict[str, Any]:
     return value
 
 
-def validate_context(root: dict[str, Any], limits: dict[str, int]) -> None:
+def validate_context(root: dict[str, Any], limits: dict[str, int]) -> int:
     stack: list[tuple[Any, int]] = [(root, 1)]
-    nodes = members = array_items = logical = 0
+    nodes = members = items = logical = 0
     while stack:
         value, depth = stack.pop()
         nodes = checked_add(nodes, 1)
-        if nodes > limits["json_nodes"]:
-            fail("ResourceLimit", "JsonNodes")
-        if depth > limits["json_depth"]:
-            fail("ResourceLimit", "JsonDepth")
+        enforce_bound("json_nodes", nodes, limits)
+        enforce_bound("json_depth", depth, limits)
         if type(value) is dict:
-            logical = checked_add(logical, 8)
-            if len(value) > limits["object_members"]:
-                fail("ResourceLimit", "ObjectMembers")
+            enforce_bound("object_members", len(value), limits)
             members = checked_add(members, len(value))
-            if members > limits["object_members_total"]:
-                fail("ResourceLimit", "ObjectMembersTotal")
+            enforce_bound("object_members_total", members, limits)
+            logical = checked_add(logical, 8)
             for name, member in reversed(tuple(value.items())):
-                raw = name.encode("utf-8")
+                try:
+                    raw = name.encode("utf-8")
+                except UnicodeEncodeError:
+                    fail("InvalidRequest", "InvalidUtf8")
                 if b"\0" in raw:
                     fail("InvalidRequest", "EmbeddedNul")
-                if len(raw) > limits["object_key"]:
-                    fail("ResourceLimit", "ObjectKey")
+                enforce_bound("object_key", len(raw), limits)
                 logical = checked_add(logical, len(raw))
                 stack.append((member, depth + 1))
         elif type(value) is list:
+            enforce_bound("array_items", len(value), limits)
+            items = checked_add(items, len(value))
+            enforce_bound("array_items_total", items, limits)
             logical = checked_add(logical, 8)
-            if len(value) > limits["array_items"]:
-                fail("ResourceLimit", "ArrayItems")
-            array_items = checked_add(array_items, len(value))
-            if array_items > limits["array_items_total"]:
-                fail("ResourceLimit", "ArrayItemsTotal")
             stack.extend((member, depth + 1) for member in reversed(value))
         elif type(value) is str:
             try:
@@ -171,23 +153,52 @@ def validate_context(root: dict[str, Any], limits: dict[str, int]) -> None:
                 fail("InvalidRequest", "InvalidUtf8")
             if b"\0" in raw:
                 fail("InvalidRequest", "EmbeddedNul")
-            if len(raw) > limits["string_value"]:
-                fail("ResourceLimit", "StringValue")
+            enforce_bound("string_value", len(raw), limits)
             logical = checked_add(logical, len(raw))
         elif type(value) is float:
-            logical = checked_add(logical, 8)
             if not math.isfinite(value) or value == 0.0 and math.copysign(1.0, value) < 0:
                 fail("InvalidRequest", "InvalidNumber")
-        elif type(value) is int and type(value) is not bool:
             logical = checked_add(logical, 8)
+        elif type(value) is int and type(value) is not bool:
             if not -(1 << 63) <= value <= (1 << 63) - 1:
                 fail("InvalidRequest", "InvalidNumber")
+            logical = checked_add(logical, 8)
         elif type(value) in {bool, type(None)}:
             logical = checked_add(logical, 8)
         else:
             fail("InvalidRequest", "SchemaViolation")
-        if logical > limits["decoded_context"]:
-            fail("ResourceLimit", "DecodedContext")
+        enforce_bound("decoded_context", logical, limits)
+    return logical
+
+
+def project_context(context: dict[str, Any], options: dict[str, Any], limits: dict[str, int]) -> dict[str, Any]:
+    if "add_generation_prompt" in context:
+        fail("InvalidRequest", "SemanticViolation")
+    projected = deepcopy(context)
+    projected.setdefault("messages", [])
+    projected.setdefault("tools", None)
+    projected.setdefault("documents", None)
+    projected["add_generation_prompt"] = options.get("add_generation_prompt", False)
+    validate_context(projected, limits)
+    return projected
+
+
+def validate_operation(request: dict[str, Any], limits: dict[str, int]) -> None:
+    operation_id = request.get("operation_id")
+    tokenizer = request.get("tokenization", {}).get("tokenizer_identity")
+    if type(operation_id) is not str or not operation_id or "\0" in operation_id:
+        fail("InvalidRequest", "SemanticViolation")
+    if type(tokenizer) is not str or not tokenizer or "\0" in tokenizer:
+        fail("InvalidRequest", "SemanticViolation")
+    enforce_bound("operation_id", len(operation_id.encode()), limits)
+    enforce_bound("tokenizer_identity", len(tokenizer.encode()), limits)
+    option = request.get("chat_options", {}).get("continue_final_message")
+    if type(option) is str:
+        enforce_bound("continuation_field_name", len(option.encode()), limits)
+    timeout = request.get("operation_timeout_ms")
+    if type(timeout) is not int or type(timeout) is bool or timeout < 0:
+        fail("InvalidRequest", "SemanticViolation")
+    enforce_bound("operation_timeout", timeout, limits)
 
 
 def select_template(spec: dict[str, Any], limits: dict[str, int]) -> tuple[str, str | None, dict[str, str]]:
@@ -197,14 +208,14 @@ def select_template(spec: dict[str, Any], limits: dict[str, int]) -> tuple[str, 
         source = spec["source"]
         if type(source) is not str or "\0" in source:
             fail("TemplateSelection", "InvalidBundle")
-        if len(source.encode()) > limits["template_source"]:
-            fail("ResourceLimit", "TemplateSource")
+        enforce_bound("template_source", len(source.encode()), limits)
         return source, None, {}
     if spec.get("kind") != "bundle" or set(spec) != {"kind", "members", "selected"}:
         fail("TemplateSelection", "InvalidBundle")
     members, selected = spec["members"], spec["selected"]
-    if type(members) is not list or not members or len(members) > limits["template_members"]:
-        fail("ResourceLimit" if type(members) is list else "TemplateSelection", "TemplateMembers" if type(members) is list else "InvalidBundle")
+    if type(members) is not list or not members:
+        fail("TemplateSelection", "InvalidBundle")
+    enforce_bound("template_members", len(members), limits)
     if type(selected) is not str or not selected or "\0" in selected:
         fail("TemplateSelection", "InvalidBundle")
     mapping: dict[str, str] = {}
@@ -215,16 +226,13 @@ def select_template(spec: dict[str, Any], limits: dict[str, int]) -> tuple[str, 
         name, source = member["name"], member["source"]
         if type(name) is not str or not name or "\0" in name or type(source) is not str or "\0" in source:
             fail("TemplateSelection", "InvalidBundle")
-        if len(name.encode()) > limits["template_member_name"]:
-            fail("ResourceLimit", "TemplateMemberName")
-        if len(source.encode()) > limits["template_source"]:
-            fail("ResourceLimit", "TemplateSource")
+        enforce_bound("template_member_name", len(name.encode()), limits)
+        enforce_bound("template_source", len(source.encode()), limits)
         if name in mapping:
             fail("TemplateSelection", "DuplicateTemplateName")
         mapping[name] = source
         total = checked_add(total, len(source.encode()))
-    if total > limits["template_sources_total"]:
-        fail("ResourceLimit", "TemplateSourcesTotal")
+        enforce_bound("template_sources_total", total, limits)
     if selected not in mapping:
         fail("TemplateSelection", "SelectedMemberMissing")
     return mapping[selected], selected, mapping
@@ -234,7 +242,7 @@ def validate_literal_template_graph(mapping: dict[str, str], limits: dict[str, i
     import jinja2
     from jinja2 import meta
 
-    environment = make_environment(loader=jinja2.DictLoader(mapping))
+    environment = make_environment(limits, loader=jinja2.DictLoader(mapping))
     graph: dict[str, list[str]] = {}
     nodes = 0
     for name, source in mapping.items():
@@ -245,7 +253,6 @@ def validate_literal_template_graph(mapping: dict[str, str], limits: dict[str, i
         nodes = checked_add(nodes, 1 + sum(1 for _ in tree.find_all(jinja2.nodes.Node)))
         enforce_bound("template_ast_nodes", nodes, limits)
         graph[name] = [item for item in meta.find_referenced_templates(tree) if item is not None]
-
     memo: dict[str, int] = {}
 
     def depth(name: str, active: tuple[str, ...]) -> int:
@@ -253,15 +260,12 @@ def validate_literal_template_graph(mapping: dict[str, str], limits: dict[str, i
             fail("ResourceLimit", "IncludeCycle")
         if name in memo:
             return memo[name]
-        if name not in graph:
-            fail("TemplateSelection", "SelectedMemberMissing")
         value = 1
-        for target in graph[name]:
+        for target in graph.get(name, []):
             if target not in graph:
                 fail("TemplateSelection", "SelectedMemberMissing")
             value = max(value, 1 + depth(target, active + (name,)))
-        if value > limits["include_inheritance_depth"]:
-            fail("ResourceLimit", "IncludeInheritanceDepth")
+        enforce_bound("include_inheritance_depth", value, limits)
         memo[name] = value
         return value
 
@@ -269,45 +273,259 @@ def validate_literal_template_graph(mapping: dict[str, str], limits: dict[str, i
         depth(name, ())
 
 
-def parse_time_authority(value: str | None) -> datetime:
-    if value is None:
-        fail("UnsupportedEnvironment", "TimeAuthorityRequired")
-    if type(value) is not str or not TIME.fullmatch(value):
-        fail("UnsupportedEnvironment", "InvalidTimeAuthority")
+class RenderState:
+    def __init__(self, limits: dict[str, int]) -> None:
+        self.limits = limits
+        self.loop_iterations = 0
+        self.macro_depth = 0
+        self.generation_regions = 0
+        self.blocks: list[str] = []
+        self.spans: list[tuple[int, int]] = []
+
+    def count_iter(self, value: Any) -> Iterator[Any]:
+        for item in value:
+            self.loop_iterations = checked_add(self.loop_iterations, 1)
+            enforce_bound("loop_iterations", self.loop_iterations, self.limits)
+            yield item
+
+    def bounded_range(self, *args: int) -> range:
+        try:
+            value = range(*args)
+        except (TypeError, ValueError, OverflowError):
+            fail("TemplateEvaluation", "InvalidOperation")
+        enforce_bound("range_items", len(value), self.limits)
+        return value
+
+
+def make_environment(limits: dict[str, int], loader: Any = None) -> Any:
+    import jinja2
+    from jinja2.ext import Extension
+    from jinja2.sandbox import ImmutableSandboxedEnvironment
+    from jinja2.visitor import NodeTransformer
+
+    class LoopInstrumenter(NodeTransformer):
+        def visit_For(self, node: Any, *args: Any, **kwargs: Any) -> Any:
+            node = self.generic_visit(node, *args, **kwargs)
+            node.iter = jinja2.nodes.Call(
+                jinja2.nodes.Name("_templarity_count_iter", "load"),
+                [node.iter], [], None, None,
+            ).set_lineno(node.lineno)
+            return node
+
+    class Generation(Extension):
+        tags = {"generation"}
+
+        def parse(self, parser: Any) -> Any:
+            line = next(parser.stream).lineno
+            body = parser.parse_statements(["name:endgeneration"], drop_needle=True)
+            return jinja2.nodes.CallBlock(self.call_method("record"), [], [], body).set_lineno(line)
+
+        def record(self, caller: Any) -> str:
+            state = getattr(self.environment, "_templarity_state", None)
+            emitted = caller()
+            if state is not None:
+                state.generation_regions = checked_add(state.generation_regions, 1)
+                enforce_bound("generation_regions", state.generation_regions, state.limits)
+                start = len("".join(state.blocks).encode())
+                state.spans.append((start, start + len(emitted.encode())))
+            return emitted
+
+    class Environment(ImmutableSandboxedEnvironment):
+        _json_types = {dict, list, str, int, float, bool, type(None)}
+
+        def _parse(self, source: str, name: str | None, filename: str | None) -> Any:
+            return LoopInstrumenter().visit(super()._parse(source, name, filename))
+
+        def is_safe_attribute(self, obj: Any, attr: str, value: Any) -> bool:
+            methods = {
+                dict: {"get", "items", "keys", "values"},
+                list: {"count", "index"},
+                str: {"capitalize","casefold","center","count","endswith","expandtabs","find","format","index","isalnum","isalpha","isascii","isdecimal","isdigit","isidentifier","islower","isnumeric","isprintable","isspace","istitle","isupper","join","ljust","lower","lstrip","partition","removeprefix","removesuffix","replace","rfind","rindex","rjust","rpartition","rsplit","rstrip","split","splitlines","startswith","strip","swapcase","title","upper","zfill"},
+                int: set(), float: set(), bool: set(), type(None): set(),
+            }
+            if type(obj) in methods:
+                return not attr.startswith("_") and attr in methods[type(obj)]
+            return super().is_safe_attribute(obj, attr, value)
+
+        def getattr(self, obj: Any, attribute: str) -> Any:
+            if type(obj) not in self._json_types:
+                return super().getattr(obj, attribute)
+            try:
+                value = getattr(obj, attribute)
+            except AttributeError:
+                try:
+                    return obj[attribute]
+                except (KeyError, IndexError, TypeError):
+                    return self.undefined(obj=obj, name=attribute)
+            if self.is_safe_attribute(obj, attribute, value):
+                return value
+            fail("UnsupportedEnvironment", "UnsafeAccess")
+
+        def getitem(self, obj: Any, argument: Any) -> Any:
+            try:
+                return obj[argument]
+            except (AttributeError, TypeError, LookupError):
+                if isinstance(argument, str) and type(obj) in self._json_types:
+                    try:
+                        value = getattr(obj, argument)
+                    except AttributeError:
+                        return self.undefined(obj=obj, name=argument)
+                    if self.is_safe_attribute(obj, argument, value):
+                        return value
+                    fail("UnsupportedEnvironment", "UnsafeAccess")
+                return super().getitem(obj, argument)
+
+        def call(self, context: Any, obj: Any, *args: Any, **kwargs: Any) -> Any:
+            state = getattr(self, "_templarity_state", None)
+            if state is not None and isinstance(obj, jinja2.runtime.Macro):
+                state.macro_depth = checked_add(state.macro_depth, 1)
+                enforce_bound("macro_template_recursion", state.macro_depth, state.limits)
+                try:
+                    return super().call(context, obj, *args, **kwargs)
+                finally:
+                    state.macro_depth -= 1
+            return super().call(context, obj, *args, **kwargs)
+
+    environment = Environment(
+        loader=loader, autoescape=False, trim_blocks=True, lstrip_blocks=True,
+        keep_trailing_newline=False, extensions=[Generation, jinja2.ext.loopcontrols],
+    )
+    environment.globals.pop("lipsum", None)
+    environment.filters.pop("random", None)
+    environment.globals.pop("range", None)
+    environment._templarity_state = None
+
+    def active_state() -> RenderState:
+        state = environment._templarity_state
+        if state is None:
+            fail("InternalInvariant", "InvariantViolation")
+        return state
+
+    def raise_exception(_value: Any) -> None:
+        fail("TemplateControlled", "RaisedByTemplate")
+
+    def tojson(value: Any, ensure_ascii: bool = False, indent: int | None = None,
+               separators: Any = None, sort_keys: bool = False) -> str:
+        try:
+            return json.dumps(value, ensure_ascii=ensure_ascii, indent=indent,
+                              separators=separators, sort_keys=sort_keys, allow_nan=False)
+        except (TypeError, ValueError, OverflowError):
+            fail("TemplateEvaluation", "InvalidOperation")
+
+    environment.globals["range"] = lambda *args: active_state().bounded_range(*args)
+    environment.globals["raise_exception"] = raise_exception
+    environment.globals["_templarity_count_iter"] = lambda value: active_state().count_iter(value)
+    environment.filters["tojson"] = tojson
+    return environment
+
+
+def preflight_environment(environment: Any, source: str) -> None:
+    import jinja2
+
+    if re.search(r"\b_templarity[A-Za-z0-9_]*\b", source):
+        fail("UnsupportedEnvironment", "UnsupportedGlobal")
     try:
-        instant = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    except ValueError:
-        fail("UnsupportedEnvironment", "InvalidTimeAuthority")
-    if instant.strftime("%Y-%m-%dT%H:%M:%SZ") != value:
-        fail("UnsupportedEnvironment", "InvalidTimeAuthority")
-    return instant
+        tree = environment.parse(source)
+    except jinja2.TemplateSyntaxError:
+        fail("TemplateSyntax", "InvalidSyntax")
+    for node in tree.find_all(jinja2.nodes.Filter):
+        if node.name == "random":
+            fail("UnsupportedEnvironment", "RandomUnavailable")
+        if node.name not in environment.filters:
+            fail("UnsupportedEnvironment", "UnsupportedFilter")
+    for node in tree.find_all(jinja2.nodes.Test):
+        if node.name not in environment.tests:
+            fail("UnsupportedEnvironment", "UnsupportedTest")
+    for node in tree.find_all(jinja2.nodes.Name):
+        if node.name == "lipsum":
+            fail("UnsupportedEnvironment", "LipsumUnavailable")
+        if node.name == "strftime_now":
+            fail("UnsupportedEnvironment", "TimeHelperUnavailable")
 
 
-def format_time(instant: datetime, format_value: str) -> str:
-    index = 0
-    while index < len(format_value):
-        if format_value[index] != "%":
-            index += 1
-            continue
-        token = format_value[index:index + 2]
-        if token not in ALLOWED_TIME_DIRECTIVES:
-            fail("UnsupportedEnvironment", "TimeFormatUnsupported")
-        index += 2
-    return instant.strftime(format_value)
+def render_bounded(environment: Any, template: Any, variables: dict[str, Any], limits: dict[str, int]) -> tuple[str, list[tuple[int, int]]]:
+    import jinja2
+
+    state = RenderState(limits)
+    if environment._templarity_state is not None:
+        fail("InternalInvariant", "InvariantViolation")
+    environment._templarity_state = state
+    total = 0
+    try:
+        try:
+            for block in template.generate(**variables):
+                encoded = block.encode()
+                total = checked_add(total, len(encoded))
+                enforce_bound("rendered_utf8", total, limits)
+                state.blocks.append(block)
+        except LogicalFailure:
+            raise
+        except jinja2.UndefinedError:
+            fail("UndefinedUse", "UndefinedOperation")
+        except jinja2.exceptions.SecurityError:
+            fail("UnsupportedEnvironment", "UnsafeAccess")
+        except (ArithmeticError, TypeError, ValueError, OverflowError):
+            fail("TemplateEvaluation", "InvalidOperation")
+    finally:
+        environment._templarity_state = None
+    rendered = "".join(state.blocks)
+    validate_spans(rendered, state.spans)
+    return rendered, state.spans
 
 
 def validate_spans(rendered: str, spans: list[tuple[int, int]]) -> None:
-    raw = rendered.encode("utf-8")
+    raw = rendered.encode()
     boundaries = {0, len(raw)}
     offset = 0
     for character in rendered:
-        offset += len(character.encode("utf-8"))
+        offset += len(character.encode())
         boundaries.add(offset)
     prior = 0
     for start, end in spans:
         if start not in boundaries or end not in boundaries or start > end or start < prior:
             fail("InternalInvariant", "InvariantViolation")
         prior = end
+
+
+def continuation_selection(projected: dict[str, Any], options: dict[str, Any]) -> tuple[str, str] | None:
+    option = options.get("continue_final_message")
+    if option in {None, False}:
+        return None
+    if options.get("add_generation_prompt") is True:
+        fail("ContinuationFailure", "ConflictWithGenerationPrompt")
+    if options.get("track_generation") is True:
+        fail("ContinuationFailure", "ConflictWithGenerationTracking")
+    messages = projected.get("messages")
+    if type(messages) is not list or not messages or type(messages[-1]) is not dict:
+        fail("ContinuationFailure", "FinalMessageMissing")
+    field = "content" if option is True else option
+    if field not in messages[-1]:
+        fail("ContinuationFailure", "SelectedFieldMissing")
+    value = messages[-1][field]
+    if type(value) is list:
+        for block in reversed(value):
+            if type(block) is dict and type(block.get("text")) is str:
+                return field, block["text"]
+        fail("ContinuationFailure", "StructuredTextMissing")
+    if type(value) is not str:
+        fail("ContinuationFailure", "SelectedFieldMissing")
+    return field, value
+
+
+def validate_continuation_reference(field: str, sources: list[str]) -> None:
+    if not any(field in source for source in sources):
+        fail("ContinuationFailure", "SelectedFieldNotReferenced")
+
+
+def finalize_continuation(rendered: str, final_value: str) -> str:
+    marker = "CONTINUE_FINAL_MESSAGE_TAG "
+    stripped = marker.strip()
+    if final_value.strip() not in rendered or stripped not in rendered:
+        fail("ContinuationFailure", "FinalValueNotRendered")
+    position = rendered.rindex(stripped)
+    if rendered[position:position + len(marker)] == marker:
+        return rendered[:position]
+    return rendered[:position].rstrip()
 
 
 def resolve_backend(policy: str, *, native_eligible: bool, fallback_available: bool) -> str:
@@ -328,6 +546,19 @@ def resolve_backend(policy: str, *, native_eligible: bool, fallback_available: b
             fail("FallbackUnavailable", "QualifiedFallbackUnavailable")
         return "ComparedNativeAndPython"
     fail("InvalidRequest", "SemanticViolation")
+
+
+def execution_plan(policy: str, *, native_eligible: bool, fallback_available: bool) -> list[str]:
+    backend = resolve_backend(policy, native_eligible=native_eligible, fallback_available=fallback_available)
+    return ["Native", "PythonFallback"] if backend == "ComparedNativeAndPython" else [backend]
+
+
+def execute_plan(plan: list[str], outcomes: dict[str, LogicalFailure | None], calls: list[str]) -> None:
+    for backend in plan:
+        calls.append(backend)
+        outcome = outcomes.get(backend)
+        if outcome is not None:
+            raise outcome
 
 
 def deadline_outcome(timeout_ms: int, elapsed_ms: int, *, cancelled: bool = False) -> None:
@@ -354,220 +585,73 @@ def compare_observations(left: dict[str, Any], right: dict[str, Any]) -> None:
         fail("ComparisonMismatch", "SuccessMismatch")
 
 
-def correlate(request: dict[str, Any], result: dict[str, Any]) -> None:
-    source, selected, _mapping = select_template(request["template"], LIMITS_FROM_REQUEST(request))
+def correlate(request: dict[str, Any], result: dict[str, Any], limits: dict[str, int]) -> None:
+    source, selected, _mapping = select_template(request["template"], limits)
     selection = {"kind":"single"} if selected is None else {"kind":"bundle","name":selected}
     rendered = result.get("rendered_utf8")
-    allowed_backends = {
-        "NativeOnly":{"Native"},
-        "AllowPython":{"Native", "PythonFallback"},
-        "CompareWithPython":{"ComparedNativeAndPython"},
-    }.get(request.get("fallback_policy"), set())
+    allowed = {"NativeOnly":{"Native"}, "AllowPython":{"Native", "PythonFallback"},
+               "CompareWithPython":{"ComparedNativeAndPython"}}.get(request.get("fallback_policy"), set())
     if (
         result.get("operation_id") != request.get("operation_id")
         or result.get("template_selection") != selection
         or result.get("selected_source_identity") != sha256_identity(source.encode())
-        or type(rendered) is not str
-        or result.get("backend") not in allowed_backends
+        or type(rendered) is not str or result.get("backend") not in allowed
         or result.get("tokenization", {}).get("tokenizer_identity") != request.get("tokenization", {}).get("tokenizer_identity")
         or result.get("tokenization", {}).get("add_special_tokens") != request.get("tokenization", {}).get("add_special_tokens")
-        or result.get("tokenization", {}).get("special_tokens") != request.get("chat", {}).get("special_tokens", {})
         or result.get("tokenization", {}).get("rendered_identity") != sha256_identity(rendered.encode())
     ):
         fail("InternalInvariant", "InvariantViolation")
+    enforce_bound("rendered_utf8", len(rendered.encode()), limits)
+    enforce_bound("generation_regions", len(result.get("generation_spans", [])), limits)
     spans = [(item["start_byte"], item["end_byte"]) for item in result.get("generation_spans", [])]
     validate_spans(rendered, spans)
+    measure_result_metadata(result, limits)
 
 
-_ACTIVE_LIMITS: dict[str, int] = {}
+def measure_result_metadata(value: dict[str, Any], limits: dict[str, int]) -> int:
+    stack = [value]
+    logical = 0
+    while stack:
+        member = stack.pop()
+        if type(member) is dict:
+            logical = checked_add(logical, 8)
+            for name, child in member.items():
+                logical = checked_add(logical, len(name.encode()))
+                if name != "rendered_utf8":
+                    stack.append(child)
+        elif type(member) is list:
+            logical = checked_add(logical, 8)
+            stack.extend(member)
+        elif type(member) is str:
+            logical = checked_add(logical, len(member.encode()))
+        elif type(member) in {int, bool, type(None)}:
+            logical = checked_add(logical, 8)
+        else:
+            fail("InternalInvariant", "InvariantViolation")
+        enforce_bound("result_metadata", logical, limits)
+    return logical
 
 
-def set_limits(limits: dict[str, int]) -> None:
-    _ACTIVE_LIMITS.clear()
-    _ACTIVE_LIMITS.update(limits)
+def bounded_diagnostic(value: str, limits: dict[str, int]) -> str:
+    enforce_bound("diagnostic_utf8", len(value.encode()), limits)
+    return value
 
 
-def LIMITS_FROM_REQUEST(_request: dict[str, Any]) -> dict[str, int]:
-    return _ACTIVE_LIMITS
-
-
-def make_environment(time_authority: str | None = None, loader: Any = None) -> Any:
-    import jinja2
-    from jinja2.ext import Extension
-    from jinja2.sandbox import ImmutableSandboxedEnvironment
-
-    class Generation(Extension):
-        tags = {"generation"}
-
-        def __init__(self, environment: Any) -> None:
-            super().__init__(environment)
-            environment.extend(templarity_generation_activate=self.activate)
-            self.blocks: list[str] | None = None
-            self.spans: list[tuple[int, int]] | None = None
-
-        def parse(self, parser: Any) -> Any:
-            line = next(parser.stream).lineno
-            body = parser.parse_statements(["name:endgeneration"], drop_needle=True)
-            return jinja2.nodes.CallBlock(self.call_method("record"), [], [], body).set_lineno(line)
-
-        def record(self, caller: Any) -> str:
-            emitted = caller()
-            if self.blocks is not None and self.spans is not None:
-                start = len("".join(self.blocks).encode())
-                self.spans.append((start, start + len(emitted.encode())))
-            return emitted
-
-        @contextmanager
-        def activate(self, blocks: list[str], spans: list[tuple[int, int]]) -> Iterator[None]:
-            self.blocks, self.spans = blocks, spans
-            try:
-                yield
-            finally:
-                self.blocks = self.spans = None
-
-    class Environment(ImmutableSandboxedEnvironment):
-        def is_safe_attribute(self, obj: Any, attr: str, value: Any) -> bool:
-            methods = {
-                dict: {"get", "items", "keys", "values"},
-                list: {"count", "index"},
-                str: {"capitalize","casefold","center","count","endswith","expandtabs","find","format","index","isalnum","isalpha","isascii","isdecimal","isdigit","isidentifier","islower","isnumeric","isprintable","isspace","istitle","isupper","join","ljust","lower","lstrip","partition","removeprefix","removesuffix","replace","rfind","rindex","rjust","rpartition","rsplit","rstrip","split","splitlines","startswith","strip","swapcase","title","upper","zfill"},
-            }
-            if type(obj) in methods:
-                return not attr.startswith("_") and attr in methods[type(obj)]
-            return super().is_safe_attribute(obj, attr, value)
-
-    environment = Environment(loader=loader, autoescape=False, trim_blocks=True, lstrip_blocks=True, keep_trailing_newline=False, extensions=[Generation, jinja2.ext.loopcontrols])
-    environment.globals.pop("lipsum", None)
-    environment.filters.pop("random", None)
-
-    def raise_exception(_value: Any) -> None:
-        fail("TemplateControlled", "RaisedByTemplate")
-
-    def tojson(value: Any, ensure_ascii: bool = False, indent: int | None = None, separators: Any = None, sort_keys: bool = False) -> str:
-        stack = [value]
-        while stack:
-            member = stack.pop()
-            if type(member) is dict:
-                stack.extend(member.values())
-            elif type(member) is list:
-                stack.extend(member)
-            elif type(member) in {int, float}:
-                validate_numeric_result(member)
-        return json.dumps(value, ensure_ascii=ensure_ascii, indent=indent, separators=separators, sort_keys=sort_keys, allow_nan=False)
-
-    def strftime_now(format_value: str) -> str:
-        return format_time(parse_time_authority(time_authority), format_value)
-
-    environment.globals["raise_exception"] = raise_exception
-    environment.globals["strftime_now"] = strftime_now
-    environment.filters["tojson"] = tojson
-    return environment
-
-
-def preflight_environment(source: str) -> None:
-    import jinja2
-
-    environment = make_environment()
-    try:
-        tree = environment.parse(source)
-    except jinja2.TemplateSyntaxError:
-        fail("TemplateSyntax", "InvalidSyntax")
-    for node in tree.find_all(jinja2.nodes.Filter):
-        if node.name == "random":
-            fail("UnsupportedEnvironment", "RandomUnavailable")
-        if node.name not in environment.filters:
-            fail("UnsupportedEnvironment", "UnsupportedFilter")
-    for node in tree.find_all(jinja2.nodes.Test):
-        if node.name not in environment.tests:
-            fail("UnsupportedEnvironment", "UnsupportedTest")
-    for node in tree.find_all(jinja2.nodes.Name):
-        if node.name == "lipsum":
-            fail("UnsupportedEnvironment", "LipsumUnavailable")
-
-
-def render_public(environment: Any, source: str, variables: dict[str, Any]) -> str:
-    import jinja2
-
-    try:
-        return environment.from_string(source).render(**variables)
-    except LogicalFailure:
-        raise
-    except jinja2.UndefinedError:
-        fail("UndefinedUse", "UndefinedOperation")
-    except jinja2.TemplateSyntaxError:
-        fail("TemplateSyntax", "InvalidSyntax")
-    except jinja2.SecurityError:
-        fail("UnsupportedEnvironment", "UnsafeAccess")
-    except (ArithmeticError, TypeError, ValueError):
-        fail("TemplateEvaluation", "InvalidOperation")
-
-
-def project_chat(request: dict[str, Any]) -> dict[str, Any]:
-    context = dict(request.get("context", {}))
-    chat = request.get("chat", {})
-    special = chat.get("special_tokens", {})
-    base_reserved = {"messages", "tools", "documents", "add_generation_prompt"}
-    if base_reserved.intersection(special):
-        fail("InvalidRequest", "SemanticViolation")
-    reserved = {*base_reserved, *special}
-    if reserved.intersection(context):
-        fail("InvalidRequest", "SemanticViolation")
-    context["messages"] = chat.get("messages", [])
-    context["tools"] = chat.get("tools")
-    context["documents"] = chat.get("documents")
-    context["add_generation_prompt"] = chat.get("add_generation_prompt", False)
-    context.update(special)
-    return context
-
-
-def continuation_selection(request: dict[str, Any]) -> tuple[str, Any] | None:
-    chat = request.get("chat", {})
-    option = chat.get("continue_final_message")
-    if option in {None, False}:
-        return None
-    if chat.get("add_generation_prompt") is True:
-        fail("ContinuationFailure", "ConflictWithGenerationPrompt")
-    if chat.get("track_generation") is True:
-        fail("ContinuationFailure", "ConflictWithGenerationTracking")
-    messages = chat.get("messages", [])
-    if not messages or type(messages[-1]) is not dict:
-        fail("ContinuationFailure", "FinalMessageMissing")
-    field = "content" if option is True else option
-    if field not in messages[-1]:
-        fail("ContinuationFailure", "SelectedFieldMissing")
-    value = messages[-1][field]
-    if type(value) is list:
-        for block in reversed(value):
-            if type(block) is dict and "text" in block:
-                return field, block["text"]
-        fail("ContinuationFailure", "StructuredTextMissing")
-    if type(value) is not str:
-        fail("ContinuationFailure", "SelectedFieldMissing")
-    return field, value
-
-
-def validate_continuation_reference(field: str, sources: list[str]) -> None:
-    if not any(field in source for source in sources):
-        fail("ContinuationFailure", "SelectedFieldNotReferenced")
-
-
-def finalize_continuation(rendered: str, final_value: str) -> str:
-    marker = "CONTINUE_FINAL_MESSAGE_TAG "
-    stripped = marker.strip()
-    if final_value.strip() not in rendered or stripped not in rendered:
-        fail("ContinuationFailure", "FinalValueNotRendered")
-    position = rendered.rindex(stripped)
-    if rendered[position:position + len(marker)] == marker:
-        return rendered[:position]
-    return rendered[:position].rstrip()
-
-
-def render_with_spans(template: Any, variables: dict[str, Any]) -> tuple[str, list[tuple[int, int]]]:
-    blocks: list[str] = []
-    spans: list[tuple[int, int]] = []
-    with template.environment.templarity_generation_activate(blocks, spans):
-        for block in template.generate(**variables):
-            blocks.append(block)
-    rendered = "".join(blocks)
-    validate_spans(rendered, spans)
-    return rendered, spans
+def operation_prefix(request: dict[str, Any], context_bytes: bytes, limits: dict[str, int],
+                     *, native_eligible: bool, fallback_available: bool,
+                     cancelled: bool = False) -> str:
+    timeout = request.get("operation_timeout_ms", -1)
+    if cancelled:
+        deadline_outcome(1, 0, cancelled=True)
+    if timeout == 0:
+        deadline_outcome(0, 0)
+    context = strict_decode(context_bytes, limits)
+    validate_operation(request, limits)
+    source, _selected, mapping = select_template(request.get("template"), limits)
+    project_context(context, request.get("chat_options", {}), limits)
+    environment = make_environment(limits)
+    preflight_environment(environment, source)
+    if mapping:
+        validate_literal_template_graph(mapping, limits)
+    return resolve_backend(request.get("fallback_policy"), native_eligible=native_eligible,
+                           fallback_available=fallback_available)

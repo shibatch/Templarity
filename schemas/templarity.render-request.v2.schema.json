@@ -4,19 +4,18 @@
   "title": "Templarity ABI v0.2 logical render request",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema","operation_id","template","context","chat","tokenization","fallback_policy","operation_timeout_ms"],
+  "required": ["schema","operation_id","template","context","chat_options","tokenization","fallback_policy","operation_timeout_ms"],
   "properties": {
     "schema": {"const":"templarity.render-request.v2"},
-    "operation_id": {"$ref":"#/$defs/name"},
+    "operation_id": {"type":"string","minLength":1,"maxLength":256,"pattern":"^[^\\u0000]+$"},
     "template": {"oneOf":[{"$ref":"#/$defs/single"},{"$ref":"#/$defs/bundle"}]},
     "context": {"type":"object","maxProperties":16384,"additionalProperties":{"$ref":"#/$defs/value"}},
-    "chat": {"$ref":"#/$defs/chat"},
+    "chat_options": {"$ref":"#/$defs/chat_options"},
     "tokenization": {"$ref":"#/$defs/tokenization"},
     "fallback_policy": {"enum":["NativeOnly","AllowPython","CompareWithPython"]},
     "operation_timeout_ms": {"type":"integer","minimum":0,"maximum":600000}
   },
   "$defs": {
-    "name": {"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\u0000]+$"},
     "value": {"anyOf":[
       {"type":"null"},{"type":"boolean"},{"type":"integer","minimum":-9223372036854775808,"maximum":9223372036854775807},{"type":"number"},
       {"type":"string","maxLength":262144,"pattern":"^[^\\u0000]*$"},
@@ -26,15 +25,10 @@
     "member": {"type":"object","additionalProperties":false,"required":["name","source"],"properties":{"name":{"type":"string","minLength":1,"maxLength":256,"pattern":"^[^\\u0000]+$"},"source":{"type":"string","maxLength":524288,"pattern":"^[^\\u0000]*$"}}},
     "single": {"type":"object","additionalProperties":false,"required":["kind","source"],"properties":{"kind":{"const":"single"},"source":{"type":"string","maxLength":524288,"pattern":"^[^\\u0000]*$"}}},
     "bundle": {"type":"object","additionalProperties":false,"required":["kind","members","selected"],"properties":{"kind":{"const":"bundle"},"members":{"type":"array","minItems":1,"maxItems":64,"items":{"$ref":"#/$defs/member"}},"selected":{"type":"string","minLength":1,"maxLength":256,"pattern":"^[^\\u0000]+$"}}},
-    "chat": {"type":"object","additionalProperties":false,"properties":{
-      "messages":{"type":"array","maxItems":65536,"items":{"$ref":"#/$defs/value"}},
-      "tools":{"type":["array","null"],"maxItems":65536,"items":{"$ref":"#/$defs/value"}},
-      "documents":{"type":["array","null"],"maxItems":65536,"items":{"$ref":"#/$defs/value"}},
-      "special_tokens":{"type":"object","maxProperties":16384,"additionalProperties":{"type":["string","null"],"maxLength":262144,"pattern":"^[^\\u0000]*$"}},
+    "chat_options": {"type":"object","additionalProperties":false,"properties":{
       "add_generation_prompt":{"type":["boolean","null"]},
       "continue_final_message":{"oneOf":[{"type":["boolean","null"]},{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\u0000]+$"}]},
-      "track_generation":{"type":"boolean"},
-      "time_authority":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"}
+      "track_generation":{"type":"boolean"}
     }},
     "tokenization": {"type":"object","additionalProperties":false,"required":["tokenizer_identity","add_special_tokens"],"properties":{"tokenizer_identity":{"type":"string","minLength":1,"maxLength":512,"pattern":"^urn:templarity:tokenizer:sha256:[0-9a-f]{64}$"},"add_special_tokens":{"type":"boolean"}}}
   }

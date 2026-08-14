@@ -7,9 +7,27 @@
   "required": ["schema","operation_id","category","detail"],
   "properties": {
     "schema":{"const":"templarity.logical-error.v2"},
-    "operation_id":{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\u0000]+$"},
-    "category":{"enum":["InvalidRequest","TemplateSelection","ResourceLimit","UnsupportedEnvironment","TemplateSyntax","UndefinedUse","TemplateControlled","TemplateEvaluation","ContinuationFailure","DeadlineExpired","Cancelled","NativeIneligible","FallbackDisabled","FallbackUnavailable","ComparisonMismatch","InternalInvariant"]},
-    "detail":{"enum":["InvalidUtf8","BomNotPermitted","EmbeddedNul","JsonSyntax","DuplicateMember","InvalidNumber","SchemaViolation","SemanticViolation","InvalidBundle","DuplicateTemplateName","SelectedMemberMissing","CheckedOverflow","RawContextJson","JsonDepth","JsonNodes","ObjectMembers","ObjectMembersTotal","ArrayItems","ArrayItemsTotal","ObjectKey","StringValue","NumberToken","DecodedContext","TemplateSource","TemplateMemberName","TemplateMembers","TemplateSourcesTotal","TemplateAstNodes","IncludeInheritanceDepth","IncludeCycle","LoopIterations","RangeItems","MacroTemplateRecursion","GenerationRegions","RenderedUtf8","ResultMetadata","DiagnosticUtf8","OperationTimeoutMaximum","UnsupportedGlobal","UnsupportedFilter","UnsupportedTest","UnsupportedExtension","RandomUnavailable","LipsumUnavailable","TimeAuthorityRequired","InvalidTimeAuthority","TimeFormatUnsupported","UnsafeAccess","InvalidSyntax","UndefinedOperation","RaisedByTemplate","InvalidOperation","NonFiniteResult","ConflictWithGenerationPrompt","ConflictWithGenerationTracking","FinalMessageMissing","SelectedFieldMissing","SelectedFieldNotReferenced","StructuredTextMissing","FinalValueNotRendered","AlreadyExpired","ExpiredDuringOperation","ExactBoundary","HostCancellation","ExactTemplateNotEligible","DisabledByPolicy","QualifiedFallbackUnavailable","SuccessMismatch","ErrorMismatch","SuccessErrorMismatch","InvariantViolation"]},
+    "operation_id":{"type":"string","minLength":1,"maxLength":256,"pattern":"^[^\\u0000]+$"},
+    "category":{"type":"string"},
+    "detail":{"type":"string"},
     "diagnostic":{"type":"string","maxLength":4096,"pattern":"^[^\\u0000]*$"}
-  }
+  },
+  "oneOf": [
+    {"properties":{"category":{"const":"InvalidRequest"},"detail":{"enum":["InvalidUtf8","BomNotPermitted","EmbeddedNul","JsonSyntax","DuplicateMember","InvalidNumber","SchemaViolation","SemanticViolation"]}}},
+    {"properties":{"category":{"const":"TemplateSelection"},"detail":{"enum":["InvalidBundle","DuplicateTemplateName","SelectedMemberMissing"]}}},
+    {"properties":{"category":{"const":"ResourceLimit"},"detail":{"enum":["CheckedOverflow","RawContextJson","JsonDepth","JsonNodes","ObjectMembers","ObjectMembersTotal","ArrayItems","ArrayItemsTotal","ObjectKey","StringValue","NumberToken","DecodedContext","OperationId","TokenizerIdentity","ContinuationFieldName","TemplateSource","TemplateMemberName","TemplateMembers","TemplateSourcesTotal","TemplateAstNodes","IncludeInheritanceDepth","IncludeCycle","LoopIterations","RangeItems","MacroTemplateRecursion","GenerationRegions","RenderedUtf8","ResultMetadata","DiagnosticUtf8","OperationTimeoutMaximum"]}}},
+    {"properties":{"category":{"const":"UnsupportedEnvironment"},"detail":{"enum":["UnsupportedGlobal","UnsupportedFilter","UnsupportedTest","UnsupportedExtension","RandomUnavailable","LipsumUnavailable","TimeHelperUnavailable","UnsafeAccess"]}}},
+    {"properties":{"category":{"const":"TemplateSyntax"},"detail":{"const":"InvalidSyntax"}}},
+    {"properties":{"category":{"const":"UndefinedUse"},"detail":{"const":"UndefinedOperation"}}},
+    {"properties":{"category":{"const":"TemplateControlled"},"detail":{"const":"RaisedByTemplate"}}},
+    {"properties":{"category":{"const":"TemplateEvaluation"},"detail":{"const":"InvalidOperation"}}},
+    {"properties":{"category":{"const":"ContinuationFailure"},"detail":{"enum":["ConflictWithGenerationPrompt","ConflictWithGenerationTracking","FinalMessageMissing","SelectedFieldMissing","SelectedFieldNotReferenced","StructuredTextMissing","FinalValueNotRendered"]}}},
+    {"properties":{"category":{"const":"DeadlineExpired"},"detail":{"enum":["AlreadyExpired","ExpiredDuringOperation","ExactBoundary"]}}},
+    {"properties":{"category":{"const":"Cancelled"},"detail":{"const":"HostCancellation"}}},
+    {"properties":{"category":{"const":"NativeIneligible"},"detail":{"const":"ExactTemplateNotEligible"}}},
+    {"properties":{"category":{"const":"FallbackDisabled"},"detail":{"const":"DisabledByPolicy"}}},
+    {"properties":{"category":{"const":"FallbackUnavailable"},"detail":{"const":"QualifiedFallbackUnavailable"}}},
+    {"properties":{"category":{"const":"ComparisonMismatch"},"detail":{"enum":["SuccessMismatch","ErrorMismatch","SuccessErrorMismatch"]}}},
+    {"properties":{"category":{"const":"InternalInvariant"},"detail":{"const":"InvariantViolation"}}}
+  ]
 }

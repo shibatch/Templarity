@@ -14,7 +14,7 @@ normalizer, processor, media, registry, or 22-capability structures.
 
 Rendering consumes host-authorized template bytes and data and produces UTF-8.
 It never loads a model, tokenizer, processor, media asset, or inference
-runtime. The host owns template acquisition, fallback policy, time authority,
+runtime. The host owns template acquisition, fallback policy,
 tokenizer identity, managed-fallback configuration, tokenization, and final
 token IDs. Chatbot-controlled values cannot select an interpreter, executable,
 module, environment, command, endpoint, filesystem path, or network resource.
@@ -45,14 +45,13 @@ binary64. A conversion that becomes infinity or turns a nonzero decimal into
 zero fails. `NaN`, infinity, negative zero, exponent notation, and noncanonical
 spellings fail. The number-token byte bound applies before conversion.
 
-Jinja observes binary64 arithmetic for non-integers and signed-64 integer input
-values. An integer-producing operation must remain signed-64; overflow fails
-as `TemplateEvaluation/InvalidOperation`. Truthiness, comparison, iteration,
-tests, and filters use the closed environment in Section 4. Arithmetic that
-produces a non-finite value fails as `TemplateEvaluation/NonFiniteResult`, and
-an observable negative-zero result fails as `InvalidOperation`; neither is
-serialized. `tojson`
-preserves mapping order and uses the exact policy in Section 4.
+Jinja receives signed-64 integer and finite binary64 input values, then uses
+the qualified Jinja/Python expression semantics. Intermediate integer results
+may exceed signed 64-bit, and floating-point arithmetic may produce infinity
+or negative zero. Templarity does not intercept individual operators to impose
+a second numeric domain. The normal output, iteration, range, and deadline
+bounds still apply. `tojson` fails as `TemplateEvaluation/InvalidOperation`
+when its value cannot be represented by the finite JSON policy in Section 4.
 
 Raw limits count source bytes before unescaping. Key, string, template, output,
 span, and diagnostic units are UTF-8 bytes after decoding. Context logical
@@ -97,9 +96,11 @@ safe methods, and blocked-access rule are normative in
 [`environment.json`](../contracts/t4.5.2/environment.json); dependency defaults
 cannot add a public surface.
 
-Mapping item lookup precedes attribute fallback where Jinja ordinarily permits
-both. Only the listed immutable public string, array, and mapping methods are
-callable. Private names, mutators, and arbitrary attributes or callables fail
+Lookup uses standard Jinja ordering: dot lookup tries an attribute before an
+item, while bracket lookup tries an item before an attribute. Only the listed
+immutable public string, array, and mapping methods are
+callable; integer, float, Boolean, and null values expose no attributes.
+Private names, mutators, and arbitrary attributes or callables fail
 as `UnsupportedEnvironment/UnsafeAccess`. Standard Jinja syntax—expressions,
 statements, loops, scopes, assignments, macros, filters, tests, include,
 import, and inheritance—is supported over this bounded JSON domain and closed
@@ -122,27 +123,23 @@ evidence does not justify an RNG authority. Their use fails respectively as
 `UnsupportedEnvironment/LipsumUnavailable`. No render consults process-global
 randomness.
 
-### Host time authority
-
-`strftime_now` never reads a wall clock. It requires the request-scoped host
-authority `YYYY-MM-DDTHH:MM:SSZ`, a real proleptic-Gregorian UTC second with
-year 0001–9999. It accepts literal text plus `%Y`, `%m`, `%d`, `%H`, `%M`,
-`%S`, `%F`, `%T`, and `%%`. Missing or invalid authority and any other
-directive have stable environment errors. The same request is invariant under
-host clock, locale, timezone, and hash seed. Ordinary context strings may be
-rendered as data but do not control the clock or worker environment.
+No time helper is exposed. A reference to `strftime_now` fails statically as
+`UnsupportedEnvironment/TimeHelperUnavailable`. A host may provide dates,
+times, or other values as ordinary bounded context data; Templarity assigns no
+calendar semantics or clock authority to those values.
 
 ## 5. Chat wrapper
 
-The generic `context` supplies ordinary template variables. The wrapper owns
-the reserved names `messages`, `tools`, `documents`,
-`add_generation_prompt`, and every name in `chat.special_tokens`; a collision
-in `context`, or between a special-token name and another reserved name, is a
-semantic request error. `messages` absent injects `[]`.
-`tools` and `documents` absent inject null. A supplied value, including null
-or an empty array, is injected unchanged. Special-token names are injected
-individually with their exact nullable string values. All other context names
-retain value and order.
+The generic `context` supplies every host-provided template-visible value,
+including messages, tools, documents, and special-token values. Consequently
+all such values share the one strict ordered JSON domain and its per-value and
+aggregate bounds. The wrapper reserves only `add_generation_prompt`.
+`messages` absent from context injects `[]`; `tools` and `documents` absent
+inject null. A supplied value, including null or an empty array, remains
+unchanged. All other context names retain value and order. After default and
+option projection, the complete template-visible context is revalidated and
+re-accounted against every applicable per-value and aggregate bound; nested
+wrapper data cannot bypass those limits.
 
 Absent `add_generation_prompt` injects false, matching the retained wrapper.
 Present null, false, and true remain distinct. The option is only data: true
@@ -178,14 +175,11 @@ A successful result is immutable and all-or-nothing. It contains the exact
 rendered UTF-8, operation ID, single/bundle selection and exact selected name,
 selected-source SHA-256 identity, logical backend, ordered byte spans, and a
 host-tokenization correlation record. The latter repeats the host-owned exact
-tokenizer identity, `add_special_tokens` choice, and exact ordered special-token
-name/value map injected by the wrapper, and hashes the rendered bytes. An
-absent request map correlates as an empty result map. It contains neither
-tokenizer assets nor token IDs.
+tokenizer identity and `add_special_tokens` choice and hashes the rendered
+bytes. It contains neither tokenizer assets nor token IDs.
 
 Result correlation requires exact request operation ID, selection state/name,
-source identity, tokenizer identity, add-special-token value, ordered
-special-token map, rendered hash,
+source identity, tokenizer identity, add-special-token value, rendered hash,
 valid spans into those rendered bytes, and a backend permitted by Section 7.
 No optional fact is represented by an empty string. On any failure, no
 rendered bytes, spans, tokenization facts, or partial success are published.
@@ -236,8 +230,8 @@ deadline, cancellation, and comparison failures remain distinct.
 
 Within one operation the normative stage order is: cancellation or an already
 expired deadline; raw bound; UTF-8/BOM/NUL and JSON lexical gates; schema and
-semantic validation; template selection and input bounds; static unsupported
-surface and syntax; backend resolution; execution resource/template outcome;
+semantic validation; template selection and input bounds; template syntax and
+static unsupported surface; backend resolution; execution resource/template outcome;
 deadline observation; result resource/correlation invariant; comparison.
 Input-determinable failures do not start a backend. Checked overflow precedes
 the bound comparison it prevents. A deadline observed at a phase boundary
@@ -247,11 +241,15 @@ overrides a result completed at that same boundary.
 
 The T4.5.2 verifier is an executable contract model, not production code. It
 strictly parses every new JSON artifact, meta-validates the Draft 2020-12
-schemas, exercises the authenticated inventory, authenticates the entire
-T4.5.1 evidence chain, and recomputes the aggregate contract identity. Full
-mode additionally runs environment-independent negatives; reproducibility
-mode repeats positive observations under an independent hash seed,
-locale/timezone, and process.
+schemas, and maps every authenticated case ID to exactly one executed check,
+with identical declared, registered, selected, and executed sets. Full mode
+executes real contract-model paths for all cases, including every bound's
+exact-fit and one-over observation plus focused validation, bound, deadline,
+correlation, and precedence mutation negatives. It authenticates the entire
+T4.5.1 evidence chain and recomputes the aggregate contract identity. Full
+mode runs all environment-independent negatives; reproducibility mode repeats
+only the explicitly listed positive observations under an independent hash
+seed, locale/timezone, and process.
 
 Exact CPython, Jinja2, MarkupSafe, and operating-system observations make the
 qualification reproducible; they do not impose patch equality or a Linux
