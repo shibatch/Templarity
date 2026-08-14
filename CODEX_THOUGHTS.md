@@ -3362,3 +3362,26 @@ the qualification-evidence identity is
 Frozen T4.5.2, frozen T4.5.3, Project Plan Section 19, public headers, public
 symbols, worker protocol, and the 132/17 qualification inventories were not
 changed.
+
+## 2026-08-14: T4.5.4 affected-rule path resolution follow-up
+
+The remaining review identified that the amendment qualification reused the
+already loaded T4.5.2 error vocabulary for two detail checks without resolving
+their individually declared paths, and did not relate `affected_stages` back
+to the resolved precedence list. I fixed the replacement roots and all four
+affected-rule paths to their intended frozen files. Each rule is now read from
+its own declared path, including the two independently resolved error files,
+and the declared stages must equal the intended three-stage list and occur in
+that order in the resolved frozen `/precedence` value. A self-review confirmed
+that a nonexistent or substituted detail path, an incorrect replacement root,
+or a missing/reordered stage now fails the same `identity/frozen-roots` case.
+
+A fresh deadline-wrapped Debug shared configure/build passed, followed by all
+6 parallel CTests. T4.5.4 full qualification passed 132/132 cases with seed 17
+and UTC, and reproducibility passed 17/17 cases with seed 8675309 and
+Pacific/Honolulu. Python AST, strict changed JSON, final newlines, manifest
+authentication, and `git diff --check` passed. The production implementation
+identity remains
+`sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc`;
+the updated qualification-evidence identity is
+`sha256:e489640d18a1b3eeafd827e0e7aa3d13b337dce58e7083bf83f0c2f8443ec27c`.

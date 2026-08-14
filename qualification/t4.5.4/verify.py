@@ -511,17 +511,40 @@ def register_basic(registry: Registry, api: Api, library: Path, managed_root: Pa
         }, "implementation authority chain drift")
         replaced_t452 = amendment["replaced_precedence"]["t4_5_2"]
         replaced_t453 = amendment["replaced_precedence"]["t4_5_3"]
+        require(replaced_t452["path"] == "contracts/t4.5.2/errors.json",
+                "T4.5.2 precedence path drift")
+        require(replaced_t453["path"] == "contracts/t4.5.3/lifecycle.json",
+                "T4.5.3 precedence path drift")
         errors = strict_json(ROOT / replaced_t452["path"])
         lifecycle = strict_json(ROOT / replaced_t453["path"])
-        require(replaced_t452["json_pointer"] == "/precedence" and
-                resolve_json_pointer(errors, replaced_t452["json_pointer"]) ==
-                errors["precedence"], "T4.5.2 precedence target drift")
+        require(replaced_t452["json_pointer"] == "/precedence",
+                "T4.5.2 precedence pointer drift")
+        precedence = resolve_json_pointer(errors, replaced_t452["json_pointer"])
+        require(precedence == errors["precedence"], "T4.5.2 precedence target drift")
         require(replaced_t453["json_pointer"] == "/entry_and_logical_precedence/7" and
                 resolve_json_pointer(lifecycle, replaced_t453["json_pointer"]) ==
                 lifecycle["entry_and_logical_precedence"][7],
                 "T4.5.3 precedence target drift")
 
         affected = replaced_t452["affected_rules"]
+        expected_rule_paths = [
+            "doc/ABI_V0_2_LOGICAL_CONTRACT.md",
+            "contracts/t4.5.2/bounds.json",
+            "contracts/t4.5.2/errors.json",
+            "contracts/t4.5.2/errors.json",
+        ]
+        require([item["path"] for item in affected] == expected_rule_paths,
+                "amendment affected-rule path drift")
+        expected_stages = [
+            "TemplateSyntax",
+            "UnsupportedEnvironment.static",
+            "NativeIneligible_or_fallback_resolution",
+        ]
+        require(replaced_t452["affected_stages"] == expected_stages and
+                [stage for stage in precedence if stage in set(expected_stages)] ==
+                expected_stages,
+                "amendment affected stage does not resolve in frozen precedence")
+
         documented = affected[0]
         section = markdown_section(ROOT / documented["path"], documented["section"])
         require(documented["rule"] in section,
@@ -530,11 +553,15 @@ def register_basic(registry: Registry, api: Api, library: Path, managed_root: Pa
         bound_names = {item["name"] for item in bounds["limits"]}
         require(set(affected[1]["names"]) <= bound_names,
                 "amendment bound target does not exist")
-        logical_details = {detail for details in errors["categories"].values()
-                           for detail in details}
-        require(set(affected[2]["details"]) <= logical_details,
+        detail_errors = strict_json(ROOT / affected[2]["path"])
+        detail_names = {detail for details in detail_errors["categories"].values()
+                        for detail in details}
+        require(set(affected[2]["details"]) <= detail_names,
                 "amendment logical-detail target does not exist")
-        require(affected[3]["detail"] in logical_details,
+        selection_errors = strict_json(ROOT / affected[3]["path"])
+        selection_details = {detail for details in selection_errors["categories"].values()
+                             for detail in details}
+        require(affected[3]["detail"] in selection_details,
                 "amendment selected-member target does not exist")
     registry.add("identity", "frozen-roots", frozen_roots)
 
