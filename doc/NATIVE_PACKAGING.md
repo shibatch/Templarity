@@ -4,10 +4,13 @@ T4.2 used CMake install rules and the standard CPack Archive generator. It did
 not use a custom archive writer. That historical candidate version was
 `0.1.0`, and its static and shared archives came from separate build trees.
 
-T4.4 advances only the native project/package to `1.0.0`, adopts the unchanged
-public C ABI v1 as stable, and uses same-major CMake compatibility. The worker
-and development packages remain independently versioned at `0.1.0`. Historical
-T4.1/T4.2 identities below remain unchanged.
+T4.4 exercised only the native project/package as `1.0.0`, with the unchanged
+candidate's numeric C ABI 1 and same-major CMake behavior. The project now
+classifies that work as unreleased ABI v0.1, not a stable ABI or compatibility
+promise. The worker and development packages remain independently versioned at
+`0.1.0`. Historical T4.1/T4.2 identities below remain unchanged. The future
+packaging direction is described in
+[ABI v0.2 and managed Jinja fallback](ABI_V0_2_DIRECTION.md).
 
 ## Qualified scope
 
@@ -28,7 +31,7 @@ These filenames are qualification names for the T4.2 candidate. They do not
 establish stable release naming, stable ABI, future-version compatibility, or
 SONAME/SOVERSION policy.
 
-## T4.4 stable native layout
+## Historical T4.4 ABI v0.1 native layout
 
 The T4.4 Linux x86_64 outputs are
 `templarity-1.0.0-linux-x86_64-static.tar.gz` and
@@ -43,9 +46,9 @@ lib/libtemplarity.so.1.0.0
 ```
 
 The shared object has `VERSION 1.0.0`, `SOVERSION 1`, Linux SONAME
-`libtemplarity.so.1`, and exactly the 16 stable C ABI exports. It has no
+`libtemplarity.so.1`, and exactly the 16 candidate C ABI exports. It has no
 `libpython`, RPATH, or RUNPATH dependency. The exact policy is recorded in
-[Native ABI compatibility](ABI_COMPATIBILITY.md).
+[pre-release ABI status](ABI_COMPATIBILITY.md).
 
 ## Historical T4.2 closed archive inventory
 
@@ -72,7 +75,10 @@ The archive contains no Python runtime, worker, Jinja2, Transformers,
 dependency environment, fixture, evidence, model material, tokenizer, weight,
 test, mock worker, internal source/header, build log, installer, native
 formatter, or accepted registry entry. Client-side support for connecting to a
-separately installed optional worker remains part of the native library.
+separately installed optional ABI v0.1 worker remains part of the native
+library. ABI v0.2 replaces that deployment boundary with optional
+application-private managed provisioning; it does not add Python to the
+native-only archive.
 
 Only the Boost Software License 1.0 and Templarity copyright notice apply to
 the files in this native-only package. The repository's separately licensed
@@ -110,6 +116,6 @@ contains Python, worker, wheel, fixture, SBOM, or provenance. See
 
 T4.3 qualification used Linux x86_64 and external CPython 3.14.4. It did not
 qualify Windows or change either T4.2 package implementation. T4.4 subsequently
-made the native-only stable ABI/SONAME decisions without rebuilding or
-relabeling the T4.3 packages. Final archive naming beyond the qualified T4.4
-names remains a release decision.
+exercised the native-only candidate ABI/SONAME layout without rebuilding or
+relabeling the T4.3 packages. Final archive naming remains a future release
+decision; these T4.4 names do not constrain ABI v0.2.

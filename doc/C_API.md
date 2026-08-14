@@ -1,7 +1,14 @@
-# Templarity C API v1
+# Templarity implemented C API (ABI v0.1 candidate)
 
-This guide is the consumer entry point for Templarity's stable C API v1. It
-explains how to call the API safely without requiring readers to reconstruct
+This guide is the consumer entry point for the currently implemented C API.
+The project now classifies it as the unreleased ABI v0.1 candidate, despite
+the existing numeric `TEMPLARITY_API_VERSION == 1`,
+`TEMPLARITY_ABI_VERSION == 1`, package version `1.0.0`, and SONAME 1. Those
+values and the behavior documented here are retained historical facts, not a
+stable-v1 release or a compatibility promise. ABI v0.2 may replace this API;
+see the [approved ABI v0.2 direction](ABI_V0_2_DIRECTION.md).
+
+This guide explains how to call the API safely without requiring readers to reconstruct
 the rules from the project plan or qualification artifacts. The
 [public header](../include/templarity/templarity.h) is the compile-checkable
 declaration. The frozen
@@ -19,8 +26,8 @@ unchanged.
 
 ## Scope and version identities
 
-API v1 stabilizes the externally observable behavior of the public C
-declarations: values, structure layout and extension rules, calling
+The implemented candidate defines the externally observable behavior of the
+public C declarations: values, structure layout and extension rules, calling
 convention, ownership, lifetime, failure publication, threading, and renderer
 state behavior. It does not stabilize an internal implementation, registry
 contents, model-specific support, worker implementation identity, transport
@@ -36,14 +43,11 @@ The following identities are deliberately independent:
 - registry and worker protocol identities have separate contracts.
 
 A documentation clarification that changes no declaration or externally
-observable meaning changes neither API nor ABI version. A future source-level
-public addition must advance `TEMPLARITY_API_VERSION` so a source consumer can
-detect the added API. An ABI-compatible addition may retain the current ABI
-major only when it preserves every existing symbol, field, numeric value,
-ownership rule, lifetime, threading rule, and error meaning and uses a
-permitted extension mechanism. A breaking ABI change requires a new ABI major
-and a corresponding SONAME/SOVERSION change. Native package, API, and ABI
-version numbers are not required to be equal.
+observable meaning does not change the candidate's numeric values. This does
+not promote them to a stable release. ABI v0.2 has no compatibility obligation
+to this candidate and will define its own consumer-detectable revision,
+extension, and SONAME/SOVERSION policy. Native package, API, and ABI version
+numbers remain independent.
 
 ## Linking and integration
 
@@ -154,7 +158,7 @@ info.abi_version = TEMPLARITY_ABI_VERSION;
 
 Set every named reserved field to zero. A structure smaller than the v1 size,
 an unsupported ABI version, or any nonzero named reserved field is rejected.
-A larger structure is accepted by an ABI v1 implementation only when every
+A larger structure is accepted by the ABI v0.1 candidate only when every
 extension byte beyond the v1 structure is zero. This makes zero-extension
 explicit; it does not allow an older implementation to interpret an unknown
 nonzero field.
@@ -299,8 +303,9 @@ Templarity does not return token IDs or perform inference.
 ## Status, detail, and diagnostics
 
 The numeric status and detail values in the public header and
-[`status-details.json`](../contracts/t0.3/status-details.json) are stable ABI v1
-values. Use both `status` and `detail` for programmatic classification. Some
+[`status-details.json`](../contracts/t0.3/status-details.json) are exact ABI
+v0.1 candidate values. Use both `status` and `detail` for programmatic
+classification when calling that implementation. Some
 fallback- and worker-related errors also own the exact requirements tuple and
 observed fallback state; inspect `has_fallback_requirements` before using the
 borrowed pointer.

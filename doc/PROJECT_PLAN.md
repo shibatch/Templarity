@@ -5,34 +5,40 @@
 This document is an evolving design contract. It records the intended boundary
 between an independent chat-template renderer project, Vulformer, and other
 possible host applications. The selected project name is Templarity. Package
-and library artifact names remain release decisions; ABI v1 freezes the
-package-relative managed-worker names. T0.1 froze the first compatibility
-profile, T0.2 froze the logical v1 JSON schema family and responsibility
+and library artifact names remain release decisions. T0.1 froze the first
+compatibility profile, T0.2 froze the logical v1 JSON schema family and responsibility
 contract, and T0.3 froze the `templarity_` candidate ABI v1, numeric constants,
 errors, lifecycle, limits, and managed-worker contract.
-T3 is complete: the public `AllowPython` path is qualified against the retained
-27-case Mistral/Mixtral evidence. T4.1 is complete: static and shared native
+Those T0.2/T0.3 artifacts now describe the retained ABI v0.1 candidate; they
+are not the next ABI design. T3 is complete: the public `AllowPython` path is
+qualified against the retained 27-case Mistral/Mixtral evidence. T4.1 is
+complete: static and shared native
 install trees are qualified through relocated independent C11/C++ consumers.
 The project owner selected BSL-1.0 for Templarity-created material and adopted
 the contribution policy in `CONTRIBUTING.md`. T4.2 native-only package
 qualification is complete through the Linux x86_64 static/shared archives, and
-T4.3 worker/development package qualification is complete. T4.4 adopted native
-release `1.0.0`, the unchanged public C ABI v1 as the first stable ABI,
-`SOVERSION 1`, same-major CMake compatibility, and the isolated
+T4.3 worker/development package qualification is complete. T4.4 exercised
+native package `1.0.0`, the unchanged candidate with numeric C ABI 1,
+`SOVERSION 1`, same-major CMake behavior, and the isolated
 Git-submodule/`add_subdirectory()` boundary. The locally available release
-qualification is complete. The T4.4 documentation follow-up adds the
-consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
+qualification is complete for that candidate. The project owner subsequently
+classified the implementation as unreleased ABI v0.1 rather than a formal
+stable ABI v1. There is no ABI v0.1 compatibility obligation. Templarity 0.2
+and ABI v0.2 are the current next target; their approved architecture is
+normatively summarized for planning in
+[`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
+follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
 [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox) without changing the frozen
 header or normative contracts. Qualification in an actually independent clean
-Linux x86_64 environment remains the only open T4.4 portion because no
-permitted disposable environment is currently available.
+Linux x86_64 environment was not available; that missing candidate exercise is
+not a release gate for the superseding ABI v0.2 work.
 Windows build, package, extraction, PE, and runtime qualification have not been
 performed. By project-owner decision, Windows support belongs to a future
 Windows integration phase coordinated with Vulformer rather than to T4.2.
 
 The renderer is developed, versioned, tested, packaged, and released as a
 project independent of Vulformer. Vulformer may consume a released Templarity
-artifact through its stable API, but the renderer does not include Vulformer
+artifact through its versioned API, but the renderer does not include Vulformer
 types or depend on Vulformer source.
 
 Development of this renderer may proceed in parallel with Vulformer's Q
@@ -41,20 +47,23 @@ track. It does not change the Q-track order or completion conditions.
 ## 1. Purpose
 
 Hugging Face chat-template behavior depends on a Python Jinja2 environment,
-Transformers-specific helpers, version-dependent template-selection rules,
-and exact whitespace and special-token behavior. Reimplementing an unrestricted
+documented chat-template helpers, version-dependent template-selection rules,
+and exact whitespace and special-token behavior. Transformers remains the
+historical reference oracle, not a production Jinja dependency by default.
+Reimplementing an unrestricted
 Jinja environment inside an inference engine would create a large independent
 compatibility obligation.
 
-The renderer therefore provides one stable host API with two execution paths:
+The renderer therefore provides one host API with two execution paths:
 
 - a verified native formatter selected by an authenticated template identity;
 - an optional Python/Jinja fallback for templates that have no verified native
   implementation.
 
 Python is optional. A host distribution can ship only the native runtime and
-verified registry. If a compatible Python worker is separately available, the
-same renderer API can use it when the selected fallback policy permits.
+verified registry. ABI v0.2 adds an optional Templarity-provisioned,
+application-private Python/Jinja fallback when installation finds a qualified
+interpreter and the selected fallback policy permits it.
 
 The renderer produces formatted UTF-8 and an explicit host-tokenization
 contract. Tokenization and inference remain the host's responsibility.
@@ -63,12 +72,12 @@ contract. Tokenization and inference remain the host's responsibility.
 
 The initial project does not:
 
-- implement or claim compatibility with arbitrary general-purpose Jinja
-  applications;
+- expose arbitrary Python objects, callbacks, plugins, imports, or execution as
+  part of the bounded Jinja rendering contract;
 - embed a Python interpreter in Vulformer or another host;
 - require Python in every renderer or Vulformer distribution;
 - install Python, create a virtual environment, invoke `pip`, or download
-  dependencies at runtime;
+  dependencies during runtime rendering, probing, restart, or recovery;
 - accept model-supplied Python code;
 - tokenize text, load model weights, execute inference, or manage KV state;
 - infer a template from a model architecture name;
@@ -85,13 +94,14 @@ artifacts.
 
 ### 3.1 Native runtime
 
-The native runtime contains:
+The planned ABI v0.2 native runtime contains:
 
-- the stable C API;
+- the versioned C API;
 - template identity and request validation;
 - the verified native formatter registry;
 - parameterized native formatter implementations;
-- optional client-side support for a separately installed Python worker;
+- optional client-side support for an application-private managed Python
+  fallback;
 - structured fallback discovery, handshake, and status reporting.
 
 The native runtime itself has no Python, Jinja2, or Transformers link-time
@@ -120,14 +130,20 @@ future Windows integration phase coordinated with Vulformer, not to T4.2. The
 portable intent of the CMake/CPack implementation is not qualification evidence
 for Windows.
 
-T4.4 advances only the native CMake project/package to `1.0.0` and adopts the
-unchanged T0.3 candidate ABI as stable C ABI v1. Installed CMake metadata uses
-same-major 1.x compatibility while retaining exact `1.0.0` lookup and rejecting
-major 2. Shared builds use `VERSION 1.0.0`, `SOVERSION 1`, Linux SONAME
-`libtemplarity.so.1`, and the standard unversioned/major/full symlink chain.
-The exact 16-symbol baseline and compatibility rules are recorded in
-[`ABI_COMPATIBILITY.md`](ABI_COMPATIBILITY.md). Worker and development package
-versions remain independently `0.1.0`.
+T4.4 exercised the native CMake project/package as `1.0.0`, with the unchanged
+T0.3 candidate's numeric ABI 1, same-major CMake metadata, `SOVERSION 1`, Linux
+SONAME `libtemplarity.so.1`, and the standard symlink chain. These remain exact
+ABI v0.1 historical facts but are not a stable release or compatibility
+promise. The 16-symbol regression baseline and reclassification are recorded
+in [`ABI_COMPATIBILITY.md`](ABI_COMPATIBILITY.md). Worker and development
+candidate versions remain independently `0.1.0`.
+
+ABI v0.2 keeps the native library Python-free and independently usable on a
+hosted C++17 implementation with standard-library threading. Optional fallback
+process support must not become a native-only platform prerequisite. C++20 may
+be adopted only for a concrete implementation need. The complete ABI v0.2
+input, installation, Python support, and integration decisions are in
+[`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md).
 
 ### 3.2 Verified registry
 
@@ -157,23 +173,27 @@ The initial registry update model is release-based. Remote registry updates
 and registry signing are separate decisions and are not required for the first
 implementation.
 
-### 3.3 Python reference and fallback worker
+### 3.3 Managed Python fallback
 
-The worker is an optional separate package. It contains the pinned Python,
-Jinja2, Transformers-compatible helpers, and the versioned worker protocol
-required by its declared compatibility profiles.
+The production fallback is an optional Templarity-owned application-private
+environment, not a globally installed worker package or host-selected
+executable. It contains Jinja2, MarkupSafe, and the Templarity worker module.
+Transformers remains a development/reference oracle unless a demonstrated
+semantic gap is explicitly approved for production.
 
-It may be installed alongside a host or selected by an exact host-configured
-executable path. ABI v1 supports no external endpoint or network transport. It
-is not part of the mandatory native runtime package.
+Installation accepts an application-private root and uses `AUTO` (default),
+`REQUIRED`, or `OFF`. Templarity selects and provisions exact dependencies from
+an already installed compatible interpreter; it does not install or replace a
+machine-wide CPython by default. Explicit install or maintenance may create a
+venv and invoke `pip`. Runtime does not search `PATH`, invoke a shell or
+installer, create an environment, download, upgrade, or repair dependencies.
 
-An arbitrary system Python installation is not a compatible worker merely
-because it can execute Python. The worker must authenticate the exact declared
-profile, implementation, environment, protocol, and effective limits. The
-first end-to-end development path may use `ExplicitExecutable` to select a
-wrapper in an already provisioned pinned environment. Runtime `PATH` search,
-shell execution, dependency installation, downloads, and environment creation
-remain prohibited.
+The child process is lazy and persistent within its renderer/session owner.
+Interpreter path, environment layout, executable/module spelling, protocol,
+identity, and restart details are private. Environments are never shared among
+unrelated applications. Supported CPython minors and platforms are per-release
+qualification facts; missing or unqualified Python leaves native use available
+and fallback unavailable.
 
 ### 3.4 Development tools
 
@@ -191,7 +211,7 @@ Native distribution
   Unknown templates fail when no worker is available
 
 Python-enabled distribution
-  Native runtime + verified registry + separately installed worker
+  Native runtime + verified registry + application-private managed fallback
   With an entry-free registry, no native formatter is authorized
   Unknown templates may use the worker under AllowPython
 
@@ -204,9 +224,10 @@ Raw host operation
   The host accepts already formatted text or tokens
 ```
 
-A normal Windows Vulformer package is not required to bundle Python or the
-worker. Users may install a compatible worker separately if they need Python
-fallback.
+A Windows or other application installer may choose `AUTO`, `REQUIRED`, or
+`OFF` for its application-private prefix. With `AUTO`, absence of compatible
+Python produces a successful native-only installation. Vulformer does not
+choose Python packages or manage worker internals.
 
 ## 4. Compatibility profiles
 
@@ -282,6 +303,14 @@ renderer. Integration conformance must nevertheless compare final token IDs,
 not only rendered bytes.
 
 ## 6. Template bundles and request semantics
+
+Sections 6.1--6.4 record the frozen T0.2/ABI v0.1 request family. ABI v0.2
+replaces its model-specific fixed fields with bounded UTF-8 template source or
+a closed ordered named bundle plus one strict ordered JSON context. Includes,
+imports, inheritance, and macros resolve only within the supplied bundle; no
+filesystem or package loader is implied. Missing/null, duplicate-key, number,
+depth, node, byte, and aggregate behavior must be frozen in a new contract as
+specified by [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md).
 
 ### 6.1 Template bundle
 
@@ -524,7 +553,11 @@ worker discovery or startup. It is not a Python-only mode. Complete result and
 error comparison becomes reachable with, and is implemented alongside, the
 first native formatter.
 
-## 9. Python fallback availability
+## 9. Historical ABI v0.1 Python fallback availability
+
+This section records the retained T0.3/T3 availability model. ABI v0.2 keeps
+availability and lifecycle library-owned but does not preserve this public
+requirements tuple, discovery modes, state surface, or worker identity.
 
 The renderer, not Vulformer or another host, owns the complete determination
 of whether a suitable fallback environment is available. Availability is
@@ -621,7 +654,12 @@ The renderer exposes current fallback state, the exact queried requirements,
 and stable structured diagnostics without exposing arbitrary worker stdout,
 environment variables, or host state.
 
-## 10. Python worker boundary
+## 10. Historical ABI v0.1 Python worker boundary
+
+This section records the qualified ABI v0.1 protocol. The ABI v0.2 worker is
+still an application-private child process, but its executable, protocol,
+environment layout, identity, handshake, and restart mechanics are private
+implementation details governed by [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md).
 
 The worker uses the bounded, versioned, strictly sequential protocol frozen in
 [`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md): one
@@ -684,6 +722,12 @@ decision, but semantic input validation is required on every platform.
 
 ## 11. Render result and tokenization contract
 
+The exact v1 schema below is retained ABI v0.1 evidence. ABI v0.2 defines a new
+versioned result/correlation contract while preserving the responsibility
+boundary: Templarity publishes rendered UTF-8 and correlation facts, and the
+host tokenizes that exact text with its exact tokenizer and
+`add_special_tokens=false`.
+
 A successful logical result conforms to
 `templarity.render-result.v1` and contains:
 
@@ -744,6 +788,11 @@ and compares final IDs with the pinned reference environment.
 
 ## 12. Error model
 
+The exact categories and numeric maps below belong to the retained ABI v0.1
+contract. ABI v0.2 must define a complete replacement error contract before
+implementation; it must not silently inherit numeric values merely for
+compatibility.
+
 Expected failures are structured and stable. T0.3 freezes their exact numeric
 status/detail mapping in
 [`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md),
@@ -783,17 +832,18 @@ fixture explicitly freezes it.
 Native and Python paths must agree on profile-defined template errors. A
 native invariant failure is not converted into an expected template error.
 
-## 13. Stable public C ABI v1
+## 13. Historical public C ABI v0.1 candidate
 
 The complete compile-checkable declaration is
 [`include/templarity/templarity.h`](../include/templarity/templarity.h), and
 [`ERROR_ABI_WORKER_CONTRACT.md`](ERROR_ABI_WORKER_CONTRACT.md) is normative for
 validation, ownership, lifetime, close/drain, error, and static/shared
 semantics. The excerpts below summarize the candidate ABI frozen by T0.3 and
-are not a second independent definition. The T4.4 audit found no defect or
-contradiction requiring a change and adopted that ABI unchanged as stable C ABI
-v1 for native release `1.0.0`. Release compatibility and the exact 16-symbol
-baseline are recorded separately in
+are not a second independent definition. T4.4 qualified that unchanged
+candidate with numeric API/ABI 1 and native package version `1.0.0`. The
+project subsequently classified it as unreleased ABI v0.1 with no compatibility
+obligation to ABI v0.2. The historical exact 16-symbol baseline and current
+status are recorded separately in
 [`ABI_COMPATIBILITY.md`](ABI_COMPATIBILITY.md).
 The consumer-oriented calling, ownership, lifetime, threading, and error guide
 is [`C_API.md`](C_API.md), and complete documentation is associated with the
@@ -1431,23 +1481,24 @@ Integration fixtures compare:
 - **T4.2 Linux scope complete:** verify the official BSL-1.0 bytes, installed
   copyright, exact shared exports, no `libpython` dependency or RPATH/RUNPATH,
   and T3.5 full behavior against the extracted shared package;
-- **T4.4 local boundary complete:** audit and adopt the unchanged 16-symbol C
-  ABI v1 as stable, set native version `1.0.0` and `SOVERSION 1`, qualify
+- **T4.4 local boundary complete:** audit and qualify the unchanged 16-symbol
+  candidate with native version `1.0.0` and `SOVERSION 1`, qualify
   same-major installed metadata, and qualify relocated static
   `add_subdirectory()` consumption without leaking tests/install/packaging;
 - **T4.4 API documentation follow-up complete:** document every public handle,
   value, structure field, and function through external Doxygen plus a strict
   C11 consumer guide, without modifying the frozen public header or native
   package inventory;
-- **T4.4 open environment check:** repeat final static/shared artifact
-  qualification in an actually independent clean Linux x86_64 environment;
-  fresh local directories or environment filtering are not equivalent;
+- **T4.4 unexecuted candidate check:** no actually independent clean Linux
+  x86_64 environment was available; do not claim that coverage or treat it as
+  a gate for the superseding ABI v0.2 work;
 - Debug and genuine release behavior;
 - sanitizer and concurrent ownership tests;
 - in the future Vulformer integration phase, qualify a Windows native-only
   package with no Python dependency; portable build intent alone is not
   Windows qualification;
-- Python-enabled package with separately installed compatible worker;
+- ABI v0.2 application-private fallback provisioned during install or explicit
+  maintenance, including `AUTO`, `REQUIRED`, and `OFF` modes;
 - missing worker does not break native rendering;
 - registry and worker version mismatch fail closed.
 
@@ -1697,19 +1748,21 @@ policy-excluded model.
 
 ### Phase T4: Independent packaging and release
 
-Current phase. **T4.1, T4.2, and T4.3 are complete. T4.4 has completed its ABI
-decision, implementation, and locally available qualification; an actually
-independent clean Linux x86_64 artifact qualification remains the only open
-portion and current next task.** T4.2 completion is based on the
-qualified Linux x86_64 static/shared native-only packages. Windows build,
+Historical ABI v0.1 candidate phase. **T4.1, T4.2, and T4.3 are complete.
+T4.4 completed its implementation, documentation, and locally available
+qualification; no actually independent clean Linux x86_64 environment was
+available, so that coverage is not claimed. The project has reclassified this
+work as an unreleased ABI v0.1 candidate and moved the current task to ABI
+v0.2 rather than releasing or completing another ABI v0.1 gate.** T4.2
+completion is based on the qualified Linux x86_64 static/shared native-only packages. Windows build,
 package, extraction, PE, and runtime qualification were not performed; by
 project-owner decision, Windows support moves to a future integration phase
 coordinated with Vulformer rather than remaining a T4.2 completion condition.
 The project owner selected BSL-1.0 for Templarity-created material and adopted
-the permissive contribution policy in `CONTRIBUTING.md`. T4.4 adopts native
-release `1.0.0`, stable C ABI v1, same-major 1.x compatibility, and
-SONAME/SOVERSION 1; neither the historical T4.1 install tree nor T4.2 candidate
-archives retroactively decided or implied them.
+the permissive contribution policy in `CONTRIBUTING.md`. T4.4's native
+`1.0.0`, numeric ABI 1, same-major 1.x behavior, and SONAME/SOVERSION 1 are
+retained qualification identities, not a formal release or compatibility
+commitment.
 
 Planning estimate: three to four focused implementation sessions.
 
@@ -1734,18 +1787,58 @@ Planning estimate: three to four focused implementation sessions.
    worker qualification, and repository-free development qualification. The
    worker, protocol, profile, requirements tuples, and 17-success/10-error
    behavior were unchanged; the native-only packages remain Python-free.
-4. **In progress (T4.4):** the compatibility audit adopted the unchanged
-   16-symbol C ABI v1 as stable for native `1.0.0`; shared builds use
-   `SOVERSION 1`, installed metadata uses same-major compatibility, and the
+4. **Complete local candidate work (T4.4):** the compatibility audit qualified
+   the unchanged 16-symbol candidate as native `1.0.0`; shared builds use
+   `SOVERSION 1`, installed metadata exercises same-major compatibility, and the
    relocated static `add_subdirectory()` plus installed static/shared local
    boundaries are qualified. Preserve installed `find_package` consumption for
    independent users; the decided future Vulformer integration instead pins an
-   exact Git submodule commit and uses `add_subdirectory()`. Repeat final
-   artifact qualification in an actually independent clean Linux x86_64
-   environment before marking T4.4 and Phase T4 complete. The stable API
-   documentation follow-up is complete through [`C_API.md`](C_API.md) and
-   [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox); these source-checkout documents
+   exact Git submodule commit and uses `add_subdirectory()`. Independent clean
+   Linux x86_64 artifact qualification was not performed and is not claimed.
+   The candidate API documentation follow-up is complete through
+   [`C_API.md`](C_API.md) and [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox);
+   these source-checkout documents
    do not change the closed native archive inventory.
+
+### Phase T4.5: ABI v0.2 and managed Jinja fallback
+
+Current phase. Replace the pre-release ABI v0.1 candidate without preserving
+binary compatibility. The complete project-owner direction is
+[`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
+must turn it into new versioned contracts and qualification before changing
+production behavior.
+
+1. Define the generic bounded UTF-8 Jinja template/bundle and ordered
+   JSON-compatible context contract, including missing/null, duplicate-key,
+   number, depth, node, aggregate, deadline, result, and correlation semantics.
+2. Define a new ABI v0.2 over that contract. Preserve a Python-free native-only
+   path, but do not preserve ABI v0.1 symbols, structures, worker discovery,
+   package compatibility, or SONAME merely for compatibility.
+3. Implement the production fallback with Jinja2, MarkupSafe, and a
+   Templarity-owned worker module in a separate process. First prove the needed
+   chat-template environment without Transformers; keep Transformers as a
+   development/reference oracle unless a specific semantic gap is demonstrated
+   and approved.
+4. Implement Templarity-owned application-private provisioning with `AUTO`
+   (default), `REQUIRED`, and `OFF` install modes plus explicit install,
+   rebuild, status, and remove operations. Runtime must never install,
+   download, upgrade, or repair dependencies.
+5. Publish the actually qualified CPython minor/platform matrix. An absent,
+   obsolete, or unqualified Python leaves native Templarity usable and makes
+   fallback unavailable; it does not create an old-Python compatibility branch.
+6. Qualify lazy persistent worker ownership, bounded process communication,
+   control-channel EOF shutdown, abnormal parent death, no retry of the current
+   failed request, later restart, and bounded termination/reap. Keep the
+   interpreter, environment layout, executable, protocol, and worker identities
+   private rather than freezing them into the public ABI.
+7. Preserve exact-identity admission for native dispatch while allowing a
+   host-authorized fallback template without runtime license, copyright,
+   attribution, or provenance checks. Keep template, executable, interpreter,
+   environment, endpoint, and network authority outside chatbot-user input.
+8. Integrate provisioning with CMake/installers. Vulformer supplies an
+   application-private prefix, pins a Templarity submodule, and calls the public
+   API; it does not select Python packages, run `pip`, or implement the worker
+   protocol.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional
@@ -1754,7 +1847,8 @@ being absorbed into these estimates.
 
 ### Phase T5: Vulformer integration
 
-- pin one stable renderer release as an exact Git submodule commit and include
+- after the ABI v0.2 boundary is implemented and qualified, pin one exact
+  Templarity Git submodule commit and include
   it with CMake `add_subdirectory()`; do not make installed `find_package`
   discovery a Vulformer integration prerequisite;
 - qualify Windows x86_64 build, native-only package, extraction, PE surface,
@@ -1778,14 +1872,11 @@ being absorbed into these estimates.
 ## 17. Decisions retained by this draft
 
 - The renderer is a project independent of Vulformer.
-- The project name is Templarity and the ABI v1 public prefix is `templarity_`.
-- T4.1's historical CMake project/package version was `0.1.0`. T4.4 advances
-  the native project/package to `1.0.0`, adopts the unchanged public C ABI v1
-  as stable, retains `TEMPLARITY_API_VERSION == 1` and
-  `TEMPLARITY_ABI_VERSION == 1`, and freezes the existing 16-symbol baseline.
-  Shared builds use `VERSION 1.0.0`, `SOVERSION 1`, and Linux SONAME
-  `libtemplarity.so.1`; installed config-version metadata uses same-major 1.x
-  compatibility and rejects major 2.
+- The project name is Templarity and the public C prefix is `templarity_`.
+- The implemented header, numeric API/ABI 1, 16 symbols, T0.2/T0.3 contract,
+  package `1.0.0`, same-major CMake behavior, and SONAME/SOVERSION 1 are retained
+  ABI v0.1 candidate facts. They were not formally released as stable ABI v1,
+  and ABI v0.2 need not preserve them.
 - The imported and source-tree alias target is `Templarity::templarity`.
   Future Vulformer integration pins an exact Git submodule commit, uses
   `add_subdirectory(... EXCLUDE_FROM_ALL)`, and defaults to static linkage.
@@ -1806,13 +1897,33 @@ being absorbed into these estimates.
   remain unqualified and move to a future Windows integration phase coordinated
   with Vulformer; portable CMake/CPack intent is not Windows qualification.
 - Python is optional rather than a mandatory renderer or Vulformer runtime
-  dependency.
+  dependency; the native core targets hosted C++17 plus standard-library
+  threading without Python or process support.
 - One renderer API supports verified native execution and optional Python
   fallback.
-- The renderer owns fallback environment discovery, handshake, availability,
-  worker lifecycle, and restart.
-- The renderer never installs or downloads Python dependencies at runtime.
-- A standard Windows Vulformer distribution need not bundle Python.
+- Templarity owns fallback dependency selection, application-private
+  provisioning, availability, worker lifecycle, and restart. The host supplies
+  only the private installation root.
+- `AUTO` is the default installation mode; `REQUIRED` and `OFF` are explicit.
+  Installation or maintenance may create a venv and invoke `pip`; runtime never
+  installs, downloads, upgrades, or repairs dependencies.
+- Production fallback uses Jinja2, MarkupSafe, and a Templarity worker module.
+  Transformers remains development/reference-only unless a demonstrated
+  semantic gap receives a new project-owner decision.
+- Supported CPython minors and platforms are per-release qualification facts,
+  not C ABI promises. Unsupported Python leaves native-only use available.
+- Worker process and environment details are private implementation details;
+  no global worker, `PATH` discovery, shared cross-application environment, or
+  machine-wide daemon is part of the design.
+- ABI v0.2 accepts a bounded generic Jinja template/bundle and ordered
+  JSON-compatible context, not a fixed model-specific message structure.
+- Native admission/provenance governs native support evidence and dispatch;
+  fallback does not perform runtime copyright, license, attribution, or
+  provenance checks on a host-authorized template.
+- The managed fallback root is trusted installer configuration. Runtime does
+  not rehash the environment or validate SBOM/license evidence; compatibility
+  handshake and self-test are not an independent security boundary against an
+  application installer or repository writer.
 - Native dispatch is fail-closed and initially authorized by exact raw
   template identity, render-input normalizer identity, authenticated processor
   identity or null, and renderer-derived capabilities.
@@ -1826,8 +1937,8 @@ being absorbed into these estimates.
 - The host authenticates sources and owns tokenization and inference.
 - Template selection follows the requested compatibility profile inside the
   renderer.
-- The v1 envelope is structured-content capable even when an initial native
-  formatter supports only a subset of its fields.
+- The retained v1 envelope is historical ABI v0.1 evidence. ABI v0.2 defines a
+  generic bounded Jinja context in a new versioned contract.
 - The v1 logical schema family uses JSON Schema Draft 2020-12 with closed
   objects and strict duplicate-key/UTF-8 processing outside JSON Schema.
 - Template-visible arbitrary objects use unique ordered member pairs; ordinary
@@ -1849,14 +1960,19 @@ being absorbed into these estimates.
 
 ## 18. Open decisions
 
-- Final release package/archive naming beyond the qualified T4.2 historical
-  and T4.4 native names.
-- Qualification of native `1.0.0` static/shared artifacts in an actually
-  independent clean Linux x86_64 environment before closing T4.4.
+- ABI v0.2 exact numeric API/ABI values, package/archive names, and
+  SONAME/SOVERSION; no ABI v0.1 value is reserved for them.
+- The initial qualified CPython minor/platform matrix, exact Jinja2/MarkupSafe
+  versions, wheel acquisition/bundling policy per installer, and Windows
+  installer technology. These are qualification and packaging outcomes, not
+  reasons to reopen the architectural decisions in Section T4.5.
+- Formal stable-ABI and future-version compatibility policy after ABI v0.2 is
+  implemented and qualified.
 - Initial template families and per-formatter supported capability sets.
 - Authenticated processor semantic manifests beyond the generic identity and
   media-annotation contract frozen by T0.2.
-- Worker sandbox and per-platform resource controls.
+- Worker sandbox and per-platform resource controls beyond the already decided
+  application-private process boundary and bounded protocol.
 - Registry signing and update policy.
 - Whether canonicalization remains publication-only or later enters runtime.
 - The exact optional CMake features and runtime configuration around the

@@ -4,7 +4,8 @@ This map covers the native Templarity implementation and its direct tests. The
 frozen logical and ABI contracts remain authoritative; this file records source
 ownership rather than duplicating their rules.
 
-Consumer-facing API documentation is in [`C_API.md`](C_API.md), with complete
+Consumer-facing documentation for the implemented ABI v0.1 candidate is in
+[`C_API.md`](C_API.md), with complete
 external declaration documentation in
 [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox). These source-checkout documents
 summarize the frozen contracts and are not production modules or installed
@@ -12,7 +13,7 @@ native-package members.
 
 | Module | Ownership | Direct tests |
 |---|---|---|
-| `include/templarity/templarity.h` | Stable public C ABI v1, unchanged from the frozen T0.3 candidate | `tests/c11_smoke.c`, `tests/cpp_smoke.cpp`, `tests/abi_tests.cpp`, `qualification/t4.4/abi_layout.c` |
+| `include/templarity/templarity.h` | Implemented ABI v0.1 candidate with numeric API/ABI 1, unchanged from frozen T0.3 | `tests/c11_smoke.c`, `tests/cpp_smoke.cpp`, `tests/abi_tests.cpp`, `qualification/t4.4/abi_layout.c` |
 | `src/checked_arithmetic.h` | Checked unsigned size arithmetic | `tests/core_tests.cpp`; limit normalization in `tests/abi_tests.cpp` |
 | `src/status.h` | Typed internal status/detail propagation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
 | `src/utf8.h`, `src/utf8.cpp` | Single-pass strict UTF-8 ingress validation and typed validated views | `tests/core_tests.cpp`; ABI view validation in `tests/abi_tests.cpp` |
@@ -22,12 +23,12 @@ native-package members.
 | `src/sha256.h`, `src/sha256.cpp` | Narrow selected-template byte identity calculation | `tests/core_tests.cpp` |
 | `src/request.h`, `src/request.cpp` | Strict T0.2 request validation, selection, immutable typed facts, and all 22 derived capability bits | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
 | `src/result.h`, `src/result.cpp` | Independent bounded worker-result validation, effective result-field limits, and request/result correlation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
-| `src/registry.h` | Stable entry-free ProjectDefault registry semantic identity; no entry or native authority | `tests/abi_tests.cpp` |
+| `src/registry.h` | Retained entry-free ProjectDefault registry semantic identity; no entry or native authority | `tests/abi_tests.cpp` |
 | `src/worker.h`, `src/worker.cpp` | Exact discovery, synchronous managed process/pipe session, complete wire deadlines, bounded stderr draining and failure cleanup/reap, locale-neutral protocol encoding, handshake, atomic WorkerLost observations, probe, render, and shutdown | `tests/abi_tests.cpp`, using `tests/mock_worker.cpp` for deterministic terminal, reap, synchronization, and timing behavior |
 | `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker, the nine evidence-derived T1.2 requirements tuples, narrow reference-render error mapping, and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `qualification/t3.5/verify.py`, `tests/abi_tests.cpp` |
 | `src/abi.cpp` | C linkage, owned handles/errors/results, entry-free renderer lifecycle, bounded concurrent request admission and single-worker queueing, requirements, availability, probe, and render dispatch | `tests/abi_tests.cpp`, both linked smoke consumers |
-| `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 stable C ABI v1 symbols, unchanged from the frozen candidate | shared Release symbol inspection |
-| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Native 1.0.0 static/shared build, isolated subproject options, relocatable `Templarity::templarity` export, same-major package metadata, `SOVERSION 1`, and standard CPack Archive metadata with installed project license/copyright | relocated `qualification/t4.1/consumer` static/shared tests, `qualification/t4.4/add_subdirectory`, `qualification/t4.4/verify.py` |
+| `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 ABI v0.1 candidate symbols | shared Release symbol inspection |
+| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Historical ABI v0.1 candidate's native 1.0.0 static/shared build, isolated subproject options, relocatable `Templarity::templarity` export, same-major package metadata, `SOVERSION 1`, and standard CPack Archive metadata with installed project license/copyright | relocated `qualification/t4.1/consumer` static/shared tests, `qualification/t4.4/add_subdirectory`, `qualification/t4.4/verify.py` |
 
 `qualification/t3.5/verify.py` is development qualification rather than a
 production module. It authenticates the three retained T1.2 records and their

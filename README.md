@@ -8,14 +8,16 @@ worker/development package qualification are complete. T4.2 is qualified by
 its Linux x86_64 static/shared packages; T4.3 is qualified on Linux x86_64 with
 external CPython 3.14.4.
 The retained 27-case T1.2 Mistral/Mixtral evidence is reachable through the
-public `AllowPython` C ABI with the exact separately installed worker. The
-remaining T2 native-formatter work is paused. T4.4 adopted native release
-`1.0.0` and the unchanged public C ABI v1 as the first stable ABI, and added
-the Git-submodule/`add_subdirectory()` boundary and local release
-qualification. Independent clean Linux x86_64 qualification remains the only
-open T4.4 portion because no permitted disposable environment is currently
-available. Windows build, package, extraction, PE, and runtime qualification
-have not been performed. By
+current `AllowPython` C ABI with the exact separately installed worker. That
+implementation and its T4.4 `1.0.0` packaging exercise are now classified as
+the unreleased ABI v0.1 candidate, despite their existing numeric API/ABI and
+SONAME values. They establish historical qualification evidence, not a stable
+ABI or compatibility promise. The next target is ABI v0.2: a Python-free
+native core plus an optional, Templarity-provisioned, application-private
+Jinja fallback. See the
+[ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
+formatter work is paused. Windows build, package, extraction, PE, and runtime
+qualification have not been performed. By
 project-owner decision, Windows support belongs to a future Windows integration
 phase coordinated with Vulformer rather than to T4.2. No production native
 formatter or accepted native registry entry has been implemented.
@@ -30,8 +32,9 @@ Project documents:
 - [T0.2 contract manifest](contracts/t0.2/contract-manifest.json)
 - [T0.2 logical bounds](contracts/t0.2/bounds.json)
 - [Frozen T0.3 error, ABI, and worker contract](doc/ERROR_ABI_WORKER_CONTRACT.md)
-- [Stable native ABI compatibility policy](doc/ABI_COMPATIBILITY.md)
-- [Stable C API v1 consumer guide](doc/C_API.md)
+- [ABI v0.2 and managed Jinja fallback direction](doc/ABI_V0_2_DIRECTION.md)
+- [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
+- [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)
 - [Public C header](include/templarity/templarity.h)
 - [T0.3 contract manifest](contracts/t0.3/contract-manifest.json)
@@ -63,7 +66,8 @@ tools/run_with_deadline.sh 10m \
   --output-on-failure --no-tests=error
 ```
 
-The stable native library can also be installed into a local CMake prefix.
+The current pre-release native library can also be installed into a local CMake
+prefix.
 Static and shared installations must use separate prefixes; set
 `TEMPLARITY_BUILD_SHARED=ON` for the shared form.
 
@@ -90,8 +94,10 @@ target_link_libraries(consumer PRIVATE Templarity::templarity)
 
 Point `Templarity_DIR` at
 `/path/to/templarity-prefix/lib/cmake/Templarity` when configuring the
-consumer. Native 1.x config-version metadata provides same-major
+consumer. The current candidate's config-version metadata provides same-major
 compatibility and rejects major 2; exact `1.0.0` lookup remains supported.
+This records the implemented ABI v0.1 package behavior and is not a promise
+that ABI v0.2 will preserve these package or SONAME identities.
 T4.1 qualified relocated local static and shared install trees with six files,
 and the historical T4.2 `0.1.0` packages intentionally added the two license
 files. T4.4 retains eight installed files for static linkage and adds the
@@ -114,8 +120,8 @@ Static linkage is the integration default. Parent `BUILD_SHARED_LIBS` and
 must explicitly opt into the narrowly named `TEMPLARITY_BUILD_TESTS`,
 `TEMPLARITY_ENABLE_INSTALL`, or `TEMPLARITY_ENABLE_PACKAGING` facilities.
 
-T4.3's independently versioned worker candidate carries the unchanged worker
-wheel, exact rebuilt Transformers wheel, exact frozen runtime wheelhouse,
+The historical T4.3 independently versioned worker candidate carries the
+unchanged worker wheel, exact rebuilt Transformers wheel, exact frozen runtime wheelhouse,
 hash-locks, licenses/NOTICE status, SPDX 2.3 SBOM, and unsigned provenance. Its
 development companion carries the closed validator/fixture tree and five exact
 qualification wheels, and depends on the worker archive without duplicating
@@ -136,7 +142,7 @@ tools/run_with_deadline.sh 10m \
   cpack --config build-package-static/CPackConfig.cmake
 ```
 
-The T4.4 Linux names are
+The historical ABI v0.1 T4.4 Linux qualification names are
 `templarity-1.0.0-linux-x86_64-static.tar.gz` and
 `templarity-1.0.0-linux-x86_64-shared.tar.gz`. They contain only the native
 library, public header, relocatable CMake metadata, `LICENSE_1_0.txt`, and
@@ -178,8 +184,8 @@ from C11 and C++. An authenticated entry-free ProjectDefault registry now
 permits renderer creation while continuing to authorize no native lookup or
 dispatch.
 
-T3 preceded the remaining T2 work so that a Python-enabled installation could
-become useful before native formatters are available. T3.1--T3.4 add the common
+T3 preceded the remaining T2 work so that a Python-enabled ABI v0.1 candidate
+could become useful before native formatters are available. T3.1--T3.4 add the common
 bounded request front end, immutable requirements, entry-free registry,
 renderer lifecycle, exact worker package and deterministic discovery, bounded
 local process/pipe protocol, tuple-specific probe, and the first synchronous
@@ -189,10 +195,14 @@ later explicit restart, close-status propagation, result correlation, and
 locale-neutral protocol integers. T3.5 authenticates the three admitted exact
 T1.2 records and their exercised equivalence, advertises only their nine
 requirements tuples, and qualifies the 27 unique cases as 17 successes and ten
-stable reference errors through the public C ABI. Rendering requires the
-separately installed exact worker selected through PackageRelative or
+stable reference errors through the public C ABI. That historical path requires
+the separately installed exact worker selected through PackageRelative or
 ExplicitExecutable discovery; an arbitrary system Python is never searched or
-accepted. The executable worker path is currently qualified on Linux x86_64.
+accepted. The executable worker path is qualified on Linux x86_64. ABI v0.2
+replaces this deployment model with a Templarity-owned application-private
+environment, install/rebuild/status/remove operations, and a generic bounded
+Jinja/context interface. Transformers is a development/reference oracle by
+default, not a production Jinja dependency.
 With no native entry or formatter, `CompareWithPython` fails closed as
 `UnsupportedTemplate` before worker startup. Full native/Python comparison is
 scheduled with the first native formatter rather than represented as an
@@ -203,10 +213,11 @@ tests, and qualification tooling are licensed under the
 [Boost Software License 1.0](LICENSE_1_0.txt) (`BSL-1.0`). Copyright is stated
 in [COPYRIGHT.txt](COPYRIGHT.txt), and contributions follow
 [CONTRIBUTING.md](CONTRIBUTING.md). This project license does not relicense
-third-party material. Final archive naming beyond the qualified names remains a
-release decision. Native `1.0.0` uses stable C ABI v1, same-major 1.x CMake
-compatibility, and shared SONAME/SOVERSION 1 as recorded in the
-[ABI compatibility policy](doc/ABI_COMPATIBILITY.md).
+third-party material. Final archive naming remains a release decision. The
+current `1.0.0`, numeric ABI 1, same-major CMake behavior, and
+SONAME/SOVERSION 1 are retained ABI v0.1 candidate facts, not a formal release
+or compatibility commitment, as recorded in the
+[pre-release ABI status](doc/ABI_COMPATIBILITY.md).
 Model-template material is governed separately by the Apache-2.0-only initial
 allowlist and exact file-level provenance policy in the project plan; Gemma 3
 and Llama 3.x are explicitly excluded from official support.

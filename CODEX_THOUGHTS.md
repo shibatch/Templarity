@@ -2646,3 +2646,43 @@ External-reference coverage, Doxygen comment/group balance, final newline, and
 `git diff --check` passed. The focused prose-only correction did not require
 C11 example recompilation, a native build, CTest, package regeneration, or a
 Doxygen generation run.
+
+## 2026-08-14: ABI v0.2 and application-private Jinja fallback direction
+
+The project owner reclassified the implemented and locally qualified interface
+as an unreleased ABI v0.1 candidate. The numeric API/ABI value 1, native
+package label `1.0.0`, `SOVERSION 1`, same-major CMake metadata, 16-symbol
+surface, frozen T0.2/T0.3 contracts, and T3/T4 qualification remain exact
+historical evidence, but no ABI v0.1 compatibility or formal stable-v1 release
+is claimed. The next target is Templarity 0.2 / ABI v0.2.
+
+I documented the decided replacement architecture in
+`doc/ABI_V0_2_DIRECTION.md` and made Project Plan T4.5 current. The native core
+remains Python-free and targets hosted C++17 plus standard-library threading.
+The optional fallback stays in a separate process but moves to a
+Templarity-owned application-private environment with `AUTO`, `REQUIRED`, and
+`OFF` install modes and explicit install, rebuild, status, and remove
+operations. Installation or maintenance may create a venv and invoke `pip`;
+runtime never installs, downloads, upgrades, or repairs dependencies. No
+machine-wide Python is installed by default, no environment is shared among
+unrelated applications, and unsupported or absent Python leaves native-only
+Templarity usable.
+
+ABI v0.2 accepts bounded UTF-8 template source or a closed named bundle plus a
+strict ordered JSON context instead of model-specific C fields. The target is
+the complete standard Jinja language over that bounded JSON domain and a
+documented chat-template environment, excluding arbitrary Python objects,
+callbacks, plugins, model/tokenizer loading, tokenization, and inference.
+Production fallback uses Jinja2, MarkupSafe, and a Templarity worker module.
+Transformers is retained as development/reference oracle by default and may
+become a production dependency only after a demonstrated semantic gap and a
+new owner decision. Native exact-source admission remains fail-closed;
+host-authorized fallback rendering performs no runtime copyright, license,
+attribution, or provenance check.
+
+I updated README, AGENTS, the ABI-status and implemented-API documents, native
+and worker packaging notes, worker README, and CODEMAP to distinguish retained
+ABI v0.1 behavior from the ABI v0.2 plan. Frozen contracts, the public header,
+production source, build definitions, qualification artifacts, package
+identities, and Project Plan Section 19 were not changed. This is a
+documentation-only design update, so no native build or CTest was required.

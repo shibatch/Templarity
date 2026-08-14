@@ -1,5 +1,12 @@
 # Worker and development candidate packages
 
+This document records the exact historical ABI v0.1 distribution evidence.
+It is not the production deployment plan for ABI v0.2. In ABI v0.2,
+Templarity provisions an application-private fallback environment during
+installation or explicit maintenance, and Transformers is retained as a
+development/reference oracle unless a demonstrated semantic gap is separately
+approved. See [ABI v0.2 and managed Jinja fallback](ABI_V0_2_DIRECTION.md).
+
 T4.3 qualified two candidate distribution boundaries, independently versioned
 from each other and from the native library:
 
@@ -95,9 +102,10 @@ mutations, and the Git-baseline byte mutation. It obtains its wheel test input
 from the supplied development archive. The extracted-tree driver is
 [`qualify_development_bundle.py`](../tools/t4_3/qualify_development_bundle.py).
 
-T4.4 subsequently adopted native release `1.0.0`, stable C ABI v1,
-`SOVERSION 1`, and same-major native CMake compatibility. Those decisions do
+T4.4 subsequently exercised native package `1.0.0`, numeric C ABI 1,
+`SOVERSION 1`, and same-major native CMake behavior. Those candidate facts do
 not change, rebuild, or relabel these independently versioned `0.1.0` worker
 and development packages. Final archive naming beyond the qualified names
-remains a release decision. Independent clean Linux x86_64 qualification is
-the only open T4.4 portion.
+remains a release decision. Independent clean Linux x86_64 qualification was
+not available and is not claimed; it is not a gate for the superseding ABI
+v0.2 work.
