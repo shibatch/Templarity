@@ -36,6 +36,13 @@ exercised equivalence, drives all 27 unique cases through the public C ABI, and
 checks result/error publication, session reuse, and entry-free comparison
 failure.
 
+`tools/t4_5_2/contract_model.py` and `qualification/t4.5.2/verify.py` are
+development-only executable models of the new ABI v0.2 logical contract. They
+do not implement a public ABI or production worker. The normative document,
+closed environment and error vocabularies, bounds, v2 schemas, fixtures,
+expected report, complete verifier, and retained T4.5.1 evidence root are
+authenticated by `contracts/t4.5.2/contract-manifest.json`.
+
 `tools/t4_5_1` and `qualification/t4.5.1/verify.py` are development-only
 compatibility-investigation tooling, not production modules or members of the
 historical worker package. They compare the pinned Transformers reference with

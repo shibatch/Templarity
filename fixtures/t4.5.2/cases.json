@@ -1,0 +1,33 @@
+{
+  "schema": "templarity.abi-v0.2-qualification-inventory.v2",
+  "categories": {
+    "strict_json": ["ordered-object","integer-boundaries","canonical-decimal","bom","invalid-utf8","embedded-nul","duplicate-root","duplicate-nested","top-level-object","syntax","surrogate","integer-underflow","integer-overflow","negative-zero","leading-zero","decimal-trailing-zero","decimal-integral","exponent","float-overflow","float-underflow","nonfinite","checked-add-exact","checked-add-overflow"],
+    "schemas": ["valid-request","valid-result","context-integer-overflow","valid-error-InvalidRequest","valid-error-TemplateSelection","valid-error-ResourceLimit","valid-error-UnsupportedEnvironment","valid-error-TemplateSyntax","valid-error-UndefinedUse","valid-error-TemplateControlled","valid-error-TemplateEvaluation","valid-error-ContinuationFailure","valid-error-DeadlineExpired","valid-error-Cancelled","valid-error-NativeIneligible","valid-error-FallbackDisabled","valid-error-FallbackUnavailable","valid-error-ComparisonMismatch","valid-error-InternalInvariant","cross-error-InvalidRequest","cross-error-TemplateSelection","cross-error-ResourceLimit","cross-error-UnsupportedEnvironment","cross-error-TemplateSyntax","cross-error-UndefinedUse","cross-error-TemplateControlled","cross-error-TemplateEvaluation","cross-error-ContinuationFailure","cross-error-DeadlineExpired","cross-error-Cancelled","cross-error-NativeIneligible","cross-error-FallbackDisabled","cross-error-FallbackUnavailable","cross-error-ComparisonMismatch","cross-error-InternalInvariant","unknown-category","unknown-detail"],
+    "template_loader": ["single-empty","bundle-selected","exact-relative-name","include","import","from-import","inheritance","dynamic-import","dynamic-inheritance","dynamic-depth-exact","dynamic-depth-over","dynamic-cycle","duplicate-name","missing-selected","missing-include","include-cycle","syntax","closed-loader"],
+    "environment": ["exact-inventory","exact-spec-identity","ordinary-undefined","undefined-operation","standard-lookup-order","safe-string","safe-mapping","safe-array","blocked-private","blocked-mutation","blocked-integer-attribute","blocked-float-attribute","blocked-boolean-attribute","blocked-null-attribute","autoescape-off","whitespace","loop-controls","value-semantics","tojson-order","tojson-nonfinite","raise-exception","random-excluded","lipsum-excluded","time-helper-excluded"],
+    "projection_continuation": ["defaults-accounted","explicit-values-accounted","reserved-collision","nested-member-bound","nested-total-member-bound","nested-array-bound","nested-node-bound","nested-depth-bound","continuation-string","continuation-empty","continuation-named","continuation-structured-last-text","continuation-no-text","continuation-prompt-conflict","continuation-tracking-conflict","continuation-reference","continuation-finalize","continuation-transformed"],
+    "render": ["ascii-output","unicode-output","generation-unicode-spans","generation-empty","generation-multiple","generation-control-flow","span-invalid-boundary","loop-bound","range-bound","macro-recursion-bound","output-bound","numeric-big-integer","numeric-infinity","numeric-negative-zero","explicit-date-data"],
+    "policy_deadline": ["native-only-native","native-only-ineligible","allow-native","allow-fallback","allow-unavailable","compare-ready","compare-native-ineligible","compare-fallback-unavailable","no-retry-native-failure","no-retry-fallback-failure","compare-runs-both-after-left-failure","compare-equal-failures","deadline-already-expired","deadline-exact-boundary","deadline-during-operation","deadline-non-reset-pipeline","deadline-wins-over-phase-failure","timeout-negative","timeout-string","timeout-null","timeout-boolean","cancelled"],
+    "precedence": ["cancel-before-expired","raw-before-utf8","utf8-before-json","json-before-operation-validation","operation-before-selection","selection-before-syntax","syntax-before-static-environment","static-environment-before-backend","deadline-before-context"],
+    "bounds": ["raw_context_json-exact","raw_context_json-over","json_depth-exact","json_depth-over","json_nodes-exact","json_nodes-over","object_members-exact","object_members-over","object_members_total-exact","object_members_total-over","array_items-exact","array_items-over","array_items_total-exact","array_items_total-over","object_key-exact","object_key-over","string_value-exact","string_value-over","number_token-exact","number_token-over","operation_id-exact","operation_id-over","tokenizer_identity-exact","tokenizer_identity-over","continuation_field_name-exact","continuation_field_name-over","template_source-exact","template_source-over","template_member_name-exact","template_member_name-over","template_members-exact","template_members-over","template_sources_total-exact","template_sources_total-over","template_ast_nodes-exact","template_ast_nodes-over","include_inheritance_depth-exact","include_inheritance_depth-over","loop_iterations-exact","loop_iterations-over","range_items-exact","range_items-over","macro_template_recursion-exact","macro_template_recursion-over","generation_regions-exact","generation_regions-over","rendered_utf8-exact","rendered_utf8-over","diagnostic_utf8-exact","diagnostic_utf8-over","operation_timeout-exact","operation_timeout-over"],
+    "correlation": ["valid","operation-id","selection","source-identity","backend-policy","span-boundary","tokenizer-identity","add-special-tokens","rendered-identity","comparison-success","comparison-error","comparison-error-mismatch","comparison-success-error"],
+    "evidence": ["aggregate-identity","retained-root","retained-nested","new-artifact-mutation","retained-root-mutation","retained-nested-mutation","planning-document-excluded"],
+    "mutations": ["inventory-missing","inventory-unexpected","inventory-duplicate","validation-removal","bound-removal","deadline-removal","correlation-removal","precedence-removal"]
+  },
+  "reproducibility_cases": [
+    "strict_json/ordered-object",
+    "strict_json/canonical-decimal",
+    "schemas/valid-request",
+    "schemas/valid-result",
+    "template_loader/include",
+    "environment/exact-inventory",
+    "environment/tojson-order",
+    "projection_continuation/defaults-accounted",
+    "render/generation-unicode-spans",
+    "render/numeric-big-integer",
+    "render/explicit-date-data",
+    "policy_deadline/native-only-native",
+    "correlation/valid",
+    "evidence/aggregate-identity"
+  ]
+}

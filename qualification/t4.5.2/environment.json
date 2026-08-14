@@ -1,0 +1,18 @@
+{
+  "schema": "templarity.t4.5.2-qualification-environment.v1",
+  "python_implementation": "cpython",
+  "python_version": "3.14.4",
+  "dependencies": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3",
+    "jsonschema": "4.19.2",
+    "attrs": "26.1.0",
+    "jsonschema-specifications": "2025.9.1",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.6.3"
+  },
+  "role": "exact local qualification observation; not a public dependency patch or platform support predicate",
+  "linux_kernel_identity_required": false,
+  "transformers_required": false,
+  "environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff"
+}

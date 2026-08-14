@@ -1,0 +1,21 @@
+{
+  "schema": "templarity.render-request.v2",
+  "operation_id": "example-1",
+  "template": {"kind":"single","source":"{{ messages[0].content }}"},
+  "context": {
+    "ordered":{"first":1,"second":1.5},
+    "messages":[{"role":"user","content":"hello"}],
+    "bos_token":"<s>",
+    "explicit_date":"2026-08-14"
+  },
+  "chat_options": {
+    "add_generation_prompt": false,
+    "track_generation": false
+  },
+  "tokenization": {
+    "tokenizer_identity": "urn:templarity:tokenizer:sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "add_special_tokens": false
+  },
+  "fallback_policy": "AllowPython",
+  "operation_timeout_ms": 30000
+}

@@ -1,0 +1,18 @@
+[
+  {"schema":"templarity.logical-error.v2","operation_id":"error-01","category":"InvalidRequest","detail":"JsonSyntax"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-02","category":"TemplateSelection","detail":"InvalidBundle"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-03","category":"ResourceLimit","detail":"JsonNodes"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-04","category":"UnsupportedEnvironment","detail":"TimeHelperUnavailable"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-05","category":"TemplateSyntax","detail":"InvalidSyntax"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-06","category":"UndefinedUse","detail":"UndefinedOperation"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-07","category":"TemplateControlled","detail":"RaisedByTemplate"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-08","category":"TemplateEvaluation","detail":"InvalidOperation"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-09","category":"ContinuationFailure","detail":"FinalMessageMissing"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-10","category":"DeadlineExpired","detail":"AlreadyExpired"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-11","category":"Cancelled","detail":"HostCancellation"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-12","category":"NativeIneligible","detail":"ExactTemplateNotEligible"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-13","category":"FallbackDisabled","detail":"DisabledByPolicy"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-14","category":"FallbackUnavailable","detail":"QualifiedFallbackUnavailable"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-15","category":"ComparisonMismatch","detail":"SuccessMismatch"},
+  {"schema":"templarity.logical-error.v2","operation_id":"error-16","category":"InternalInvariant","detail":"InvariantViolation"}
+]

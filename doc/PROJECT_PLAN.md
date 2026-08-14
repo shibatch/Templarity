@@ -25,8 +25,9 @@ qualification is complete for that candidate. The project owner subsequently
 classified the implementation as unreleased ABI v0.1 rather than a formal
 stable ABI v1. There is no ABI v0.1 compatibility obligation. T4.5.1
 established that the planned production fallback can use a thin
-Templarity-owned Jinja2 environment without Transformers. T4.5.2, the generic
-logical contract, is the current next target; the approved ABI v0.2
+Templarity-owned Jinja2 environment without Transformers. T4.5.2 froze and
+qualified the generic logical contract. T4.5.3, definition of the new public
+ABI v0.2 over that contract, is the current next target; the approved ABI v0.2
 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
@@ -1805,7 +1806,7 @@ Planning estimate: three to four focused implementation sessions.
 
 ### Phase T4.5: ABI v0.2 and managed Jinja fallback
 
-Current phase. T4.5.1 is complete and T4.5.2 is current. Replace the
+Current phase. T4.5.1 and T4.5.2 are complete and T4.5.3 is current. Replace the
 pre-release ABI v0.1 candidate without preserving binary compatibility. The
 complete project-owner direction is
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
@@ -1819,11 +1820,16 @@ production behavior.
    is reproducibility evidence, not a kernel/dependency patch compatibility
    requirement; see
    [`T4_5_1_JINJA_COMPATIBILITY.md`](T4_5_1_JINJA_COMPATIBILITY.md).
-2. **Current (T4.5.2):** define the generic bounded UTF-8 Jinja
+2. **Complete (T4.5.2):** froze the generic bounded UTF-8 Jinja
    template/bundle and ordered JSON-compatible context contract, including
-   missing/null, duplicate-key, number, depth, node, aggregate, deadline,
-   result, and correlation semantics.
-3. Define a new ABI v0.2 over that contract. Preserve a Python-free native-only
+   strict input numbers, qualified standard Jinja expression semantics, a
+   closed environment without a time helper, UTF-8 generation spans, excluded
+   ambient RNG helpers, bounds, errors, policy, deadline, result, and
+   correlation semantics. The execution-backed 246-case full qualification,
+   14-case positive-only reproducibility qualification, and
+   authenticated artifact family are described in
+   [`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md).
+3. **Current (T4.5.3):** define a new ABI v0.2 over that contract. Preserve a Python-free native-only
    path, but do not preserve ABI v0.1 symbols, structures, worker discovery,
    package compatibility, or SONAME merely for compatibility.
 4. Implement the production fallback with Jinja2, MarkupSafe, and a

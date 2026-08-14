@@ -2833,3 +2833,217 @@ description, status summaries, and CODEMAP were updated. Production source,
 the public header, historical worker, CMake, frozen T0.1--T1.4 files, Project
 Plan Section 19, and the broad production version-support decision remain
 unchanged.
+
+## 2026-08-14: T4.5.2 ABI v0.2 logical contracts
+
+The user requested the contract-and-qualification-only T4.5.2 session from
+merged `main`, with no public ABI, production front end, worker, protocol,
+managed environment, provisioning, packaging, or frozen-v1 changes. I created
+the versioned generic v2 request, result, and logical-error schemas; a normative
+logical contract; closed Jinja environment, error, and 25-bound inventories;
+positive fixtures and a 175-check inventory; an executable development model;
+an authenticated expected report; and one aggregate contract manifest. The
+manifest follows the retained T4.5.1 root through the existing profile and
+T1.2 nested evidence manifests rather than copying unauthenticated outcomes.
+
+The contract accepts a top-level ordered strict-JSON context with signed-64
+canonical integers and exponent-free canonical decimals correctly rounded to
+finite binary64. It rejects duplicate keys, BOM, malformed UTF-8, surrogates,
+NUL, noncanonical numbers, negative zero, overflow, and nonzero-to-zero input
+underflow. It defines exact single/closed-bundle lookup; an immutable closed
+Jinja surface; UTF-8 byte generation spans; host-owned UTC-second time for
+`strftime_now`; no ambient `random` or `lipsum`; retained continuation marker
+residue; host tokenization correlation without token IDs; three fallback
+policies; one non-resetting deadline; failure atomicity; stable logical errors;
+and exact-fit/one-over checked bounds. The local qualification environment is
+recorded exactly as evidence while explicitly imposing no dependency-patch or
+Linux-kernel support predicate.
+
+The first adversarial review found that the initial draft conflated raw
+operation JSON with the raw context boundary, omitted special-token result
+correlation, reused details across independent aggregate bounds, and did not
+mechanically reach every error category. It also found insufficient checks for
+integer and negative-zero results, literal include cycles, continuation marker
+residue, exact-boundary deadlines, and one-over bounds. I split those rules,
+added exact logical details and executable checks, required all error
+categories, authenticated the direction and exact qualification environment,
+and regenerated every affected identity. Earlier development also exposed two
+qualification defects: `oneOf` made JSON integers match both integer and number
+branches, and the strict safe-method override blocked Jinja's own macro module.
+The schema now uses the strict decoder for numeric disambiguation, and the
+sandbox delegates only internally created non-JSON Jinja objects to its base
+policy. Historical manifests retain their original ordering while the new
+manifest alone requires ordinal paths.
+
+The second complete reread found three remaining contract/model mismatches. The
+decoded-context accountant charged strings an undocumented eight-byte node
+overhead, and a special-token name could collide with `messages` or another
+wrapper-reserved name; the logical-error schema also allowed an otherwise
+unknown detail despite the closed machine vocabulary. I aligned the accountant with the frozen measurement,
+added an exact-fit/one-over decoded-size check, made AST counting explicitly
+include every member root, rejected reserved-name collisions before
+projection, and made the schema's detail set equal the closed vocabulary. Full and reproducibility qualification were rerun after the final
+manifest regeneration. No blocker or intentionally deferred T4.5.2 decision
+remains.
+
+T4.5.2 full qualification passed all 175 inventoried checks and the retained
+evidence mutation negatives. An independent reproducibility process using
+hash seed `987654`, `LC_ALL=C.UTF-8`, and `TZ=Pacific/Honolulu` produced the
+same observation. The retained T4.5.1 full run with reference environment A
+and reproducibility run with environment B passed 27 retained, 55 added parity,
+and ten candidate-only cases. T3.3 worker-package/environment qualification
+passed. T3.5 passed three authenticated records with 17 successes and ten
+stable errors against a fresh Debug shared build. That build's four CTests
+passed in parallel with `--no-tests=error`. All potentially blocking commands
+used `tools/run_with_deadline.sh`.
+
+The new contract identity is recorded in its manifest; the authenticated
+expected observation and exact qualification-environment identities are in
+`qualification/t4.5.2`. Production source, public headers, build definitions,
+the historical worker, frozen T0.1--T1.4 artifacts, ABI v0.1 artifacts, and
+Project Plan Section 19 remain unchanged. T4.5.2 is complete, T4.5.3 is
+current, and the seven-session T4.5 plan remains unchanged.
+
+## 2026-08-14: T4.5.2 execution-backed contract follow-up
+
+PR review identified seven related qualification and contract blockers. The
+175-item inventory had been counted without a one-to-one execution record;
+chat-wrapper fields bypassed complete context accounting; template-result
+numeric rules exceeded qualified standard Jinja behavior; the evolving ABI
+direction document was included in the frozen manifest; the error schema did
+not constrain category/detail pairs; scalar attribute policy and environment
+identity were incomplete; and the proposed time authority added an
+unjustified calendar contract.
+
+I replaced the counter with a registry that requires identical declared,
+registered, selected, and executed case sets. Full mode now executes 236 cases,
+including 56 real-path exact-fit/one-over checks for all 28 bounds, nested
+wrapper aggregate negatives, category/detail schema cross-mutations, real
+precedence collisions, and focused removal mutants for validation, bounds,
+deadline, correlation, and precedence. Reproducibility mode executes only 14
+explicit positive observations. Messages, tools, documents, and special-token
+values now enter through the one strict ordered JSON context; wrapper defaults
+are projected and the entire result is re-accounted. Operation ID, tokenizer
+identity, and continuation-field bounds were added to the machine inventory.
+
+The logical contract now follows standard qualified Jinja/Python expression
+semantics after signed-64/finite-binary64 ingress, including large intermediate
+integers, infinity, and negative zero. The finite `tojson` policy remains a
+stable evaluation gate. Integer, float, Boolean, and null values expose no
+attributes; the full environment specification is the environment identity.
+`strftime_now` and its calendar/time authority were removed and map statically
+to `TimeHelperUnavailable`; explicit date values remain ordinary bounded
+context data. The logical-error schema now has one category-specific branch
+per category, with one valid retained fixture per category and cross-category
+and unknown negatives. The evolving direction document was removed from the
+contract manifest, and qualification proves that a self-consistent edit to it
+does not change the frozen identity.
+
+Two complete contract/model review cycles followed these changes. The first
+found result-correlation bound gaps, incorrect exclusion of the
+`rendered_utf8` member name from metadata accounting, and a syntax/static-
+environment precedence mismatch; all were corrected. The second mechanically
+cross-checked bounds, schema maxima, error branches, environment inventory,
+and all 236 case mappings, then executed all 229 non-manifest-dependent cases
+without a failure. It also exposed and corrected the qualified Jinja security-
+exception path and made the non-finite `tojson` observation derive from valid
+finite context input.
+
+Final T4.5.2 full qualification passed 236 executed cases with contract
+identity `sha256:46aa0de8a4d7ef58c723689cb5e7037c8bb4be5020b70712737e0a1c59a39aee`.
+The independent hash-seed/locale/timezone run passed its 14 positive cases.
+T4.5.1 full and reproducibility qualification again passed 27 retained, 55
+added-parity, and ten candidate-only cases; T3.3 worker-package qualification
+passed; a fresh Debug shared build passed all four CTests with the required
+parallel/no-tests-error options; and T3.5 passed three authenticated records
+with 17 successes and ten stable errors. All blocking commands used
+`tools/run_with_deadline.sh`. All repository JSON parsed, `git diff --check`
+passed, and the task-specific build directory under `~/tmp/` was removed.
+Production source, public ABI, frozen T0.1--T1.4 artifacts, and Section 19 were
+not changed.
+
+## 2026-08-14: T4.5.2 hard-maximum and lifecycle follow-up
+
+The next PR review found five residual blockers. The 28 bound cases lowered
+each limit to a small fixture's minimum instead of exercising the declared
+hard maximum; dynamic template references had only static graph validation;
+the deadline helper classified caller-supplied elapsed values without one
+shared operation endpoint; comparison stopped after its first backend error;
+and the request schema's unrestricted number branch also admitted integers
+outside signed 64-bit.
+
+I rebuilt every bound generator to send the machine-readable maximum `M` and
+`M + 1` through its actual contract-model path. UTF-8-byte surfaces use
+multibyte input, decoded-context exact fit includes wrapper projection, and
+result metadata is constructed by an independent qualification accountant.
+Two previously unreachable aggregate maxima were corrected:
+`array_items_total` is 99,998 beneath the 100,000-node bound, and
+`result_metadata` is a reachable 262,144 bytes. All other declared maxima are
+unchanged. The opaque host-owned tokenizer identity now uses its documented
+512-byte bound rather than an unrelated fixed-URN schema pattern.
+
+All compiled templates now enter one runtime frame tracker. Static and dynamic
+include, import, and inheritance share the 32-frame limit; dynamic re-entry of
+an active named template reports `IncludeCycle`. Qualification covers dynamic
+import and inheritance, depths 32/33, and a dynamic cycle. A single
+`OperationDeadline` now spans actual validation, selection, environment,
+backend resolution, render, and result phases. Its cumulative-phase case fails
+a resetting-deadline mutant, and expiry observed at a phase boundary overrides
+that phase's simultaneous logical failure. Comparison separately collects
+both backend observations before comparing them, including first-side and
+equal-failure cases, while single-backend no-retry behavior remains distinct.
+The request schema's non-integer branch explicitly excludes JSON Schema
+integers and an overflow mutation verifies that signed-64 cannot be bypassed.
+
+The first complete reread found that decoded-context exact fit still called a
+lower-level accountant instead of the wrapper projection and corrected it.
+The second review found that ASCII-only byte fixtures would not detect a
+character-count implementation and changed all applicable hard-limit inputs
+to exact multibyte UTF-8 sizes; it also separated metadata construction from
+the model under test. The resulting full inventory has 246 uniquely mapped and
+executed cases, including 56 hard-maximum `M`/`M + 1` cases. Final full and
+14-case positive-only reproducibility qualification passed with contract
+identity `sha256:abcd476ed6911e926aa4bfdf954324d374bbedec96aeb8d8255a4efc4dc64afc`.
+
+T4.5.1 full and reproducibility qualification again passed 27 retained, 55
+added-parity, and ten candidate-only cases. T3.3 passed, a fresh Debug shared
+build passed all four parallel CTests, and T3.5 passed three authenticated
+records with 17 successes and ten stable errors. All blocking commands used
+`tools/run_with_deadline.sh`; the task build and generated bytecode were
+removed. Production source, public ABI, frozen T0.1--T1.4 artifacts, and
+Project Plan Section 19 remain unchanged.
+
+## 2026-08-14: T4.5.2 cross-bound reachability and timeout-entry follow-up
+
+The next PR review identified two remaining blockers: the derived
+decoded-context and result-metadata ceilings made other declared maxima
+unreachable on a complete operation path, and untrusted timeout values reached
+deadline construction before type and range validation. I removed those two
+redundant derived bounds and their error details rather than weakening the
+component constraints. Exercising every remaining bound from strict ingress
+through result correlation also showed that the total-array-item maximum must
+include the wrapper projection and the two arrays required by the per-array
+limit; its reachable maximum is now 99,994.
+
+The execution-backed model now validates timeout type and range exactly once
+before constructing the operation deadline, while cancellation retains first
+precedence and zero remains the only valid already-expired value. Four cases
+cover negative, string, null, and Boolean timeouts against an independently
+invalid context so a decoder-first implementation cannot pass. Exact and
+one-over qualification for the 26 remaining bounds uses the complete
+applicable ingress-to-result or failure path; in particular, 8,192 generation
+regions now pass through result correlation without a competing metadata
+ceiling. The inventory remains 246 cases: 52 bound cases and 22 policy/deadline
+cases. The regenerated contract identity is
+`sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca`.
+
+T4.5.2 full and 14-case independent reproducibility qualification passed.
+Retained T4.5.1 full and reproducibility qualification passed 27 retained, 55
+added-parity, and ten candidate-only cases. T3.3 worker-package qualification
+passed. A fresh Debug shared build passed all four CTests in parallel, and
+T3.5 passed three authenticated records with 17 successes and ten stable
+errors against that library. All blocking commands used
+`tools/run_with_deadline.sh`. Repository JSON, final newlines, Markdown links,
+and `git diff --check` were checked after identity regeneration; the temporary
+build and generated bytecode were removed. Production source, the public ABI,
+frozen T0.1--T1.4 artifacts, and Project Plan Section 19 remain unchanged.

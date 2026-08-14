@@ -1,0 +1,62 @@
+{
+  "schema": "templarity.t4.5.2-expected-reports.v2",
+  "reports": {
+    "full": {
+      "schema": "templarity.t4.5.2-qualification-report.v2",
+      "mode": "full",
+      "result": "pass",
+      "case_count": 246,
+      "category_counts": {
+        "strict_json": 23,
+        "schemas": 37,
+        "template_loader": 18,
+        "environment": 24,
+        "projection_continuation": 18,
+        "render": 15,
+        "policy_deadline": 22,
+        "precedence": 9,
+        "bounds": 52,
+        "correlation": 13,
+        "evidence": 7,
+        "mutations": 8
+      },
+      "executed_case_identity": "sha256:170067719de51c52551d71c4ced7a51e4f4b3b0ea3d3f610004380fad6aab568",
+      "bound_count": 26,
+      "error_category_count": 16,
+      "generation_span_unit": "half-open UTF-8 bytes",
+      "time_helper": "excluded with static TimeHelperUnavailable",
+      "nondeterministic_helpers": "random and lipsum excluded",
+      "environment_spec_identity": "sha256:a75ebbb4ea7280e8304c299e013acf99e4a5d92c5abb3eb4bbd835655ce3cc18",
+      "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
+      "retained_t4_5_1_authenticated": true,
+      "observation_identity": "sha256:3db953e20ec8b7492e64d3ecf3d707b564dd08aa039c1d64596c60161b81c8ff"
+    },
+    "reproducibility": {
+      "schema": "templarity.t4.5.2-qualification-report.v2",
+      "mode": "reproducibility",
+      "result": "pass",
+      "case_count": 14,
+      "category_counts": {
+        "strict_json": 2,
+        "schemas": 2,
+        "template_loader": 1,
+        "environment": 2,
+        "projection_continuation": 1,
+        "render": 3,
+        "policy_deadline": 1,
+        "correlation": 1,
+        "evidence": 1
+      },
+      "executed_case_identity": "sha256:e4687a0596c042d3415139a39875f1659da714ed4de1af7f180968153070db67",
+      "bound_count": 26,
+      "error_category_count": 16,
+      "generation_span_unit": "half-open UTF-8 bytes",
+      "time_helper": "excluded with static TimeHelperUnavailable",
+      "nondeterministic_helpers": "random and lipsum excluded",
+      "environment_spec_identity": "sha256:a75ebbb4ea7280e8304c299e013acf99e4a5d92c5abb3eb4bbd835655ce3cc18",
+      "qualification_environment_identity": "sha256:ebf303f1cf282cf66d62132a00c7d85649af402fa2daa3b13e38e03b19d71cff",
+      "retained_t4_5_1_authenticated": true,
+      "observation_identity": "sha256:81dc8172bcb0d8ab430368717720b89079570468c665b1087783b0baf840f13d"
+    }
+  }
+}

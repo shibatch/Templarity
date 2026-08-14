@@ -1,0 +1,27 @@
+{
+  "schema": "templarity.abi-v0.2-jinja-environment.v1",
+  "environment": "ImmutableSandboxedEnvironment",
+  "undefined": "Undefined",
+  "options": {"autoescape":false,"trim_blocks":true,"lstrip_blocks":true,"keep_trailing_newline":false},
+  "extensions": ["loopcontrols","templarity_generation"],
+  "internal_names": ["_templarity_count_iter"],
+  "globals": ["cycler","dict","joiner","namespace","raise_exception","range"],
+  "excluded_globals": {"lipsum":"UnsupportedEnvironment/LipsumUnavailable","strftime_now":"UnsupportedEnvironment/TimeHelperUnavailable"},
+  "filters": ["abs","attr","batch","capitalize","center","count","d","default","dictsort","e","escape","filesizeformat","first","float","forceescape","format","groupby","indent","int","items","join","last","length","list","lower","map","max","min","pprint","reject","rejectattr","replace","reverse","round","safe","select","selectattr","slice","sort","string","striptags","sum","title","tojson","trim","truncate","unique","upper","urlencode","urlize","wordcount","wordwrap","xmlattr"],
+  "excluded_filters": {"random":"UnsupportedEnvironment/RandomUnavailable"},
+  "tests": ["!=","<","<=","==",">",">=","boolean","callable","defined","divisibleby","eq","equalto","escaped","even","false","filter","float","ge","greaterthan","gt","in","integer","iterable","le","lessthan","lower","lt","mapping","ne","none","number","odd","sameas","sequence","string","test","true","undefined","upper"],
+  "policies": {"compiler.ascii_str":true,"ext.i18n.trimmed":false,"json.dumps_function":null,"json.dumps_kwargs":{"sort_keys":true},"truncate.leeway":5,"urlize.extra_schemes":null,"urlize.rel":"noopener","urlize.target":null},
+  "safe_methods": {
+    "mapping":["get","items","keys","values"],
+    "array":["count","index"],
+    "string":["capitalize","casefold","center","count","endswith","expandtabs","find","format","index","isalnum","isalpha","isascii","isdecimal","isdigit","isidentifier","islower","isnumeric","isprintable","isspace","istitle","isupper","join","ljust","lower","lstrip","partition","removeprefix","removesuffix","replace","rfind","rindex","rjust","rpartition","rsplit","rstrip","split","splitlines","startswith","strip","swapcase","title","upper","zfill"],
+    "integer":[],
+    "float":[],
+    "boolean":[],
+    "null":[]
+  },
+  "blocked_access": "all private names, all mutation methods, and every callable or attribute not supplied by this inventory",
+  "tojson": {"ensure_ascii":false,"indent":null,"separators":null,"sort_keys":false,"html_escaping":false,"object_order":"preserved"},
+  "time": {"helper_supported":false,"ordinary_context_values":"host-supplied bounded data with no calendar interpretation"},
+  "loader": "exact closed lookup in the request bundle; no fallback loader"
+}
