@@ -41,6 +41,8 @@ endif()
 
 set(TEMPLARITY_TEST_WORKER_EXECUTABLE "" CACHE FILEPATH
     "Exact worker executable used by the optional native/worker integration test")
+set(TEMPLARITY_V0_2_TEST_MANAGED_ROOT "" CACHE PATH
+    "Prepared application-private v0.2 worker environment used by tests")
 
 set(TEMPLARITY_LIBRARY_TYPE STATIC)
 if(TEMPLARITY_BUILD_SHARED)
@@ -73,6 +75,7 @@ set_target_properties(templarity_core_objects PROPERTIES
 
 add_library(templarity ${TEMPLARITY_LIBRARY_TYPE}
   src/abi.cpp
+  src/v0_2.cpp
   $<TARGET_OBJECTS:templarity_core_objects>
 )
 add_library(Templarity::templarity ALIAS templarity)
@@ -93,8 +96,8 @@ set_target_properties(templarity PROPERTIES
 )
 if(TEMPLARITY_BUILD_SHARED)
   target_compile_definitions(templarity
-    PRIVATE TEMPLARITY_SHARED_BUILD
-    INTERFACE TEMPLARITY_SHARED_USE
+    PRIVATE TEMPLARITY_SHARED_BUILD TEMPLARITY_V0_2_SHARED_BUILD
+    INTERFACE TEMPLARITY_SHARED_USE TEMPLARITY_V0_2_SHARED_USE
   )
   if(UNIX AND NOT APPLE)
     target_link_options(templarity PRIVATE
@@ -206,6 +209,35 @@ if(TEMPLARITY_BUILD_TESTS)
   target_compile_features(templarity_cpp_smoke PRIVATE cxx_std_17)
   target_link_libraries(templarity_cpp_smoke PRIVATE Templarity::templarity)
 
+  add_executable(templarity_v0_2_tests tests/v0_2_tests.cpp)
+  target_compile_features(templarity_v0_2_tests PRIVATE cxx_std_17)
+  target_link_libraries(templarity_v0_2_tests PRIVATE Templarity::templarity Threads::Threads)
+  if(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
+    target_compile_definitions(templarity_v0_2_tests PRIVATE
+      TEMPLARITY_V0_2_TEST_MANAGED_ROOT="${TEMPLARITY_V0_2_TEST_MANAGED_ROOT}")
+  endif()
+
+  add_executable(templarity_v0_2_fault_tests
+    tests/v0_2_fault_tests.cpp
+    src/v0_2.cpp
+    $<TARGET_OBJECTS:templarity_core_objects>
+  )
+  target_compile_features(templarity_v0_2_fault_tests PRIVATE cxx_std_17)
+  target_include_directories(templarity_v0_2_fault_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+  )
+  target_compile_definitions(templarity_v0_2_fault_tests PRIVATE TEMPLARITY_V0_2_TESTING)
+  if(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
+    target_compile_definitions(templarity_v0_2_fault_tests PRIVATE
+      TEMPLARITY_V0_2_TEST_MANAGED_ROOT="${TEMPLARITY_V0_2_TEST_MANAGED_ROOT}")
+  endif()
+  target_link_libraries(templarity_v0_2_fault_tests PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(templarity_v0_2_fault_tests PRIVATE
+      -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+  endif()
+
   if(TEMPLARITY_BUILD_SHARED)
     target_compile_definitions(templarity_c11_smoke PRIVATE TEMPLARITY_EXPECT_SHARED_USE)
     target_compile_definitions(templarity_cpp_smoke PRIVATE TEMPLARITY_EXPECT_SHARED_USE)
@@ -215,6 +247,8 @@ if(TEMPLARITY_BUILD_TESTS)
   add_test(NAME TemplarityAbiTest COMMAND templarity_abi_tests)
   add_test(NAME TemplarityC11LinkedSmoke COMMAND templarity_c11_smoke)
   add_test(NAME TemplarityCppLinkedSmoke COMMAND templarity_cpp_smoke)
+  add_test(NAME TemplarityV02Test COMMAND templarity_v0_2_tests)
+  add_test(NAME TemplarityV02FaultTest COMMAND templarity_v0_2_fault_tests)
 endif()
 
 if(TEMPLARITY_ENABLE_PACKAGING)

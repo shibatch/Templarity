@@ -1,0 +1,52 @@
+{
+  "schema": "templarity.private-worker-protocol.v0.2.1",
+  "status": "private_replaceable_implementation_detail",
+  "protocol_identity": "templarity-private-pipe-v0.2.1",
+  "transport": {
+    "control_channel": "renderer-owned inherited anonymous stdin/stdout pipes",
+    "diagnostic_channel": "renderer-owned inherited stderr pipe",
+    "framing": "uint32 little-endian byte count followed by exactly that many UTF-8 JSON bytes",
+    "maximum_frame_bytes": 50677404,
+    "maximum_frame_derivation": {
+      "success_fixed_bytes_with_empty_strings_and_spans": 157,
+      "worst_json_escape_bytes_per_input_byte": 6,
+      "operation_id_input_bytes": 256,
+      "rendered_utf8_input_bytes": 8388608,
+      "generation_span_count": 8192,
+      "maximum_valid_span_object_bytes": 41,
+      "span_separators": 8191,
+      "formula": "157 + 6*256 + 6*8388608 + 8192*41 + 8191"
+    },
+    "shell": false,
+    "network": false
+  },
+  "launch": {
+    "linux_qualified_argv": ["<managed-root>/bin/python", "-I", "-m", "templarity_worker"],
+    "path_search": false,
+    "environment_selection": false,
+    "lazy": true,
+    "renderer_owned": true
+  },
+  "startup": {
+    "parent_message_keys": ["message", "protocol", "nonce"],
+    "worker_message_keys": ["message", "protocol", "nonce", "worker_implementation", "self_test"],
+    "worker_implementation": "templarity-worker-v0.2-jinja",
+    "self_test_sha256": "5ea8ddd371ff8f43215d5243da3b087bd4380c48d12e0f78ec170cd01f23d1f4"
+  },
+  "render": {
+    "parent_message_keys": ["message", "protocol", "request_id", "request", "context_json", "remaining_timeout_ms"],
+    "success_message_keys": ["message", "protocol", "request_id", "operation_id", "rendered_utf8", "generation_spans"],
+    "failure_message_keys": ["message", "protocol", "request_id", "operation_id", "category", "detail", "diagnostic"],
+    "request_ids": "strictly increasing positive integers within one worker generation",
+    "correlation": ["protocol", "request_id", "operation_id"],
+    "retry_current_request": false
+  },
+  "shutdown": {
+    "request_keys": ["message", "protocol"],
+    "response_keys": ["message", "protocol"],
+    "eof_exits_cleanly": true,
+    "deadline_cancellation_or_protocol_failure": "terminate and reap before reuse"
+  },
+  "public_surface": false,
+  "compatibility_promise": false
+}

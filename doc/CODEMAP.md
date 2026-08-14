@@ -14,12 +14,13 @@ native-package members.
 | Module | Ownership | Direct tests |
 |---|---|---|
 | `include/templarity/templarity.h` | Implemented ABI v0.1 candidate with numeric API/ABI 1, unchanged from frozen T0.3 | `tests/c11_smoke.c`, `tests/cpp_smoke.cpp`, `tests/abi_tests.cpp`, `qualification/t4.4/abi_layout.c` |
+| `include/templarity/templarity_v0_2.h` | Production source-tree declaration wrapper for the exact frozen T4.5.3 ABI v0.2 header; not yet installed or packaged | preprocessing equivalence in `qualification/t4.5.4/verify.py`, `tests/v0_2_tests.cpp` |
 | `src/checked_arithmetic.h` | Checked unsigned size arithmetic | `tests/core_tests.cpp`; limit normalization in `tests/abi_tests.cpp` |
 | `src/status.h` | Typed internal status/detail propagation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
 | `src/utf8.h`, `src/utf8.cpp` | Single-pass strict UTF-8 ingress validation and typed validated views | `tests/core_tests.cpp`; ABI view validation in `tests/abi_tests.cpp` |
 | `src/bounded_output.h`, `src/bounded_output.cpp` | Failure-atomic bounded rendered-byte construction | `tests/core_tests.cpp` |
 | `src/formatter.h` | Internal formatter interface preserving validated Absent/Null/Value message-content and named special-token facts | `tests/core_tests.cpp` |
-| `src/json.h`, `src/json.cpp` | Private bounded decoder for the closed T0.2 request language and bounded worker messages | `tests/core_tests.cpp`, worker paths in `tests/abi_tests.cpp` |
+| `src/json.h`, `src/json.cpp` | Private bounded decoder for the closed T0.2 request language, optional frozen v0.2 canonical decimals, and bounded worker messages | `tests/core_tests.cpp`, worker paths in `tests/abi_tests.cpp`, real v0.2 ingress/protocol cases in `qualification/t4.5.4/verify.py` |
 | `src/sha256.h`, `src/sha256.cpp` | Narrow selected-template byte identity calculation | `tests/core_tests.cpp` |
 | `src/request.h`, `src/request.cpp` | Strict T0.2 request validation, selection, immutable typed facts, and all 22 derived capability bits | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
 | `src/result.h`, `src/result.cpp` | Independent bounded worker-result validation, effective result-field limits, and request/result correlation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
@@ -27,7 +28,9 @@ native-package members.
 | `src/worker.h`, `src/worker.cpp` | Exact discovery, synchronous managed process/pipe session, complete wire deadlines, bounded stderr draining and failure cleanup/reap, locale-neutral protocol encoding, handshake, atomic WorkerLost observations, probe, render, and shutdown | `tests/abi_tests.cpp`, using `tests/mock_worker.cpp` for deterministic terminal, reap, synchronization, and timing behavior |
 | `worker/templarity_worker/main.py`, `worker/package-manifest.json` | Separately installed exact-profile worker, the nine evidence-derived T1.2 requirements tuples, narrow reference-render error mapping, and authenticated implementation descriptor | `qualification/t3.3/verify.py`, `qualification/t3.5/verify.py`, `tests/abi_tests.cpp` |
 | `src/abi.cpp` | C linkage, owned handles/errors/results, entry-free renderer lifecycle, bounded concurrent request admission and single-worker queueing, requirements, availability, probe, and render dispatch | `tests/abi_tests.cpp`, both linked smoke consumers |
-| `cmake/templarity.exports.map` | ELF shared-library export restriction to the 16 ABI v0.1 candidate symbols | shared Release symbol inspection |
+| `src/v0_2.cpp` | Nine frozen ABI v0.2 functions, owned renderer/result/failure objects, amended generic-projection/backend authority split, strict native ingress, policy dispatch, single operation-completion linearization, deadline/cancellation/close lifecycle, and private POSIX worker launch/framing/correlation/reap | `tests/v0_2_tests.cpp`, allocation/cancel fault injection in `tests/v0_2_fault_tests.cpp`, `qualification/t4.5.4/verify.py` |
+| `worker_v0_2/templarity_worker/` | Standalone production Jinja2/MarkupSafe engine and private length-prefixed worker module; no Transformers, model, tokenizer, plugin, installer, filesystem-loader, or network dependency | real subprocess cases in `qualification/t4.5.4/verify.py` |
+| `cmake/templarity.exports.map` | ELF shared-library export restriction retaining all 16 ABI v0.1 candidate symbols and exposing the nine source-tree ABI v0.2 symbols | shared symbol inspection in retained T4.4 and T4.5.4 qualification |
 | `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Historical ABI v0.1 candidate's native 1.0.0 static/shared build, isolated subproject options, relocatable `Templarity::templarity` export, same-major package metadata, `SOVERSION 1`, and standard CPack Archive metadata with installed project license/copyright | relocated `qualification/t4.1/consumer` static/shared tests, `qualification/t4.4/add_subdirectory`, `qualification/t4.4/verify.py` |
 
 `qualification/t3.5/verify.py` is development qualification rather than a
@@ -43,14 +46,24 @@ closed environment and error vocabularies, bounds, v2 schemas, fixtures,
 expected report, complete verifier, and retained T4.5.1 evidence root are
 authenticated by `contracts/t4.5.2/contract-manifest.json`.
 
-`contracts/t4.5.3/templarity_v0_2_candidate.h` is a contract-local,
-definition-only public ABI v0.2 candidate and is not installed or implemented.
+`contracts/t4.5.3/templarity_v0_2_candidate.h` is the unchanged contract-local,
+definition-only public ABI v0.2 artifact and is not installed. The production
+source-tree wrapper is mechanically checked against it before qualification.
 `qualification/t4.5.3/probes/c11.c`, `probes/cpp17.cpp`, and `verify.py` are
 development-only compile and contract-model checks for every new declaration,
 mapping, ownership/lifetime rule, lifecycle state, and retained T4.5.2 root.
 The normative document and machine inventories are authenticated by
-`contracts/t4.5.3/contract-manifest.json`; no production module or CMake target
-was added.
+`contracts/t4.5.3/contract-manifest.json`; the later T4.5.4 implementation does
+not modify those frozen files.
+
+`contracts/t4.5.4/precedence-amendment.json` preserves the frozen T4.5.2 and
+T4.5.3 roots byte-for-byte and replaces only their conflicting
+Jinja-validation/backend-resolution order. `contracts/t4.5.4/private-worker-protocol.json` records the replaceable private
+process protocol rather than a public ABI promise. The production source and
+its direct tests are authenticated by
+`contracts/t4.5.4/implementation-manifest.json`; the real-library/full-worker
+inventory, independent expected report, environment observation, and verifier
+are authenticated by `qualification/t4.5.4/evidence-manifest.json`.
 
 `tools/t4_5_1` and `qualification/t4.5.1/verify.py` are development-only
 compatibility-investigation tooling, not production modules or members of the

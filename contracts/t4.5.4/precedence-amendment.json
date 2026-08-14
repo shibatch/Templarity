@@ -1,0 +1,77 @@
+{
+  "schema": "templarity.abi-v0.2-precedence-amendment.v1",
+  "release": "T4.5.4-follow-up",
+  "status": "project-owner-approved-superseding-amendment",
+  "scope": "Only the conflicting input-determinable Jinja validation versus backend-resolution precedence is replaced. All other T4.5.2 logical semantics and T4.5.3 public C ABI and lifecycle semantics remain authoritative.",
+  "historical_contracts": [
+    {
+      "name": "T4.5.2 logical contract",
+      "path": "contracts/t4.5.2/contract-manifest.json",
+      "contract_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+      "retention": "byte-identical"
+    },
+    {
+      "name": "T4.5.3 public C ABI contract",
+      "path": "contracts/t4.5.3/contract-manifest.json",
+      "contract_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+      "retention": "byte-identical"
+    }
+  ],
+  "replaced_precedence": {
+    "t4_5_2": {
+      "path": "contracts/t4.5.2/errors.json",
+      "json_pointer": "/precedence",
+      "affected_stages": ["TemplateSyntax", "UnsupportedEnvironment.static", "NativeIneligible_or_fallback_resolution"],
+      "affected_rules": [
+        {
+          "path": "doc/ABI_V0_2_LOGICAL_CONTRACT.md",
+          "section": "3. Template and closed loader",
+          "rule": "Every member is parsed in the closed environment before backend selection."
+        },
+        {
+          "path": "contracts/t4.5.2/bounds.json",
+          "names": ["template_ast_nodes", "include_inheritance_depth"],
+          "rule": "These Jinja-derived bounds are evaluated only by an actually available selected backend."
+        },
+        {
+          "path": "contracts/t4.5.2/errors.json",
+          "details": ["InvalidSyntax", "UnsupportedGlobal", "UnsupportedFilter", "UnsupportedTest", "UnsupportedExtension", "RandomUnavailable", "LipsumUnavailable", "TimeHelperUnavailable", "UnsafeAccess", "TemplateAstNodes", "IncludeInheritanceDepth", "IncludeCycle"],
+          "rule": "These Jinja-derived observations do not precede resolution of an unavailable backend."
+        },
+        {
+          "path": "contracts/t4.5.2/errors.json",
+          "detail": "SelectedMemberMissing",
+          "rule": "Direct outer bundle selection remains generic and precedes policy; the same detail produced only by parsing a Jinja include/import/inheritance reference is backend-dependent and follows successful backend resolution."
+        }
+      ]
+    },
+    "t4_5_3": {
+      "path": "contracts/t4.5.3/lifecycle.json",
+      "json_pointer": "/entry_and_logical_precedence/7",
+      "affected_rule": "The referenced T4.5.2 precedence applies with the authority split and phase order below."
+    }
+  },
+  "effective_phase_order": [
+    "strict context decoding and raw context validation",
+    "stored operation-ID logical classification",
+    "template or closed-bundle selection and input bounds",
+    "generic wrapper projection, including reserved add_generation_prompt rejection, messages/tools/documents defaults, and complete projected-tree re-accounting",
+    "fallback policy and backend availability resolution",
+    "only for a selected backend that can actually evaluate Jinja: Jinja syntax, static environment, AST, and include/import/inheritance graph validation",
+    "selected backend execution and remaining frozen result, deadline, and publication phases"
+  ],
+  "backend_rules": {
+    "NativeOnly_without_eligible_native": "Return FallbackDisabled/DisabledByPolicy without Jinja-dependent validation, Python, worker startup, or managed-root filesystem activity.",
+    "CompareWithPython_without_eligible_native": "Return NativeIneligible/ExactTemplateNotEligible without Jinja-dependent validation or worker startup.",
+    "AllowPython_without_configured_fallback": "Return FallbackUnavailable/QualifiedFallbackUnavailable without Jinja-dependent validation or worker startup.",
+    "AllowPython_with_startup_or_handshake_failure": "Return FallbackUnavailable/QualifiedFallbackUnavailable; worker startup and handshake success cannot be presumed merely to make Jinja validation possible.",
+    "AllowPython_with_available_worker": "The worker performs the frozen Jinja syntax, static environment, AST, include graph, execution, and result checks.",
+    "future_native_backend": "A future native backend performs its own applicable Jinja validation and must not require Python solely for validation."
+  },
+  "deadline": "The single non-resetting operation deadline covers the complete amended phase order, including validation failures, backend resolution, allocation, completion linearization, and publication.",
+  "unchanged": [
+    "all T4.5.2 bounds, environment semantics, logical category/detail pairs, and non-conflicting precedence",
+    "all T4.5.3 numeric API/ABI definitions, layouts, ownership, lifecycle, cancellation, and publication rules",
+    "the requirement that NativeOnly remains usable without Python, process, filesystem, environment, or network authority"
+  ]
+}

@@ -16,6 +16,15 @@
     templarity_renderer_render;
     templarity_render_result_get_info;
     templarity_render_result_release;
+    templarity_v0_2_logical_failure_get_info;
+    templarity_v0_2_logical_failure_release;
+    templarity_v0_2_renderer_cancel;
+    templarity_v0_2_renderer_close;
+    templarity_v0_2_renderer_create;
+    templarity_v0_2_renderer_release;
+    templarity_v0_2_renderer_render;
+    templarity_v0_2_result_get_info;
+    templarity_v0_2_result_release;
   local:
     *;
 };

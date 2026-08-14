@@ -1,0 +1,38 @@
+{
+  "schema": "templarity.abi-v0.2-production-implementation-manifest.v1",
+  "release": "T4.5.4",
+  "status": "implemented-source-tree-linux-qualified",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
+  "contract_identity": "sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc",
+  "public_api_numeric_identity": 2,
+  "public_abi_numeric_identity": 2,
+  "private_protocol_identity": "templarity-private-pipe-v0.2.1",
+  "effective_contract_authority": {
+    "historical_roots": ["t4.5.2-logical-contract", "t4.5.3-public-c-abi"],
+    "superseding_amendment": "contracts/t4.5.4/precedence-amendment.json",
+    "amendment_scope": "Only the conflicting Jinja-dependent validation versus backend-resolution precedence."
+  },
+  "artifacts": [
+    {"path":"CMakeLists.txt","bytes":11056,"sha256":"01667c512ee8f4b8bdea5c04fae8a7cdaeb6e959fdd8dead162591fbd7146764"},
+    {"path":"cmake/templarity.exports.map","bytes":1003,"sha256":"bbeef645829f613a05402cacae5bc46073349eb22e4c1c6b01c2522917b388e3"},
+    {"path":"contracts/t4.5.4/precedence-amendment.json","bytes":5027,"sha256":"6af5aa2527cd1815179a20e921a4c341aef4ad394bf75f43664ad40fc510fab0"},
+    {"path":"contracts/t4.5.4/private-worker-protocol.json","bytes":2327,"sha256":"a2077a73376ffad7913efd46deea64b4519ec2aec899b79b7f733712757e2a40"},
+    {"path":"doc/PRIVATE_V0_2_WORKER.md","bytes":4427,"sha256":"9d2e408b8451904bfc8eeba1fb0276ab01a2fc0df6b19df925a6e7817f1fa70f"},
+    {"path":"include/templarity/templarity_v0_2.h","bytes":412,"sha256":"7e9cd0198ff8c373807b5a9849717ba53f7788609e2b64890081613cb89d3bb7"},
+    {"path":"src/json.cpp","bytes":13210,"sha256":"afeac6d380602e4e190ce538d408a2be7b9721a1dcf93a93cbbe6ed2aa697eb6"},
+    {"path":"src/json.h","bytes":1035,"sha256":"9a7cbb82078f830fa1dd941562dcdfe70003fc14f5516676d33213530d4f6ed7"},
+    {"path":"src/request.cpp","bytes":39996,"sha256":"8a372608ce2efa9ae6fbd51233fff1b8ea20b7108efe5692aeb229227b701422"},
+    {"path":"src/v0_2.cpp","bytes":85783,"sha256":"d5a56b99702b6a07238b69944e8d306431905d87dd66f6a98885b5235f52db28"},
+    {"path":"tests/v0_2_fault_tests.cpp","bytes":7446,"sha256":"347897ccd938a69a83be3ab4ea5e7413fa9c25f41d938a778aaaa7b669f9737e"},
+    {"path":"tests/v0_2_tests.cpp","bytes":5004,"sha256":"5909201738c1bb5fc530cbfc84d436ac4d80a2ae1c07cb69c3c46ed9bf4dcd95"},
+    {"path":"worker_v0_2/pyproject.toml","bytes":290,"sha256":"1e9eed20fd77e371bca13f4ec09b751d86bfe001290bbdde699483c9c0da25b1"},
+    {"path":"worker_v0_2/templarity_worker/__init__.py","bytes":88,"sha256":"2816b72a4aa384822172b49c7a99829e7caa2b7794984e739f26ea0a72227569"},
+    {"path":"worker_v0_2/templarity_worker/__main__.py","bytes":49,"sha256":"130acafaef8483625c857235eb995dace14121a5ba10eec2c7464c9f045153a7"},
+    {"path":"worker_v0_2/templarity_worker/engine.py","bytes":28408,"sha256":"377222da60c4dfca1a5c62af1d9e595f3165af3afe19332b6c6cac12623ce0e4"},
+    {"path":"worker_v0_2/templarity_worker/main.py","bytes":10416,"sha256":"3add23c6ecf102530cadf3b621a7275e1493541d2dc6f4345876aac76aa2e143"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.2-logical-contract","path":"contracts/t4.5.2/contract-manifest.json","bytes":2839,"sha256":"8fd1f25ce595311b404c48ef7f003524684243822c5e2d6791e5f993a8cc1fff","contract_identity":"sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca"},
+    {"name":"t4.5.3-public-c-abi","path":"contracts/t4.5.3/contract-manifest.json","bytes":2192,"sha256":"f439a6e602b6a1a4542f207767858cb8e1fe9d25db8ec28811fbc2a84618d9ed","contract_identity":"sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3"}
+  ]
+}

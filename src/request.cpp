@@ -767,6 +767,8 @@ private:
     case Type::kBoolean:
     case Type::kInteger:
       return kOk;
+    case Type::kFloat:
+      return kSchema;
     case Type::kString:
       return string_limit(value, effective(limits_.text_or_reasoning_value, 4194304),
                           TEMPLARITY_DETAIL_LIMIT_TEXT_OR_REASONING_VALUE);

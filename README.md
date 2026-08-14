@@ -17,10 +17,16 @@ fallback does not need Transformers: its independent Jinja2/MarkupSafe-only
 candidate matched all 82 reference-parity cases and ten candidate-only
 closed-bundle cases. T4.5.2 froze and qualified the generic logical contract
 for ABI v0.2. T4.5.3 froze its definition-only public C ABI with numeric API
-and ABI identities 2, three opaque objects, and nine versioned declarations;
-no production library implements them yet. T4.5.4, the production
-Jinja2/MarkupSafe-only fallback worker and private process integration, is the
-current next target.
+and ABI identities 2, three opaque objects, and nine versioned declarations.
+T4.5.4 implements those declarations in the source-tree library together with
+the production Jinja2/MarkupSafe-only worker and private Linux pipe/process
+integration. Its real-library/full-worker qualification passes 124/124 cases,
+and its positive-only reproducibility qualification passes 17/17. A
+project-owner-approved T4.5.4 amendment preserves the frozen T4.5.2/T4.5.3
+artifacts byte-for-byte while correcting only the conflicting boundary between
+generic native validation, backend resolution, and Jinja-dependent validation;
+the follow-up full qualification passes 132/132 cases. T4.5.5,
+application-private environment provisioning, is the current next target.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -46,6 +52,11 @@ Project documents:
 - [T4.5.2 contract manifest](contracts/t4.5.2/contract-manifest.json)
 - [Definition-only ABI v0.2 public C contract](doc/ABI_V0_2_C_CONTRACT.md)
 - [T4.5.3 ABI contract manifest](contracts/t4.5.3/contract-manifest.json)
+- [Effective ABI v0.2 precedence amendment](contracts/t4.5.4/precedence-amendment.json)
+- [Production ABI v0.2 source-tree header](include/templarity/templarity_v0_2.h)
+- [Private ABI v0.2 worker implementation](doc/PRIVATE_V0_2_WORKER.md)
+- [T4.5.4 implementation manifest](contracts/t4.5.4/implementation-manifest.json)
+- [T4.5.4 qualification evidence](qualification/t4.5.4/evidence-manifest.json)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)

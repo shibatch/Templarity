@@ -3186,3 +3186,202 @@ generated-residue hygiene, and `git diff --check` passed. Project Plan Section
 19 remained byte-identical. No production source, CMake/package identity,
 historical ABI v0.1 artifact, frozen T4.5.2 artifact, or Section 19 content
 changed.
+
+## 2026-08-14: T4.5.4 production Jinja fallback and private process integration
+
+The user requested the real T4.5.4 implementation from merged main, while
+preserving the seven-session T4.5 decomposition and every frozen T4.5.1--T4.5.3
+artifact. I added a source-tree ABI v0.2 declaration that preprocesses exactly
+to the frozen T4.5.3 header, implemented all nine functions and opaque-object
+lifetimes in the native library, and retained all 16 historical v0.1 exports.
+`NativeOnly` and native-ineligible `CompareWithPython` remain Python-free and
+fail closed. `AllowPython` lazily launches the exact configured
+`<root>/bin/python -I -m templarity_worker` command without a shell, `PATH`, or
+environment discovery.
+
+The new standalone production module depends only on CPython, Jinja2, and
+MarkupSafe. It owns strict ordered JSON/context handling, the closed Jinja
+environment, single and bundle loading, dynamic frame and execution bounds,
+chat projection, continuation, UTF-8 generation spans, and the frozen logical
+failure mapping. The native side owns C-ingress safety, operation admission,
+one entry-derived deadline, cancellation, close/drain, complete publication,
+and a renderer-owned POSIX child over inherited anonymous pipes. The private
+length-prefixed protocol is `templarity-private-pipe-v0.2.1`; it authenticates
+its startup compatibility, closes every message shape, correlates request and
+operation IDs, bounds stdout/stderr, and terminates/reaps invalid sessions.
+It is explicitly not a public ABI or stable compatibility promise.
+
+The first green full run had 110 cases. The first adversarial review found a
+possible failure-object leak under allocation pressure, ambiguous empty-view
+construction, loss of an unreaped child PID on bounded cleanup failure, and
+insufficient phase-specific lifecycle/deadline coverage. I converted
+publication ownership to `unique_ptr`, retained unreaped state, tightened the
+number-token classifier, and added startup/processing/rendering/publication
+deadline, queued cancellation, concurrency, orderly reap, EOF, and hostile
+protocol cases. The fix/re-review run passed. The second adversarial review
+found that the worker did not explicitly close the nested private request or
+reject a contradictory remaining timeout, cancel could allocate an unbounded
+nonmatching key, and bundle preflight duplicated parsing. I closed and tested
+the inner protocol, rejected impossible cancellation keys before allocation,
+and combined environment/graph analysis into one preflight parse per member.
+The second fix/re-review run also passed; final source searches found no
+Transformers/historical-worker reuse, model/tool import, runtime installer,
+network client, shell/PATH lookup, retry, public protocol/PID exposure, or
+Section 19 edit. A final ownership pass then found that allocation failure
+after operation-registry publication could defeat a cancellation that had
+already returned success. I made the preallocated operation-ID copy the sole
+publication source and added an inner exception boundary that preserves the
+required cancellation result without further allocation.
+
+The final T4.5.4 full qualification passed 124 uniquely registered cases:
+identity 4, creation 4, policy 3, render 10, errors 14, bounds 52, protocol 17,
+lifecycle 12, and dependencies 8. Its executed-case identity is
+`sha256:24eb5d3af65a3d72f9b87598e06d28aec7f79cdaa6f84dd01714ce446d078ef3`.
+The explicit 17-case positive-only selection reproduced with
+`PYTHONHASHSEED=8675309`, `LC_ALL=C.UTF-8`, and `TZ=Pacific/Honolulu`; the full
+run used seed 17 and UTC. The exact observation environment was CPython 3.14.4,
+Jinja2 3.1.6, and MarkupSafe 3.0.3, with no installed or importable Transformers
+distribution and no native `libpython` dependency. The authenticated
+implementation identity is
+`sha256:b4dfd693940744e44002e65b61dd722779f422de0862eedf813ff6bfae9ee23d`;
+the qualification evidence identity is
+`sha256:7d19d149140627a2918d014bea38bdffbb8fb2d65e9af9a4cde2b8d296df97a7`.
+
+A fresh Debug shared configure/build and all five parallel CTests passed. The
+same five passed with ASan/UBSan and leak detection. Retained T4.5.3 passed
+174 full and 19 reproducibility cases at its unchanged public-C-definition
+identity; T4.5.2 passed 246/246 and 14/14 at
+`sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca`.
+Retained T4.5.1 passed 27 retained, 55 added parity, and ten candidate-only
+cases in both modes. T3.3 package/environment qualification passed, and T3.5
+passed 17 success/10 error full plus 17-success reproducibility cases against
+the fresh library.
+
+Strict accounting found 184 repository JSON files: 179 strict-valid and the
+same five intentional duplicate/non-finite negatives. Python AST parsing,
+Markdown relative links, final-newline accounting with the three exact retained
+upstream exceptions, generated-residue inspection, manifest recomputation, and
+`git diff --check` passed. Project Plan Section 19 remained byte-identical at
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+T4.5.4 is complete; T4.5.5 provisioning and maintenance remain current and
+were not implemented or decided here.
+
+## 2026-08-14: T4.5.4 precedence and production follow-up
+
+Review found a real conflict between frozen T4.5.2's backend-after-Jinja
+precedence and frozen T4.5.3's requirement that `NativeOnly` use no Python or
+process support. The project owner approved a narrow superseding amendment
+rather than a duplicate native Jinja parser. I retained every T4.5.2/T4.5.3
+byte and identity, added a machine-readable amendment that points to both
+historical roots and replaces only the conflicting precedence, and linked it
+from the T4.5.4 implementation authority chain. Native ingress now owns strict
+context, operation-ID, template/bundle selection, wrapper reserved-name and
+default projection, and projected-tree re-accounting before policy. Jinja
+syntax, environment, AST, and include-graph checks run only after a usable
+selected backend is available.
+
+The same follow-up corrected three production issues. Positive fractional
+deadline budgets now round up for poll and wire transport while monotonic
+comparison remains the sole expiry authority; every logical phase outcome is
+held until the common completion boundary so deadline and accepted cancel
+retain precedence. Every exit after operation-registry publication now uses
+one locked completion linearization. A private fault-injection CTest proves
+that an accepted concurrent cancel wins over an injected allocation failure
+and that ordinary allocation failure removes the registry entry without
+partial publication. The private frame maximum is now the derived 50,677,404
+bytes required by a worst-case valid 8 MiB rendered success response. A real
+subprocess case returns an exact-fit 8 MiB control-character result over the
+approximately 50 MiB JSON frame. Shared-symbol qualification compares the
+complete `nm -D --defined-only` set to exactly the retained 16 plus the nine
+v0.2 functions and reports the measured 25/9 counts.
+
+The first self-review found that discarding a valid worker when a deadline was
+first observed during publication could kill the next concurrent request after
+that worker had already been reused. I restricted worker invalidation to the
+existing I/O/protocol deadline paths, where the session is actually unusable;
+the completion boundary still publishes the required deadline outcome. A
+second review found no further production or authority-boundary issue.
+
+Focused and complete verification used these commands and outcomes:
+
+- `tools/run_with_deadline.sh 120 cmake -S . -B ~/tmp/templarity-t454-followup-debug-shared -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_V0_2_TEST_MANAGED_ROOT=~/venv/templarity-t4.5.4-worker` and the corresponding `cmake --build ... -j "$(nproc)"` passed.
+- `tools/run_with_deadline.sh 180 ctest --test-dir ~/tmp/templarity-t454-followup-debug-shared -j "$(nproc)" --output-on-failure --no-tests=error` passed all six tests.
+- T4.5.4 `verify.py --mode full` with seed 17/UTC passed 132/132 cases, and `--mode reproducibility` with seed 8675309/Pacific-Honolulu passed 17/17. The full executed identity is `sha256:ef5cf1ee4537043fd4b3de8c952a2dcd70bb6b0293b03ebf135c899e55f65a44`.
+- A fresh `-fsanitize=address,undefined` Debug shared configure/build and `ASAN_OPTIONS=detect_leaks=1` parallel CTest passed all six tests.
+- Unchanged T4.5.2 passed 246 full and 14 reproducibility cases at `sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca`; unchanged T4.5.3 passed 174 full and 19 reproducibility cases at `sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3`.
+- Retained T4.5.1 full/reproducibility, T3.3 worker package/environment, and T3.5 full/reproducibility qualifications passed against the fresh library.
+
+The final implementation-manifest identity is
+`sha256:a28e699bd18f742469f3e1721dea6ef9cabe606b682b7fa086388a654b65c5ed`;
+the qualification-evidence identity is
+`sha256:73a2d2cdbecd6c130a3b82922060811df049f78d546ec03667c18621bf195c7f`.
+Project Plan Section 19 remains byte-identical at
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+No model weights, tokenizer assets, inference, gated artifact, runtime network,
+T4.5.5 provisioning, native formatter, or Windows implementation was added.
+
+## 2026-08-14: T4.5.4 reply238 deadline and amendment-reference follow-up
+
+The user supplied the `reply238.txt` review for pull request 21. I corrected
+the one remaining P1 by replacing the completion boundary's binary deadline
+test with one shared before/exact/after classification. Exact completion now
+publishes `DeadlineExpired/ExactBoundary`; later completion remains
+`DeadlineExpired/ExpiredDuringOperation`, and accepted cancellation retains
+its frozen precedence. A test-only one-shot clock observation exercises all
+three relations without changing the production clock. The private fault test
+also reaches the same exact-boundary mapping through ordinary logical-failure,
+allocation-derived invocation-failure, and, when the qualified managed root is
+configured, successful-result publication paths. I moved the existing
+test-only allocation checkpoint after valid deadline construction so that the
+invocation-failure test actually reaches the common completion boundary;
+production behavior is unchanged because that checkpoint is a no-op outside
+the private test build.
+
+I corrected the amendment's frozen Markdown section reference to
+`3. Template and closed loader`. The T4.5.4 qualification now resolves both
+JSON pointers, resolves that exact Markdown heading, verifies the quoted rule
+inside its section, and verifies every named bound and logical detail. The
+first focused fault-test run exposed that the old injected allocation point
+preceded deadline construction and therefore correctly returned invocation
+OOM without deadline precedence. Moving only the private checkpoint resolved
+that test-design issue. An attempted retained T4.5.2 run also used the wrong
+reusable environment, which lacked `jsonschema`; rerunning with the existing
+`~/venv/templarity-t4.5.2-contract` environment passed.
+
+Final deadline-wrapped verification comprised a Debug shared configure/build
+and 6/6 parallel CTests; a Clang 21 ASan+UBSan static build and 6/6 parallel
+CTests with leak detection; T4.5.4 full 132/132 and reproducibility 17/17;
+retained T4.5.2 full 246/246 and reproducibility 14/14; and retained T4.5.3
+full 174/174 and reproducibility 19/19. `git clang-format --diff` reported no
+changed-line formatting delta. Strict JSON, Python AST, final-newline,
+manifest authentication, and `git diff --check` checks passed. The final
+implementation identity is
+`sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc`;
+the qualification-evidence identity is
+`sha256:b41099905ac2e2c071a3d51bffbe240b7da6282716ac1f252945d79a66e02711`.
+Frozen T4.5.2, frozen T4.5.3, Project Plan Section 19, public headers, public
+symbols, worker protocol, and the 132/17 qualification inventories were not
+changed.
+
+## 2026-08-14: T4.5.4 affected-rule path resolution follow-up
+
+The remaining review identified that the amendment qualification reused the
+already loaded T4.5.2 error vocabulary for two detail checks without resolving
+their individually declared paths, and did not relate `affected_stages` back
+to the resolved precedence list. I fixed the replacement roots and all four
+affected-rule paths to their intended frozen files. Each rule is now read from
+its own declared path, including the two independently resolved error files,
+and the declared stages must equal the intended three-stage list and occur in
+that order in the resolved frozen `/precedence` value. A self-review confirmed
+that a nonexistent or substituted detail path, an incorrect replacement root,
+or a missing/reordered stage now fails the same `identity/frozen-roots` case.
+
+A fresh deadline-wrapped Debug shared configure/build passed, followed by all
+6 parallel CTests. T4.5.4 full qualification passed 132/132 cases with seed 17
+and UTC, and reproducibility passed 17/17 cases with seed 8675309 and
+Pacific/Honolulu. Python AST, strict changed JSON, final newlines, manifest
+authentication, and `git diff --check` passed. The production implementation
+identity remains
+`sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc`;
+the updated qualification-evidence identity is
+`sha256:e489640d18a1b3eeafd827e0e7aa3d13b337dce58e7083bf83f0c2f8443ec27c`.

@@ -1,0 +1,16 @@
+{
+  "schema": "templarity.t4.5.4-qualification-evidence-manifest.v1",
+  "release": "T4.5.4",
+  "status": "qualified-linux-x86_64-observation",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
+  "contract_identity": "sha256:e489640d18a1b3eeafd827e0e7aa3d13b337dce58e7083bf83f0c2f8443ec27c",
+  "artifacts": [
+    {"path":"qualification/t4.5.4/cases.json","bytes":3836,"sha256":"0aaf01117fefbc2dc4fd968f80555e708a2ae97a315458bc736700e8fab1088b"},
+    {"path":"qualification/t4.5.4/environment.json","bytes":496,"sha256":"65e7088b28fb85f1ab9445e7524617a1b366ea6b00f18f2b6c2a30f6c5fb4d60"},
+    {"path":"qualification/t4.5.4/expected-report.json","bytes":1567,"sha256":"9b1e452fe2e63f13e9cb582e35d0d24b38d73309a4ea885219ebc0f1b1792fe0"},
+    {"path":"qualification/t4.5.4/verify.py","bytes":71069,"sha256":"7fb686c96d0da2d9698011bc681e65103061c57e93d255fb82f2bec1ac28252c"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.4-production-implementation","path":"contracts/t4.5.4/implementation-manifest.json","bytes":3810,"sha256":"105e5547027632ee3642b168fe19dd88a22b6157c1e47bd6393188fccd399bec","contract_identity":"sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc"}
+  ]
+}
