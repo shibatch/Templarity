@@ -186,12 +186,16 @@ Zero is the only valid already-expired timeout.
 The operation ID is a logical field and, only after it passes its logical
 rules, an active-operation correlation key. The C boundary classifies the
 submitted view once before active publication, but does not emit that
-classification until its frozen T4.5.2 position: context lexical and JSON
-failures precede operation-ID validation, while operation-ID validation
-precedes template selection. Empty or NUL-containing IDs produce
-`InvalidRequest/SemanticViolation`, invalid UTF-8 produces
-`InvalidRequest/InvalidUtf8`, and more than 256 UTF-8 bytes produces
-`ResourceLimit/OperationId`. Each is published with
+classification until its frozen T4.5.2 position: complete strict context
+decoding precedes operation-ID validation, while operation-ID validation
+precedes template selection. Within operation-ID classification, empty or any
+NUL-containing view first produces `InvalidRequest/SemanticViolation`. Of the
+remaining views, a byte count above 256 next produces
+`ResourceLimit/OperationId`, including when the over-limit bytes are also
+invalid UTF-8. At or below 256 bytes, invalid UTF-8 produces
+`InvalidRequest/InvalidUtf8`. The over-limit-plus-invalid-UTF-8 ordering is the
+explicit C-ingress decision because that byte sequence has no direct T4.5.2
+JSON-string representation. Each failure is published with
 `INVOKE_LOGICAL_FAILURE`, no result, and a failure whose operation-ID state is
 `FAILURE_OPERATION_ID_REJECTED`.
 
@@ -200,6 +204,13 @@ Both `{NULL,0}` and `{non-NULL,0}` are structurally valid byte views. For
 produces `InvalidRequest/JsonSyntax`; it is not an ABI shape failure. A null
 pointer with a nonzero byte count remains `INVOKE_INVALID_BYTE_VIEW` and
 publishes neither result nor logical failure.
+
+Context decoding uses the exact retained T4.5.2 strict decoder and bounds, not
+the permissive defaults of a general JSON library. In particular, duplicate
+members produce `InvalidRequest/DuplicateMember`; `NaN`, exponent notation,
+negative zero, and the other numeric forms assigned that frozen detail produce
+`InvalidRequest/InvalidNumber`. These outcomes precede operation-ID logical
+classification even when the submitted ID is itself invalid.
 
 All other valid-shape request bytes are logical input. Invalid template or
 context UTF-8, NUL, JSON, schema, selection, semantics, and hard maxima map to
@@ -449,13 +460,19 @@ any valid ID copy, checks valid active-ID uniqueness, and atomically publishes
 only a valid ID to the cancellable registry. Timeout maximum is classified
 logically before deadline construction.
 
-Logical processing then follows frozen T4.5.2 precedence. In particular, raw
-context bound, UTF-8/BOM/NUL, and JSON syntax are observed before the stored
-operation-ID classification; operation-ID validity and its 256-byte bound are
-observed before template selection. Thus invalid JSON plus an invalid ID is
-`InvalidRequest/JsonSyntax`, while an invalid ID plus an invalid selection is
-the operation-ID `InvalidRequest/SemanticViolation`. A 257-byte valid-UTF-8 ID
-is `ResourceLimit/OperationId`. Every one of those outcomes returns
+Logical processing then follows frozen T4.5.2 precedence. In particular, the
+exact retained strict context decoder observes raw bounds, lexical failures,
+duplicate members, canonical-number failures, schema rules, and context bounds
+before the stored operation-ID classification; operation-ID validity and its
+256-byte bound are observed before template selection. Thus invalid JSON plus
+an invalid ID is `InvalidRequest/JsonSyntax`; duplicate context members plus
+an invalid ID is `InvalidRequest/DuplicateMember`; and `NaN`, exponent
+notation, or negative zero plus an invalid ID is
+`InvalidRequest/InvalidNumber`. An invalid ID plus an invalid selection is the
+operation-ID `InvalidRequest/SemanticViolation`. A NUL-bearing 257-byte ID is
+also `InvalidRequest/SemanticViolation`, while a NUL-free 257-byte ID is
+`ResourceLimit/OperationId` even when it also contains invalid UTF-8. Every one
+of those outcomes returns
 `INVOKE_LOGICAL_FAILURE`, publishes no result, and publishes exactly one
 failure object.
 
@@ -480,9 +497,10 @@ It mechanically cross-checks every type, field, enum, mapping, declaration,
 bound, state table, ownership rule, and retained-root identity. Its executable
 contract model covers request option states, view/array validation,
 publication atomicity, exact invocation status and result/failure publication
-for operation-ID `M`, `M + 1`, empty, invalid-UTF-8, and precedence cases, both
-empty context-view representations, cancellation races, close/drain behavior,
-and mutation negatives. This defines the later implementation target; it is not fake
+for operation-ID `M`, `M + 1`, empty, invalid-UTF-8, overlapping
+NUL/UTF-8/bound, and strict-context precedence cases, both empty context-view
+representations, cancellation races, close/drain behavior, and mutation
+negatives. This defines the later implementation target; it is not fake
 runtime behavior and exports no production symbol.
 
 T4.5.4 is the next session: production Jinja2/MarkupSafe-only fallback worker

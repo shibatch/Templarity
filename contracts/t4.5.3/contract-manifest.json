@@ -3,18 +3,18 @@
   "release": "T4.5.3",
   "status": "frozen-definition-only",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
-  "contract_identity": "sha256:9ac4dbf5745cba33b16bb998a6fb4e9bdd355987df63adc0ac46a3a0c90520b5",
+  "contract_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
   "artifacts": [
     {"path":"contracts/t4.5.3/api.json","bytes":14128,"sha256":"5e3a3e44fc5267e8c000b9ce11eb677d02d238730ff3ae39aac9a271f370ea83"},
-    {"path":"contracts/t4.5.3/lifecycle.json","bytes":7341,"sha256":"b5d2d3b99ee308ebcc1f8a07dc0ff92a91656fb7a44db0834b4b1c3941879c0c"},
+    {"path":"contracts/t4.5.3/lifecycle.json","bytes":7828,"sha256":"8c04ad834a9723a929a50f85947d31f81871a7b0bba37fc141afda9602812edb"},
     {"path":"contracts/t4.5.3/logical-errors.json","bytes":10309,"sha256":"e69a10453e00ecd4b42fae49f874692ba6edce8baa928a64114f62884db63f8d"},
     {"path":"contracts/t4.5.3/templarity_v0_2_candidate.h","bytes":13891,"sha256":"3666bb98fa9e2e6f2fca61fb346857e89210012884f343e39c693f90c2891a33"},
-    {"path":"doc/ABI_V0_2_C_CONTRACT.md","bytes":26741,"sha256":"9e35256062d0ca0778042fc668cadb33711e1439c3ce3013c45df3d9a8610287"},
-    {"path":"fixtures/t4.5.3/cases.json","bytes":4784,"sha256":"21db558eddc54af9e110643a7a9c66ae2c2e6cdf3c26dbb867a0b5e6c05ddc0b"},
-    {"path":"qualification/t4.5.3/expected-report.json","bytes":2274,"sha256":"9d77bfdc8cd74a3ac8271baef998a3adaf2aaf7bc5c73ae7fa357144124ba2f4"},
+    {"path":"doc/ABI_V0_2_C_CONTRACT.md","bytes":27936,"sha256":"b862ad6083921afa721e39ff6162af07ebedbf88a01dae6cb2ae94605e6d3028"},
+    {"path":"fixtures/t4.5.3/cases.json","bytes":5004,"sha256":"e620301c98b3d8babe5fad36b8ec6f6b2494d916847b8ea8aa618c1f166a0186"},
+    {"path":"qualification/t4.5.3/expected-report.json","bytes":2275,"sha256":"d1d170330869e49f66cd9467a6570dcb5cb4bed14fce76a5f1be9627ac0401c3"},
     {"path":"qualification/t4.5.3/probes/c11.c","bytes":4343,"sha256":"68e1dafd32c852966745261e0d494ff025aabd2b4af3f156b9b65d688398e252"},
     {"path":"qualification/t4.5.3/probes/cpp17.cpp","bytes":3705,"sha256":"20e458ea93fb2cb5cf1484fd3668da25de4c702282a9ad2f75ee35f70924a5a8"},
-    {"path":"qualification/t4.5.3/verify.py","bytes":58324,"sha256":"b7c1840c593ece232fc1d69c11dd789c831ea921cf7eda744ba63720f6de0838"}
+    {"path":"qualification/t4.5.3/verify.py","bytes":61037,"sha256":"c8ecca3246863a520f49b65b4375f70706c444490a78d750d49f8514a05367d2"}
   ],
   "retained_roots": [
     {"name":"t4.5.2-logical-contract","path":"contracts/t4.5.2/contract-manifest.json","bytes":2839,"sha256":"8fd1f25ce595311b404c48ef7f003524684243822c5e2d6791e5f993a8cc1fff","contract_identity":"sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca"}

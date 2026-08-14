@@ -3148,3 +3148,41 @@ newlines, Markdown links, and `git diff --check` passed. Project Plan Section
 `ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
 No production source, CMake/package identity, historical ABI v0.1 artifact,
 frozen T4.5.2 artifact, or Section 19 content changed.
+
+## 2026-08-14: T4.5.3 strict-context and overlapping-ID follow-up
+
+The next review confirmed the prior operation-ID representation and empty
+context fixes, but found that the focused C entry model still used permissive
+`json.loads` defaults and therefore did not preserve the complete strict JSON
+precedence. It also found that the model checked the 256-byte operation-ID
+bound before the frozen empty/NUL semantic rule.
+
+I replaced the focused context parsing with the exact authenticated T4.5.2
+`strict_decode()` implementation retained by the T4.5.3 root manifest. Four
+new invalid-ID combinations prove that duplicate members publish
+`InvalidRequest/DuplicateMember` and that `NaN`, exponent notation, and
+negative zero publish `InvalidRequest/InvalidNumber` before the operation-ID
+`SemanticViolation`. Every case compares invocation status, null result,
+failure publication, rejected canonical operation-ID view, category, and
+detail.
+
+Operation-ID classification now fixes the complete C-ingress overlap order:
+empty or any NUL is `InvalidRequest/SemanticViolation`; otherwise more than
+256 bytes is `ResourceLimit/OperationId`; otherwise invalid UTF-8 is
+`InvalidRequest/InvalidUtf8`. Consequently NUL plus 257 bytes retains the
+frozen semantic outcome, while invalid UTF-8 plus 257 NUL-free bytes is the
+explicit C-only `ResourceLimit/OperationId` decision. Both overlaps have exact
+execution cases.
+
+T4.5.3 full qualification passed 174 one-to-one cases and its unchanged
+positive reproducibility selection passed 19 cases. The regenerated contract
+identity is
+`sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3`.
+Frozen T4.5.2 passed 246 full and 14 reproducibility cases at its unchanged
+identity. A fresh Debug shared build passed all four CTests; retained T3.3 and
+T3.5 full/reproducibility qualification also passed. Manifest validation,
+changed Python AST, strict JSON accounting, Markdown links/final newlines,
+generated-residue hygiene, and `git diff --check` passed. Project Plan Section
+19 remained byte-identical. No production source, CMake/package identity,
+historical ABI v0.1 artifact, frozen T4.5.2 artifact, or Section 19 content
+changed.

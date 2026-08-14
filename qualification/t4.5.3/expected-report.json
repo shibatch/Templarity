@@ -5,7 +5,7 @@
       "schema": "templarity.t4.5.3-qualification-report.v1",
       "mode": "full",
       "result": "pass",
-      "case_count": 168,
+      "case_count": 174,
       "category_counts": {
         "identity": 5,
         "types": 14,
@@ -14,7 +14,7 @@
         "views": 8,
         "configuration": 6,
         "request": 19,
-        "entry_model": 9,
+        "entry_model": 15,
         "utf8_limits": 9,
         "bounds": 26,
         "publication": 12,
@@ -22,7 +22,7 @@
         "closure": 13,
         "evidence": 10
       },
-      "executed_case_identity": "sha256:cacfcd9f7f90786a025f39099d47e52870e090c920a5738545751a456240e744",
+      "executed_case_identity": "sha256:bc5f80f934e29dd871a4da8e15540aba254def8853a087cfc7353ae2de7ea8e7",
       "api_numeric_identity": 2,
       "abi_numeric_identity": 2,
       "opaque_object_count": 3,
@@ -32,7 +32,7 @@
       "bound_count": 26,
       "retained_t4_5_2_contract_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
       "definition_only": true,
-      "observation_identity": "sha256:a51409c287f70be4004b5db9e107f5e866b9f2f9a8406e458333640cf1aaeeb1"
+      "observation_identity": "sha256:51b51ab455ddf3bfef17417724c15c7884c6107b0ab5f4a932edbfbc549c3285"
     },
     "reproducibility": {
       "schema": "templarity.t4.5.3-qualification-report.v1",

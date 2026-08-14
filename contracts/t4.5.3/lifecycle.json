@@ -9,6 +9,7 @@
   },
   "operation": {
     "admission": "after call-level argument checks, the renderer must be Open and atomically admits the synchronous call into its close/drain count; the submitted operation ID is classified once into an authenticated bounded fact without publishing its later logical outcome, minimum owned logical-failure storage and any valid operation-ID copy are allocated, and a valid unique ID is published into the cancellable registry; invalid IDs remain uncancellable but their call remains drainable; allocation failure returns INVOKE_OUT_OF_MEMORY before registry publication",
+    "operation_id_classification": "for a structurally valid submitted view: empty or any embedded NUL is InvalidRequest/SemanticViolation; otherwise a byte count above 256 is ResourceLimit/OperationId, including when those over-limit bytes are also invalid UTF-8; otherwise invalid UTF-8 is InvalidRequest/InvalidUtf8; only the remaining non-empty NUL-free valid UTF-8 at or below 256 bytes is available for correlation",
     "active_interval": "for a valid unique operation ID, from atomic cancellable-registry publication through atomic publication of a complete result or logical failure immediately before render returns; an invalid-ID call is counted for close/drain but never enters the cancellable registry",
     "deadline": "one monotonic start timestamp is captured at public render entry for every call that reaches logical request processing; after C argument dereference safety and logical timeout-range validation, the endpoint is constructed from that entry timestamp; zero is already expired and the one non-resetting interval covers logical validation, admission, execution, comparison, correlation, allocation, and publication",
     "concurrency": "concurrent render calls on one Open renderer are permitted; no public queue size or caller-configurable concurrency limit exists; resource exhaustion before a logical operation can be published is an invocation failure",
@@ -53,7 +54,7 @@
     "renderer Open state and synchronous-call close/drain admission",
     "one bounded operation-ID classification without publishing its logical outcome; minimum failure storage and any valid ID copy allocation; valid active-ID uniqueness and cancellable-registry publication",
     "logical ResourceLimit/OperationTimeoutMaximum classification before deadline construction",
-    "frozen T4.5.2 logical precedence: raw context bound and decode including empty-byte JsonSyntax before operation-ID logical validity/bound, then template selection"
+    "frozen T4.5.2 logical precedence: the exact retained strict context decoder, including duplicate-member and canonical-number classification, runs before operation-ID logical classification, which runs before template selection"
   ],
   "thread_safety": {
     "renderer_create": "independent calls are safe",

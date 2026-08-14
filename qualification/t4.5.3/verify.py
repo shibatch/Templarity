@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import copy
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,19 @@ HEADER_PATH = "contracts/t4.5.3/templarity_v0_2_candidate.h"
 MANIFEST_PATH = "contracts/t4.5.3/contract-manifest.json"
 EXPECTED_PATH = ROOT / "qualification/t4.5.3/expected-report.json"
 T452_IDENTITY = "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca"
+
+
+def load_frozen_t452_model() -> Any:
+    path = ROOT / "tools/t4_5_2/contract_model.py"
+    spec = importlib.util.spec_from_file_location("templarity_frozen_t452_model", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("cannot load frozen T4.5.2 contract model")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+FROZEN_T452_MODEL = load_frozen_t452_model()
 
 
 class Failure(Exception):
@@ -427,6 +441,9 @@ def invocation_observation(status: str) -> dict[str, Any]:
 
 
 def operation_id_classification(value: bytes) -> dict[str, Any]:
+    if not value or b"\0" in value:
+        return {"state": "REJECTED", "value": None,
+                "category": "InvalidRequest", "detail": "SemanticViolation"}
     if len(value) > 256:
         return {"state": "REJECTED", "value": None,
                 "category": "ResourceLimit", "detail": "OperationId"}
@@ -435,9 +452,6 @@ def operation_id_classification(value: bytes) -> dict[str, Any]:
     except UnicodeDecodeError:
         return {"state": "REJECTED", "value": None,
                 "category": "InvalidRequest", "detail": "InvalidUtf8"}
-    if not value or b"\0" in value:
-        return {"state": "REJECTED", "value": None,
-                "category": "InvalidRequest", "detail": "SemanticViolation"}
     return {"state": "AVAILABLE", "value": value, "category": None, "detail": None}
 
 
@@ -474,22 +488,12 @@ def entry_observation(*, operation_data: bytes | None, operation_size: int,
     if operation_timeout_ms > 600000:
         return logical_observation(
             operation, "ResourceLimit", "OperationTimeoutMaximum")
-    if len(context_bytes) > 1048576:
-        return logical_observation(operation, "ResourceLimit", "RawContextJson")
     try:
-        context_text = context_bytes.decode("utf-8", "strict")
-    except UnicodeDecodeError:
-        return logical_observation(operation, "InvalidRequest", "InvalidUtf8")
-    if context_bytes.startswith(b"\xef\xbb\xbf"):
-        return logical_observation(operation, "InvalidRequest", "BomNotPermitted")
-    if "\0" in context_text:
-        return logical_observation(operation, "InvalidRequest", "EmbeddedNul")
-    try:
-        context = json.loads(context_text)
-    except json.JSONDecodeError:
-        return logical_observation(operation, "InvalidRequest", "JsonSyntax")
-    if type(context) is not dict:
-        return logical_observation(operation, "InvalidRequest", "SchemaViolation")
+        limits = {item["name"]: item["maximum"] for item in
+                  read_json("contracts/t4.5.2/bounds.json")["limits"]}
+        FROZEN_T452_MODEL.strict_decode(context_bytes, limits)
+    except FROZEN_T452_MODEL.LogicalFailure as error:
+        return logical_observation(operation, error.category, error.detail)
     if operation["state"] == "REJECTED":
         return logical_observation(operation, operation["category"], operation["detail"])
     if not selection_valid:
@@ -773,6 +777,14 @@ def register_cases() -> CaseRegistry:
         "request_json" not in {field["name"] for item in api["structures"] for field in item["fields"]},
         "additional request JSON envelope present"))
 
+    operation_id_contract = (
+        "for a structurally valid submitted view: empty or any embedded NUL is "
+        "InvalidRequest/SemanticViolation; otherwise a byte count above 256 is "
+        "ResourceLimit/OperationId, including when those over-limit bytes are also "
+        "invalid UTF-8; otherwise invalid UTF-8 is InvalidRequest/InvalidUtf8; only "
+        "the remaining non-empty NUL-free valid UTF-8 at or below 256 bytes is "
+        "available for correlation"
+    )
     maximum_operation_id = b"x" * 256
     registry.add("entry_model", "operation-id-exact", lambda: require_entry_observation(
         entry_observation(
@@ -796,6 +808,23 @@ def register_cases() -> CaseRegistry:
             operation_data=b"\xff", operation_size=1, context_data=b"{}", context_size=2),
         category="InvalidRequest", detail="InvalidUtf8", state="REJECTED",
         operation_id=None), positive=False)
+    registry.add("entry_model", "operation-id-nul-over", lambda: (
+        require_entry_observation(
+            entry_observation(
+                operation_data=b"\0" + b"x" * 256, operation_size=257,
+                context_data=b"{}", context_size=2),
+            category="InvalidRequest", detail="SemanticViolation", state="REJECTED",
+            operation_id=None),
+        require(lifecycle["operation"]["operation_id_classification"] ==
+                operation_id_contract,
+                "operation-ID overlap contract drift")), positive=False)
+    registry.add("entry_model", "operation-id-invalid-utf8-over",
+                 lambda: require_entry_observation(
+                     entry_observation(
+                         operation_data=b"\xff" + b"x" * 256, operation_size=257,
+                         context_data=b"{}", context_size=2),
+                     category="ResourceLimit", detail="OperationId", state="REJECTED",
+                     operation_id=None), positive=False)
     registry.add("entry_model", "json-before-invalid-operation-id",
                  lambda: require_entry_observation(
                      entry_observation(
@@ -803,6 +832,28 @@ def register_cases() -> CaseRegistry:
                          context_data=b"{", context_size=1),
                      category="InvalidRequest", detail="JsonSyntax", state="REJECTED",
                      operation_id=None), positive=False)
+    strict_context_precedence = {
+        "duplicate-before-invalid-operation-id":
+            (b'{"x":1,"x":2}', "DuplicateMember"),
+        "nan-before-invalid-operation-id":
+            (b'{"x":NaN}', "InvalidNumber"),
+        "exponent-before-invalid-operation-id":
+            (b'{"x":1e1}', "InvalidNumber"),
+        "negative-zero-before-invalid-operation-id":
+            (b'{"x":-0}', "InvalidNumber"),
+    }
+    for case_id, (context_bytes, detail) in strict_context_precedence.items():
+        registry.add("entry_model", case_id,
+                     lambda context_bytes=context_bytes, detail=detail:
+                     (require_entry_observation(
+                          entry_observation(
+                              operation_data=None, operation_size=0,
+                              context_data=context_bytes, context_size=len(context_bytes)),
+                          category="InvalidRequest", detail=detail, state="REJECTED",
+                          operation_id=None),
+                      require("exact retained strict context decoder" in
+                              lifecycle["entry_and_logical_precedence"][-1],
+                              "strict-context precedence contract drift")), positive=False)
     registry.add("entry_model", "operation-id-before-selection",
                  lambda: require_entry_observation(
                      entry_observation(
