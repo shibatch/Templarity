@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.templarity.dev/templarity.render-result.v2.schema.json",
+  "title": "Templarity ABI v0.2 logical render success",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","operation_id","rendered_utf8","template_selection","selected_source_identity","backend","generation_spans","tokenization"],
+  "properties": {
+    "schema":{"const":"templarity.render-result.v2"},
+    "operation_id":{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\u0000]+$"},
+    "rendered_utf8":{"type":"string","maxLength":8388608,"pattern":"^[^\\u0000]*$"},
+    "template_selection":{"oneOf":[
+      {"type":"object","additionalProperties":false,"required":["kind"],"properties":{"kind":{"const":"single"}}},
+      {"type":"object","additionalProperties":false,"required":["kind","name"],"properties":{"kind":{"const":"bundle"},"name":{"type":"string","minLength":1,"maxLength":256,"pattern":"^[^\\u0000]+$"}}}
+    ]},
+    "selected_source_identity":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+    "backend":{"enum":["Native","PythonFallback","ComparedNativeAndPython"]},
+    "generation_spans":{"type":"array","maxItems":8192,"items":{"type":"object","additionalProperties":false,"required":["start_byte","end_byte"],"properties":{"start_byte":{"type":"integer","minimum":0,"maximum":8388608},"end_byte":{"type":"integer","minimum":0,"maximum":8388608}}}},
+    "tokenization":{"type":"object","additionalProperties":false,"required":["tokenizer_identity","add_special_tokens","special_tokens","rendered_identity"],"properties":{"tokenizer_identity":{"type":"string","pattern":"^urn:templarity:tokenizer:sha256:[0-9a-f]{64}$"},"add_special_tokens":{"type":"boolean"},"special_tokens":{"type":"object","maxProperties":16384,"additionalProperties":{"type":["string","null"],"maxLength":262144,"pattern":"^[^\\u0000]*$"}},"rendered_identity":{"type":"string","pattern":"^sha256:[0-9a-f]{64}$"}}}
+  }
+}

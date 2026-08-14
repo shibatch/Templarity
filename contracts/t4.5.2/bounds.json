@@ -1,0 +1,31 @@
+{
+  "schema": "templarity.abi-v0.2-bounds.v1",
+  "integer_accounting": "unsigned 64-bit checked addition; overflow is CheckedOverflow before comparison",
+  "limits": [
+    {"name":"raw_context_json","maximum":1048576,"unit":"raw_utf8_bytes","scope":"context"},
+    {"name":"json_depth","maximum":64,"unit":"levels","scope":"context","measurement":"root object is level 1"},
+    {"name":"json_nodes","maximum":100000,"unit":"decoded_values","scope":"context","measurement":"each object, array, string, number, boolean, and null is one node; names are not nodes"},
+    {"name":"object_members","maximum":16384,"unit":"members","scope":"one_object"},
+    {"name":"object_members_total","maximum":65536,"unit":"checked_members","scope":"context"},
+    {"name":"array_items","maximum":65536,"unit":"items","scope":"one_array"},
+    {"name":"array_items_total","maximum":100000,"unit":"checked_items","scope":"context"},
+    {"name":"object_key","maximum":1024,"unit":"decoded_utf8_bytes","scope":"one_key"},
+    {"name":"string_value","maximum":262144,"unit":"decoded_utf8_bytes","scope":"one_string"},
+    {"name":"number_token","maximum":768,"unit":"raw_ascii_bytes","scope":"one_number"},
+    {"name":"decoded_context","maximum":2097152,"unit":"logical_bytes","scope":"context","measurement":"decoded key and string UTF-8 bytes plus 8 bytes for each container, number, boolean, and null"},
+    {"name":"template_source","maximum":524288,"unit":"decoded_utf8_bytes","scope":"one_source"},
+    {"name":"template_member_name","maximum":256,"unit":"decoded_utf8_bytes","scope":"one_name"},
+    {"name":"template_members","maximum":64,"unit":"members","scope":"bundle"},
+    {"name":"template_sources_total","maximum":2097152,"unit":"checked_decoded_utf8_bytes","scope":"bundle"},
+    {"name":"template_ast_nodes","maximum":200000,"unit":"jinja_ast_nodes","scope":"all_compiled_members","measurement":"every AST node including each member root"},
+    {"name":"include_inheritance_depth","maximum":32,"unit":"active_template_frames","scope":"render"},
+    {"name":"loop_iterations","maximum":100000,"unit":"checked_iterations","scope":"render"},
+    {"name":"range_items","maximum":100000,"unit":"items","scope":"one_range"},
+    {"name":"macro_template_recursion","maximum":128,"unit":"active_calls","scope":"render"},
+    {"name":"generation_regions","maximum":8192,"unit":"emitted_regions","scope":"result"},
+    {"name":"rendered_utf8","maximum":8388608,"unit":"utf8_bytes","scope":"result"},
+    {"name":"result_metadata","maximum":1048576,"unit":"logical_bytes","scope":"result","measurement":"member names and string bytes plus 8 bytes for every container, integer, boolean, and null; rendered bytes excluded"},
+    {"name":"diagnostic_utf8","maximum":4096,"unit":"utf8_bytes","scope":"failure"},
+    {"name":"operation_timeout","maximum":600000,"unit":"milliseconds","scope":"operation","measurement":"one non-resetting monotonic interval beginning at public entry"}
+  ]
+}

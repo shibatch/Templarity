@@ -2833,3 +2833,73 @@ description, status summaries, and CODEMAP were updated. Production source,
 the public header, historical worker, CMake, frozen T0.1--T1.4 files, Project
 Plan Section 19, and the broad production version-support decision remain
 unchanged.
+
+## 2026-08-14: T4.5.2 ABI v0.2 logical contracts
+
+The user requested the contract-and-qualification-only T4.5.2 session from
+merged `main`, with no public ABI, production front end, worker, protocol,
+managed environment, provisioning, packaging, or frozen-v1 changes. I created
+the versioned generic v2 request, result, and logical-error schemas; a normative
+logical contract; closed Jinja environment, error, and 25-bound inventories;
+positive fixtures and a 175-check inventory; an executable development model;
+an authenticated expected report; and one aggregate contract manifest. The
+manifest follows the retained T4.5.1 root through the existing profile and
+T1.2 nested evidence manifests rather than copying unauthenticated outcomes.
+
+The contract accepts a top-level ordered strict-JSON context with signed-64
+canonical integers and exponent-free canonical decimals correctly rounded to
+finite binary64. It rejects duplicate keys, BOM, malformed UTF-8, surrogates,
+NUL, noncanonical numbers, negative zero, overflow, and nonzero-to-zero input
+underflow. It defines exact single/closed-bundle lookup; an immutable closed
+Jinja surface; UTF-8 byte generation spans; host-owned UTC-second time for
+`strftime_now`; no ambient `random` or `lipsum`; retained continuation marker
+residue; host tokenization correlation without token IDs; three fallback
+policies; one non-resetting deadline; failure atomicity; stable logical errors;
+and exact-fit/one-over checked bounds. The local qualification environment is
+recorded exactly as evidence while explicitly imposing no dependency-patch or
+Linux-kernel support predicate.
+
+The first adversarial review found that the initial draft conflated raw
+operation JSON with the raw context boundary, omitted special-token result
+correlation, reused details across independent aggregate bounds, and did not
+mechanically reach every error category. It also found insufficient checks for
+integer and negative-zero results, literal include cycles, continuation marker
+residue, exact-boundary deadlines, and one-over bounds. I split those rules,
+added exact logical details and executable checks, required all error
+categories, authenticated the direction and exact qualification environment,
+and regenerated every affected identity. Earlier development also exposed two
+qualification defects: `oneOf` made JSON integers match both integer and number
+branches, and the strict safe-method override blocked Jinja's own macro module.
+The schema now uses the strict decoder for numeric disambiguation, and the
+sandbox delegates only internally created non-JSON Jinja objects to its base
+policy. Historical manifests retain their original ordering while the new
+manifest alone requires ordinal paths.
+
+The second complete reread found three remaining contract/model mismatches. The
+decoded-context accountant charged strings an undocumented eight-byte node
+overhead, and a special-token name could collide with `messages` or another
+wrapper-reserved name; the logical-error schema also allowed an otherwise
+unknown detail despite the closed machine vocabulary. I aligned the accountant with the frozen measurement,
+added an exact-fit/one-over decoded-size check, made AST counting explicitly
+include every member root, rejected reserved-name collisions before
+projection, and made the schema's detail set equal the closed vocabulary. Full and reproducibility qualification were rerun after the final
+manifest regeneration. No blocker or intentionally deferred T4.5.2 decision
+remains.
+
+T4.5.2 full qualification passed all 175 inventoried checks and the retained
+evidence mutation negatives. An independent reproducibility process using
+hash seed `987654`, `LC_ALL=C.UTF-8`, and `TZ=Pacific/Honolulu` produced the
+same observation. The retained T4.5.1 full run with reference environment A
+and reproducibility run with environment B passed 27 retained, 55 added parity,
+and ten candidate-only cases. T3.3 worker-package/environment qualification
+passed. T3.5 passed three authenticated records with 17 successes and ten
+stable errors against a fresh Debug shared build. That build's four CTests
+passed in parallel with `--no-tests=error`. All potentially blocking commands
+used `tools/run_with_deadline.sh`.
+
+The new contract identity is recorded in its manifest; the authenticated
+expected observation and exact qualification-environment identities are in
+`qualification/t4.5.2`. Production source, public headers, build definitions,
+the historical worker, frozen T0.1--T1.4 artifacts, ABI v0.1 artifacts, and
+Project Plan Section 19 remain unchanged. T4.5.2 is complete, T4.5.3 is
+current, and the seven-session T4.5 plan remains unchanged.

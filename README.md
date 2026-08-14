@@ -15,8 +15,9 @@ SONAME values. They establish historical qualification evidence, not a stable
 ABI or compatibility promise. T4.5.1 has established that the new production
 fallback does not need Transformers: its independent Jinja2/MarkupSafe-only
 candidate matched all 82 reference-parity cases and ten candidate-only
-closed-bundle cases. T4.5.2, the generic logical contract for ABI v0.2, is the
-next target. ABI v0.2 retains a Python-free native core plus an optional,
+closed-bundle cases. T4.5.2 has frozen and qualified the generic logical
+contract for ABI v0.2; T4.5.3, the public ABI definition, is the next target.
+ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
 formatter work is paused. Windows build, package, extraction, PE, and runtime
@@ -37,6 +38,8 @@ Project documents:
 - [Frozen T0.3 error, ABI, and worker contract](doc/ERROR_ABI_WORKER_CONTRACT.md)
 - [ABI v0.2 and managed Jinja fallback direction](doc/ABI_V0_2_DIRECTION.md)
 - [T4.5.1 Jinja2-only compatibility qualification](doc/T4_5_1_JINJA_COMPATIBILITY.md)
+- [ABI v0.2 logical render contract](doc/ABI_V0_2_LOGICAL_CONTRACT.md)
+- [T4.5.2 contract manifest](contracts/t4.5.2/contract-manifest.json)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)

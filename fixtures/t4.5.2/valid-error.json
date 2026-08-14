@@ -1,0 +1,7 @@
+{
+  "schema": "templarity.logical-error.v2",
+  "operation_id": "example-2",
+  "category": "UnsupportedEnvironment",
+  "detail": "RandomUnavailable",
+  "diagnostic": "The random filter is outside the closed production environment."
+}

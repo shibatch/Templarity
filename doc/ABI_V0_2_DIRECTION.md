@@ -9,7 +9,9 @@ and T4 qualification artifacts remain unchanged historical ABI v0.1 candidate
 evidence until ABI v0.2 is implemented. They are not a formally released or
 compatibility-supported ABI v1.
 
-Templarity 0.2 and ABI v0.2 are the next implementation target. There is no
+T4.5.2 has frozen the implementation-independent logical contract in
+[`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md). T4.5.3, the
+public ABI definition over that contract, is the current next target. There is no
 requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.

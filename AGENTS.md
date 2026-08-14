@@ -25,8 +25,9 @@ decided that no formal 1.0 or stable ABI has been released and that ABI v0.1
 compatibility will not constrain the next ABI. T4.5.1 is complete: an
 independent Jinja2/MarkupSafe-only candidate matched all 82 reference-parity
 cases and ten candidate-only closed-bundle cases, so no demonstrated semantic
-gap requires Transformers in production. T4.5.2, the generic bounded Jinja and
-ordered-JSON logical contract, is the current next task in the Templarity 0.2 /
+gap requires Transformers in production. T4.5.2 froze and qualified the
+generic bounded Jinja and ordered-JSON logical contract. T4.5.3, definition of
+the public ABI over that contract, is the current next task in the Templarity 0.2 /
 ABI v0.2 redesign recorded in `doc/ABI_V0_2_DIRECTION.md`. Exact qualification
 environment identities are reproducibility evidence, not requirements for
 Linux kernel or dependency patch equality; production support should cover
@@ -73,6 +74,9 @@ v0.1 candidate and the lack of a compatibility promise. `doc/C_API.md` and
 `doc/C_API_REFERENCE.dox` are consumer-facing descriptions of that implemented
 historical API. They do not override the public header, either normative T0
 contract, or the future v0.2 direction.
+`doc/ABI_V0_2_LOGICAL_CONTRACT.md` is the normative T4.5.2 generic logical
+contract. Its v2 schemas and machine-readable environment, error, bounds, and
+qualification inventories do not alter or supersede the retained v1 files.
 
 Before changing a contract or adding implementation, inspect every affected
 section of that document. Update all sections that express the changed rule,

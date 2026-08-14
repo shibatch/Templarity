@@ -1,0 +1,15 @@
+{
+  "schema": "templarity.render-result.v2",
+  "operation_id": "example-1",
+  "rendered_utf8": "hello",
+  "template_selection": {"kind":"single"},
+  "selected_source_identity": "sha256:21b1d9c74a217211f93d54eca585c322017b9008d86619712ec946b10cf156f1",
+  "backend": "PythonFallback",
+  "generation_spans": [],
+  "tokenization": {
+    "tokenizer_identity": "urn:templarity:tokenizer:sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "add_special_tokens": false,
+    "special_tokens": {"bos_token":"<s>"},
+    "rendered_identity": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+  }
+}

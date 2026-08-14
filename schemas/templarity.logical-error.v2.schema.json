@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.templarity.dev/templarity.logical-error.v2.schema.json",
+  "title": "Templarity ABI v0.2 logical failure",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema","operation_id","category","detail"],
+  "properties": {
+    "schema":{"const":"templarity.logical-error.v2"},
+    "operation_id":{"type":"string","minLength":1,"maxLength":1024,"pattern":"^[^\\u0000]+$"},
+    "category":{"enum":["InvalidRequest","TemplateSelection","ResourceLimit","UnsupportedEnvironment","TemplateSyntax","UndefinedUse","TemplateControlled","TemplateEvaluation","ContinuationFailure","DeadlineExpired","Cancelled","NativeIneligible","FallbackDisabled","FallbackUnavailable","ComparisonMismatch","InternalInvariant"]},
+    "detail":{"enum":["InvalidUtf8","BomNotPermitted","EmbeddedNul","JsonSyntax","DuplicateMember","InvalidNumber","SchemaViolation","SemanticViolation","InvalidBundle","DuplicateTemplateName","SelectedMemberMissing","CheckedOverflow","RawContextJson","JsonDepth","JsonNodes","ObjectMembers","ObjectMembersTotal","ArrayItems","ArrayItemsTotal","ObjectKey","StringValue","NumberToken","DecodedContext","TemplateSource","TemplateMemberName","TemplateMembers","TemplateSourcesTotal","TemplateAstNodes","IncludeInheritanceDepth","IncludeCycle","LoopIterations","RangeItems","MacroTemplateRecursion","GenerationRegions","RenderedUtf8","ResultMetadata","DiagnosticUtf8","OperationTimeoutMaximum","UnsupportedGlobal","UnsupportedFilter","UnsupportedTest","UnsupportedExtension","RandomUnavailable","LipsumUnavailable","TimeAuthorityRequired","InvalidTimeAuthority","TimeFormatUnsupported","UnsafeAccess","InvalidSyntax","UndefinedOperation","RaisedByTemplate","InvalidOperation","NonFiniteResult","ConflictWithGenerationPrompt","ConflictWithGenerationTracking","FinalMessageMissing","SelectedFieldMissing","SelectedFieldNotReferenced","StructuredTextMissing","FinalValueNotRendered","AlreadyExpired","ExpiredDuringOperation","ExactBoundary","HostCancellation","ExactTemplateNotEligible","DisabledByPolicy","QualifiedFallbackUnavailable","SuccessMismatch","ErrorMismatch","SuccessErrorMismatch","InvariantViolation"]},
+    "diagnostic":{"type":"string","maxLength":4096,"pattern":"^[^\\u0000]*$"}
+  }
+}

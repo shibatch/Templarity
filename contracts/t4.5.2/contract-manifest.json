@@ -1,0 +1,29 @@
+{
+  "schema": "templarity.abi-v0.2-contract-manifest.v1",
+  "release": "T4.5.2",
+  "status": "frozen",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF.",
+  "contract_identity": "sha256:839302d6f6ef81977c2a3c3e3d6d36cf503d6754eb258c74fe2243742e7c2ef5",
+  "json_schema_dialect": "https://json-schema.org/draft/2020-12/schema",
+  "artifacts": [
+    {"path":"contracts/t4.5.2/bounds.json","bytes":2973,"sha256":"b487299cce4e353476d168191a059d0f87a2d4a72a7d7a391886817350cb142f"},
+    {"path":"contracts/t4.5.2/environment.json","bytes":2600,"sha256":"b758902a4244b1f43b8f3a2b6b2b6666461de7f3200805723e79f4459502e7e1"},
+    {"path":"contracts/t4.5.2/errors.json","bytes":2488,"sha256":"308a9feb2ef95e8bcc38e58f50100f0e4e390204e13a22dedc80a739a4d7f9a4"},
+    {"path":"doc/ABI_V0_2_DIRECTION.md","bytes":12745,"sha256":"446ef0a534810797041d794e88b2e000fdae82ade03d3e9841efdd9af60c57b4"},
+    {"path":"doc/ABI_V0_2_LOGICAL_CONTRACT.md","bytes":14824,"sha256":"f0177d1c5c94b5f56a35707dd886c987a1dd235c014ed2e785390e88d644c337"},
+    {"path":"fixtures/t4.5.2/cases.json","bytes":3685,"sha256":"1675ed690318d502909f770ca4991880ecf5d521a3229b36d0ded23fd1b585e0"},
+    {"path":"fixtures/t4.5.2/valid-error.json","bytes":233,"sha256":"4332662aa92d729259bbe1943a252305e296d787354318c247ef02250e8634eb"},
+    {"path":"fixtures/t4.5.2/valid-request.json","bytes":676,"sha256":"9db3f12dfdbaa65ad9d15bdc4e18c0213968ef298952b9d42c7c3b2182dcb70c"},
+    {"path":"fixtures/t4.5.2/valid-result.json","bytes":636,"sha256":"004014ce889f64d883e3307d2b5f6b21c18876ff6753cc8839660c9510e6abc8"},
+    {"path":"qualification/t4.5.2/environment.json","bytes":649,"sha256":"a489440a1a06f7f6d0170aff9fd2cd5dd9ec6516dd5c1b83f80402d381a21036"},
+    {"path":"qualification/t4.5.2/expected-report.json","bytes":985,"sha256":"fb329ccc3fd56cbaca3fc796037264e69ba689c375644f3cd913edc4ce48c6d8"},
+    {"path":"qualification/t4.5.2/verify.py","bytes":28459,"sha256":"f7e8a4d5de0ed261c0ef6e12612934a79e61e4101916db2df85a8af08858bc1c"},
+    {"path":"schemas/templarity.logical-error.v2.schema.json","bytes":2304,"sha256":"ee1f0e08651b40172ea31156288a83f9a887f9c00844b5e6ac826b974f40a89f"},
+    {"path":"schemas/templarity.render-request.v2.schema.json","bytes":3413,"sha256":"cb05906a7cc82679798fe58cdb4c7cf3d091f8c51692c448e59c36da6fb98943"},
+    {"path":"schemas/templarity.render-result.v2.schema.json","bytes":2007,"sha256":"d317fe5f3b9d7d3462ab8b8e5cef5a9ba312a8fedaa6f352c7c457173adbaa6a"},
+    {"path":"tools/t4_5_2/contract_model.py","bytes":24651,"sha256":"f9582f015ec19f194bbad884c3d501294c5c8f71fdc98f1aef7b5a39eaefe040"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.1-evidence","path":"qualification/t4.5.1/evidence-manifest.json","bytes":2256,"sha256":"1b708e6813205dd60c1dc987299aed867541cca5a4b27fb9e361516d0b12135f"}
+  ]
+}
