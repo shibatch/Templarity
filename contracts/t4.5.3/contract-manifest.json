@@ -1,0 +1,22 @@
+{
+  "schema": "templarity.abi-v0.2-c-contract-manifest.v1",
+  "release": "T4.5.3",
+  "status": "frozen-definition-only",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
+  "contract_identity": "sha256:416d1c319871e7afcd7f6a53ef6b06bc4bad725038827888c971872f84e2ba84",
+  "artifacts": [
+    {"path":"contracts/t4.5.3/api.json","bytes":13291,"sha256":"f39808a2b8b6f7f7ef4fda6837eb279b0d80d0cf9d5d2b0a987be1823fa720b3"},
+    {"path":"contracts/t4.5.3/lifecycle.json","bytes":6782,"sha256":"9b4864a14dcf45e111d893f1e25a9865ee012fe4dbd789f07e2e1c2df1e206f9"},
+    {"path":"contracts/t4.5.3/logical-errors.json","bytes":9973,"sha256":"834d5d8a447ed9056acb87a7da514e34067b38e1fc7285c62f9cadebe1215257"},
+    {"path":"contracts/t4.5.3/templarity_v0_2_candidate.h","bytes":13667,"sha256":"e7728baf3fae2068b05f6699f0a6a0cd23fd4a104307995f8ec045a6523dc194"},
+    {"path":"doc/ABI_V0_2_C_CONTRACT.md","bytes":24073,"sha256":"f016a754d917bce8ac717b3eeb8fc444feafaac11815c6d42631ba9e9620d6ca"},
+    {"path":"fixtures/t4.5.3/cases.json","bytes":4478,"sha256":"53ebfe4700ec31b9181d9d09243ed572c0fdeeb1465be6ba676622dcbf19bce3"},
+    {"path":"qualification/t4.5.3/expected-report.json","bytes":2248,"sha256":"5ff1b99fa9a047953430c830b6e9ae59010ed29010c19292f40a1865fc802cfc"},
+    {"path":"qualification/t4.5.3/probes/c11.c","bytes":4125,"sha256":"7e4ccfb272b0c3cc87e32176dca3931b4706b3657e3f2897bf4340e96b0d16e2"},
+    {"path":"qualification/t4.5.3/probes/cpp17.cpp","bytes":3533,"sha256":"ab27be79e349a1212513a510ce2c1e111bd5bc2ef1c45199454bc476c4a43c7f"},
+    {"path":"qualification/t4.5.3/verify.py","bytes":50239,"sha256":"4f07a6c6efc9d743cf16801b0f5d67b4891b84f114e34002d44c23b36c5acd90"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.2-logical-contract","path":"contracts/t4.5.2/contract-manifest.json","bytes":2839,"sha256":"8fd1f25ce595311b404c48ef7f003524684243822c5e2d6791e5f993a8cc1fff","contract_identity":"sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca"}
+  ]
+}

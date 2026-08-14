@@ -1,0 +1,93 @@
+{
+  "schema": "templarity.abi-v0.2-c-logical-errors.v1",
+  "source": "contracts/t4.5.2/errors.json",
+  "storage": "int32_t",
+  "closed": true,
+  "categories": [
+    {"logical":"InvalidRequest","symbol":"TEMPLARITY_V0_2_CATEGORY_INVALID_REQUEST","value":"0x0201","details":[
+      {"logical":"InvalidUtf8","symbol":"TEMPLARITY_V0_2_DETAIL_INVALID_UTF8","value":"0x1001"},
+      {"logical":"BomNotPermitted","symbol":"TEMPLARITY_V0_2_DETAIL_BOM_NOT_PERMITTED","value":"0x1002"},
+      {"logical":"EmbeddedNul","symbol":"TEMPLARITY_V0_2_DETAIL_EMBEDDED_NUL","value":"0x1003"},
+      {"logical":"JsonSyntax","symbol":"TEMPLARITY_V0_2_DETAIL_JSON_SYNTAX","value":"0x1004"},
+      {"logical":"DuplicateMember","symbol":"TEMPLARITY_V0_2_DETAIL_DUPLICATE_MEMBER","value":"0x1005"},
+      {"logical":"InvalidNumber","symbol":"TEMPLARITY_V0_2_DETAIL_INVALID_NUMBER","value":"0x1006"},
+      {"logical":"SchemaViolation","symbol":"TEMPLARITY_V0_2_DETAIL_SCHEMA_VIOLATION","value":"0x1007"},
+      {"logical":"SemanticViolation","symbol":"TEMPLARITY_V0_2_DETAIL_SEMANTIC_VIOLATION","value":"0x1008"}
+    ]},
+    {"logical":"TemplateSelection","symbol":"TEMPLARITY_V0_2_CATEGORY_TEMPLATE_SELECTION","value":"0x0202","details":[
+      {"logical":"InvalidBundle","symbol":"TEMPLARITY_V0_2_DETAIL_INVALID_BUNDLE","value":"0x1101"},
+      {"logical":"DuplicateTemplateName","symbol":"TEMPLARITY_V0_2_DETAIL_DUPLICATE_TEMPLATE_NAME","value":"0x1102"},
+      {"logical":"SelectedMemberMissing","symbol":"TEMPLARITY_V0_2_DETAIL_SELECTED_MEMBER_MISSING","value":"0x1103"}
+    ]},
+    {"logical":"ResourceLimit","symbol":"TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT","value":"0x0203","details":[
+      {"logical":"CheckedOverflow","symbol":"TEMPLARITY_V0_2_DETAIL_CHECKED_OVERFLOW","value":"0x1201"},
+      {"logical":"RawContextJson","symbol":"TEMPLARITY_V0_2_DETAIL_RAW_CONTEXT_JSON","value":"0x1202"},
+      {"logical":"JsonDepth","symbol":"TEMPLARITY_V0_2_DETAIL_JSON_DEPTH","value":"0x1203"},
+      {"logical":"JsonNodes","symbol":"TEMPLARITY_V0_2_DETAIL_JSON_NODES","value":"0x1204"},
+      {"logical":"ObjectMembers","symbol":"TEMPLARITY_V0_2_DETAIL_OBJECT_MEMBERS","value":"0x1205"},
+      {"logical":"ObjectMembersTotal","symbol":"TEMPLARITY_V0_2_DETAIL_OBJECT_MEMBERS_TOTAL","value":"0x1206"},
+      {"logical":"ArrayItems","symbol":"TEMPLARITY_V0_2_DETAIL_ARRAY_ITEMS","value":"0x1207"},
+      {"logical":"ArrayItemsTotal","symbol":"TEMPLARITY_V0_2_DETAIL_ARRAY_ITEMS_TOTAL","value":"0x1208"},
+      {"logical":"ObjectKey","symbol":"TEMPLARITY_V0_2_DETAIL_OBJECT_KEY","value":"0x1209"},
+      {"logical":"StringValue","symbol":"TEMPLARITY_V0_2_DETAIL_STRING_VALUE","value":"0x120a"},
+      {"logical":"NumberToken","symbol":"TEMPLARITY_V0_2_DETAIL_NUMBER_TOKEN","value":"0x120b"},
+      {"logical":"OperationId","symbol":"TEMPLARITY_V0_2_DETAIL_OPERATION_ID","value":"0x120c"},
+      {"logical":"TokenizerIdentity","symbol":"TEMPLARITY_V0_2_DETAIL_TOKENIZER_IDENTITY","value":"0x120d"},
+      {"logical":"ContinuationFieldName","symbol":"TEMPLARITY_V0_2_DETAIL_CONTINUATION_FIELD_NAME","value":"0x120e"},
+      {"logical":"TemplateSource","symbol":"TEMPLARITY_V0_2_DETAIL_TEMPLATE_SOURCE","value":"0x120f"},
+      {"logical":"TemplateMemberName","symbol":"TEMPLARITY_V0_2_DETAIL_TEMPLATE_MEMBER_NAME","value":"0x1210"},
+      {"logical":"TemplateMembers","symbol":"TEMPLARITY_V0_2_DETAIL_TEMPLATE_MEMBERS","value":"0x1211"},
+      {"logical":"TemplateSourcesTotal","symbol":"TEMPLARITY_V0_2_DETAIL_TEMPLATE_SOURCES_TOTAL","value":"0x1212"},
+      {"logical":"TemplateAstNodes","symbol":"TEMPLARITY_V0_2_DETAIL_TEMPLATE_AST_NODES","value":"0x1213"},
+      {"logical":"IncludeInheritanceDepth","symbol":"TEMPLARITY_V0_2_DETAIL_INCLUDE_INHERITANCE_DEPTH","value":"0x1214"},
+      {"logical":"IncludeCycle","symbol":"TEMPLARITY_V0_2_DETAIL_INCLUDE_CYCLE","value":"0x1215"},
+      {"logical":"LoopIterations","symbol":"TEMPLARITY_V0_2_DETAIL_LOOP_ITERATIONS","value":"0x1216"},
+      {"logical":"RangeItems","symbol":"TEMPLARITY_V0_2_DETAIL_RANGE_ITEMS","value":"0x1217"},
+      {"logical":"MacroTemplateRecursion","symbol":"TEMPLARITY_V0_2_DETAIL_MACRO_TEMPLATE_RECURSION","value":"0x1218"},
+      {"logical":"GenerationRegions","symbol":"TEMPLARITY_V0_2_DETAIL_GENERATION_REGIONS","value":"0x1219"},
+      {"logical":"RenderedUtf8","symbol":"TEMPLARITY_V0_2_DETAIL_RENDERED_UTF8","value":"0x121a"},
+      {"logical":"DiagnosticUtf8","symbol":"TEMPLARITY_V0_2_DETAIL_DIAGNOSTIC_UTF8","value":"0x121b"},
+      {"logical":"OperationTimeoutMaximum","symbol":"TEMPLARITY_V0_2_DETAIL_OPERATION_TIMEOUT_MAXIMUM","value":"0x121c"}
+    ]},
+    {"logical":"UnsupportedEnvironment","symbol":"TEMPLARITY_V0_2_CATEGORY_UNSUPPORTED_ENVIRONMENT","value":"0x0204","details":[
+      {"logical":"UnsupportedGlobal","symbol":"TEMPLARITY_V0_2_DETAIL_UNSUPPORTED_GLOBAL","value":"0x1301"},
+      {"logical":"UnsupportedFilter","symbol":"TEMPLARITY_V0_2_DETAIL_UNSUPPORTED_FILTER","value":"0x1302"},
+      {"logical":"UnsupportedTest","symbol":"TEMPLARITY_V0_2_DETAIL_UNSUPPORTED_TEST","value":"0x1303"},
+      {"logical":"UnsupportedExtension","symbol":"TEMPLARITY_V0_2_DETAIL_UNSUPPORTED_EXTENSION","value":"0x1304"},
+      {"logical":"RandomUnavailable","symbol":"TEMPLARITY_V0_2_DETAIL_RANDOM_UNAVAILABLE","value":"0x1305"},
+      {"logical":"LipsumUnavailable","symbol":"TEMPLARITY_V0_2_DETAIL_LIPSUM_UNAVAILABLE","value":"0x1306"},
+      {"logical":"TimeHelperUnavailable","symbol":"TEMPLARITY_V0_2_DETAIL_TIME_HELPER_UNAVAILABLE","value":"0x1307"},
+      {"logical":"UnsafeAccess","symbol":"TEMPLARITY_V0_2_DETAIL_UNSAFE_ACCESS","value":"0x1308"}
+    ]},
+    {"logical":"TemplateSyntax","symbol":"TEMPLARITY_V0_2_CATEGORY_TEMPLATE_SYNTAX","value":"0x0205","details":[{"logical":"InvalidSyntax","symbol":"TEMPLARITY_V0_2_DETAIL_INVALID_SYNTAX","value":"0x1401"}]},
+    {"logical":"UndefinedUse","symbol":"TEMPLARITY_V0_2_CATEGORY_UNDEFINED_USE","value":"0x0206","details":[{"logical":"UndefinedOperation","symbol":"TEMPLARITY_V0_2_DETAIL_UNDEFINED_OPERATION","value":"0x1501"}]},
+    {"logical":"TemplateControlled","symbol":"TEMPLARITY_V0_2_CATEGORY_TEMPLATE_CONTROLLED","value":"0x0207","details":[{"logical":"RaisedByTemplate","symbol":"TEMPLARITY_V0_2_DETAIL_RAISED_BY_TEMPLATE","value":"0x1601"}]},
+    {"logical":"TemplateEvaluation","symbol":"TEMPLARITY_V0_2_CATEGORY_TEMPLATE_EVALUATION","value":"0x0208","details":[{"logical":"InvalidOperation","symbol":"TEMPLARITY_V0_2_DETAIL_INVALID_OPERATION","value":"0x1701"}]},
+    {"logical":"ContinuationFailure","symbol":"TEMPLARITY_V0_2_CATEGORY_CONTINUATION_FAILURE","value":"0x0209","details":[
+      {"logical":"ConflictWithGenerationPrompt","symbol":"TEMPLARITY_V0_2_DETAIL_CONFLICT_WITH_GENERATION_PROMPT","value":"0x1801"},
+      {"logical":"ConflictWithGenerationTracking","symbol":"TEMPLARITY_V0_2_DETAIL_CONFLICT_WITH_GENERATION_TRACKING","value":"0x1802"},
+      {"logical":"FinalMessageMissing","symbol":"TEMPLARITY_V0_2_DETAIL_FINAL_MESSAGE_MISSING","value":"0x1803"},
+      {"logical":"SelectedFieldMissing","symbol":"TEMPLARITY_V0_2_DETAIL_SELECTED_FIELD_MISSING","value":"0x1804"},
+      {"logical":"SelectedFieldNotReferenced","symbol":"TEMPLARITY_V0_2_DETAIL_SELECTED_FIELD_NOT_REFERENCED","value":"0x1805"},
+      {"logical":"StructuredTextMissing","symbol":"TEMPLARITY_V0_2_DETAIL_STRUCTURED_TEXT_MISSING","value":"0x1806"},
+      {"logical":"FinalValueNotRendered","symbol":"TEMPLARITY_V0_2_DETAIL_FINAL_VALUE_NOT_RENDERED","value":"0x1807"}
+    ]},
+    {"logical":"DeadlineExpired","symbol":"TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED","value":"0x020a","details":[
+      {"logical":"AlreadyExpired","symbol":"TEMPLARITY_V0_2_DETAIL_ALREADY_EXPIRED","value":"0x1901"},
+      {"logical":"ExpiredDuringOperation","symbol":"TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION","value":"0x1902"},
+      {"logical":"ExactBoundary","symbol":"TEMPLARITY_V0_2_DETAIL_EXACT_BOUNDARY","value":"0x1903"}
+    ]},
+    {"logical":"Cancelled","symbol":"TEMPLARITY_V0_2_CATEGORY_CANCELLED","value":"0x020b","details":[{"logical":"HostCancellation","symbol":"TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION","value":"0x1a01"}]},
+    {"logical":"NativeIneligible","symbol":"TEMPLARITY_V0_2_CATEGORY_NATIVE_INELIGIBLE","value":"0x020c","details":[{"logical":"ExactTemplateNotEligible","symbol":"TEMPLARITY_V0_2_DETAIL_EXACT_TEMPLATE_NOT_ELIGIBLE","value":"0x1b01"}]},
+    {"logical":"FallbackDisabled","symbol":"TEMPLARITY_V0_2_CATEGORY_FALLBACK_DISABLED","value":"0x020d","details":[{"logical":"DisabledByPolicy","symbol":"TEMPLARITY_V0_2_DETAIL_DISABLED_BY_POLICY","value":"0x1c01"}]},
+    {"logical":"FallbackUnavailable","symbol":"TEMPLARITY_V0_2_CATEGORY_FALLBACK_UNAVAILABLE","value":"0x020e","details":[{"logical":"QualifiedFallbackUnavailable","symbol":"TEMPLARITY_V0_2_DETAIL_QUALIFIED_FALLBACK_UNAVAILABLE","value":"0x1d01"}]},
+    {"logical":"ComparisonMismatch","symbol":"TEMPLARITY_V0_2_CATEGORY_COMPARISON_MISMATCH","value":"0x020f","details":[
+      {"logical":"SuccessMismatch","symbol":"TEMPLARITY_V0_2_DETAIL_SUCCESS_MISMATCH","value":"0x1e01"},
+      {"logical":"ErrorMismatch","symbol":"TEMPLARITY_V0_2_DETAIL_ERROR_MISMATCH","value":"0x1e02"},
+      {"logical":"SuccessErrorMismatch","symbol":"TEMPLARITY_V0_2_DETAIL_SUCCESS_ERROR_MISMATCH","value":"0x1e03"}
+    ]},
+    {"logical":"InternalInvariant","symbol":"TEMPLARITY_V0_2_CATEGORY_INTERNAL_INVARIANT","value":"0x0210","details":[{"logical":"InvariantViolation","symbol":"TEMPLARITY_V0_2_DETAIL_INVARIANT_VIOLATION","value":"0x1f01"}]}
+  ],
+  "diagnostic": {"presence":"absent_or_present_including_empty","maximum_utf8_bytes":4096,"identity":false,"truncation":"truncate only at a UTF-8 code-point boundary; absence and truncation do not change category or detail"},
+  "separation": "logical values appear only in an owned templarity_v0_2_logical_failure published with invocation status TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE; ABI invocation failures publish no logical-failure object"
+}

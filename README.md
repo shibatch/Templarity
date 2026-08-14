@@ -15,8 +15,12 @@ SONAME values. They establish historical qualification evidence, not a stable
 ABI or compatibility promise. T4.5.1 has established that the new production
 fallback does not need Transformers: its independent Jinja2/MarkupSafe-only
 candidate matched all 82 reference-parity cases and ten candidate-only
-closed-bundle cases. T4.5.2 has frozen and qualified the generic logical
-contract for ABI v0.2; T4.5.3, the public ABI definition, is the next target.
+closed-bundle cases. T4.5.2 froze and qualified the generic logical contract
+for ABI v0.2. T4.5.3 froze its definition-only public C ABI with numeric API
+and ABI identities 2, three opaque objects, and nine versioned declarations;
+no production library implements them yet. T4.5.4, the production
+Jinja2/MarkupSafe-only fallback worker and private process integration, is the
+current next target.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -40,10 +44,12 @@ Project documents:
 - [T4.5.1 Jinja2-only compatibility qualification](doc/T4_5_1_JINJA_COMPATIBILITY.md)
 - [ABI v0.2 logical render contract](doc/ABI_V0_2_LOGICAL_CONTRACT.md)
 - [T4.5.2 contract manifest](contracts/t4.5.2/contract-manifest.json)
+- [Definition-only ABI v0.2 public C contract](doc/ABI_V0_2_C_CONTRACT.md)
+- [T4.5.3 ABI contract manifest](contracts/t4.5.3/contract-manifest.json)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)
-- [Public C header](include/templarity/templarity.h)
+- [Implemented ABI v0.1 public C header](include/templarity/templarity.h)
 - [T0.3 contract manifest](contracts/t0.3/contract-manifest.json)
 - [T1.1 reference and admission tooling](doc/T1_REFERENCE_TOOLING.md)
 - [Historical T1.1 v1 contract manifest](contracts/t1.1/contract-manifest-v1.json)

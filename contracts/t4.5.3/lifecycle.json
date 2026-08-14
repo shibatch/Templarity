@@ -1,0 +1,69 @@
+{
+  "schema": "templarity.abi-v0.2-c-lifecycle.v1",
+  "renderer_states": ["Open","Closing","Closed"],
+  "creation": {
+    "initial_state": "Open",
+    "worker_or_filesystem_activity": false,
+    "configuration_copy": "managed fallback root is deep-copied before publication",
+    "native_only": "an absent managed fallback root is valid and NativeOnly requires no Python or process support"
+  },
+  "operation": {
+    "admission": "request ABI prefix and operation ID are validated; under the operation-registry admission linearization the renderer must be Open and the ID unique, then the operation ID copy and minimum owned logical-failure publication storage are allocated before active publication, with allocation failure returning INVOKE_OUT_OF_MEMORY; the prepared ID is published atomically, and timeout above the uint64_t-representable frozen maximum is then classified as ResourceLimit/OperationTimeoutMaximum before endpoint construction",
+    "active_interval": "from successful unique-ID reservation through atomic publication of a complete result or logical failure immediately before render returns",
+    "deadline": "one monotonic start timestamp is captured at public render entry for every call that reaches logical request processing; after C argument dereference safety, operation-ID admission, and logical timeout-range validation, the endpoint is constructed from that entry timestamp; zero is already expired and the one non-resetting interval covers all logical validation, admission, execution, comparison, correlation, allocation, and publication",
+    "concurrency": "concurrent render calls on one Open renderer are permitted; no public queue size or caller-configurable concurrency limit exists; resource exhaustion before a logical operation can be published is an invocation failure",
+    "uniqueness": "operation IDs are unique among active operations in one renderer; collision returns TEMPLARITY_V0_2_INVOKE_OPERATION_ID_IN_USE with no result or logical failure",
+    "retry": "the current operation is executed at most once per required backend and is never automatically retried"
+  },
+  "cancel": {
+    "authority": "another thread may call templarity_v0_2_renderer_cancel with the exact valid UTF-8 operation ID",
+    "linearization": "under the renderer operation registry lock, cancel either marks one active operation cancelled and returns OK, or observes no active match and returns OPERATION_NOT_FOUND",
+    "accepted_result": "once cancel returns OK, that render publishes exactly Cancelled/HostCancellation and no result; cancellation wins over deadline or another logical outcome not already published",
+    "completion_race": "if result or failure publication removes the active ID first, cancel returns OPERATION_NOT_FOUND and cannot change the completed object",
+    "closing": "cancel remains admitted during Closing for an active operation",
+    "closed": "cancel on Closed returns RENDERER_CLOSED"
+  },
+  "close": {
+    "first_call": "atomically changes Open to Closing, rejects later renders, does not implicitly cancel admitted renders, drains them, releases private renderer-owned resources, then publishes Closed",
+    "concurrent_calls": "join the same transition and return the same final invocation status",
+    "closed_call": "idempotent and returns OK",
+    "outcome": "logical results or failures from drained renders do not affect close; close returns OK after successful bounded cleanup or INTERNAL_FAILURE for a private cleanup invariant, and the renderer is Closed in either case",
+    "render_during_closing": "returns RENDERER_CLOSING without result or logical failure",
+    "render_after_closed": "returns RENDERER_CLOSED without result or logical failure",
+    "deadline": "close has no caller timeout in ABI v0.2; private bounded shutdown policy is later implementation work and cannot alter already published operation objects"
+  },
+  "release": {
+    "renderer": "release(NULL) returns OK; non-null release performs the same close-and-drain if needed, consumes the renderer even when private cleanup returns INTERNAL_FAILURE, and must not race any other use",
+    "result_and_failure": "release(NULL) is a no-op; non-null release consumes exactly one owned reference, is nonblocking, and must not race a getter or another release"
+  },
+  "publication": {
+    "render_entry": "each non-null out_result and out_failure location is set to NULL before output-location validation; either null location returns INVOKE_NULL_POINTER and two aliases return INVOKE_INVALID_OUTPUT_LOCATIONS before renderer or request validation",
+    "success": "INVOKE_OK publishes exactly one complete immutable result and leaves out_failure NULL",
+    "logical_failure": "INVOKE_LOGICAL_FAILURE publishes exactly one complete immutable logical failure and leaves out_result NULL",
+    "invocation_failure": "every other status leaves both outputs NULL; allocation failure while building either owned object becomes INVOKE_OUT_OF_MEMORY with both NULL",
+    "internal_failure_separation": "INVOKE_INTERNAL_FAILURE is limited to an ABI-object, lifecycle, or call-level invariant that prevents a completed logical observation, including private close cleanup; after render admission a logical-pipeline invariant publishes InternalInvariant/InvariantViolation",
+    "owner_independence": "published result and failure objects own all bytes and spans and remain valid after the renderer and caller input are released",
+    "getters": "validate and zero the caller output structure before publication; on failure they publish no borrowed view"
+  },
+  "entry_and_logical_precedence": [
+    "required output-location nullness and distinctness",
+    "renderer pointer",
+    "structure pointer, exact size, ABI version, and all reserved-zero fields",
+    "enum domains and pointer/count shape",
+    "operation-ID non-empty UTF-8/NUL/256-byte ABI admission precondition",
+    "renderer Open state and active operation-ID uniqueness",
+    "operation-ID copy and minimum owned logical-failure storage allocation before active publication",
+    "logical ResourceLimit/OperationTimeoutMaximum classification before deadline construction",
+    "frozen T4.5.2 logical precedence"
+  ],
+  "thread_safety": {
+    "renderer_create": "independent calls are safe",
+    "renderer_render": "safe concurrently on one renderer while Open",
+    "renderer_cancel": "safe concurrently with render and close",
+    "renderer_close": "safe concurrently with render, cancel, and other close calls",
+    "renderer_release": "must not race any renderer call",
+    "immutable_getters": "safe concurrently for reads of one result or failure",
+    "immutable_release": "must not race a getter or another release of the same object",
+    "callbacks_or_reentry": "none"
+  }
+}

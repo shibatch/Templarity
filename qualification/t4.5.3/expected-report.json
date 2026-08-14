@@ -1,0 +1,69 @@
+{
+  "schema": "templarity.t4.5.3-expected-reports.v1",
+  "reports": {
+    "full": {
+      "schema": "templarity.t4.5.3-qualification-report.v1",
+      "mode": "full",
+      "result": "pass",
+      "case_count": 158,
+      "category_counts": {
+        "identity": 5,
+        "types": 14,
+        "enums": 11,
+        "symbols": 9,
+        "views": 8,
+        "configuration": 6,
+        "request": 19,
+        "utf8_limits": 9,
+        "bounds": 26,
+        "publication": 12,
+        "lifecycle": 16,
+        "closure": 13,
+        "evidence": 10
+      },
+      "executed_case_identity": "sha256:ddfd281c6cf89d50536f127bf33d59f92dafba5dfd79f911ae9412af78b0db7a",
+      "api_numeric_identity": 2,
+      "abi_numeric_identity": 2,
+      "opaque_object_count": 3,
+      "exported_symbol_count": 9,
+      "logical_category_count": 16,
+      "logical_detail_count": 69,
+      "bound_count": 26,
+      "retained_t4_5_2_contract_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+      "definition_only": true,
+      "observation_identity": "sha256:e5f78e106f99ec32a90cfc04c7cd668fb45202028f6ea2dfefcc1a9857e61f71"
+    },
+    "reproducibility": {
+      "schema": "templarity.t4.5.3-qualification-report.v1",
+      "mode": "reproducibility",
+      "result": "pass",
+      "case_count": 19,
+      "category_counts": {
+        "identity": 2,
+        "types": 1,
+        "enums": 1,
+        "symbols": 1,
+        "views": 1,
+        "configuration": 1,
+        "request": 2,
+        "utf8_limits": 1,
+        "bounds": 1,
+        "publication": 1,
+        "lifecycle": 2,
+        "closure": 3,
+        "evidence": 2
+      },
+      "executed_case_identity": "sha256:82e87628fdfe56749fef27b5bd944c34de38ac3215d5adda479289fc9e62295a",
+      "api_numeric_identity": 2,
+      "abi_numeric_identity": 2,
+      "opaque_object_count": 3,
+      "exported_symbol_count": 9,
+      "logical_category_count": 16,
+      "logical_detail_count": 69,
+      "bound_count": 26,
+      "retained_t4_5_2_contract_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+      "definition_only": true,
+      "observation_identity": "sha256:135c0b884e2c738e844a992c6a1a011ea57ab1a4241eb55a56807ebf499e8bb8"
+    }
+  }
+}
