@@ -105,7 +105,9 @@ connects the returned prerequisite to its normal build, and installs its own
 ABI v0.2 consumer. `qualification/t4.5.8/verify.py` exercises fresh OFF, AUTO,
 REQUIRED, `DESTDIR`, prefix-relocated, unbuilt-validator, standalone/embedded
 option-combination, negative inventory, and ASan/UBSan configurations without
-using host-project source.
+using host-project source. It also executes alternate relative GNUInstallDirs,
+rejects absolute data/library/libexec destinations, and proves a caller-scope
+top-level variable cannot bypass embedded relocation.
 
 `tools/t4_3/package_bundles.py` is offline distribution tooling rather than a
 native production module. It assembles and verifies the independently

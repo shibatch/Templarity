@@ -37,7 +37,9 @@ function(templarity_register_embedded_fallback_install)
     message(FATAL_ERROR
       "Embedded fallback install registration requires TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL")
   endif()
-  if(TEMPLARITY_FALLBACK_DESTINATION AND NOT TEMPLARITY_IS_TOP_LEVEL)
+  get_property(_configured_top_level GLOBAL PROPERTY
+    TEMPLARITY_EMBEDDED_CONFIGURED_TOP_LEVEL)
+  if(TEMPLARITY_FALLBACK_DESTINATION AND NOT _configured_top_level)
     message(FATAL_ERROR
       "Embedded parent integration uses the relocatable managed-root destination; the explicit absolute destination is standalone-only")
   endif()

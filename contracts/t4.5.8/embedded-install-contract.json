@@ -26,8 +26,12 @@
     "query_function": "templarity_get_embedded_fallback_install_info",
     "query_outputs": {
       "enabled": "boolean",
-      "managed_root_relative": "share/Templarity/private-fallback-v0.2",
+      "managed_root_relative": "${CMAKE_INSTALL_DATADIR}/Templarity/private-fallback-v0.2 using the validated value configured by Templarity",
       "prerequisite_target": "templarity_embedded_fallback_prerequisite",
+      "maintenance_module_relative": "${CMAKE_INSTALL_LIBDIR}/cmake/Templarity/TemplarityProvisionInstalled.cmake using the validated value configured by Templarity"
+    },
+    "default_query_values": {
+      "managed_root_relative": "share/Templarity/private-fallback-v0.2",
       "maintenance_module_relative": "lib/cmake/Templarity/TemplarityProvisionInstalled.cmake"
     },
     "required_parent_graph": "The parent calls the registration function from its non-excluded directory and adds the returned prerequisite target to one of its normal build targets before install.",
@@ -66,9 +70,12 @@
   },
   "relocation": {
     "default": "All parent-visible placement is install-prefix relative and cmake --install --prefix selects the actual prefix.",
+    "validated_install_directories": ["CMAKE_INSTALL_DATADIR", "CMAKE_INSTALL_LIBDIR", "CMAKE_INSTALL_LIBEXECDIR"],
+    "install_directory_rule": "Each relevant GNUInstallDirs value must be non-empty, relative, and contain no parent traversal; absolute or repository-escaping values fail configuration.",
+    "alternate_relative_directories": "Values such as lib64 or lib/<triplet> are supported and the query returns paths derived from the actual validated configuration rather than fixed default spellings.",
     "configured_prefix_authority": false,
     "source_or_build_path_authority": false,
-    "explicit_absolute_destination": "Retained only for standalone top-level installation; rejected by the relocatable embedded-parent registration path.",
+    "explicit_absolute_destination": "Retained only for standalone top-level installation; rejected by the relocatable embedded-parent registration path using Templarity's captured configuration-time top-level state, not a caller-scope variable.",
     "maintenance_resolution": "The installed module derives its prefix from CMAKE_CURRENT_LIST_DIR and configured relative paths without TemplarityConfig.cmake or PACKAGE_PREFIX_DIR."
   },
   "policies": {

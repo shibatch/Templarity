@@ -1296,6 +1296,11 @@ prerequisite through
 `templarity_get_embedded_fallback_install_info()`. The parent attaches that
 prerequisite to a normal target and resolves the opaque root against its actual
 install prefix, including a prefix supplied by `cmake --install --prefix`.
+Returned paths derive from Templarity's actual validated relative
+GNUInstallDirs configuration, so alternatives such as `lib64` are preserved;
+empty, absolute, and parent-escaping data/library/libexec directories fail
+configuration. Embedded registration uses the top-level state captured while
+Templarity itself is configured rather than a caller-scope variable.
 This interface does not expose or authorize private interpreter, worker,
 site-package, executable, or protocol layout.
 
@@ -1923,11 +1928,12 @@ production behavior.
    `add_subdirectory(... EXCLUDE_FROM_ALL)`, attaches the queried validator
    prerequisite to its normal graph, installs to a changed prefix, provisions
    and renders through the real ABI v0.2 worker, and consumes the self-locating
-   maintenance module without installed package config metadata. The 43-case
-   full and 32-case positive-only inventories also cover option combinations,
+   maintenance module without installed package config metadata. The 46-case
+   full and 33-case positive-only inventories also cover option combinations,
    `OFF`, `AUTO`, `REQUIRED`, `DESTDIR`, exact embedded inventories, missing
-   prerequisites, duplicate registration, source/build path leakage, and
-   ASan/UBSan. Configure and normal build remain Python-free; see
+   prerequisites, duplicate registration, alternate relative GNUInstallDirs,
+   absolute-directory and caller-scope-shadow rejection, source/build path
+   leakage, and ASan/UBSan. Configure and normal build remain Python-free; see
    [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
 9. Preserve exact-identity admission for native dispatch while allowing a
    host-authorized fallback template without runtime license, copyright,

@@ -3,19 +3,19 @@
   "release": "T4.5.8",
   "status": "qualified-linux-x86_64-observation",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
-  "contract_identity": "sha256:4dbc657ea5648430a8990865d20064d245f7fcc0a25a88fc541344b954dfedb3",
-  "full_case_count": 43,
-  "reproducibility_case_count": 32,
+  "contract_identity": "sha256:4baeb0b10fef898878d987bf2cb5e8d8de9253bcf3ced946946edcc2e9b1e9ba",
+  "full_case_count": 46,
+  "reproducibility_case_count": 33,
   "artifacts": [
-    {"path":"qualification/t4.5.8/cases.json","bytes":3633,"sha256":"97ba4964b76b78854f49e7c5c25efc3b9983c22bc951c9128a15915fee628edf"},
+    {"path":"qualification/t4.5.8/cases.json","bytes":3904,"sha256":"0a23f2bb6f5d3e1f66482c2d8869d02b33657f5c174181fefadff420e7bff28d"},
     {"path":"qualification/t4.5.8/environment.json","bytes":833,"sha256":"273ddb2ab54053ddc050c051219db6060892054a2426f03cb6fcea2a31ebc2bb"},
-    {"path":"qualification/t4.5.8/expected-report.json","bytes":2218,"sha256":"5efcbd7463c808f0ba040eca363888b4fa0396610c03ef9144c17bc69757300c"},
+    {"path":"qualification/t4.5.8/expected-report.json","bytes":2218,"sha256":"6bd6abf194acc6d4e8fb632fc292b79f83c69bd084be674efb01b7b98fe1e73e"},
     {"path":"qualification/t4.5.8/parent/CMakeLists.txt","bytes":2085,"sha256":"151c4b3608cf66c9fb2effee9d625cd2c14bd6b19d85493b2e1eb31279a78e5a"},
     {"path":"qualification/t4.5.8/parent/consumer.cpp","bytes":3364,"sha256":"d306a816f5c66d53cfb440ba1df2786acefc97cd34e44e8c695b95c7fd5e7d3e"},
     {"path":"qualification/t4.5.8/parent/integration-info.cmake.in","bytes":330,"sha256":"695bebfebc590142098f0babc9b0529727236e69ff319b21100edcab0cdda000"},
-    {"path":"qualification/t4.5.8/verify.py","bytes":39092,"sha256":"8b8d31ba56969f116b2e2148c9ec3414e14e6121827613fdb10b112ac3d67a59"}
+    {"path":"qualification/t4.5.8/verify.py","bytes":44823,"sha256":"015bfabb6c510cd619946de83a7893e44c754d1175e28cb91100089947112417"}
   ],
   "retained_roots": [
-    {"name":"t4.5.8-embedded-install-implementation","path":"contracts/t4.5.8/implementation-manifest.json","bytes":3426,"sha256":"2d7807061d2341c541905b5dea53d2bb1b502e4e792b249c7fc9744572cd1774","contract_identity":"sha256:335ba0a48f13cf8edb8d019557706e67c14bfbc63bfe3a6ce8f448f3d5f6d555"}
+    {"name":"t4.5.8-embedded-install-implementation","path":"contracts/t4.5.8/implementation-manifest.json","bytes":3426,"sha256":"2bc7df7080ba4609bf720d5c7da5f73e0e8b412b7b15941865573ec20454fcf6","contract_identity":"sha256:f9aa420e8bf35cca7dfa9b36656cf1ddae34a317afc0a8a7a0b6d5a7044417bb"}
   ]
 }

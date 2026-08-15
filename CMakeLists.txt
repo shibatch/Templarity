@@ -210,6 +210,22 @@ if(TEMPLARITY_ENABLE_INSTALL)
 endif()
 
 if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
+  foreach(_templarity_install_dir IN ITEMS
+      CMAKE_INSTALL_DATADIR CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_LIBEXECDIR)
+    set(_templarity_install_dir_value "${${_templarity_install_dir}}")
+    string(REPLACE "\\" "/" _templarity_install_dir_normalized
+      "${_templarity_install_dir_value}")
+    if(_templarity_install_dir_value STREQUAL "" OR
+       IS_ABSOLUTE "${_templarity_install_dir_value}" OR
+       _templarity_install_dir_normalized MATCHES "(^|/)\\.\\.(/|$)")
+      message(FATAL_ERROR
+        "${_templarity_install_dir} must be a non-empty install-prefix-relative directory when embedded fallback installation is enabled")
+    endif()
+  endforeach()
+  unset(_templarity_install_dir)
+  unset(_templarity_install_dir_value)
+  unset(_templarity_install_dir_normalized)
+
   set(TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE
       "${CMAKE_INSTALL_DATADIR}/Templarity/provisioning")
   set(TEMPLARITY_EMBEDDED_MANAGED_ROOT_RELATIVE
@@ -234,6 +250,8 @@ if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
     "${CMAKE_CURRENT_SOURCE_DIR}")
   set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_BINARY_DIR
     "${CMAKE_CURRENT_BINARY_DIR}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_CONFIGURED_TOP_LEVEL
+    "${TEMPLARITY_IS_TOP_LEVEL}")
   set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE
     "${TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE}")
   set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_MANAGED_ROOT_RELATIVE

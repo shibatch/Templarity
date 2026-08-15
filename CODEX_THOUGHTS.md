@@ -3893,3 +3893,45 @@ Section 19 identity were checked. Public ABI v0.2, `src/v0_2.cpp`, production
 worker and lifecycle, private protocol, historical release lock, support
 policy, provisioner semantics, package identity, SONAME/SOVERSION, Windows
 fallback, and Section 19 did not change.
+
+## 2026-08-15: T4.5.8 install-path and caller-scope follow-up
+
+The PR review in `reply244.txt` found two CMake correctness gaps. Embedded
+destinations were derived from GNUInstallDirs without rejecting absolute or
+parent-escaping values, so a valid CMake override could bypass
+`cmake --install --prefix`. The registration helper also evaluated
+`TEMPLARITY_IS_TOP_LEVEL` in its caller's directory scope, allowing an
+unrelated parent variable to bypass the embedded absolute-destination rule.
+
+I now require non-empty, prefix-relative, non-parent-traversing
+`CMAKE_INSTALL_DATADIR`, `CMAKE_INSTALL_LIBDIR`, and
+`CMAKE_INSTALL_LIBEXECDIR` whenever embedded fallback installation is enabled.
+Valid alternatives remain supported: query results, support placement,
+validator placement, the self-locating module, and its prefix traversal all
+derive from the actual configured values, including `lib64` or a multiarch
+library directory. The top-level state is captured in a GLOBAL property while
+Templarity itself is configured, and registration reads that fact instead of
+the caller-scope variable.
+
+Qualification now configures, builds, and installs an `OFF` parent with
+`application-resources`, `lib64`, and `private-libexec`, verifies the exact
+returned values and installed locations, and confirms the parent consumer
+prints the alternate opaque root. Three separate real CMake configurations
+reject absolute data, library, and libexec directories. A generated parent
+sets `TEMPLARITY_IS_TOP_LEVEL=ON` around `add_subdirectory()` and still cannot
+register an explicit absolute destination. Bootstrap qualification passed the
+expanded 46-case full and 33-case positive-only inventories. The initial full
+bootstrap stopped because CMake line-wrapped the expected diagnostic; the
+three configurations had all failed correctly, so I narrowed the assertion to
+the stable variable name and diagnostic prefix before rerunning.
+
+The final authenticated reruns passed 46/46 full cases with seed 17/UTC and
+33/33 positive-only cases with seed 8675309/Pacific-Honolulu. The full run's
+ASan/UBSan path passed, and a fresh Debug shared build passed all seven
+parallel CTests. The regenerated implementation identity is
+`sha256:f9aa420e8bf35cca7dfa9b36656cf1ddae34a317afc0a8a7a0b6d5a7044417bb`;
+the evidence identity is
+`sha256:4baeb0b10fef898878d987bf2cb5e8d8de9253bcf3ced946946edcc2e9b1e9ba`.
+The public header, runtime and worker source, support policy, historical
+release lock, provisioner, Project Plan Section 19, and 25-symbol surface
+remain unchanged.

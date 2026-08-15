@@ -42,7 +42,7 @@ deadlines, cancellation, close/drain, and resource accounting. The current
 exact-commit integration trial produced one narrow CMake correction. T4.5.8
 now separates standalone install/export/package rules from application-private
 fallback support installed by an embedding parent. The generic
-`EXCLUDE_FROM_ALL` parent fixture passes 43 full and 32 positive-only cases.
+`EXCLUDE_FROM_ALL` parent fixture passes 46 full and 33 positive-only cases.
 The host-specific integration trial remains the next work; no host source is
 included here.
 ABI v0.2 retains a Python-free native core plus an optional,
@@ -198,14 +198,19 @@ target_link_libraries(application_target PRIVATE Templarity::templarity)
 ```
 
 The registration function must be called from the parent's non-excluded
-directory. The query returns only the prefix-relative opaque root
-`share/Templarity/private-fallback-v0.2`, prerequisite target
-`templarity_embedded_fallback_prerequisite`, and prefix-relative maintenance
-module location. The parent resolves the root against its actual installation
-prefix and passes it unchanged to ABI v0.2. It does not inspect the root's
-internal Python layout. `cmake --install --prefix` may differ from the
-configure-time prefix. Configure and normal build never discover or execute
-Python; the returned prerequisite only builds the native validator.
+directory. The query returns only the prefix-relative opaque root, prerequisite
+target `templarity_embedded_fallback_prerequisite`, and prefix-relative
+maintenance-module location. With default GNUInstallDirs these paths are
+`share/Templarity/private-fallback-v0.2` and
+`lib/cmake/Templarity/TemplarityProvisionInstalled.cmake`. Relative alternatives
+such as `lib64` are reflected in the returned values. Empty, absolute, or
+parent-traversing data, library, and libexec install directories are rejected
+when embedded fallback support is enabled. The parent resolves the returned
+root against its actual installation prefix and passes it unchanged to ABI
+v0.2. It does not inspect the root's internal Python layout.
+`cmake --install --prefix` may differ from the configure-time prefix.
+Configure and normal build never discover or execute Python; the returned
+prerequisite only builds the native validator.
 
 The historical T4.3 independently versioned worker candidate carries the
 unchanged worker wheel, exact rebuilt Transformers wheel, exact frozen runtime wheelhouse,

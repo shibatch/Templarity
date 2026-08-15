@@ -19,6 +19,7 @@
 
     {"id":"parent-exclude-static-link","group":"integration","reproducible":true},
     {"id":"parent-query-closed-values","group":"integration","reproducible":true},
+    {"id":"parent-alternate-relative-install-dirs","group":"integration","reproducible":true},
     {"id":"parent-explicit-prerequisite","group":"integration","reproducible":true},
     {"id":"configure-build-python-purity","group":"integration","reproducible":true},
     {"id":"configure-build-no-root-mutation","group":"integration","reproducible":true},
@@ -37,6 +38,8 @@
 
     {"id":"negative-unbuilt-validator-install","group":"negative","reproducible":false},
     {"id":"negative-duplicate-registration","group":"negative","reproducible":false},
+    {"id":"negative-absolute-gnu-install-dirs","group":"negative","reproducible":false},
+    {"id":"negative-caller-top-level-shadow","group":"negative","reproducible":false},
     {"id":"negative-contract-option-coupling","group":"negative","reproducible":false},
     {"id":"negative-contract-absolute-managed-root","group":"negative","reproducible":false},
     {"id":"negative-contract-missing-forbidden-member","group":"negative","reproducible":false},

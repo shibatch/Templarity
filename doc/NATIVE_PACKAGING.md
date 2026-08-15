@@ -108,6 +108,10 @@ library it installs. The embedded support's managed root and maintenance
 module locations are install-prefix relative, including when `cmake --install
 --prefix` overrides the configured prefix. `DESTDIR` and CPack staging retain
 the existing deferred rules and do not create a build-host runtime root.
+Embedded support validates the configured data, library, and libexec
+GNUInstallDirs values as non-empty, non-escaping relative paths. The query and
+installed layout follow valid alternatives such as `lib64`; absolute values
+are rejected rather than bypassing the actual install prefix.
 
 Only the Boost Software License 1.0 and Templarity copyright notice apply to
 the files in this native-only package. The repository's separately licensed

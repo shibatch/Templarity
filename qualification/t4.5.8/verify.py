@@ -182,7 +182,9 @@ def install(build_dir: Path, prefix: Path, *, env: dict[str, str] | None = None,
 def parent_configure(build_dir: Path, configured_prefix: Path, policy: str,
                      interpreter: Path | str, wheelhouse: Path | str,
                      *, env: dict[str, str] | None = None,
-                     sanitizer: bool = False) -> subprocess.CompletedProcess[str]:
+                     sanitizer: bool = False,
+                     extra_arguments: list[str] | None = None,
+                     expected: int | None = 0) -> subprocess.CompletedProcess[str]:
     arguments = [
         "-DCMAKE_BUILD_TYPE=Debug", f"-DTEMPLARITY_SOURCE_DIR={ROOT}",
         f"-DCMAKE_INSTALL_PREFIX={configured_prefix}",
@@ -194,8 +196,10 @@ def parent_configure(build_dir: Path, configured_prefix: Path, policy: str,
         flags = "-fsanitize=address,undefined -fno-omit-frame-pointer"
         arguments.extend([f"-DCMAKE_CXX_FLAGS={flags}",
                           "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"])
+    if extra_arguments:
+        arguments.extend(extra_arguments)
     return configure(ROOT / "qualification/t4.5.8/parent", build_dir,
-                     arguments, env=env)
+                     arguments, env=env, expected=expected)
 
 
 def tree_files(root: Path) -> list[str]:
@@ -222,6 +226,7 @@ def load_provisioner() -> Any:
 def contract_valid(value: dict[str, Any]) -> bool:
     try:
         query = value["embedded_parent_interface"]["query_outputs"]
+        defaults = value["embedded_parent_interface"]["default_query_values"]
         return (
             value["options"]["TEMPLARITY_ENABLE_INSTALL"] ==
                 "standalone_library_header_export_only" and
@@ -230,11 +235,25 @@ def contract_valid(value: dict[str, Any]) -> bool:
             value["options"]["TEMPLARITY_ENABLE_PACKAGING"]["requires"] ==
                 "TEMPLARITY_ENABLE_INSTALL" and
             query == {
-                "enabled": "boolean", "managed_root_relative": MANAGED_RELATIVE,
+                "enabled": "boolean",
+                "managed_root_relative":
+                    "${CMAKE_INSTALL_DATADIR}/Templarity/private-fallback-v0.2 "
+                    "using the validated value configured by Templarity",
                 "prerequisite_target": PREREQUISITE,
-                "maintenance_module_relative": MAINTENANCE_RELATIVE} and
-            not Path(query["managed_root_relative"]).is_absolute() and
-            not Path(query["maintenance_module_relative"]).is_absolute() and
+                "maintenance_module_relative":
+                    "${CMAKE_INSTALL_LIBDIR}/cmake/Templarity/"
+                    "TemplarityProvisionInstalled.cmake using the validated value "
+                    "configured by Templarity"} and
+            defaults == {"managed_root_relative": MANAGED_RELATIVE,
+                         "maintenance_module_relative": MAINTENANCE_RELATIVE} and
+            not Path(defaults["managed_root_relative"]).is_absolute() and
+            not Path(defaults["maintenance_module_relative"]).is_absolute() and
+            value["relocation"]["validated_install_directories"] ==
+                ["CMAKE_INSTALL_DATADIR", "CMAKE_INSTALL_LIBDIR",
+                 "CMAKE_INSTALL_LIBEXECDIR"] and
+            "non-empty, relative" in value["relocation"]["install_directory_rule"] and
+            "captured configuration-time top-level state" in
+                value["relocation"]["explicit_absolute_destination"] and
             {"libtemplarity.a", "TemplarityTargets.cmake", "TemplarityConfig.cmake",
              "TemplarityConfigVersion.cmake"} <=
                 set(value["embedded_install"]["forbidden_members"]) and
@@ -323,6 +342,38 @@ def collect(mode: str, interpreter: Path, wheelhouse: Path,
         combined_result.stdout.count("LICENSE_1_0.txt") == 1 and
         combined_result.stdout.count("COPYRIGHT.txt") == 1)
 
+    alternate_build = scratch / "alternate-dirs-build"
+    alternate_prefix = scratch / "alternate-dirs-prefix"
+    alternate_data = "application-resources"
+    alternate_lib = "lib64"
+    alternate_libexec = "private-libexec"
+    parent_configure(
+        alternate_build, scratch / "alternate-dirs-configured", "OFF",
+        "/definitely/unavailable/python", "",
+        extra_arguments=[f"-DCMAKE_INSTALL_DATADIR={alternate_data}",
+                         f"-DCMAKE_INSTALL_LIBDIR={alternate_lib}",
+                         f"-DCMAKE_INSTALL_LIBEXECDIR={alternate_libexec}"])
+    build(alternate_build)
+    install(alternate_build, alternate_prefix)
+    alternate_info = parse_info(alternate_build / "integration-info.cmake")
+    alternate_managed = f"{alternate_data}/Templarity/private-fallback-v0.2"
+    alternate_maintenance = (
+        f"{alternate_lib}/cmake/Templarity/TemplarityProvisionInstalled.cmake")
+    alternate_files = tree_files(alternate_prefix)
+    observations["alternate_relative_dirs"] = (
+        alternate_info == {
+            "TEMPLARITY_PARENT_EMBEDDED_ENABLED": "TRUE",
+            "TEMPLARITY_PARENT_MANAGED_ROOT_RELATIVE": alternate_managed,
+            "TEMPLARITY_PARENT_PREREQUISITE_TARGET": PREREQUISITE,
+            "TEMPLARITY_PARENT_MAINTENANCE_MODULE_RELATIVE": alternate_maintenance} and
+        alternate_maintenance in alternate_files and
+        f"{alternate_libexec}/Templarity/templarity-provision-validate" in
+            alternate_files and
+        f"{alternate_data}/Templarity/provisioning/provision.py" in alternate_files and
+        run([alternate_prefix / "bin/templarity_embedded_parent_consumer",
+             "--print-managed-root-relative"]).stdout.strip() == alternate_managed and
+        not (alternate_prefix / MAINTENANCE_RELATIVE).exists())
+
     if mode == "full":
         packaging_failure = configure(
             ROOT, scratch / "packaging-invalid",
@@ -335,9 +386,50 @@ def collect(mode: str, interpreter: Path, wheelhouse: Path,
              "-DTEMPLARITY_ENABLE_PACKAGING=OFF"], expected=None)
         observations["packaging_rejected"] = packaging_failure.returncode != 0
         observations["embedded_shared_rejected"] = shared_failure.returncode != 0
+
+        absolute_dir_results = []
+        for variable in ("CMAKE_INSTALL_DATADIR", "CMAKE_INSTALL_LIBDIR",
+                         "CMAKE_INSTALL_LIBEXECDIR"):
+            result = parent_configure(
+                scratch / f"absolute-{variable.lower()}-build",
+                scratch / f"absolute-{variable.lower()}-prefix", "OFF",
+                "/definitely/unavailable/python", "",
+                extra_arguments=[f"-D{variable}={scratch / ('outside-' + variable.lower())}"],
+                expected=None)
+            absolute_dir_results.append(
+                result.returncode != 0 and
+                variable in (result.stdout + result.stderr) and
+                "must be a non-empty install-prefix-relative" in
+                    (result.stdout + result.stderr))
+        observations["absolute_install_dirs_rejected"] = all(absolute_dir_results)
+
+        shadow_source = scratch / "caller-top-level-shadow-source"
+        shadow_source.mkdir()
+        (shadow_source / "CMakeLists.txt").write_text(
+            "cmake_minimum_required(VERSION 3.16)\n"
+            "project(CallerTopLevelShadow LANGUAGES CXX)\n"
+            "set(TEMPLARITY_BUILD_SHARED OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_BUILD_TESTS OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_ENABLE_INSTALL OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_ENABLE_PACKAGING OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL ON CACHE BOOL \"\" FORCE)\n"
+            f"set(TEMPLARITY_FALLBACK_DESTINATION [=[{scratch / 'absolute-root'}]=] "
+            "CACHE PATH \"\" FORCE)\n"
+            "set(TEMPLARITY_IS_TOP_LEVEL ON)\n"
+            f"add_subdirectory([=[{ROOT}]=] templarity EXCLUDE_FROM_ALL)\n"
+            "set(TEMPLARITY_IS_TOP_LEVEL ON)\n"
+            "templarity_register_embedded_fallback_install()\n",
+            encoding="utf-8", newline="\n")
+        shadow_result = configure(shadow_source, scratch / "caller-top-level-shadow-build", [],
+                                  expected=None)
+        observations["caller_top_level_shadow_rejected"] = (
+            shadow_result.returncode != 0 and "explicit absolute destination is standalone-only" in
+                (shadow_result.stdout + shadow_result.stderr))
     else:
         observations["packaging_rejected"] = True
         observations["embedded_shared_rejected"] = True
+        observations["absolute_install_dirs_rejected"] = True
+        observations["caller_top_level_shadow_rejected"] = True
 
     # Configure/build purity uses explicit and PATH candidates that leave evidence if executed.
     probe_dir = scratch / "python-probe-bin"
@@ -590,6 +682,7 @@ def report(mode: str, interpreter: Path, wheelhouse: Path,
                           ("option-standalone-and-embedded", "combined"),
                           ("option-packaging-requires-standalone", "packaging_rejected"),
                           ("option-embedded-only-rejects-shared", "embedded_shared_rejected"),
+                          ("parent-alternate-relative-install-dirs", "alternate_relative_dirs"),
                           ("parent-exclude-static-link", "parent_static"),
                           ("parent-explicit-prerequisite", "prerequisite_built"),
                           ("configure-build-python-purity", "python_pure"),
@@ -608,6 +701,10 @@ def report(mode: str, interpreter: Path, wheelhouse: Path,
                           ("embedded-no-absolute-path-leak", "no_path_leak"),
                           ("negative-unbuilt-validator-install", "unbuilt_rejected"),
                           ("negative-duplicate-registration", "duplicate_rejected"),
+                          ("negative-absolute-gnu-install-dirs",
+                           "absolute_install_dirs_rejected"),
+                          ("negative-caller-top-level-shadow",
+                           "caller_top_level_shadow_rejected"),
                           ("sanitizer-parent-validator-render", "sanitizer")):
             registry.add(case, lambda key=key: require(observations[key], f"failed: {key}"))
         registry.add("parent-query-closed-values", lambda: require(

@@ -277,10 +277,14 @@ The generic embedded-parent boundary uses static `Templarity::templarity` from
 install/export/package rules. The parent explicitly registers only private
 fallback support and attaches the returned native validator prerequisite to
 its normal build graph. A closed query returns a prefix-relative opaque managed
-root and installed maintenance-module location. It exposes no interpreter,
-worker, site-packages, executable, or protocol layout. Installation may use a
-different `--prefix` from configuration; the parent resolves the same relative
-root against the actual application prefix and supplies it to ABI v0.2.
+root and installed maintenance-module location derived from Templarity's
+validated relative GNUInstallDirs configuration. Thus `lib64` and multiarch
+library directories remain usable, while empty, absolute, or parent-escaping
+data/library/libexec directories fail configuration. The interface exposes no
+interpreter, worker, site-packages, executable, or protocol layout.
+Installation may use a different `--prefix` from configuration; the parent
+resolves the same relative root against the actual application prefix and
+supplies it to ABI v0.2.
 
 The installed maintenance module is independent of installed package config
 metadata and derives its prefix from its own location. Configure and normal

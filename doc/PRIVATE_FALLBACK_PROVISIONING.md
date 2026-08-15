@@ -148,12 +148,21 @@ Calling it twice is an error.
 and returns:
 
 - whether embedded fallback installation is enabled;
-- opaque managed root `share/Templarity/private-fallback-v0.2`, relative to the
-  actual install prefix;
+- an opaque managed root derived from the configured relative
+  `CMAKE_INSTALL_DATADIR` and relative to the actual install prefix;
 - prerequisite target `templarity_embedded_fallback_prerequisite`; and
-- maintenance module
-  `lib/cmake/Templarity/TemplarityProvisionInstalled.cmake`, also prefix
-  relative.
+- a maintenance-module path derived from the configured relative
+  `CMAKE_INSTALL_LIBDIR`, also prefix relative.
+
+The default root and module values are
+`share/Templarity/private-fallback-v0.2` and
+`lib/cmake/Templarity/TemplarityProvisionInstalled.cmake`. Alternatives such
+as `lib64` or `lib/<triplet>` are supported, installed at their configured
+locations, and returned exactly by the query. When embedded fallback support
+is enabled, `CMAKE_INSTALL_DATADIR`, `CMAKE_INSTALL_LIBDIR`, and
+`CMAKE_INSTALL_LIBEXECDIR` must be non-empty prefix-relative paths without
+parent traversal. Configuration rejects an absolute or escaping value rather
+than allowing installation outside a later `--prefix`.
 
 The parent attaches the prerequisite target to one of its normal build
 targets. It builds the validator and its static Templarity dependency before
@@ -175,7 +184,9 @@ The installed maintenance module derives its prefix from
 installed support text embeds the source tree, build tree, or configure-time
 install prefix. An explicit absolute `TEMPLARITY_FALLBACK_DESTINATION` remains
 a standalone top-level installation override and is rejected by the
-relocatable embedded-parent registration path.
+relocatable embedded-parent registration path. Registration uses the
+top-level state captured when Templarity itself was configured; a caller-scope
+variable with the same name cannot reclassify an embedded parent.
 
 T4.5.8 retains the T4.5.6 dependency cells byte-for-byte in a successor release
 lock while authenticating the T4.5.7 lifecycle worker source. The old T4.5.6
