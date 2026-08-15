@@ -75,6 +75,7 @@ struct AllocationFaultState {
 };
 
 AllocationFaultState allocation_fault;
+AllocationFaultState worker_publication_barrier;
 std::atomic<int> completion_clock_relation{0};
 
 Clock::time_point completion_observation(Clock::time_point deadline) noexcept {
@@ -100,8 +101,19 @@ void allocation_fault_checkpoint() {
   allocation_fault.armed = false;
   throw std::bad_alloc();
 }
+
+void worker_publication_checkpoint() {
+  std::unique_lock<std::mutex> lock(worker_publication_barrier.mutex);
+  if (!worker_publication_barrier.armed)
+    return;
+  worker_publication_barrier.reached = true;
+  worker_publication_barrier.condition.notify_all();
+  worker_publication_barrier.condition.wait(lock, [] { return worker_publication_barrier.released; });
+  worker_publication_barrier.armed = false;
+}
 #else
 void allocation_fault_checkpoint() {}
+void worker_publication_checkpoint() {}
 
 Clock::time_point completion_observation(Clock::time_point) noexcept { return Clock::now(); }
 #endif
@@ -151,6 +163,7 @@ struct WorkerState {
   int output = -1;
   int error = -1;
 #endif
+  std::uint64_t generation = 0;
   std::uint64_t request_id = 0;
   bool ready = false;
 };
@@ -688,6 +701,11 @@ bool pipe_cloexec(int descriptors[2]) noexcept {
 #endif
 }
 
+bool set_nonblocking(int descriptor) noexcept {
+  const int flags = ::fcntl(descriptor, F_GETFL);
+  return flags >= 0 && ::fcntl(descriptor, F_SETFL, flags | O_NONBLOCK) == 0;
+}
+
 int remaining_ms(Clock::time_point deadline) noexcept {
   const auto now = Clock::now();
   if (now >= deadline)
@@ -830,6 +848,31 @@ bool discard_worker(templarity_v0_2_renderer &renderer) noexcept {
   return reaped;
 }
 
+bool observe_worker_exit(templarity_v0_2_renderer &renderer) noexcept {
+  pid_t pid = -1;
+  {
+    std::lock_guard<std::mutex> lock(renderer.worker_control);
+    pid = renderer.worker.pid;
+  }
+  if (pid <= 0)
+    return false;
+  pid_t observed = -1;
+  do {
+    observed = ::waitpid(pid, nullptr, WNOHANG);
+  } while (observed < 0 && errno == EINTR);
+  if (observed == 0 || (observed < 0 && errno != ECHILD))
+    return false;
+  std::lock_guard<std::mutex> lock(renderer.worker_control);
+  if (renderer.worker.pid == pid) {
+    close_fd(renderer.worker.input);
+    close_fd(renderer.worker.output);
+    close_fd(renderer.worker.error);
+    renderer.worker.pid = -1;
+    renderer.worker.ready = false;
+  }
+  return true;
+}
+
 IoResult send_frame(templarity_v0_2_renderer &renderer, std::string_view payload,
                     Clock::time_point deadline, const std::shared_ptr<Operation> &operation,
                     std::size_t &stderr_retained) noexcept {
@@ -892,6 +935,8 @@ IoResult start_worker(templarity_v0_2_renderer &renderer, Clock::time_point dead
     std::lock_guard<std::mutex> lock(renderer.worker_control);
     if (renderer.worker.pid > 0)
       return IoResult::kBroken;
+    if (renderer.worker.generation == std::numeric_limits<std::uint64_t>::max())
+      return IoResult::kBroken;
   }
   int to_child[2]{-1, -1};
   int from_child[2]{-1, -1};
@@ -944,15 +989,20 @@ IoResult start_worker(templarity_v0_2_renderer &renderer, Clock::time_point dead
   }
   {
     std::lock_guard<std::mutex> lock(renderer.worker_control);
+    ++renderer.worker.generation;
+    renderer.worker.request_id = 0;
     renderer.worker.pid = pid;
     renderer.worker.input = to_child[1];
     renderer.worker.output = from_child[0];
     renderer.worker.error = from_error[0];
     renderer.worker.ready = false;
   }
-  (void)::fcntl(to_child[1], F_SETFL, ::fcntl(to_child[1], F_GETFL) | O_NONBLOCK);
-  (void)::fcntl(from_child[0], F_SETFL, ::fcntl(from_child[0], F_GETFL) | O_NONBLOCK);
-  (void)::fcntl(from_error[0], F_SETFL, ::fcntl(from_error[0], F_GETFL) | O_NONBLOCK);
+  if (!set_nonblocking(to_child[1]) || !set_nonblocking(from_child[0]) ||
+      !set_nonblocking(from_error[0])) {
+    close_fd(exec_status[0]);
+    discard_worker(renderer);
+    return IoResult::kBroken;
+  }
   for (;;) {
     if (operation && operation->cancelled.load(std::memory_order_acquire)) {
       close_fd(exec_status[0]);
@@ -1371,17 +1421,24 @@ WorkerOutcome run_worker(templarity_v0_2_renderer &renderer, const RequestValue 
   }
   struct ActiveWorkerOperation {
     templarity_v0_2_renderer &renderer;
+    std::shared_ptr<Operation> operation;
     explicit ActiveWorkerOperation(templarity_v0_2_renderer &value,
                                    const std::shared_ptr<Operation> &current)
-        : renderer(value) {
+        : renderer(value), operation(current) {
       std::lock_guard<std::mutex> lock(renderer.worker_control);
       renderer.worker_operation = current;
     }
     ~ActiveWorkerOperation() {
-      std::lock_guard<std::mutex> lock(renderer.worker_control);
-      renderer.worker_operation.reset();
+      const bool cancelled = operation->cancelled.load(std::memory_order_acquire);
+      {
+        std::lock_guard<std::mutex> lock(renderer.worker_control);
+        renderer.worker_operation.reset();
+      }
+      if (cancelled)
+        (void)discard_worker(renderer);
     }
   } active(renderer, operation);
+  (void)observe_worker_exit(renderer);
   bool ready = false;
   {
     std::lock_guard<std::mutex> lock(renderer.worker_control);
@@ -1441,6 +1498,9 @@ WorkerOutcome run_worker(templarity_v0_2_renderer &renderer, const RequestValue 
     outcome.failure =
         logical(TEMPLARITY_V0_2_CATEGORY_FALLBACK_UNAVAILABLE,
                 TEMPLARITY_V0_2_DETAIL_QUALIFIED_FALLBACK_UNAVAILABLE, request.operation_id);
+  } else {
+    (void)observe_worker_exit(renderer);
+    worker_publication_checkpoint();
   }
   return outcome;
 #endif
@@ -1680,6 +1740,24 @@ void templarity_v0_2_test_release_allocation_failure() {
 
 void templarity_v0_2_test_arm_completion_clock_relation(int relation) {
   completion_clock_relation.store(relation, std::memory_order_release);
+}
+
+void templarity_v0_2_test_arm_worker_publication_barrier() {
+  std::lock_guard<std::mutex> lock(worker_publication_barrier.mutex);
+  worker_publication_barrier.armed = true;
+  worker_publication_barrier.reached = false;
+  worker_publication_barrier.released = false;
+}
+
+void templarity_v0_2_test_wait_for_worker_publication_barrier() {
+  std::unique_lock<std::mutex> lock(worker_publication_barrier.mutex);
+  worker_publication_barrier.condition.wait(lock, [] { return worker_publication_barrier.reached; });
+}
+
+void templarity_v0_2_test_release_worker_publication_barrier() {
+  std::lock_guard<std::mutex> lock(worker_publication_barrier.mutex);
+  worker_publication_barrier.released = true;
+  worker_publication_barrier.condition.notify_all();
 }
 #endif
 

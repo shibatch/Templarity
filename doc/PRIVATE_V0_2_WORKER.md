@@ -50,6 +50,17 @@ Every exit after operation-registry publication uses one locked completion
 linearization, so an accepted cancel always publishes
 `Cancelled/HostCancellation`, including an allocation failure racing it.
 
+T4.5.7 completes the private Linux lifecycle qualification. Every pipe is
+close-on-exec, each child closes every endpoint it does not own, and the real
+worker watches HUP on a duplicate of its sole inherited stdin control channel.
+The duplicate is not another channel and retains no parent writer. It ensures
+abrupt owner death terminates a worker even while the main worker thread is
+blocked. Qualification observes adoption and exact reap with a Linux
+subreaper and proves unrelated later `exec` operations retain no endpoint. A
+terminated generation is observed and reaped before reuse; request numbering
+restarts inside each fresh generation, while current failed work is not
+retried.
+
 The production module under `worker_v0_2/` imports only the Python standard
 library, Jinja2, and MarkupSafe. It does not import the historical worker,
 development tools, Transformers, tokenizers, model code, installers, network
@@ -58,7 +69,8 @@ are historical reproducibility evidence only. T4.5.5 provides the separate priva
 installation/maintenance boundary described in
 [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md);
 T4.5.6 publishes the qualified range and platform matrix described in
-[`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
+[`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md). T4.5.7 evidence is described in
+[`WORKER_LIFECYCLE_QUALIFICATION.md`](WORKER_LIFECYCLE_QUALIFICATION.md).
 
 The authenticated private protocol description is
 [`private-worker-protocol.json`](../contracts/t4.5.4/private-worker-protocol.json).

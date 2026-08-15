@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import select
 import struct
 import sys
+import threading
 import time
 from typing import Any, BinaryIO
 
@@ -65,6 +68,23 @@ LIMITS = {
 
 class ProtocolError(Exception):
     """A private framing, decoding, or sequencing failure."""
+
+
+def _start_control_eof_watch(source: BinaryIO) -> None:
+    descriptor = os.dup(source.fileno())
+
+    def watch() -> None:
+        poller = select.poll()
+        poller.register(descriptor, select.POLLHUP | select.POLLERR | select.POLLNVAL)
+        try:
+            while True:
+                for _, observed in poller.poll():
+                    if observed & (select.POLLHUP | select.POLLERR | select.POLLNVAL):
+                        os._exit(0)
+        finally:
+            os.close(descriptor)
+
+    threading.Thread(target=watch, name="templarity-control-eof", daemon=True).start()
 
 
 def _pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -247,6 +267,7 @@ def _request(value: dict[str, Any]) -> tuple[int, dict[str, Any], bytes, float]:
 def main() -> int:
     source = sys.stdin.buffer
     sink = sys.stdout.buffer
+    _start_control_eof_watch(source)
     try:
         nonce, self_test = _hello(_receive(source))
         _send(

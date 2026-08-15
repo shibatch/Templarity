@@ -1,0 +1,44 @@
+{
+  "schema": "templarity.t4.5.7-expected-reports.v1",
+  "common": {
+    "failure_phase_observations": [
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":0,"owned_descriptors_closed":true,"phase":"before_successful_exec","public_invocation_status":"INVOKE_LOGICAL_FAILURE","public_outcome":"FallbackUnavailable/QualifiedFallbackUnavailable","request_bytes_sent":"none","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":0,"owned_descriptors_closed":true,"phase":"startup_handshake","public_invocation_status":"INVOKE_LOGICAL_FAILURE","public_outcome":"FallbackUnavailable/QualifiedFallbackUnavailable","request_bytes_sent":"none","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":0,"owned_descriptors_closed":true,"phase":"before_request_transmission","public_invocation_status":"INVOKE_LOGICAL_FAILURE","public_outcome":"Cancelled/HostCancellation","request_bytes_sent":"none","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":0,"owned_descriptors_closed":true,"phase":"after_partial_request","public_invocation_status":"INVOKE_LOGICAL_FAILURE","public_outcome":"FallbackUnavailable/QualifiedFallbackUnavailable","request_bytes_sent":"partial","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":1,"owned_descriptors_closed":true,"phase":"waiting_for_response","public_invocation_status":"INVOKE_LOGICAL_FAILURE","public_outcome":"FallbackUnavailable/QualifiedFallbackUnavailable","request_bytes_sent":"complete","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":1,"owned_descriptors_closed":true,"phase":"incomplete_unauthenticated_response","public_invocation_status":"INVOKE_LOGICAL_FAILURE","public_outcome":"FallbackUnavailable/QualifiedFallbackUnavailable","request_bytes_sent":"complete","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":1,"owned_descriptors_closed":true,"phase":"complete_authenticated_response_then_exit","public_invocation_status":"INVOKE_OK","public_outcome":"success","request_bytes_sent":"complete","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":true,"operation_id_worker_observation_count":1,"owned_descriptors_closed":true,"phase":"result_validation_correlation","public_invocation_status":"INVOKE_LOGICAL_FAILURE","public_outcome":"FallbackUnavailable/QualifiedFallbackUnavailable","request_bytes_sent":"complete","worker_existed":true,"worker_generation_invalidated":true},
+      {"child_terminated_and_reaped":true,"later_request_fresh_generation_succeeds":false,"operation_id_worker_observation_count":1,"owned_descriptors_closed":true,"phase":"shutdown","public_invocation_status":"INVOKE_INTERNAL_FAILURE","public_outcome":"close:INVOKE_INTERNAL_FAILURE","request_bytes_sent":"complete","worker_existed":true,"worker_generation_invalidated":true}
+    ],
+    "failure_phase_observation_identity": "sha256:9d9bbe2f32991ee97a2ca1f945bfcdd5a5fe9fab28a4ba158f81f61a4e3c3fe8",
+    "public_symbol_count": 25,
+    "public_v0_2_symbol_count": 9,
+    "retained_t4_5_6_implementation_identity": "sha256:f1f69c26e24c7abe807c8403eba4b1d103a052e8325407b15af4923d28915de0",
+    "retained_t4_5_6_evidence_identity": "sha256:5445731a7c96c50be32b782e2c105d7e4375ce28e6a3de7aead1eee5a02711c2",
+    "retained_t4_5_2_logical_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+    "retained_t4_5_3_c_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+    "section19_sha256": "ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669"
+  },
+  "reports": {
+    "full": {
+      "schema": "templarity.t4.5.7-lifecycle-report.v1",
+      "result": "pass",
+      "mode": "full",
+      "case_count": 98,
+      "category_counts": {"authority":11,"close":14,"deadline_cancel":16,"failure":12,"mutation":9,"positive":11,"resource":9,"transport":16},
+      "executed_case_identity": "sha256:9caf0eddf9bbe3f8becd9f18e28a6c2709376fd36179cecf553be3b854952d8d",
+      "environment_delta": {"PYTHONHASHSEED":"17","LC_ALL":"C.UTF-8","TZ":"UTC"}
+    },
+    "reproducibility": {
+      "schema": "templarity.t4.5.7-lifecycle-report.v1",
+      "result": "pass",
+      "mode": "reproducibility",
+      "case_count": 22,
+      "category_counts": {"authority":11,"positive":11},
+      "executed_case_identity": "sha256:3a6c3cf20062d43ce38a7d9aaf70d97a2a483dd0a810f59d9f0ee58e32350227",
+      "environment_delta": {"PYTHONHASHSEED":"8675309","LC_ALL":"C.UTF-8","TZ":"Pacific/Honolulu"}
+    }
+  }
+}

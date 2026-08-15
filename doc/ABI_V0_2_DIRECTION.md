@@ -22,7 +22,9 @@ complete and
 implements application-private provisioning as documented in
 [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
 T4.5.6 support-matrix publication is complete and remains separate from exact
-release artifact selection. T4.5.7 lifecycle qualification is current. There is no
+release artifact selection. T4.5.7 lifecycle qualification and Phase T4.5 are
+complete. The current next work is the exact-commit Vulformer integration
+trial. There is no
 requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
@@ -153,6 +155,12 @@ The worker treats loss of its sole control channel as shutdown and must not
 remain an intentionally detached daemon. Launchers must prevent unrelated
 processes from retaining that channel; abnormal-parent-death behavior and
 bounded orphan cleanup are qualified per supported platform.
+
+On qualified Linux, the worker watches HUP on a duplicate of the same stdin
+control channel so abrupt owner death remains observable even while the main
+worker thread is blocked. This adds neither a second control channel nor a
+public process contract. T4.5.7 authenticates the private ownership, cleanup,
+restart, descriptor, and reap model and its execution-backed evidence.
 
 ## Application-private installation
 

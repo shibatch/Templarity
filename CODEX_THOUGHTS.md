@@ -3565,6 +3565,110 @@ No public ABI, public symbol, frozen T4.5.2 through T4.5.5 artifact, Section 19,
 Windows fallback, or T4.5.7 lifecycle behavior changed. T4.5.6 is complete and
 T4.5.7 is current.
 
+## 2026-08-15: T4.5.7 private worker lifecycle completion
+
+The project owner requested the final ABI v0.2 redesign session: correct and
+qualify the production Linux worker lifecycle, retain every T4.5.1 through
+T4.5.6 authority and Project Plan Section 19, and hand the next task to an
+exact-commit Vulformer `add_subdirectory()` integration trial. I added a
+closed private lifecycle model, implementation and evidence manifests, a
+98-case full inventory, a separately selected 22-case positive-only inventory,
+normalized expected reports, an environment record, an execution-backed
+verifier, a focused real-process fault peer, direct lifecycle tests, and the
+consumer-facing lifecycle qualification note.
+
+The native implementation now observes and reaps an exited generation before
+reuse, resets private request numbering for each fresh generation, rejects a
+generation counter overflow before `fork()`, and treats failure to make any
+control descriptor nonblocking as a bounded startup failure. Every unusable
+generation closes its renderer-owned endpoints and is terminated/reaped before
+a later independent request can start a fresh generation; the failed current
+request is never retried. Accepted cancellation after a complete response but
+before publication invalidates the affected worker while the existing locked
+completion point still guarantees one `Cancelled/HostCancellation`
+publication. Close continues to drain admitted renders, performs a bounded
+shutdown/forced-reap path, and publishes Closed even when cleanup reports
+`INVOKE_INTERNAL_FAILURE`.
+
+The production worker starts a daemon HUP watcher on a duplicate of its sole
+stdin control channel. This avoids adding a second control channel and exits
+the process when all parent writer copies close, including while the main
+worker thread is blocked. Qualification proves ordinary production-worker EOF,
+close-on-exec isolation from unrelated children, cross-renderer endpoint
+separation, and abnormal parent death with a separate owner plus Linux
+subreaper. The final abnormal-death case authenticates both the exact
+production `-I -m templarity_worker` process and a protocol-controlled blocked
+peer, then observes bounded exit and exact `waitpid` reap.
+
+Two complete adversarial review/fix/re-review cycles were performed. The
+forward state/descriptor/terminal-path review found that Linux
+`PR_SET_PDEATHSIG` is tied to the thread that created the child and therefore
+would incorrectly kill a persistent worker when a calling render thread
+ended; that attempted mechanism was removed in favor of sole-channel HUP
+observation. The same review added the explicit TerminatedReaped-to-NoWorker
+normalization, moved generation-overflow rejection before `fork()`, and fixed
+the shutdown record to prohibit later restart after Closing. The backward
+review from every public return and worker terminal event found an ignored
+`fcntl` result, strengthened exact public-symbol comparison, and expanded
+abnormal-parent testing from a mock alone to the production worker as well.
+It also exposed a cancellation cleanup gap after response correlation; the
+active-operation guard now invalidates/reaps the generation whenever an
+accepted communication cancellation wins publication. Re-review also replaced
+three mislabeled mutation negatives with explicit machine-readable descriptor,
+accepted-cancellation, and close/drain semantics, so each mutation now changes
+the prohibited fact it names. No remaining material lifecycle, ownership,
+retry, publication, or cleanup defect was found.
+
+The first exact historical T4.5.5 rerun used a wheelhouse containing the
+separate T4.5.6 matrix wheels and correctly failed closed on duplicate Jinja2
+artifacts. I split an exact two-wheel T4.5.5 lock wheelhouse from the matrix
+wheelhouse and reran successfully. The first historical T4.5.4 configure used
+the later generic shared-library option; the historical project reported it
+unused, so I reconfigured with its exact `TEMPLARITY_BUILD_SHARED=ON` option.
+An initial strengthened production-worker process check observed the child in
+the short fork-to-exec window; polling until the exact exec command appeared
+closed that observation race. A later stress rerun showed that `/proc` can
+briefly report zombie state before `waitpid(WNOHANG)` considers the child
+waitable; the exited-generation test now uses exact non-reaping
+`waitid(WNOWAIT)` as its deterministic barrier. The failed attempt's exact
+owner was killed and its worker was confirmed gone before rerunning.
+
+Final T4.5.7 execution used
+`qualification/t4.5.7/verify.py --mode full` and `--mode reproducibility`
+against `/home/codex/tmp/templarity-t457-debug/libtemplarity.so`, the compiled
+fault test, and `/home/codex/venv/templarity-t4.5.7-worker`, always through
+`tools/run_with_deadline.sh`. Full passed 98/98 with execution identity
+`sha256:9caf0eddf9bbe3f8becd9f18e28a6c2709376fd36179cecf553be3b854952d8d`;
+positive-only reproducibility passed 22/22 with identity
+`sha256:3a6c3cf20062d43ce38a7d9aaf70d97a2a483dd0a810f59d9f0ee58e32350227`.
+The normalized failure-phase identity is
+`sha256:9d9bbe2f32991ee97a2ca1f945bfcdd5a5fe9fab28a4ba158f81f61a4e3c3fe8`.
+
+Fresh Debug shared configuration/build followed by
+`ctest -j "$(nproc)" --no-tests=error` passed 7/7. A fresh ASan/UBSan Debug
+shared build with leak detection passed 7/7. A supported focused ThreadSanitizer
+lifecycle/concurrency build passed 1/1, so there is no sanitizer environment
+limitation to report. Exact historical predecessor execution also passed:
+T4.5.6 70/70 and 45/45 (execution identities
+`sha256:40eb2a655889c438912ad65c542665e3bdd9472618394df1950b25a9496effd0`
+and
+`sha256:4576017953479d66cd56b90023c69ad0b4cb1834476c923deb9b50cfd0430057`),
+T4.5.5 92/92 and 48/48, T4.5.4 132/132 and 17/17, T4.5.3 174/174 and 19/19,
+T4.5.2 246/246 and 14/14, both T4.5.1 modes, T3.3, and T3.5 full and
+reproducibility. Strict JSON, Draft 2020-12 schema metadata, Python AST,
+Markdown local links, final newlines, generated-residue absence, exact
+25-symbol exports, manifests, and `git diff --check` were checked after the
+final diff. Project Plan Section 19 remains
+`sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+
+The final T4.5.7 implementation identity is
+`sha256:6d5b72c773f6e921d416652c0dccdddf9219dedc44440d7928055fb2f944a2b3`;
+the evidence identity is
+`sha256:f37d726943063f1347e3c0096348c989e6013b4d76d3b8e8cce064a98aa16fc0`.
+The public ABI, all retained T4.5.1 through T4.5.6 artifacts, provisioning and
+support policy, Section 19, and the unqualified Windows boundary are unchanged.
+T4.5.7 and Phase T4.5 are complete; the Vulformer integration trial is next.
+
 ## 2026-08-15: T4.5.6 support-boundary follow-up
 
 The review in `reply240.txt` withdrew the managed-root marker concern and

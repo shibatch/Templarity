@@ -10,6 +10,9 @@ void templarity_v0_2_test_arm_allocation_failure();
 void templarity_v0_2_test_wait_for_allocation_failure();
 void templarity_v0_2_test_release_allocation_failure();
 void templarity_v0_2_test_arm_completion_clock_relation(int relation);
+void templarity_v0_2_test_arm_worker_publication_barrier();
+void templarity_v0_2_test_wait_for_worker_publication_barrier();
+void templarity_v0_2_test_release_worker_publication_barrier();
 }
 
 namespace {
@@ -163,6 +166,33 @@ int main() {
          TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE);
   assert(result == nullptr && failure != nullptr);
   assert(failure_detail(failure) == TEMPLARITY_V0_2_DETAIL_EXACT_BOUNDARY);
+  templarity_v0_2_logical_failure_release(failure);
+
+  auto cancelled_after_response = make_request("cancel-after-response");
+  cancelled_after_response.template_source = view("complete");
+  cancelled_after_response.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
+  result = nullptr;
+  failure = nullptr;
+  templarity_v0_2_invocation_status cancelled_status = TEMPLARITY_V0_2_INVOKE_INTERNAL_FAILURE;
+  templarity_v0_2_test_arm_worker_publication_barrier();
+  std::thread after_response([&] {
+    cancelled_status = templarity_v0_2_renderer_render(
+        fallback, &cancelled_after_response, &result, &failure);
+  });
+  templarity_v0_2_test_wait_for_worker_publication_barrier();
+  assert(templarity_v0_2_renderer_cancel(fallback, cancelled_after_response.operation_id) ==
+         TEMPLARITY_V0_2_INVOKE_OK);
+  templarity_v0_2_test_release_worker_publication_barrier();
+  after_response.join();
+  assert(cancelled_status == TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE);
+  assert(result == nullptr && failure != nullptr);
+  info = {};
+  info.struct_size = sizeof(info);
+  info.abi_version = TEMPLARITY_V0_2_ABI_VERSION;
+  assert(templarity_v0_2_logical_failure_get_info(failure, &info) ==
+         TEMPLARITY_V0_2_INVOKE_OK);
+  assert(info.category == TEMPLARITY_V0_2_CATEGORY_CANCELLED &&
+         info.detail == TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION);
   templarity_v0_2_logical_failure_release(failure);
   assert(templarity_v0_2_renderer_release(fallback) == TEMPLARITY_V0_2_INVOKE_OK);
 #endif

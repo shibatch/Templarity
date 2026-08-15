@@ -1,0 +1,215 @@
+{
+  "schema": "templarity.private-worker-lifecycle.v1",
+  "release": "T4.5.7",
+  "status": "private-linux-x86_64-implementation-authority",
+  "public_surface": false,
+  "public_renderer_states_unchanged": ["Open", "Closing", "Closed"],
+  "private_worker_states": [
+    "NoWorker",
+    "Starting",
+    "ReadyIdle",
+    "Active",
+    "InvalidLost",
+    "ShuttingDown",
+    "TerminatedReaped"
+  ],
+  "ownership": {
+    "unit": "one renderer owns at most one worker generation",
+    "not_shared": [
+      "process",
+      "generation",
+      "request counter",
+      "control descriptors",
+      "diagnostic descriptor",
+      "nonce",
+      "shutdown exchange",
+      "cleanup obligation"
+    ],
+    "concurrent_rendering": "public render calls remain concurrent; fallback communication is serialized once per renderer",
+    "result_lifetime": "published result and logical-failure objects own their observations independently of renderer and worker lifetime"
+  },
+  "cleanup_bounds": {
+    "graceful_shutdown_exchange_ms": 2000,
+    "forced_termination_and_reap_ms": 2000,
+    "maximum_close_cleanup_ms": 4000,
+    "caller_supplied_close_timeout": false,
+    "stderr_retained_bytes_per_exchange": 65536,
+    "stderr_drain_bytes_per_ready_observation": 16384,
+    "background_reaper": false
+  },
+  "descriptor_policy": {
+    "created_pipe_endpoints": "CLOEXEC until intentional standard-descriptor duplication in the child",
+    "unrelated_exec_may_retain_control_endpoint": false,
+    "old_generation_authority_reuse": false
+  },
+  "cancellation_semantics": {
+    "accepted_publication": "Cancelled/HostCancellation",
+    "allocation_failure_may_override_accepted_cancellation": false,
+    "active_worker_disposition": "invalidated and reaped"
+  },
+  "close_semantics": {
+    "admitted_renders": "drain_without_implicit_cancellation",
+    "later_render": "frozen Closing or Closed invocation status",
+    "closed_publication": "after bounded cleanup even on private cleanup failure",
+    "cleanup_failure": "INVOKE_INTERNAL_FAILURE with Closed retained"
+  },
+  "linux_parent_death": {
+    "mechanism": "worker-local HUP watcher on a duplicate of the sole inherited stdin control channel",
+    "race_closure": "all parent and unrelated child copies of the CLOEXEC writer close on abrupt owner death or exec; an immediately execed worker observes EOF in main or the watcher, including when rendering or waiting is blocked",
+    "post_fork_constraint": "only fork-safe descriptor, exec, errno, and _exit operations occur before exec; no post-fork thread or non-fork-safe parent-death setup is used",
+    "qualification_observation_bound_ms": 2000,
+    "public_promise": false
+  },
+  "transitions": [
+    {
+      "from": "NoWorker",
+      "to": "Starting",
+      "owner": "renderer fallback path",
+      "trigger": "an admitted AllowPython render acquires renderer-private serialization and needs fallback",
+      "public_observation": "none",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "not applicable before loss",
+      "descriptor_disposition": "four CLOEXEC pipe pairs are created; parent and child close every unowned endpoint after fork",
+      "reap_obligation": "the renderer owns the child immediately after successful fork"
+    },
+    {
+      "from": "Starting",
+      "to": "ReadyIdle",
+      "owner": "same renderer",
+      "trigger": "exec-status EOF plus exact handshake and self-test success",
+      "public_observation": "none",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "not applicable",
+      "descriptor_disposition": "parent retains exactly stdin-write, stdout-read, and stderr-read endpoints",
+      "reap_obligation": "deferred until loss or renderer cleanup"
+    },
+    {
+      "from": "Starting",
+      "to": "InvalidLost",
+      "owner": "same renderer",
+      "trigger": "exec, startup, handshake, deadline, cancellation, EOF, or protocol failure",
+      "public_observation": "the current render publishes the frozen cancellation, deadline, or fallback-unavailable outcome",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "one later independently admitted request may create a fresh generation",
+      "descriptor_disposition": "all parent control and diagnostic endpoints close exactly once",
+      "reap_obligation": "SIGKILL if needed followed by bounded exact waitpid"
+    },
+    {
+      "from": "ReadyIdle",
+      "to": "Active",
+      "owner": "same renderer and one admitted operation",
+      "trigger": "liveness observation succeeds and one new correlated request starts",
+      "public_observation": "none before complete publication",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "not applicable",
+      "descriptor_disposition": "unchanged and inaccessible to other renderers",
+      "reap_obligation": "deferred while usable"
+    },
+    {
+      "from": "ReadyIdle",
+      "to": "TerminatedReaped",
+      "owner": "same renderer",
+      "trigger": "nonblocking waitpid observes an exit before reuse",
+      "public_observation": "none",
+      "current_request_retry": "not applicable",
+      "later_request_restart": "the requesting independent operation proceeds through NoWorker to a fresh generation",
+      "descriptor_disposition": "all retained endpoints close exactly once",
+      "reap_obligation": "satisfied by the observing waitpid"
+    },
+    {
+      "from": "Active",
+      "to": "ReadyIdle",
+      "owner": "same renderer",
+      "trigger": "one complete authenticated and validated response while the child remains live",
+      "public_observation": "one immutable result or logical failure",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "not applicable",
+      "descriptor_disposition": "unchanged",
+      "reap_obligation": "deferred while usable"
+    },
+    {
+      "from": "Active",
+      "to": "TerminatedReaped",
+      "owner": "same renderer",
+      "trigger": "a complete authenticated response is accepted and nonblocking waitpid also observes worker exit",
+      "public_observation": "the completed observation remains valid",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "one later independent request may create a fresh generation",
+      "descriptor_disposition": "all retained endpoints close exactly once",
+      "reap_obligation": "satisfied by the observing waitpid"
+    },
+    {
+      "from": "Active",
+      "to": "InvalidLost",
+      "owner": "same renderer",
+      "trigger": "partial write, EOF, exit, deadline, accepted communication cancellation, malformed or unauthenticated response, or failed validation/correlation",
+      "public_observation": "the frozen cancellation, deadline, or fallback-unavailable outcome",
+      "current_request_retry": "forbidden even when zero complete response bytes were received",
+      "later_request_restart": "one later independent request may create a fresh generation",
+      "descriptor_disposition": "all retained endpoints close exactly once; buffered bytes and correlation state are discarded",
+      "reap_obligation": "SIGKILL if needed followed by bounded exact waitpid"
+    },
+    {
+      "from": "InvalidLost",
+      "to": "TerminatedReaped",
+      "owner": "same renderer",
+      "trigger": "bounded termination and waitpid complete",
+      "public_observation": "none beyond the already selected operation or close outcome",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "allowed only after cleanup",
+      "descriptor_disposition": "no descriptor remains authoritative",
+      "reap_obligation": "satisfied"
+    },
+    {
+      "from": "TerminatedReaped",
+      "to": "NoWorker",
+      "owner": "same renderer",
+      "trigger": "completed loss cleanup is normalized before a later independently admitted operation or close",
+      "public_observation": "none",
+      "current_request_retry": "forbidden",
+      "later_request_restart": "the later operation may proceed from NoWorker to Starting",
+      "descriptor_disposition": "no descriptor, buffered byte, nonce, or request counter from the old generation remains authoritative",
+      "reap_obligation": "already satisfied"
+    },
+    {
+      "from": "ReadyIdle",
+      "to": "ShuttingDown",
+      "owner": "first renderer close caller",
+      "trigger": "Closing has drained every admitted render",
+      "public_observation": "close remains pending",
+      "current_request_retry": "not applicable",
+      "later_request_restart": "forbidden after Closing",
+      "descriptor_disposition": "the same control endpoints carry one bounded shutdown exchange",
+      "reap_obligation": "orderly child exit or forced termination must be reaped"
+    },
+    {
+      "from": "ShuttingDown",
+      "to": "TerminatedReaped",
+      "owner": "first renderer close caller",
+      "trigger": "valid acknowledgement and clean exit, or bounded forced termination after any shutdown fault",
+      "public_observation": "Closed is published with INVOKE_OK for clean shutdown or INVOKE_INTERNAL_FAILURE for private cleanup failure",
+      "current_request_retry": "not applicable",
+      "later_request_restart": "forbidden after Closing",
+      "descriptor_disposition": "all endpoints close exactly once",
+      "reap_obligation": "satisfied before Closed publication"
+    },
+    {
+      "from": "NoWorker",
+      "to": "TerminatedReaped",
+      "owner": "first renderer close caller",
+      "trigger": "close after no fallback launch or after completed loss cleanup",
+      "public_observation": "Closed with INVOKE_OK",
+      "current_request_retry": "not applicable",
+      "later_request_restart": "forbidden after Closing",
+      "descriptor_disposition": "none",
+      "reap_obligation": "already satisfied"
+    }
+  ],
+  "retry_and_generation": {
+    "current_operation_attempt_maximum": 1,
+    "request_counter_scope": "one worker generation and reset before its first request",
+    "nonce_scope": "one worker generation",
+    "stale_generation_state": "descriptors, request bytes, responses, nonce, request counter, and buffered diagnostic data are discarded",
+    "later_request": "a separately admitted operation may create exactly one fresh generation after completed cleanup"
+  }
+}

@@ -35,7 +35,12 @@ is qualified on Linux x86_64 with glibc 2.17 or newer for GIL-enabled
 standard-ABI CPython 3.11 through 3.14, Jinja2 3.1.0
 through 3.1.6, and MarkupSafe 3.0.3. All 28 dependency/interpreter cells run
 through the real worker and ABI; see the [fallback support matrix](doc/FALLBACK_SUPPORT.md).
-T4.5.7 worker-lifecycle qualification is current.
+T4.5.7 and Phase T4.5 are complete. Its 98-case full and 22-case
+positive-only qualification cover private worker ownership, reuse,
+loss/restart, control EOF, abrupt owner death, bounded shutdown/reap,
+deadlines, cancellation, close/drain, and resource accounting. The current
+next work is an exact-commit Vulformer submodule and `add_subdirectory()`
+integration trial; that integration is not implemented here.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -68,6 +73,7 @@ Project documents:
 - [Optional fallback support matrix](doc/FALLBACK_SUPPORT.md)
 - [T4.5.4 implementation manifest](contracts/t4.5.4/implementation-manifest.json)
 - [T4.5.4 qualification evidence](qualification/t4.5.4/evidence-manifest.json)
+- [T4.5.7 private lifecycle qualification](doc/WORKER_LIFECYCLE_QUALIFICATION.md)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)
