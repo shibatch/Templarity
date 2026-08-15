@@ -2,8 +2,8 @@
   "schema": "templarity.private-fallback-release-lock.v1",
   "release": "T4.5.6",
   "scope": "Exact release-selected Linux x86_64 provisioning artifacts; broad behavioral support is separate",
-  "platform": {"family":"linux","architecture":"x86_64","libc":"glibc","kernel_release_equality":false},
-  "interpreter": {"implementation":"cpython","major":3,"patch_equality":false},
+  "platform": {"family":"linux","architecture":"x86_64","libc":"glibc","minimum_libc_version":"2.17","kernel_release_equality":false},
+  "interpreter": {"implementation":"cpython","major":3,"threading_abi":"gil-enabled-standard-abi-only","patch_equality":false},
   "cells": [
     {
       "id": "linux-x86_64-cpython311",

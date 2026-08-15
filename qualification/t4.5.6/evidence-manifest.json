@@ -3,18 +3,18 @@
   "release": "T4.5.6",
   "status": "qualified-linux-x86_64",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
-  "contract_identity": "sha256:4349a6c0dee0eecd0b0497e677d70b0422dc92c95f2999650008b23bc10c1125",
-  "full_case_count": 69,
+  "contract_identity": "sha256:5445731a7c96c50be32b782e2c105d7e4375ce28e6a3de7aead1eee5a02711c2",
+  "full_case_count": 70,
   "reproducibility_case_count": 45,
   "executed_matrix_cells": 28,
   "semantic_observations_per_matrix_cell": 32,
   "artifacts": [
-    {"path":"qualification/t4.5.6/cases.json","bytes":6070,"sha256":"363c91fb38aa24d6731cad7d4dd22f7f9399790588a07cbc470f398526d4577b"},
-    {"path":"qualification/t4.5.6/environment.json","bytes":2775,"sha256":"99363b09ca05174de0e971df6ee91e7fb9f90cc6d19abf46b673b4eac125877f"},
-    {"path":"qualification/t4.5.6/expected-report.json","bytes":2706,"sha256":"f140aeaa34177e1bf96b0509ca968098f374d2cac3a42039eeb87ffd06a5e78e"},
-    {"path":"qualification/t4.5.6/verify.py","bytes":44232,"sha256":"c651b1d01a223081408f259e19f9f66f75098a4a711b9f9ba57bf23900ed8a4d"}
+    {"path":"qualification/t4.5.6/cases.json","bytes":6146,"sha256":"1e4d6f4fff5ee0dc85ed9ad56cb250de328c288135d1aab1455427de3f583bc0"},
+    {"path":"qualification/t4.5.6/environment.json","bytes":2829,"sha256":"1af14003453e3b90885318f18175a9078772b8c7f6bfe8a02e1f1eb0d198d87c"},
+    {"path":"qualification/t4.5.6/expected-report.json","bytes":2706,"sha256":"818c7fad879200fd52e4401da53ea14e3ebe100d09f33a8f1b23b45a79b46af7"},
+    {"path":"qualification/t4.5.6/verify.py","bytes":50366,"sha256":"57775d19a3daa29b587744f859a16532be707e37f3b510e1603fa4b6c6ba4efb"}
   ],
   "retained_roots": [
-    {"name":"t4.5.6-support-matrix-implementation","path":"contracts/t4.5.6/implementation-manifest.json","bytes":3132,"sha256":"8ee511060ee268351e34591a7e2b210f02be93f02859483a91be530f6fb18943","contract_identity":"sha256:f7641db9d4c47e4b4715ebc1d167c89b79733254a7f61b3a5b98f3314ac5dd70"}
+    {"name":"t4.5.6-support-matrix-implementation","path":"contracts/t4.5.6/implementation-manifest.json","bytes":3132,"sha256":"7bcecbb76e176bb672128124befcd02f2951b698709b21795c92ec42bd8d0b1f","contract_identity":"sha256:f1f69c26e24c7abe807c8403eba4b1d103a052e8325407b15af4923d28915de0"}
   ]
 }

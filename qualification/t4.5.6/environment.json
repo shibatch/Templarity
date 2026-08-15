@@ -17,5 +17,5 @@
     {"minor":14,"patch":"3.14.4","provider":"Ubuntu package python3.14 3.14.4-1ubuntu0.1 amd64","executable_bytes":7481192,"executable_sha256":"b8d8288faefdd300201f43fcf00f6f539a27218eeed3a3dff5ab10b9c4c99700","archive_filename":null,"archive_bytes":null,"archive_sha256":null,"archive_url":null}
   ],
   "tools": {"cmake":"4.2.3","compiler":"GNU C/C++ 15.2.0"},
-  "selection_note": "Distribution, libc, kernel, interpreter patches, executable identities, and archive identities are exact reproducibility observations only. Production selects Linux x86_64, CPython implementation and supported minor, then an exact release-lock cell."
+  "selection_note": "Distribution, libc package revision, kernel, interpreter patches, executable identities, and archive identities are exact reproducibility observations only. Production selects Linux x86_64 with glibc 2.17 or newer, GIL-enabled standard-ABI CPython and a supported minor, then an exact release-lock cell."
 }

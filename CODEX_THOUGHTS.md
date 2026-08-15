@@ -3564,3 +3564,49 @@ the evidence identity is
 No public ABI, public symbol, frozen T4.5.2 through T4.5.5 artifact, Section 19,
 Windows fallback, or T4.5.7 lifecycle behavior changed. T4.5.6 is complete and
 T4.5.7 is current.
+
+## 2026-08-15: T4.5.6 support-boundary follow-up
+
+The review in `reply240.txt` withdrew the managed-root marker concern and
+identified three remaining support-boundary defects. I replaced the one-shot
+CMake `find_program` selection with ordered per-candidate execution of the
+production provisioner's interpreter probe. Automatic discovery now skips an
+unqualified 3.14 and selects a qualified 3.13, while an explicitly supplied
+unqualified interpreter remains authoritative and fails without trying another
+minor. The execution-backed CMake qualification proves both paths with a fake
+unqualified 3.14 ahead of a real qualified 3.13.
+
+The selected MarkupSafe wheel tags establish a glibc 2.17 ABI floor. I added
+that artifact-derived minimum to the support policy and release lock and made
+both initial and staged-environment probes reject an older or malformed libc
+version. Qualification derives the floor from every locked MarkupSafe platform
+tag, rejects a policy-only or lock-only change to 2.16, rejects a 2.16 probe,
+and accepts the 2.17 boundary. Exact later glibc package revisions remain
+reproducibility evidence rather than equality selectors.
+
+Interpreter probing now records `Py_GIL_DISABLED`/SOABI evidence and accepts
+only GIL-enabled standard-ABI CPython final releases. The free-threaded
+negative, together with CPython 3.10, PyPy, and prerelease negatives, records
+the provisioner fault phases and proves rejection before dependency handling,
+staging, or environment creation. Documentation now states the project-owner
+trust decision: official wheels become trusted after exact release-lock source,
+tags, size, and digest authentication, and third-party writes to the
+installer-owned application-private root are outside the threat model.
+
+The final follow-up qualification passed 70/70 full cases and the unchanged
+45/45 reproducibility cases. Their execution identities are
+`sha256:40eb2a655889c438912ad65c542665e3bdd9472618394df1950b25a9496effd0`
+and
+`sha256:4576017953479d66cd56b90023c69ad0b4cb1834476c923deb9b50cfd0430057`;
+the observation identities are
+`sha256:1d0aa1f7a848261f1216b8e08800e4827fbb6c86e40241c3a0af26639cc6e64f`
+and
+`sha256:22a56a1449ad51ca3b25edeee3acd036155a7f2ee48277a85e393a48e6b19eb1`.
+A fresh Debug shared build and all six parallel CTests passed. The final
+implementation identity is
+`sha256:f1f69c26e24c7abe807c8403eba4b1d103a052e8325407b15af4923d28915de0`;
+the evidence identity is
+`sha256:5445731a7c96c50be32b782e2c105d7e4375ce28e6a3de7aead1eee5a02711c2`.
+The final adversarial diff review found no remaining material concern. Public
+ABI/source, the 25-symbol set, frozen predecessor artifacts, Project Plan
+Section 19, Windows fallback, and T4.5.7 lifecycle behavior remain unchanged.

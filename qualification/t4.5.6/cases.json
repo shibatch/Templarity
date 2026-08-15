@@ -49,6 +49,7 @@
     {"id":"negative-unexecuted-platform","group":"negatives","reproducible":false},
     {"id":"negative-unexecuted-cpython-minor","group":"negatives","reproducible":false},
     {"id":"negative-unsupported-interpreters","group":"negatives","reproducible":false},
+    {"id":"negative-glibc-floor","group":"negatives","reproducible":false},
     {"id":"negative-cpython-patch-equality","group":"negatives","reproducible":false},
     {"id":"negative-kernel-patch-equality","group":"negatives","reproducible":false},
     {"id":"negative-jinja-range-widening","group":"negatives","reproducible":false},

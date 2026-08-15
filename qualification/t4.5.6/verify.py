@@ -406,13 +406,28 @@ def verify_policy_evidence(policy: dict[str, Any]) -> None:
     environment = strict_json(ROOT / "qualification/t4.5.6/environment.json")
     inventory = strict_json(ROOT / "qualification/t4.5.6/cases.json")["cases"]
     platforms = policy["qualified_platforms"]
+    lock = strict_json(ROOT / "contracts/t4.5.6/release-lock.json")
+    wheel_floors = []
+    for cell in lock["cells"]:
+        markup = next(item for item in cell["dependencies"] if item["name"] == "MarkupSafe")
+        for tag in markup["platform_tag"].split("."):
+            fields = tag.split("_")
+            if len(fields) >= 4 and fields[:2] == ["manylinux", "2"] and \
+                    fields[2].isdigit():
+                wheel_floors.append((2, int(fields[2])))
+    require(wheel_floors, "release wheels do not expose a glibc ABI floor")
+    wheel_floor = min(wheel_floors)
     require(len(platforms) == 1 and platforms[0]["cell"] == "linux-x86_64" and
             platforms[0]["platform_family"].lower() == environment["platform"]["family"].lower() and
             platforms[0]["architecture"] == environment["platform"]["architecture"] and
-            platforms[0]["libc_family"] == "glibc", "platform policy lacks executed evidence")
+            platforms[0]["libc_family"] == "glibc" and
+            platforms[0]["libc_minimum_version"] ==
+                f"{wheel_floor[0]}.{wheel_floor[1]}",
+            "platform policy lacks artifact-derived evidence")
     observed_minors = sorted(item["minor"] for item in environment["interpreters"])
     cpython = platforms[0]["cpython"]
     require(sorted(cpython["supported_minors"]) == observed_minors and
+            cpython["threading_abi"] == "gil-enabled-standard-abi-only" and
             cpython["patch_equality"] is False and policy["kernel_release_equality"] is False,
             "interpreter policy lacks executed evidence")
     jinja_releases = [item["version"] for item in compatibility["Jinja2"]]
@@ -556,31 +571,40 @@ def make_report(mode: str, build: Path, artifacts: Path,
 
         def unsupported_interpreters() -> None:
             variants = (
-                ("cpython310", "cpython", 3, 10, 9, "final"),
-                ("pypy314", "pypy", 3, 14, 4, "final"),
-                ("cpython314rc", "cpython", 3, 14, 0, "candidate"),
+                ("cpython310", "cpython", 3, 10, 9, "final", False,
+                 "cpython-310-x86_64-linux-gnu"),
+                ("pypy314", "pypy", 3, 14, 4, "final", False,
+                 "pypy314-x86_64-linux-gnu"),
+                ("cpython314rc", "cpython", 3, 14, 0, "candidate", False,
+                 "cpython-314-x86_64-linux-gnu"),
+                ("cpython314t", "cpython", 3, 14, 4, "final", True,
+                 "cpython-314t-x86_64-linux-gnu"),
             )
-            for name, implementation, major, minor, patch, releaselevel in variants:
+            for name, implementation, major, minor, patch, releaselevel, gil_disabled, soabi in variants:
                 fake = scratch / name
                 fake.write_text(
                     "#!/bin/sh\n"
                     "printf '%s\\n' '" + json.dumps({
                         "implementation":implementation, "major":major, "minor":minor,
                         "patch":patch, "releaselevel":releaselevel, "platform":"linux",
-                        "architecture":"x86_64", "libc":"glibc",
+                        "architecture":"x86_64", "libc":"glibc", "libc_version":"2.43",
+                        "gil_disabled":gil_disabled, "soabi":soabi,
                     }, sort_keys=True, separators=(",", ":")) + "'\n",
                     encoding="utf-8", newline="\n")
                 fake.chmod(0o700)
                 destination = scratch / f"unsupported-{name}"
+                phases: list[str] = []
                 report, status = provision.perform(
                     operation="install", policy="REQUIRED", context="maintenance",
                     destination_raw=str(destination), interpreter=fake,
                     policy_path=ROOT / "contracts/t4.5.6/support-policy.json",
                     lock_path=ROOT / "contracts/t4.5.6/release-lock.json",
                     worker_source=ROOT / "worker_v0_2/templarity_worker",
-                    validator=validator, wheelhouse=artifacts, allow_acquisition=False)
+                    validator=validator, wheelhouse=artifacts, allow_acquisition=False,
+                    fault=phases.append)
                 require(status == 1 and report["reason"] == "unqualified_interpreter" and
-                        not destination.exists(), f"unsupported interpreter accepted: {name}")
+                        phases == ["destination_validation"] and not destination.exists(),
+                        f"unsupported interpreter reached staging: {name}")
                 auto_destination = scratch / f"unsupported-auto-{name}"
                 report, status = provision.perform(
                     operation="install", policy="AUTO", context="parent_install",
@@ -594,6 +618,35 @@ def make_report(mode: str, build: Path, artifacts: Path,
                         not auto_destination.exists(),
                         f"AUTO did not preserve native-only use: {name}")
         registry.add("negative-unsupported-interpreters", unsupported_interpreters)
+
+        def glibc_floor() -> None:
+            def fake(version: str) -> Path:
+                path = scratch / f"glibc-{version.replace('.', '-')}"
+                path.write_text(
+                    "#!/bin/sh\n"
+                    "printf '%s\\n' '" + json.dumps({
+                        "implementation":"cpython", "major":3, "minor":14,
+                        "patch":4, "releaselevel":"final", "platform":"linux",
+                        "architecture":"x86_64", "libc":"glibc", "libc_version":version,
+                        "gil_disabled":False, "soabi":"cpython-314-x86_64-linux-gnu",
+                    }, sort_keys=True, separators=(",", ":")) + "'\n",
+                    encoding="utf-8", newline="\n")
+                path.chmod(0o700)
+                return path
+            try:
+                provision.probe_interpreter(fake("2.16"))
+            except provision.ProvisionError:
+                pass
+            else:
+                raise Failure("glibc 2.16 was accepted")
+            require(provision.probe_interpreter(fake("2.17"))["libc_version"] == "2.17",
+                    "glibc 2.17 was rejected")
+            mutated_policy = copy.deepcopy(policy)
+            mutated_policy["qualified_platforms"][0]["libc_minimum_version"] = "2.16"
+            expect_policy_rejection(provision, mutated_policy, scratch)
+            lock_rejected(lambda value: value["platform"].__setitem__(
+                "minimum_libc_version", "2.16"))
+        registry.add("negative-glibc-floor", glibc_floor)
 
         registry.add("negative-cpython-patch-equality", lambda: mutated(
             lambda value: value["qualified_platforms"][0]["cpython"].__setitem__("patch_equality", True)))
@@ -701,10 +754,62 @@ def make_report(mode: str, build: Path, artifacts: Path,
             require(status == 0 and report["outcome"] == "native_only" and
                     not (parent / "root").exists(), "unsupported Python affected OFF")
         registry.add("negative-native-only-unsupported-python", off_native_only)
-        registry.add("negative-discovery-preference", lambda: require(
-            "NAMES python3.14 python3.13 python3.12 python3.11" in
-            (ROOT / "cmake/TemplarityProvision.cmake").read_text(),
-            "discovery preference drift"))
+        def discovery_preference() -> None:
+            bin_dir = scratch / "discovery-bin"
+            bin_dir.mkdir()
+            bad = bin_dir / "python3.14"
+            bad.write_text(
+                "#!/bin/sh\n"
+                "if [ \"$1\" = \"-I\" ] && [ \"$2\" = \"-c\" ]; then exit 1; fi\n"
+                f'exec "{interpreters[14]}" "$@"\n',
+                encoding="utf-8", newline="\n")
+            bad.chmod(0o700)
+            (bin_dir / "python3.13").symlink_to(interpreters[13])
+            wheelhouse = scratch / "discovery-wheelhouse"
+            wheelhouse.mkdir()
+            for item in next(cell for cell in lock["cells"] if cell["minor"] == 13)["dependencies"]:
+                os.link(artifacts / item["filename"], wheelhouse / item["filename"])
+            environment_path = dict(os.environ)
+            environment_path["PATH"] = str(bin_dir) + os.pathsep + environment_path["PATH"]
+
+            def script(path: Path, destination: Path, explicit: bool) -> None:
+                interpreter_line = f"  INTERPRETER [=[{bad}]=]\n" if explicit else ""
+                policy_line = ('  OPERATION install POLICY REQUIRED CONTEXT maintenance\n'
+                               if explicit else
+                               '  OPERATION install POLICY AUTO CONTEXT parent_install\n')
+                path.write_text(
+                    f'include([=[{ROOT / "cmake/TemplarityProvision.cmake"}]=])\n'
+                    'templarity_private_fallback_provision(\n'
+                    + policy_line +
+                    f'  DESTINATION [=[{destination}]=]\n' + interpreter_line +
+                    f'  WHEELHOUSE [=[{wheelhouse}]=] PROVISIONER [=[{ROOT / "provisioning/provision.py"}]=]\n'
+                    f'  SUPPORT_POLICY [=[{ROOT / "contracts/t4.5.6/support-policy.json"}]=]\n'
+                    f'  LOCK [=[{ROOT / "contracts/t4.5.6/release-lock.json"}]=]\n'
+                    f'  WORKER_SOURCE [=[{ROOT / "worker_v0_2/templarity_worker"}]=]\n'
+                    f'  VALIDATOR [=[{validator}]=] OUT_RESULT result OUT_MANAGED_ROOT managed)\n'
+                    + ('if(result EQUAL 0 OR EXISTS [=[{0}]=])\n'
+                       '  message(FATAL_ERROR "explicit interpreter fell back")\n'
+                       'endif()\n'.format(destination) if explicit else
+                       'if(NOT result EQUAL 0 OR NOT EXISTS [=[{0}]=])\n'
+                       '  message(FATAL_ERROR "qualified lower minor was not selected")\n'
+                       'endif()\n'.format(destination)),
+                    encoding="utf-8", newline="\n")
+
+            discovered = scratch / "discovered-root"
+            discovered_script = scratch / "discover.cmake"
+            script(discovered_script, discovered, False)
+            run(["cmake", "-P", discovered_script], env=environment_path, timeout=240)
+            marker = strict_json(discovered / ".templarity-managed-fallback.json")
+            require(marker["interpreter"] == "cpython-3.13",
+                    "discovery did not skip unqualified CPython 3.14")
+            shutil.rmtree(discovered)
+
+            explicit = scratch / "explicit-unqualified-root"
+            explicit_script = scratch / "explicit.cmake"
+            script(explicit_script, explicit, True)
+            run(["cmake", "-P", explicit_script], env=environment_path, timeout=60)
+            require(not explicit.exists(), "explicit unqualified interpreter mutated destination")
+        registry.add("negative-discovery-preference", discovery_preference)
 
         def marker_negative() -> None:
             root = scratch / "marker-root"

@@ -40,8 +40,9 @@ environment provisioning with private install/rebuild/status/remove
 operations, `AUTO`/`REQUIRED`/`OFF` install policy, closed exact dependency
 selection, real-worker prepublication validation, and failure-atomic Linux
 publication. Its final full and positive-only inventories contain 92 and 48
-cases. T4.5.6 is complete: Linux x86_64 fallback is qualified for CPython
-3.11 through 3.14, Jinja2 3.1.0 through 3.1.6, and MarkupSafe 3.0.3 across the
+cases. T4.5.6 is complete: Linux x86_64 with glibc 2.17 or newer is qualified
+for GIL-enabled standard-ABI CPython 3.11 through 3.14, Jinja2 3.1.0 through
+3.1.6, and MarkupSafe 3.0.3 across the
 complete 28-cell product. Exact qualification environment identities remain
 reproducibility evidence, not Linux-kernel or CPython-patch equality
 requirements. T4.5.7 worker-lifecycle qualification is the current next task
@@ -166,6 +167,14 @@ Treat templates, messages, tools, metadata, registry artifacts, and worker
 responses as untrusted input. Preserve bounded inputs and outputs, checked
 arithmetic, deterministic behavior, structured errors, and fail-closed
 identity/capability checks in all future implementation work.
+
+An official dependency package becomes trusted installation input after its
+exact authorized source, filename/tags, byte count, and SHA-256 match the
+authenticated release lock. The application-private managed fallback root is
+installer-owned configuration; third-party write access to that installation
+directory is outside the threat model. Marker, status, and environment checks
+establish ownership, compatibility, and reproducibility, not a security
+boundary against an installer or another writer with installation authority.
 
 ## Trust boundaries and control cost
 

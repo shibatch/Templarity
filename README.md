@@ -31,7 +31,8 @@ application-private environment provisioning with private
 dependency inputs, failure-atomic rebuild, read-only status, and marker-gated
 removal. Its final execution-backed qualification covers 92 full and 48
 positive-only reproducibility cases. T4.5.6 is complete: the optional fallback
-is qualified on Linux x86_64 for CPython 3.11 through 3.14, Jinja2 3.1.0
+is qualified on Linux x86_64 with glibc 2.17 or newer for GIL-enabled
+standard-ABI CPython 3.11 through 3.14, Jinja2 3.1.0
 through 3.1.6, and MarkupSafe 3.0.3. All 28 dependency/interpreter cells run
 through the real worker and ABI; see the [fallback support matrix](doc/FALLBACK_SUPPORT.md).
 T4.5.7 worker-lifecycle qualification is current.

@@ -227,11 +227,13 @@ qualification. An absent, end-of-life, too-old, or otherwise unqualified
 interpreter is treated as no compatible interpreter for `AUTO`. It does not
 make native Templarity unavailable.
 
-T4.5.6 qualifies Linux x86_64 fallback for CPython 3.11 through 3.14, Jinja2
+T4.5.6 qualifies Linux x86_64 with glibc 2.17 or newer for GIL-enabled
+standard-ABI CPython 3.11 through 3.14, Jinja2
 3.1.0 through 3.1.6, and MarkupSafe 3.0.3 across the complete 28-cell product.
 Compatible CPython patches within each minor are accepted. Exact patches,
-executables, OS/libc data, and kernel releases remain evidence rather than
-selectors. New provisioning separately selects exact Jinja2 3.1.6 and
+executables, OS data, later libc package revisions, and kernel releases remain
+evidence rather than equality selectors; the artifact-derived glibc 2.17 ABI
+floor is a support predicate. New provisioning separately selects exact Jinja2 3.1.6 and
 minor-specific MarkupSafe 3.0.3 wheels. Offline installation requires the
 exact closed two-wheel directory. Fetching the same two locked HTTPS artifacts
 requires a separate explicit installation-time authorization that is never

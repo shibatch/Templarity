@@ -5,9 +5,9 @@
       "schema":"templarity.t4.5.6-qualification-report.v1",
       "result":"pass",
       "mode":"full",
-      "case_count":69,
-      "category_counts":{"authority":13,"matrix":28,"negatives":24,"provisioning":4},
-      "executed_case_identity":"sha256:b36cfc29d41ea7cc91c468bd5128ef67ccb7f78c32db77054f7c0ec67adfa9e0",
+      "case_count":70,
+      "category_counts":{"authority":13,"matrix":28,"negatives":25,"provisioning":4},
+      "executed_case_identity":"sha256:40eb2a655889c438912ad65c542665e3bdd9472618394df1950b25a9496effd0",
       "qualified_platform_cells":["linux-x86_64"],
       "supported_cpython_minors":[11,12,13,14],
       "qualified_dependency_pairs":7,
@@ -21,7 +21,7 @@
       "retained_t4_5_3_identity":"sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
       "retained_t4_5_2_identity":"sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
       "retained_t4_5_1_identity":"sha256:6c02e3ba74cebff18b8883dac7cb0d20b9fe5a70daf9e398d191f1b65e80f5a2",
-      "observation_identity":"sha256:376988460243b6f4300ab1514830efce858a450dd382c3693dd07cafb7c418d0"
+      "observation_identity":"sha256:1d0aa1f7a848261f1216b8e08800e4827fbb6c86e40241c3a0af26639cc6e64f"
     },
     "reproducibility": {
       "schema":"templarity.t4.5.6-qualification-report.v1",

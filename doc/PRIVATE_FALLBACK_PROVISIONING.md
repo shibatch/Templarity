@@ -41,10 +41,12 @@ participate in normalized report identity.
 
 ## Interpreter and dependency inputs
 
-T4.5.6 installation tooling accepts CPython 3.11, 3.12, 3.13, and 3.14 by
-implementation and major/minor on qualified Linux x86_64. Automatic discovery
-uses the deterministic preference order 3.14, 3.13, 3.12, then 3.11; an
-explicitly configured supported interpreter is preserved. Tooling neither
+T4.5.6 installation tooling accepts GIL-enabled standard-ABI CPython 3.11,
+3.12, 3.13, and 3.14 by implementation and major/minor on qualified Linux
+x86_64 with glibc 2.17 or newer. Automatic discovery probes the deterministic
+preference order 3.14, 3.13, 3.12, then 3.11 and skips unqualified candidates;
+an explicitly configured interpreter is never replaced and fails closed when
+unqualified. Tooling neither
 compares CPython patches nor uses a Linux kernel release as a selector, and it
 never installs or changes machine-wide Python. The broad behavioral policy is
 described in [`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
@@ -56,6 +58,14 @@ inputs, not the broad Jinja2 compatibility range. The managed
 environment contains only those packages, the authenticated project worker,
 and unavoidable distribution metadata. It contains no pip, setuptools,
 Transformers, tokenizers, model code, or development dependency.
+
+An official wheel becomes trusted installation input after its exact
+authorized URL, distribution, filename and tags, byte count, and SHA-256 match
+the authenticated release lock. The published managed root is installer-owned
+application configuration; third-party write access to it is outside the
+threat model. The ownership marker and status checks establish correctness and
+reproducibility and do not claim an independent security boundary against
+another writer with installation authority.
 
 An offline wheelhouse must contain exactly the two locked wheels. The
 provisioner performs no index lookup or transitive resolution. If no

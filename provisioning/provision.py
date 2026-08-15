@@ -242,16 +242,37 @@ def run_checked(command: list[str], *, reason: str, timeout: float = 30.0,
     return result
 
 
+def version_pair(value: Any) -> tuple[int, int] | None:
+    if not isinstance(value, str):
+        return None
+    fields = value.split(".")
+    if len(fields) < 2 or any(not field.isdigit() for field in fields):
+        return None
+    return int(fields[0]), int(fields[1])
+
+
+def free_threaded_soabi(value: Any) -> bool:
+    if not isinstance(value, str) or not value.startswith("cpython-"):
+        return False
+    fields = value.split("-", 2)
+    return len(fields) >= 2 and fields[1].endswith("t")
+
+
 def probe_interpreter(interpreter: Path) -> dict[str, Any]:
     if not interpreter.is_absolute() or not interpreter.is_file():
         raise ProvisionError("no_compatible_interpreter", "interpreter is not an absolute file")
     source = (
-        "import json,sys;"
+        "import json,sys,sysconfig;"
+        "soabi=sysconfig.get_config_var('SOABI') or '';"
+        "abi=soabi.split('-',2)[1] if soabi.startswith('cpython-') and '-' in soabi else '';"
         "print(json.dumps({'implementation':sys.implementation.name,"
         "'major':sys.version_info.major,'minor':sys.version_info.minor,"
         "'patch':sys.version_info.micro,'releaselevel':sys.version_info.releaselevel,"
         "'platform':sys.platform,"
-        "'architecture':platform.machine(),'libc':platform.libc_ver()[0]},"
+        "'architecture':platform.machine(),'libc':platform.libc_ver()[0],"
+        "'libc_version':platform.libc_ver()[1],"
+        "'gil_disabled':bool(sysconfig.get_config_var('Py_GIL_DISABLED')) or abi.endswith('t'),"
+        "'soabi':soabi},"
         "sort_keys=True,separators=(',',':')))"
     )
     result = run_checked([os.fspath(interpreter), "-I", "-c", "import platform;" + source],
@@ -261,14 +282,19 @@ def probe_interpreter(interpreter: Path) -> dict[str, Any]:
     except (UnicodeError, json.JSONDecodeError, ProvisionError) as error:
         raise ProvisionError("unqualified_interpreter", "interpreter probe was not canonical JSON") from error
     if set(value) != {"implementation", "major", "minor", "patch", "releaselevel",
-                      "platform", "architecture", "libc"}:
+                      "platform", "architecture", "libc", "libc_version",
+                      "gil_disabled", "soabi"}:
         raise ProvisionError("unqualified_interpreter", "interpreter probe shape is invalid")
     if (value["implementation"] != QUALIFIED_IMPLEMENTATION or
             value["major"] != QUALIFIED_MAJOR or value["minor"] not in SUPPORTED_MINORS or
             value["releaselevel"] != "final" or
             value["platform"] != "linux" or value["architecture"] not in ("x86_64", "AMD64") or
-            value["libc"] != "glibc"):
-        raise ProvisionError("unqualified_interpreter", "interpreter implementation, minor, or platform is unqualified")
+            value["libc"] != "glibc" or
+            version_pair(value["libc_version"]) is None or
+            version_pair(value["libc_version"]) < (2, 17) or
+            type(value["gil_disabled"]) is not bool or value["gil_disabled"] or
+            not isinstance(value["soabi"], str)):
+        raise ProvisionError("unqualified_interpreter", "interpreter implementation, ABI, minor, or platform is unqualified")
     return value
 
 
@@ -289,9 +315,9 @@ def verify_support_policy(policy_path: Path) -> dict[str, Any]:
         cpython = cell["cpython"]
         dependencies = policy["dependency_support"]
         exact_members(cell, {"cell", "platform_family", "architecture", "libc_family",
-                             "required_facilities", "cpython"},
+                             "libc_minimum_version", "required_facilities", "cpython"},
                       "platform policy is not closed")
-        exact_members(cpython, {"implementation", "supported_minors",
+        exact_members(cpython, {"implementation", "threading_abi", "supported_minors",
                                 "discovery_preference", "patch_policy",
                                 "patch_equality", "prereleases"},
                       "interpreter policy is not closed")
@@ -315,7 +341,9 @@ def verify_support_policy(policy_path: Path) -> dict[str, Any]:
                 len(policy["qualified_platforms"]) != 1 or
                 cell["cell"] != "linux-x86_64" or cell["platform_family"] != "linux" or
                 cell["architecture"] != "x86_64" or cell["libc_family"] != "glibc" or
+                cell["libc_minimum_version"] != "2.17" or
                 cpython["implementation"] != "cpython" or
+                cpython["threading_abi"] != "gil-enabled-standard-abi-only" or
                 cpython["supported_minors"] != list(SUPPORTED_MINORS) or
                 cpython["discovery_preference"] !=
                     [f"python3.{minor}" for minor in SUPPORTED_MINORS] or
@@ -345,13 +373,18 @@ def verify_lock(lock_path: Path, worker_source: Path,
     if lock.get("schema") != LOCK_SCHEMA:
         raise ProvisionError("internal_failure", "dependency lock schema mismatch")
     exact_members(lock["platform"], {"family", "architecture", "libc",
-                                     "kernel_release_equality"},
+                                     "minimum_libc_version", "kernel_release_equality"},
                   "release platform cell is not closed")
     if lock["platform"] != {"family":"linux", "architecture":"x86_64",
-                            "libc":"glibc", "kernel_release_equality":False}:
+                            "libc":"glibc", "minimum_libc_version":"2.17",
+                            "kernel_release_equality":False}:
         raise ProvisionError("internal_failure", "release platform drift")
+    if policy["qualified_platforms"][0]["libc_minimum_version"] != \
+            lock["platform"]["minimum_libc_version"]:
+        raise ProvisionError("internal_failure", "support and release libc floors disagree")
     interpreter = lock.get("interpreter", {})
     if interpreter != {"implementation": "cpython", "major": 3,
+                       "threading_abi": "gil-enabled-standard-abi-only",
                        "patch_equality": False}:
         raise ProvisionError("internal_failure", "interpreter policy drift")
     worker = lock.get("worker_artifact", {})
@@ -573,8 +606,10 @@ import importlib.metadata as metadata
 import importlib.util
 import json
 from pathlib import Path
+import platform
 import site
 import sys
+import sysconfig
 import jinja2
 import markupsafe
 import templarity_worker
@@ -586,10 +621,15 @@ value={
  "implementation":sys.implementation.name,
  "major":sys.version_info.major,
  "minor":sys.version_info.minor,
+ "releaselevel":sys.version_info.releaselevel,
  "isolated":bool(sys.flags.isolated),
  "user_site":bool(site.ENABLE_USER_SITE),
  "prefix":str(Path(sys.prefix).resolve()),
  "external_site_paths":external,
+ "libc":platform.libc_ver()[0],
+ "libc_version":platform.libc_ver()[1],
+ "gil_disabled":bool(sysconfig.get_config_var("Py_GIL_DISABLED")),
+ "soabi":sysconfig.get_config_var("SOABI") or "",
  "versions":{
   "Jinja2":metadata.version("Jinja2"),
   "MarkupSafe":metadata.version("MarkupSafe"),
@@ -621,7 +661,14 @@ print(json.dumps(value,sort_keys=True,separators=(",",":")))
     expected_versions["templarity-worker-v0-2"] = "0.2.0"
     if (value.get("implementation") != "cpython" or
             (value.get("major"), value.get("minor")) != (QUALIFIED_MAJOR, expected_minor) or
+            value.get("releaselevel") != "final" or
             not value.get("isolated") or value.get("user_site") or
+            value.get("libc") != "glibc" or
+            version_pair(value.get("libc_version")) is None or
+            version_pair(value.get("libc_version")) < (2, 17) or
+            type(value.get("gil_disabled")) is not bool or value.get("gil_disabled") or
+            not isinstance(value.get("soabi"), str) or
+            free_threaded_soabi(value.get("soabi")) or
             Path(value.get("prefix", "")) != root.resolve() or
             value.get("external_site_paths") or value.get("versions") != expected_versions or
             set(origins) != set(expected_versions) or

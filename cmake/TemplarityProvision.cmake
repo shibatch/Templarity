@@ -57,10 +57,34 @@ function(templarity_private_fallback_provision)
   else()
     set(_python "${TPF_INTERPRETER}")
     if(NOT _python)
-      unset(_templarity_python)
-      unset(_templarity_python CACHE)
-      find_program(_templarity_python NAMES python3.14 python3.13 python3.12 python3.11)
-      set(_python "${_templarity_python}")
+      set(_templarity_discovery_probe [=[
+import pathlib
+import runpy
+import sys
+
+try:
+    provisioner = runpy.run_path(sys.argv[1])
+    provisioner["probe_interpreter"](pathlib.Path(sys.executable))
+except Exception:
+    raise SystemExit(1)
+]=])
+      foreach(_templarity_python_name IN ITEMS python3.14 python3.13 python3.12 python3.11)
+        unset(_templarity_python_candidate)
+        unset(_templarity_python_candidate CACHE)
+        find_program(_templarity_python_candidate NAMES "${_templarity_python_name}")
+        if(_templarity_python_candidate)
+          execute_process(
+            COMMAND "${_templarity_python_candidate}" -I -c "${_templarity_discovery_probe}"
+                    "${TPF_PROVISIONER}"
+            RESULT_VARIABLE _templarity_probe_result
+            OUTPUT_QUIET ERROR_QUIET TIMEOUT 10)
+          if(_templarity_probe_result MATCHES "^-?[0-9]+$" AND
+             _templarity_probe_result EQUAL 0)
+            set(_python "${_templarity_python_candidate}")
+            break()
+          endif()
+        endif()
+      endforeach()
     endif()
     if(_python AND NOT EXISTS "${_python}")
       set(_python "")

@@ -8,6 +8,7 @@
       "platform_family": "linux",
       "architecture": "x86_64",
       "libc_family": "glibc",
+      "libc_minimum_version": "2.17",
       "required_facilities": [
         "absolute executable invocation",
         "anonymous stdin stdout and stderr pipes",
@@ -19,6 +20,7 @@
       ],
       "cpython": {
         "implementation": "cpython",
+        "threading_abi": "gil-enabled-standard-abi-only",
         "supported_minors": [14, 13, 12, 11],
         "discovery_preference": ["python3.14", "python3.13", "python3.12", "python3.11"],
         "patch_policy": "accept compatible stable patches within each supported minor; exact patches are qualification observations, not selectors",
@@ -52,13 +54,14 @@
     "authority": "qualification/t4.5.6/environment.json",
     "behavioral_evidence": "qualification/t4.5.6/expected-report.json",
     "evidence_manifest": "qualification/t4.5.6/evidence-manifest.json",
-    "selector_status": "none of the exact OS, libc, kernel, interpreter patch, executable, or observation identities is a production selector"
+    "selector_status": "the glibc 2.17 ABI floor is a selector; exact OS, later libc version, kernel, interpreter patch, executable, and observation identities are not equality selectors"
   },
   "known_exclusions": [
     "Windows fallback",
     "macOS fallback",
     "Linux architectures other than x86_64",
     "musl Linux",
+    "glibc older than 2.17",
     "PyPy and non-CPython implementations",
     "CPython 3.10 and older",
     "CPython 3.15 and future minors",

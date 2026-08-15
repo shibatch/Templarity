@@ -36,7 +36,8 @@ follow-up retains the frozen T4.5.2/T4.5.3 artifacts byte-for-byte, supersedes
 only their conflicting Jinja-validation/backend-resolution precedence, and
 passes 132 full cases. T4.5.5 implements application-private environment
 provisioning with final 92-case full and 48-case positive-only qualification.
-T4.5.6 qualifies Linux x86_64 fallback across CPython 3.11 through 3.14,
+T4.5.6 qualifies Linux x86_64 with glibc 2.17 or newer across GIL-enabled
+standard-ABI CPython 3.11 through 3.14,
 Jinja2 3.1.0 through 3.1.6, and MarkupSafe 3.0.3; T4.5.7 is next. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
@@ -1553,6 +1554,15 @@ before publishing authenticated typed facts to the rest of the pipeline.
 External rejection, T0.3 lifecycle handling, and worker process isolation are
 real boundaries and remain mandatory.
 
+An official dependency artifact becomes trusted installation input after its
+exact authorized source, distribution, filename/tags, byte count, and SHA-256
+match authenticated release authority. An application-private managed
+fallback root is trusted installer-owned configuration, and third-party writes
+to that installation directory are outside the threat model. Ownership-marker
+and status checks establish correctness and reproducibility; they are not an
+independent security boundary against the installer or another writer with
+installation authority.
+
 Values produced within one authenticated single-process development-tool
 pipeline are not separate adversarial inputs at every internal call. Validate
 them once, retain their provenance, and carry them forward without repeated
@@ -1873,7 +1883,8 @@ production behavior.
    downloads, upgrades, or repairs dependencies. See
    [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
 6. **Complete (T4.5.6):** the authenticated support policy qualifies Linux
-   x86_64 fallback for CPython 3.11 through 3.14, Jinja2 3.1.0 through 3.1.6,
+   x86_64 with glibc 2.17 or newer for GIL-enabled standard-ABI CPython 3.11
+   through 3.14, Jinja2 3.1.0 through 3.1.6,
    and MarkupSafe 3.0.3. All 28 cells execute the real worker and public ABI.
    Exact release provisioning separately selects Jinja2 3.1.6 and one
    CPython-minor-specific MarkupSafe 3.0.3 wheel. Compatible CPython patches
