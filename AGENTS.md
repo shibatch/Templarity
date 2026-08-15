@@ -49,7 +49,7 @@ requirements. T4.5.7 and Phase T4.5 are complete; the private Linux worker
 lifecycle passes 98 full and 22 positive-only cases. T4.5.8 is complete: it
 separates standalone install/export/package rules from explicitly registered
 application-private fallback support, and its generic embedding-parent
-qualification passes 46 full and 33 positive-only cases. The current next
+qualification passes 48 full and 33 positive-only cases. The current next
 task is the host-specific exact-commit Vulformer Git-submodule / CMake
 `add_subdirectory()` integration trial recorded in
 `doc/ABI_V0_2_DIRECTION.md`.

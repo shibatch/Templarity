@@ -252,6 +252,8 @@ def contract_valid(value: dict[str, Any]) -> bool:
                 ["CMAKE_INSTALL_DATADIR", "CMAKE_INSTALL_LIBDIR",
                  "CMAKE_INSTALL_LIBEXECDIR"] and
             "non-empty, relative" in value["relocation"]["install_directory_rule"] and
+            "captures the exact explicit fallback destination" in
+                value["relocation"]["configured_destination_authority"] and
             "captured configuration-time top-level state" in
                 value["relocation"]["explicit_absolute_destination"] and
             {"libtemplarity.a", "TemplarityTargets.cmake", "TemplarityConfig.cmake",
@@ -403,6 +405,19 @@ def collect(mode: str, interpreter: Path, wheelhouse: Path,
                     (result.stdout + result.stderr))
         observations["absolute_install_dirs_rejected"] = all(absolute_dir_results)
 
+        traversal_result = parent_configure(
+            scratch / "parent-traversal-build",
+            scratch / "parent-traversal-prefix", "OFF",
+            "/definitely/unavailable/python", "",
+            extra_arguments=["-DCMAKE_INSTALL_DATADIR=share/../../outside"],
+            expected=None)
+        observations["parent_traversal_rejected"] = (
+            traversal_result.returncode != 0 and
+            "CMAKE_INSTALL_DATADIR" in
+                (traversal_result.stdout + traversal_result.stderr) and
+            "must be a non-empty install-prefix-relative" in
+                (traversal_result.stdout + traversal_result.stderr))
+
         shadow_source = scratch / "caller-top-level-shadow-source"
         shadow_source.mkdir()
         (shadow_source / "CMakeLists.txt").write_text(
@@ -425,11 +440,37 @@ def collect(mode: str, interpreter: Path, wheelhouse: Path,
         observations["caller_top_level_shadow_rejected"] = (
             shadow_result.returncode != 0 and "explicit absolute destination is standalone-only" in
                 (shadow_result.stdout + shadow_result.stderr))
+
+        destination_shadow_source = scratch / "caller-destination-shadow-source"
+        destination_shadow_source.mkdir()
+        (destination_shadow_source / "CMakeLists.txt").write_text(
+            "cmake_minimum_required(VERSION 3.16)\n"
+            "project(CallerDestinationShadow LANGUAGES CXX)\n"
+            "set(TEMPLARITY_BUILD_SHARED OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_BUILD_TESTS OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_ENABLE_INSTALL OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_ENABLE_PACKAGING OFF CACHE BOOL \"\" FORCE)\n"
+            "set(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL ON CACHE BOOL \"\" FORCE)\n"
+            f"set(TEMPLARITY_FALLBACK_DESTINATION [=[{scratch / 'shadowed-root'}]=] "
+            "CACHE PATH \"\" FORCE)\n"
+            f"add_subdirectory([=[{ROOT}]=] templarity EXCLUDE_FROM_ALL)\n"
+            "set(TEMPLARITY_FALLBACK_DESTINATION \"\")\n"
+            "templarity_register_embedded_fallback_install()\n",
+            encoding="utf-8", newline="\n")
+        destination_shadow_result = configure(
+            destination_shadow_source, scratch / "caller-destination-shadow-build", [],
+            expected=None)
+        observations["caller_destination_shadow_rejected"] = (
+            destination_shadow_result.returncode != 0 and
+            "explicit absolute destination is standalone-only" in
+                (destination_shadow_result.stdout + destination_shadow_result.stderr))
     else:
         observations["packaging_rejected"] = True
         observations["embedded_shared_rejected"] = True
         observations["absolute_install_dirs_rejected"] = True
+        observations["parent_traversal_rejected"] = True
         observations["caller_top_level_shadow_rejected"] = True
+        observations["caller_destination_shadow_rejected"] = True
 
     # Configure/build purity uses explicit and PATH candidates that leave evidence if executed.
     probe_dir = scratch / "python-probe-bin"
@@ -703,8 +744,12 @@ def report(mode: str, interpreter: Path, wheelhouse: Path,
                           ("negative-duplicate-registration", "duplicate_rejected"),
                           ("negative-absolute-gnu-install-dirs",
                            "absolute_install_dirs_rejected"),
+                          ("negative-parent-traversing-gnu-install-dir",
+                           "parent_traversal_rejected"),
                           ("negative-caller-top-level-shadow",
                            "caller_top_level_shadow_rejected"),
+                          ("negative-caller-destination-shadow",
+                           "caller_destination_shadow_rejected"),
                           ("sanitizer-parent-validator-render", "sanitizer")):
             registry.add(case, lambda key=key: require(observations[key], f"failed: {key}"))
         registry.add("parent-query-closed-values", lambda: require(

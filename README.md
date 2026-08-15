@@ -42,7 +42,7 @@ deadlines, cancellation, close/drain, and resource accounting. The current
 exact-commit integration trial produced one narrow CMake correction. T4.5.8
 now separates standalone install/export/package rules from application-private
 fallback support installed by an embedding parent. The generic
-`EXCLUDE_FROM_ALL` parent fixture passes 46 full and 33 positive-only cases.
+`EXCLUDE_FROM_ALL` parent fixture passes 48 full and 33 positive-only cases.
 The host-specific integration trial remains the next work; no host source is
 included here.
 ABI v0.2 retains a Python-free native core plus an optional,
@@ -208,6 +208,9 @@ parent-traversing data, library, and libexec install directories are rejected
 when embedded fallback support is enabled. The parent resolves the returned
 root against its actual installation prefix and passes it unchanged to ABI
 v0.2. It does not inspect the root's internal Python layout.
+Top-level classification and any explicit fallback destination are captured
+while Templarity configures its own directory; caller-scope variables after
+`add_subdirectory()` cannot alter registration policy.
 `cmake --install --prefix` may differ from the configure-time prefix.
 Configure and normal build never discover or execute Python; the returned
 prerequisite only builds the native validator.

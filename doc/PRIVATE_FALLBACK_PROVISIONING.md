@@ -186,7 +186,11 @@ install prefix. An explicit absolute `TEMPLARITY_FALLBACK_DESTINATION` remains
 a standalone top-level installation override and is rejected by the
 relocatable embedded-parent registration path. Registration uses the
 top-level state captured when Templarity itself was configured; a caller-scope
-variable with the same name cannot reclassify an embedded parent.
+variable with the same name cannot reclassify an embedded parent. The explicit
+destination is captured at the same boundary, so clearing or replacing the
+caller-scope `TEMPLARITY_FALLBACK_DESTINATION` after `add_subdirectory()`
+cannot bypass the embedded restriction or diverge from the generated install
+script.
 
 T4.5.8 retains the T4.5.6 dependency cells byte-for-byte in a successor release
 lock while authenticating the T4.5.7 lifecycle worker source. The old T4.5.6

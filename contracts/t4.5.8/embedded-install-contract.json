@@ -74,8 +74,9 @@
     "install_directory_rule": "Each relevant GNUInstallDirs value must be non-empty, relative, and contain no parent traversal; absolute or repository-escaping values fail configuration.",
     "alternate_relative_directories": "Values such as lib64 or lib/<triplet> are supported and the query returns paths derived from the actual validated configuration rather than fixed default spellings.",
     "configured_prefix_authority": false,
+    "configured_destination_authority": "Templarity captures the exact explicit fallback destination while configuring its own directory; embedded registration never reads a caller-scope variable of the same name.",
     "source_or_build_path_authority": false,
-    "explicit_absolute_destination": "Retained only for standalone top-level installation; rejected by the relocatable embedded-parent registration path using Templarity's captured configuration-time top-level state, not a caller-scope variable.",
+    "explicit_absolute_destination": "Retained only for standalone top-level installation; rejected by the relocatable embedded-parent registration path using Templarity's captured configuration-time top-level state and captured destination, not caller-scope variables.",
     "maintenance_resolution": "The installed module derives its prefix from CMAKE_CURRENT_LIST_DIR and configured relative paths without TemplarityConfig.cmake or PACKAGE_PREFIX_DIR."
   },
   "policies": {

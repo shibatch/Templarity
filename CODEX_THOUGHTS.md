@@ -3935,3 +3935,28 @@ the evidence identity is
 The public header, runtime and worker source, support policy, historical
 release lock, provisioner, Project Plan Section 19, and 25-symbol surface
 remain unchanged.
+
+## 2026-08-15: T4.5.8 captured-destination and traversal follow-up
+
+The next review correctly identified that registration captured the top-level
+classification but still read `TEMPLARITY_FALLBACK_DESTINATION` from its
+caller scope. Since the generated install script had already embedded the
+value seen inside Templarity, a parent could otherwise clear the ordinary
+variable after `add_subdirectory()` and make registration disagree with
+installation. I now capture the exact destination in a GLOBAL property beside
+the top-level state and use only those two configuration-boundary facts during
+registration.
+
+The qualification has two new real CMake negatives. One sets an absolute
+destination in the cache, adds Templarity, clears the caller-scope ordinary
+variable, and proves registration still rejects it. The other configures
+`CMAKE_INSTALL_DATADIR=share/../../outside` and proves the parent-traversal
+rule is exercised rather than merely documented. The final authenticated
+inventories passed 48/48 full and 33/33 positive-only cases; the full ASan/
+UBSan path passed, and a fresh Debug shared build passed all seven parallel
+CTests. The regenerated implementation identity is
+`sha256:71fd854868b0f7959a6e9ec2a7b501d311c790f335d19ea95f5a38dd3b361849`;
+the evidence identity is
+`sha256:09bee811e71bcd5cb21dd27cacd9a97ccb8ec0920f10e771815cb7963b4fa581`.
+The public/runtime/worker/support/provisioner boundaries and Project Plan
+Section 19 remain unchanged.

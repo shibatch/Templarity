@@ -5,9 +5,9 @@
       "schema":"templarity.t4.5.8-embedded-install-report.v1",
       "result":"pass",
       "mode":"full",
-      "case_count":46,
-      "category_counts":{"authority":9,"hygiene":5,"integration":18,"negative":8,"options":5,"sanitizer":1},
-      "executed_case_identity":"sha256:3ba8411ec27b46a450fa886afbfecbb9a008109c030be8b8aced6551539cf0f6",
+      "case_count":48,
+      "category_counts":{"authority":9,"hygiene":5,"integration":18,"negative":10,"options":5,"sanitizer":1},
+      "executed_case_identity":"sha256:dcfbad2884f8a28a41d7d460dc00bb6998e9b2c38b30ef28a997405bdc9f75d0",
       "managed_root_relative":"share/Templarity/private-fallback-v0.2",
       "prerequisite_target":"templarity_embedded_fallback_prerequisite",
       "maintenance_module_relative":"lib/cmake/Templarity/TemplarityProvisionInstalled.cmake",
@@ -15,7 +15,7 @@
       "retained_t4_5_7_implementation_identity":"sha256:0b4fcad69a5713284bbeae4340dbab4bc7d273c6a4392d9079ac377b0fc80874",
       "retained_t4_5_7_evidence_identity":"sha256:4794edfdce953f04831c8b256d98640fd36dff0bbd1387237fc7e555080b0cc0",
       "section19_sha256":"ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669",
-      "observation_identity":"sha256:06bd69b9d5f958b2175d0939c7a5f32e3c707a3d63dcb030a17d8abb5afb469a"
+      "observation_identity":"sha256:5f0f06276c908805363f91d1d9f44d0e35588b7635df82cc0c94a57a49cced1a"
     },
     "reproducibility": {
       "schema":"templarity.t4.5.8-embedded-install-report.v1",

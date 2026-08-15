@@ -282,6 +282,9 @@ validated relative GNUInstallDirs configuration. Thus `lib64` and multiarch
 library directories remain usable, while empty, absolute, or parent-escaping
 data/library/libexec directories fail configuration. The interface exposes no
 interpreter, worker, site-packages, executable, or protocol layout.
+Templarity captures both its top-level classification and any explicit
+destination during its own configuration, so later caller-scope variables
+cannot change embedded registration policy.
 Installation may use a different `--prefix` from configuration; the parent
 resolves the same relative root against the actual application prefix and
 supplies it to ABI v0.2.

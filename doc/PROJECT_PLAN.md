@@ -1300,7 +1300,10 @@ Returned paths derive from Templarity's actual validated relative
 GNUInstallDirs configuration, so alternatives such as `lib64` are preserved;
 empty, absolute, and parent-escaping data/library/libexec directories fail
 configuration. Embedded registration uses the top-level state captured while
-Templarity itself is configured rather than a caller-scope variable.
+Templarity itself is configured rather than a caller-scope variable. Any
+explicit fallback destination is captured at the same boundary; clearing or
+replacing the parent variable after `add_subdirectory()` cannot disagree with
+the already-generated install script or bypass relocation policy.
 This interface does not expose or authorize private interpreter, worker,
 site-package, executable, or protocol layout.
 
@@ -1928,7 +1931,7 @@ production behavior.
    `add_subdirectory(... EXCLUDE_FROM_ALL)`, attaches the queried validator
    prerequisite to its normal graph, installs to a changed prefix, provisions
    and renders through the real ABI v0.2 worker, and consumes the self-locating
-   maintenance module without installed package config metadata. The 46-case
+   maintenance module without installed package config metadata. The 48-case
    full and 33-case positive-only inventories also cover option combinations,
    `OFF`, `AUTO`, `REQUIRED`, `DESTDIR`, exact embedded inventories, missing
    prerequisites, duplicate registration, alternate relative GNUInstallDirs,

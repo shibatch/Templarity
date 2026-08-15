@@ -39,7 +39,9 @@ function(templarity_register_embedded_fallback_install)
   endif()
   get_property(_configured_top_level GLOBAL PROPERTY
     TEMPLARITY_EMBEDDED_CONFIGURED_TOP_LEVEL)
-  if(TEMPLARITY_FALLBACK_DESTINATION AND NOT _configured_top_level)
+  get_property(_configured_destination GLOBAL PROPERTY
+    TEMPLARITY_EMBEDDED_CONFIGURED_FALLBACK_DESTINATION)
+  if(_configured_destination AND NOT _configured_top_level)
     message(FATAL_ERROR
       "Embedded parent integration uses the relocatable managed-root destination; the explicit absolute destination is standalone-only")
   endif()
