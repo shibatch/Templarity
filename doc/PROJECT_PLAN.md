@@ -1306,6 +1306,12 @@ the already-generated install script or bypass relocation policy.
 This interface does not expose or authorize private interpreter, worker,
 site-package, executable, or protocol layout.
 
+This sequence applies only when a Vulformer service is explicitly configured
+for structured CHAT with a positive message capacity and an authenticated
+template. Text, token, JSONL, and `maximum_message_count == 0` construction do
+not create or probe a renderer, touch CHAT message storage, or start the
+fallback worker.
+
 The current ABI v0.2 integration sequence is:
 
 1. pin the exact Templarity Git commit and numeric API and ABI identities 2;
@@ -1315,7 +1321,7 @@ The current ABI v0.2 integration sequence is:
 3. resolve the returned prefix-relative opaque managed root against the actual
    Vulformer application install prefix to obtain its absolute path;
 4. create a v0.2 renderer with that resolved managed root;
-5. before publishing the Vulformer service, submit one
+5. before publishing the CHAT-enabled Vulformer service, submit one
    `TEMPLARITY_V0_2_ALLOW_PYTHON` (`AllowPython`) render as a readiness probe
    using the actual authenticated template source or bundle and a bounded
    representative context;
@@ -1346,6 +1352,23 @@ exact template, context, tokenizer identity, special-token choice, policy, and
 managed root supplied by Vulformer. Worker availability is operational and
 does not by itself change model semantics; every later render still reports
 its own invocation status or logical result through the v0.2 boundary.
+
+The immutable CHAT-specific model/service identity binds:
+
+- template kind;
+- SHA-256 over the exact single-source bytes, or the ordered sequence of exact
+  bundle-member names and SHA-256 identities over their exact source bytes,
+  together with the selected name;
+- selected-source SHA-256;
+- tokenizer identity;
+- `add_special_tokens`; and
+- the applicable frozen ABI v0.2 logical-contract identity plus numeric API
+  and ABI identities 2.
+
+It does not bind the resolved managed-root path, worker availability, selected
+backend, diagnostics, operation ID, or request-dependent rendered SHA-256 and
+generation spans. Those are operational or per-request observations rather
+than immutable model/service identity.
 
 ## 15. Verification strategy
 
@@ -1953,10 +1976,21 @@ coordinated Windows/Vulformer packaging decisions remain future work.
 - add the thin host adapter, query and register embedded fallback support,
   attach its native validator prerequisite, and resolve the returned managed
   root to an absolute path against the actual Vulformer install prefix;
-- create the v0.2 renderer with that root and bind the authenticated template
-  source or bundle, selected name, tokenizer identity, and special-token
-  choice in a bounded request;
-- before service publication, perform one `TEMPLARITY_V0_2_ALLOW_PYTHON`
+- preserve the runtime opt-in boundary: only structured CHAT with positive
+  message capacity and an authenticated template creates or probes a renderer;
+  text, token, JSONL, and `maximum_message_count == 0` construction does not
+  create or probe a renderer, touch CHAT message storage, or start the fallback
+  worker;
+- for such a CHAT-enabled service, create the v0.2 renderer with the resolved
+  root and construct a bounded request from the authenticated template source
+  or bundle, selected name, tokenizer identity, and special-token choice;
+- bind its immutable CHAT model/service identity to template kind, exact
+  single-source or ordered bundle-member identities and selected name,
+  selected-source SHA-256, tokenizer identity, `add_special_tokens`, and the
+  applicable v0.2 contract plus numeric API and ABI identities 2; exclude the
+  operational and per-request fields identified in Section 14;
+- before CHAT-enabled service publication, perform one
+  `TEMPLARITY_V0_2_ALLOW_PYTHON`
   (`AllowPython`) render with the actual template and representative bounded
   context as the readiness probe;
 - verify result correlation, selected-source and rendered hashes, and

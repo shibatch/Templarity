@@ -3983,3 +3983,27 @@ local links, final newlines, focused absence of the retired integration terms,
 and `git diff --check`. Project Plan Section 19 retained its exact
 `sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`
 identity. No build or CTest run was required or performed.
+
+## 2026-08-15: Structured-CHAT integration boundary follow-up
+
+The review in `reply246.txt` confirmed the ABI v0.2 correction and requested
+two final integration clarifications. I limited renderer creation and the real
+readiness render to explicitly enabled structured CHAT services with positive
+message capacity and an authenticated template. Text, token, JSONL, and zero-
+message-capacity construction now explicitly remain renderer-, CHAT-storage-,
+and fallback-worker-free.
+
+I also defined the immutable CHAT model/service identity in ABI v0.2 terms:
+template kind, exact single-source or ordered bundle-member source identities,
+selected name and source digest, tokenizer identity, `add_special_tokens`, and
+the applicable contract/API/ABI identity. The resolved managed-root path,
+worker availability, selected backend, diagnostics, operation ID, rendered
+digest, and generation spans are explicitly operational or per-request facts
+rather than model/service identity.
+
+This remained documentation-only. I checked the affected Markdown structure
+and local links, final newlines, the structured-CHAT/zero-message wording in
+both Section 14 and Phase T5, the two-file documentation-only scope, and
+`git diff --check`. Project Plan Section 19 remains byte-identical at
+`sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+No build or CTest run was required or performed.
