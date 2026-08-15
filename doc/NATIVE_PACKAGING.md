@@ -80,6 +80,16 @@ library. ABI v0.2 replaces that deployment boundary with optional
 application-private managed provisioning; it does not add Python to the
 native-only archive.
 
+T4.5.5 integrates the private provisioner with top-level CMake installation.
+Configure and build remain Python-independent. `AUTO` is the default install
+policy, `OFF` avoids Python discovery entirely, and `REQUIRED` fails unless a
+validated private fallback is ready. `DESTDIR` staging defers `AUTO` and fails
+`REQUIRED` rather than encoding a build-host absolute runtime root. The
+provisioner, exact dependency lock, project worker source, readiness helper,
+and private installed CMake maintenance function are installer assets; they
+do not change the public native ABI, package version, or SONAME. See
+[`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
+
 Only the Boost Software License 1.0 and Templarity copyright notice apply to
 the files in this native-only package. The repository's separately licensed
 Apache-2.0 template evidence is not included and is not relicensed.

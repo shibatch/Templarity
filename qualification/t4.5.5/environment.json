@@ -1,0 +1,12 @@
+{
+  "schema": "templarity.t4.5.5-environment.v1",
+  "qualified_platform": "Linux x86_64",
+  "python_implementation": "cpython",
+  "python_major": 3,
+  "python_minor": 14,
+  "python_patch_observed_not_selected": 4,
+  "kernel_release_observed_not_selected": "7.0.0-29-generic",
+  "cmake_observed": "4.2.3",
+  "compiler_observed": "GNU C++ 15.2.0",
+  "selection_note": "The CPython patch and Linux kernel release are observations only. Neither participates in provisioning selection, report identity, or compatibility policy."
+}

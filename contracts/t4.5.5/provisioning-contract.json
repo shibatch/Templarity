@@ -1,0 +1,88 @@
+{
+  "schema": "templarity.private-fallback-provisioning-contract.v1",
+  "release": "T4.5.5",
+  "status": "private-installation-and-maintenance-contract",
+  "authority": "This contract governs Templarity-owned installation tooling only. It adds no public C ABI, stable CLI, public worker protocol, or environment-layout promise.",
+  "operations": {
+    "install": {
+      "contexts": ["parent_install", "maintenance"],
+      "policies": ["AUTO", "REQUIRED", "OFF"],
+      "existing_ready": "validate and retain without replacement",
+      "existing_invalid": "fail without mutation"
+    },
+    "rebuild": {
+      "contexts": ["maintenance"],
+      "policies": null,
+      "precondition": "an owned ready environment exists",
+      "transition": "stage and validate a complete replacement, then atomically exchange it with the quiescent prior environment"
+    },
+    "status": {
+      "contexts": ["maintenance"],
+      "policies": null,
+      "mutation": "none",
+      "states": ["absent", "ready", "invalid"]
+    },
+    "remove": {
+      "contexts": ["maintenance"],
+      "policies": null,
+      "absent": "successful idempotent no-op",
+      "invalid_or_unowned": "refuse without recursive deletion"
+    }
+  },
+  "installation_policies": {
+    "AUTO": "Only parent_install may convert provisioning failure into a successful native-only installation. Maintenance install reports failure. AUTO never grants acquisition authority.",
+    "REQUIRED": "Parent installation fails unless a complete validated fallback is ready. Any prior ready environment remains untouched on replacement failure.",
+    "OFF": "Return native-only without Python discovery or execution, environment creation, dependency-source inspection, acquisition, installation, or mutation of an existing managed root. Removal is a separate operation."
+  },
+  "interpreter_policy": {
+    "implementation": "cpython",
+    "qualified_major_minor": [3, 14],
+    "patch_selection": "not_used",
+    "kernel_selection": "not_used",
+    "broad_requires_python_metadata": "not_qualification_evidence",
+    "other_implementations_or_minors": "reject_without_compatibility_branch"
+  },
+  "dependency_policy": {
+    "closed_distributions": ["templarity-worker-v0-2", "Jinja2", "MarkupSafe"],
+    "forbidden_distributions": ["pip", "setuptools", "Transformers", "tokenizers"],
+    "offline": "The supplied wheelhouse must contain exactly the two locked third-party wheels; every byte count and SHA-256 is checked before extraction; no index, resolver, user site, or global site is consulted.",
+    "authorized_acquisition": "Only an explicit installation-time authorization permits fetching the two exact locked HTTPS artifacts. Hash verification precedes use. This authority is never retained in the environment or runtime.",
+    "worker": "The project-owned worker is installed from the exact authenticated source artifact, independently of third-party wheel acquisition."
+  },
+  "destination_policy": {
+    "trust": "trusted installer configuration, not chatbot-controlled input",
+    "requirements": ["absolute", "nonempty", "not a filesystem root", "not a user or global Python directory", "no existing symlink component", "owned marker required before replacement or removal"],
+    "sharing": "one exact destination belongs to one application; unrelated destinations are never mutated"
+  },
+  "phase_order": [
+    "destination_validation",
+    "interpreter_selection",
+    "dependency_source_validation_or_authorized_acquisition",
+    "fresh_environment_creation",
+    "dependency_installation",
+    "worker_installation",
+    "isolation_and_import_validation",
+    "T4.5.4_handshake_self_test_and_real_render_validation",
+    "ready_marker_creation",
+    "immediately_before_publication",
+    "atomic_fresh_rename_or_Linux_rebuild_exchange",
+    "old_environment_cleanup_after_successful_exchange"
+  ],
+  "failure_atomicity": {
+    "prepublication": "remove only task-owned staging and acquisition data; publish no new root; retain an existing ready root byte-for-byte",
+    "publication": "fresh install uses one same-parent rename; qualified Linux rebuild uses renameat2 RENAME_EXCHANGE at the documented quiescent maintenance boundary",
+    "runtime": "no rollback, repair, installer, download, or hot-swap service"
+  },
+  "validation_before_publication": [
+    "selected interpreter reports qualified CPython major/minor",
+    "isolated -I execution uses only the staged prefix and disables user site",
+    "worker, Jinja2, and MarkupSafe import from staged site-packages at locked identities",
+    "pip, setuptools, Transformers, and tokenizers are absent",
+    "the actual ABI v0.2 runtime completes its T4.5.4 worker handshake and self-test",
+    "the actual ABI v0.2 runtime completes a representative Jinja render"
+  ],
+  "runtime_handoff": "A successful report returns the exact opaque managed root passed unchanged to templarity_v0_2_renderer_create. Rendering, restart, and recovery perform no discovery, installation, acquisition, upgrade, provenance inspection, or repair.",
+  "maintenance_concurrency": "install, rebuild, and remove require application-controlled quiescence; live renderer hot-swap is not supported",
+  "report_contract": "contracts/t4.5.5/report-schema.json",
+  "support_boundary": "Exact CPython 3.14 and wheel identities are T4.5.5 qualification inputs. T4.5.6 still owns publication of the support matrix and behaviorally qualified Jinja2/MarkupSafe ranges."
+}

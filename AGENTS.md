@@ -35,9 +35,13 @@ functions. The project-owner-approved T4.5.4 precedence amendment retains the
 frozen T4.5.2/T4.5.3 artifacts byte-for-byte and replaces only their
 conflicting Jinja-validation/backend-resolution precedence. The real
 native/subprocess qualification passes 132 full and 17 positive-only
-reproducibility cases. T4.5.5 application-private environment
-provisioning is the current next task in the Templarity 0.2 / ABI v0.2 redesign
-recorded in `doc/ABI_V0_2_DIRECTION.md`. Exact qualification
+reproducibility cases. T4.5.5 is complete: it implements Templarity-owned application-private
+environment provisioning with private install/rebuild/status/remove
+operations, `AUTO`/`REQUIRED`/`OFF` install policy, closed exact dependency
+selection, real-worker prepublication validation, and failure-atomic Linux
+publication. Its full and positive-only inventories contain 85 and 48 cases.
+T4.5.6 support-matrix publication is the current next task in the Templarity 0.2 / ABI
+v0.2 redesign recorded in `doc/ABI_V0_2_DIRECTION.md`. Exact qualification
 environment identities are reproducibility evidence, not requirements for
 Linux kernel or dependency patch equality; production support should cover
 broad behaviorally qualified ranges, with CPython compatibility expressed at
@@ -97,6 +101,11 @@ template/bundle selection, and generic wrapper projection/re-accounting precede
 policy resolution. Jinja syntax, static-environment, AST, and include-graph
 checks occur only after a usable selected backend can evaluate them. Do not
 edit the historical T4.5.2 or T4.5.3 artifacts to restate this amendment.
+`doc/PRIVATE_FALLBACK_PROVISIONING.md` describes the private T4.5.5 installer
+and maintenance boundary. Its contract, implementation, dependency lock,
+report schema, and evidence manifests are authenticated under
+`contracts/t4.5.5` and `qualification/t4.5.5`; they add no stable public CLI,
+C ABI, worker protocol, or environment-layout promise.
 
 Before changing a contract or adding implementation, inspect every affected
 section of that document. Update all sections that express the changed rule,

@@ -25,8 +25,13 @@ and its positive-only reproducibility qualification passes 17/17. A
 project-owner-approved T4.5.4 amendment preserves the frozen T4.5.2/T4.5.3
 artifacts byte-for-byte while correcting only the conflicting boundary between
 generic native validation, backend resolution, and Jinja-dependent validation;
-the follow-up full qualification passes 132/132 cases. T4.5.5,
-application-private environment provisioning, is the current next target.
+the follow-up full qualification passes 132/132 cases. T4.5.5 is complete and implements
+application-private environment provisioning with private
+`AUTO`/`REQUIRED`/`OFF` install policy, closed offline or explicitly authorized
+dependency inputs, failure-atomic rebuild, read-only status, and marker-gated
+removal. Its execution-backed qualification covers 85 full and 48
+positive-only reproducibility cases. T4.5.6 support-matrix publication is
+current.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -55,6 +60,7 @@ Project documents:
 - [Effective ABI v0.2 precedence amendment](contracts/t4.5.4/precedence-amendment.json)
 - [Production ABI v0.2 source-tree header](include/templarity/templarity_v0_2.h)
 - [Private ABI v0.2 worker implementation](doc/PRIVATE_V0_2_WORKER.md)
+- [Private fallback provisioning](doc/PRIVATE_FALLBACK_PROVISIONING.md)
 - [T4.5.4 implementation manifest](contracts/t4.5.4/implementation-manifest.json)
 - [T4.5.4 qualification evidence](qualification/t4.5.4/evidence-manifest.json)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
@@ -104,6 +110,14 @@ tools/run_with_deadline.sh 10m \
 tools/run_with_deadline.sh 10m cmake --build build-install
 tools/run_with_deadline.sh 10m cmake --install build-install
 ```
+
+Top-level install defaults to private fallback policy `AUTO`. Without an
+explicit closed wheelhouse or explicit acquisition authorization, failure to
+provision remains a successful native-only install. Select `OFF` to avoid all
+install-time Python discovery and execution, or `REQUIRED` to make a validated
+fallback mandatory. The exact application-private root and other private
+installer options are described in
+[Private fallback provisioning](doc/PRIVATE_FALLBACK_PROVISIONING.md).
 
 An independent consumer needs only the installed package and public target:
 

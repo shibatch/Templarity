@@ -1,0 +1,45 @@
+include("@TEMPLARITY_BUILD_PROVISION_MODULE@")
+
+if((DEFINED ENV{DESTDIR} AND NOT "$ENV{DESTDIR}" STREQUAL "") OR
+   (DEFINED ENV{TEMPLARITY_CPACK_STAGING} AND
+    "$ENV{TEMPLARITY_CPACK_STAGING}" STREQUAL "1"))
+  set(_templarity_staged STAGED_INSTALL)
+else()
+  set(_templarity_staged)
+endif()
+
+set(_templarity_destination "@TEMPLARITY_FALLBACK_DESTINATION@")
+if(NOT _templarity_destination)
+  set(_templarity_destination
+      "${CMAKE_INSTALL_PREFIX}/@CMAKE_INSTALL_DATADIR@/Templarity/private-fallback-v0.2")
+endif()
+
+set(_templarity_acquisition)
+if(@TEMPLARITY_FALLBACK_ALLOW_ACQUISITION@)
+  set(_templarity_acquisition ALLOW_ACQUISITION)
+endif()
+
+templarity_private_fallback_provision(
+  OPERATION install
+  POLICY "@TEMPLARITY_FALLBACK_POLICY@"
+  CONTEXT parent_install
+  DESTINATION "${_templarity_destination}"
+  INTERPRETER "@TEMPLARITY_FALLBACK_INTERPRETER@"
+  WHEELHOUSE "@TEMPLARITY_FALLBACK_WHEELHOUSE@"
+  PROVISIONER "@TEMPLARITY_SOURCE_PROVISIONER@"
+  LOCK "@TEMPLARITY_SOURCE_LOCK@"
+  WORKER_SOURCE "@TEMPLARITY_SOURCE_WORKER@"
+  VALIDATOR "@TEMPLARITY_BUILD_VALIDATOR@"
+  ${_templarity_acquisition}
+  ${_templarity_staged}
+  OUT_REPORT _templarity_report
+  OUT_MANAGED_ROOT _templarity_root
+  OUT_RESULT _templarity_result)
+
+message(STATUS "Templarity fallback provisioning report: ${_templarity_report}")
+if(NOT _templarity_result EQUAL 0)
+  message(FATAL_ERROR "Templarity @TEMPLARITY_FALLBACK_POLICY@ fallback provisioning failed")
+endif()
+if(_templarity_root)
+  message(STATUS "Templarity managed fallback root: ${_templarity_root}")
+endif()

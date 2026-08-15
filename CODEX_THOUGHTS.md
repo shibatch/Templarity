@@ -3385,3 +3385,60 @@ identity remains
 `sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc`;
 the updated qualification-evidence identity is
 `sha256:e489640d18a1b3eeafd827e0e7aa3d13b337dce58e7083bf83f0c2f8443ec27c`.
+
+## 2026-08-15: T4.5.5 application-private fallback provisioning
+
+The user requested Templarity-owned private install and maintenance tooling
+from merged PR #21, with T4.5.6 and T4.5.7 excluded. I added the closed
+`install`, `rebuild`, `status`, and `remove` operations and the parent-install
+`AUTO`, `REQUIRED`, and `OFF` policies. The provisioner selects CPython by the
+qualified 3.14 minor without patch or kernel equality, authenticates either a
+closed two-wheel input or separately authorized exact HTTPS acquisition,
+creates `venv --without-pip`, manually installs only Jinja2, MarkupSafe, and
+the authenticated project worker, and validates isolation plus two real ABI
+v0.2 renders before publication. Fresh install uses a same-parent rename;
+Linux rebuild uses `renameat2(RENAME_EXCHANGE)` at the required quiescent
+maintenance boundary. Status is read-only and removal requires the exact
+ownership marker and a safe nonsymlink destination.
+
+CMake configure/build perform no Python discovery. Top-level install defaults
+to `AUTO`; `OFF` short-circuits before discovery, while `REQUIRED` fails unless
+the private root is ready. The installed private CMake maintenance helper
+returns the exact root for unchanged handoff to ABI v0.2. `DESTDIR` and CPack
+staging defer `AUTO` and never encode a staging root. The T4.5.5 implementation
+manifest succeeds the historical T4.5.4 identity rather than regenerating it;
+qualification also reconstructs and verifies that identity from merge commit
+`672ea709c1bd38fb2492ea67b2baaf4d40f4b955`.
+
+The first adversarial review found four material issues: CPack Archive staging
+could include a build-host venv, operationally invalid status could still
+report `state_after=ready`, destinations beneath user/global Python trees were
+not rejected, and malformed interpreter output could bypass the CMake report
+shape check. I added an explicit CPack staging signal, corrected status state,
+closed Python install roots, and made the CMake driver fail closed on an
+invalid provisioner report. The second review found that the private CMake
+helper did not itself close operation/policy/context values and that its
+no-interpreter dependency-source observation differed from the direct
+provisioner. I closed those inputs and made the declared acquisition mode
+consistent. The subsequent complete re-review found no remaining blocker.
+
+Final T4.5.5 qualification passed 85/85 full cases and 48/48 positive-only
+reproducibility cases. The full and reproducibility executed identities are
+`sha256:4223e3e708c404f5292d345d519837e8d3e5aa938263449a6cefda8f69b2e85c`
+and
+`sha256:59ac6fc72e485b9e9d6230ca903ffecc13e618c166b897ca42efcb5627a8bd98`.
+A fresh Debug shared build passed all six parallel CTests; a fresh
+ASan/UBSan Debug shared build also passed all six with leak detection.
+Retained T4.5.4 passed 132 full and 17 reproducibility cases from its exact
+historical merge revision. T4.5.2 passed 246/14, T4.5.3 passed 174/19, T4.5.1
+passed its full/reproducibility comparisons, T3.3 passed, and T3.5 passed its
+27-case full and 17-case reproducibility paths. Strict JSON/Python parsing,
+manifest, Markdown/final-newline, symbol, generated-residue, Section 19, and
+diff checks are recorded in the final verification. T4.5.5 is complete and
+T4.5.6 is current; Windows and T4.5.7 lifecycle work remain deliberately
+deferred.
+
+The final T4.5.5 provisioning implementation identity is
+`sha256:ec8a99e3fe651bbb335671939e7f4f051724460d81400347ed6323fd4e8ad37e`;
+the qualification-evidence identity is
+`sha256:9d61c0cc97465e7e1168fbc62d2ee0666920e985ac209ace5f2a489243751c83`.

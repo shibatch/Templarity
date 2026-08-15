@@ -1,0 +1,35 @@
+{
+  "schema": "templarity.t4.5.5-expected-reports.v1",
+  "reports": {
+    "full": {
+      "schema": "templarity.t4.5.5-qualification-report.v1",
+      "result": "pass",
+      "mode": "full",
+      "case_count": 85,
+      "category_counts": {"atomicity":11,"authority":8,"cmake":11,"dependencies":9,"install":14,"maintenance":8,"modes":13,"negatives":11},
+      "executed_case_identity": "sha256:4223e3e708c404f5292d345d519837e8d3e5aa938263449a6cefda8f69b2e85c",
+      "interpreter_policy": "cpython-3.14-patch-independent",
+      "dependency_identities": ["sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67","sha256:457a69a9577064c05a97c41f4e65148652db078a3a509039e64d3467b9e7ef97"],
+      "public_symbol_count": 25,
+      "retained_t4_5_4_identity": "sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc",
+      "retained_t4_5_3_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+      "retained_t4_5_2_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+      "observation_identity": "sha256:62729dbf3ed4b5b8ecb046174e26a3d4cf4ede69407edf28efd2cd88bd05fedf"
+    },
+    "reproducibility": {
+      "schema": "templarity.t4.5.5-qualification-report.v1",
+      "result": "pass",
+      "mode": "reproducibility",
+      "case_count": 48,
+      "category_counts": {"atomicity":2,"authority":8,"cmake":9,"dependencies":3,"install":14,"maintenance":4,"modes":8},
+      "executed_case_identity": "sha256:59ac6fc72e485b9e9d6230ca903ffecc13e618c166b897ca42efcb5627a8bd98",
+      "interpreter_policy": "cpython-3.14-patch-independent",
+      "dependency_identities": ["sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67","sha256:457a69a9577064c05a97c41f4e65148652db078a3a509039e64d3467b9e7ef97"],
+      "public_symbol_count": 25,
+      "retained_t4_5_4_identity": "sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc",
+      "retained_t4_5_3_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+      "retained_t4_5_2_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+      "observation_identity": "sha256:18e6ab9035500cc8119db59b02e8e8118f3396507edc82eb499ca8f968dd3d2a"
+    }
+  }
+}
