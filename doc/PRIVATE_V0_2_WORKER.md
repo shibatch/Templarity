@@ -48,7 +48,41 @@ Positive fractional milliseconds are rounded up only for poll and worker-budget
 transport; the monotonic clock comparison remains the sole expiry authority.
 Every exit after operation-registry publication uses one locked completion
 linearization, so an accepted cancel always publishes
-`Cancelled/HostCancellation`, including an allocation failure racing it.
+`Cancelled/HostCancellation`, including an allocation failure racing it. For
+an operation that contacted the worker, the same linearization point clears
+the active-operation association. If cancellation or a completion deadline
+wins publication, it also invalidates/reaps that generation before worker
+serialization is released; a later independent render therefore starts a new
+generation at request ID one. Ordinary successful completion retains the
+ready generation.
+
+Once `fork()` registers a generation, startup holds an exception-safety guard
+until the exact handshake has been parsed and Ready is published. Any
+exception in that interval invalidates and reaps the generation. Frame receipt
+also invalidates and reaps if an exception occurs after its four-byte length
+prefix has been consumed, so unread payload bytes can never become the next
+response frame.
+
+T4.5.7 completes the private Linux lifecycle qualification. Every pipe is
+close-on-exec, each child closes every endpoint it does not own, and the real
+worker watches HUP on a duplicate of its sole inherited stdin control channel.
+The duplicate is not another channel and retains no parent writer. It ensures
+abrupt owner death terminates a worker even while the main worker thread is
+blocked. Qualification observes adoption and exact reap with a Linux
+subreaper and proves unrelated later `exec` operations retain no endpoint. It
+also closes the production worker's control input while the main thread is
+blocked writing a response larger than stdout pipe capacity, then observes
+exit and exact reap within the private two-second bound. A terminated
+generation is observed and reaped before reuse; request numbering restarts
+inside each fresh generation, while current failed work is not retried.
+
+The bounded shutdown exchange is a no-throw cleanup boundary. Allocation,
+framing, parsing, or other exceptions while constructing, sending, receiving,
+or validating shutdown are caught internally, the worker is invalidated and
+reaped, and close publishes Closed with `INVOKE_INTERNAL_FAILURE`. A concurrent
+close already joined to Closing receives that same finalized status. A later
+call made after Closed remains idempotent `INVOKE_OK` as frozen by the ABI v0.2
+C contract.
 
 The production module under `worker_v0_2/` imports only the Python standard
 library, Jinja2, and MarkupSafe. It does not import the historical worker,
@@ -58,7 +92,8 @@ are historical reproducibility evidence only. T4.5.5 provides the separate priva
 installation/maintenance boundary described in
 [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md);
 T4.5.6 publishes the qualified range and platform matrix described in
-[`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
+[`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md). T4.5.7 evidence is described in
+[`WORKER_LIFECYCLE_QUALIFICATION.md`](WORKER_LIFECYCLE_QUALIFICATION.md).
 
 The authenticated private protocol description is
 [`private-worker-protocol.json`](../contracts/t4.5.4/private-worker-protocol.json).

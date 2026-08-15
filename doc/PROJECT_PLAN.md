@@ -38,7 +38,8 @@ passes 132 full cases. T4.5.5 implements application-private environment
 provisioning with final 92-case full and 48-case positive-only qualification.
 T4.5.6 qualifies Linux x86_64 with glibc 2.17 or newer across GIL-enabled
 standard-ABI CPython 3.11 through 3.14,
-Jinja2 3.1.0 through 3.1.6, and MarkupSafe 3.0.3; T4.5.7 is next. The approved ABI v0.2 architecture is
+Jinja2 3.1.0 through 3.1.6, and MarkupSafe 3.0.3. T4.5.7 and Phase T4.5 are
+complete; the Vulformer integration trial is next. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -1827,7 +1828,7 @@ Planning estimate: three to four focused implementation sessions.
 
 ### Phase T4.5: ABI v0.2 and managed Jinja fallback
 
-Current phase. T4.5.1 through T4.5.6 are complete and T4.5.7 is current. Replace the
+Complete. T4.5.1 through T4.5.7 are complete. Replace the
 pre-release ABI v0.1 candidate without preserving binary compatibility. The
 complete project-owner direction is
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
@@ -1890,11 +1891,14 @@ production behavior.
    CPython-minor-specific MarkupSafe 3.0.3 wheel. Compatible CPython patches
    within each minor are accepted; exact patches and the Linux kernel release
    are evidence, not selectors. See [`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
-7. **Current (T4.5.7):** qualify lazy persistent worker ownership, bounded process communication,
+7. **Complete (T4.5.7):** qualified lazy persistent worker ownership, bounded process communication,
    control-channel EOF shutdown, abnormal parent death, no retry of the current
    failed request, later restart, and bounded termination/reap. Keep the
    interpreter, environment layout, executable, protocol, and worker identities
-   private rather than freezing them into the public ABI.
+   private rather than freezing them into the public ABI. The 98-case full and
+   22-case positive-only inventories use the compiled ABI and real
+   subprocesses; see
+   [`WORKER_LIFECYCLE_QUALIFICATION.md`](WORKER_LIFECYCLE_QUALIFICATION.md).
 8. Preserve exact-identity admission for native dispatch while allowing a
    host-authorized fallback template without runtime license, copyright,
    attribution, or provenance checks. Keep template, executable, interpreter,
@@ -1911,6 +1915,12 @@ formatter family beyond the named initial T2 groups are extra work rather than
 being absorbed into these estimates.
 
 ### Phase T5: Vulformer integration
+
+Current next phase. Templarity is ready for an exact-commit integration trial.
+Feedback may require a later narrow Templarity correction, but no speculative
+public ABI is added before the trial. Formal stable-ABI, 1.0,
+SONAME/SOVERSION, installed-package compatibility, Windows fallback, and
+coordinated Windows/Vulformer packaging decisions remain future work.
 
 - after the ABI v0.2 boundary is implemented and qualified, pin one exact
   Templarity Git submodule commit and include

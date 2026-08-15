@@ -45,9 +45,10 @@ for GIL-enabled standard-ABI CPython 3.11 through 3.14, Jinja2 3.1.0 through
 3.1.6, and MarkupSafe 3.0.3 across the
 complete 28-cell product. Exact qualification environment identities remain
 reproducibility evidence, not Linux-kernel or CPython-patch equality
-requirements. T4.5.7 worker-lifecycle qualification is the current next task
-in the Templarity 0.2 / ABI v0.2 redesign recorded in
-`doc/ABI_V0_2_DIRECTION.md`.
+requirements. T4.5.7 and Phase T4.5 are complete; the private Linux worker
+lifecycle passes 98 full and 22 positive-only cases. The current next task is
+the exact-commit Vulformer Git-submodule / CMake `add_subdirectory()`
+integration trial recorded in `doc/ABI_V0_2_DIRECTION.md`.
 Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
@@ -63,7 +64,7 @@ historical ABI v0.1 candidate,
 and development-only Python qualification tooling for the frozen reference
 profile and source admission, oracle evidence, identity analysis, candidate
 publication, and qualified worker/development packaging. The native CMake
-build has six registered CTest smoke/core/fault-injection tests. The retained T1.4 registry candidate still has no
+build has seven registered CTest smoke/core/lifecycle/fault-injection tests. The retained T1.4 registry candidate still has no
 native formatter, accepted-registry status, runtime lookup, or dispatch
 authority.
 

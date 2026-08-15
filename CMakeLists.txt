@@ -282,6 +282,15 @@ if(TEMPLARITY_BUILD_TESTS)
       TEMPLARITY_V0_2_TEST_MANAGED_ROOT="${TEMPLARITY_V0_2_TEST_MANAGED_ROOT}")
   endif()
 
+  add_executable(templarity_v0_2_lifecycle_tests tests/v0_2_lifecycle_tests.cpp)
+  target_compile_features(templarity_v0_2_lifecycle_tests PRIVATE cxx_std_17)
+  target_link_libraries(templarity_v0_2_lifecycle_tests PRIVATE
+    Templarity::templarity Threads::Threads)
+  if(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
+    target_compile_definitions(templarity_v0_2_lifecycle_tests PRIVATE
+      TEMPLARITY_V0_2_TEST_MANAGED_ROOT="${TEMPLARITY_V0_2_TEST_MANAGED_ROOT}")
+  endif()
+
   add_executable(templarity_v0_2_fault_tests
     tests/v0_2_fault_tests.cpp
     src/v0_2.cpp
@@ -313,6 +322,7 @@ if(TEMPLARITY_BUILD_TESTS)
   add_test(NAME TemplarityC11LinkedSmoke COMMAND templarity_c11_smoke)
   add_test(NAME TemplarityCppLinkedSmoke COMMAND templarity_cpp_smoke)
   add_test(NAME TemplarityV02Test COMMAND templarity_v0_2_tests)
+  add_test(NAME TemplarityV02LifecycleTest COMMAND templarity_v0_2_lifecycle_tests)
   add_test(NAME TemplarityV02FaultTest COMMAND templarity_v0_2_fault_tests)
 endif()
 

@@ -1,0 +1,28 @@
+{
+  "schema": "templarity.t4.5.7-lifecycle-environment.v1",
+  "role": "Observable Linux lifecycle qualification environment, not a runtime equality selector or public ABI promise",
+  "platform": "Linux x86_64",
+  "kernel_observation": "7.0.0-29-generic",
+  "libc_observation": "glibc 2.43-2ubuntu2.3",
+  "compiler_observation": "GCC 15.2.0-16ubuntu1",
+  "cmake_observation": "4.2.3",
+  "driver_python_observation": "CPython 3.14.4",
+  "real_worker_environment": "/home/codex/venv/templarity-t4.5.7-worker",
+  "real_worker_dependencies": {
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3"
+  },
+  "process_observation": ["/proc", "waitpid", "PR_SET_CHILD_SUBREAPER", "control-channel HUP watcher"],
+  "full_environment": {
+    "PYTHONHASHSEED": "17",
+    "LC_ALL": "C.UTF-8",
+    "TZ": "UTC"
+  },
+  "reproducibility_environment": {
+    "PYTHONHASHSEED": "8675309",
+    "LC_ALL": "C.UTF-8",
+    "TZ": "Pacific/Honolulu"
+  },
+  "linux_kernel_identity_required": false,
+  "exact_environment_identity_required": false
+}
