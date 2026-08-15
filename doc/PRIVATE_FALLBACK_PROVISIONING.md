@@ -29,6 +29,11 @@ an exact destination carrying the expected ownership marker. Install,
 rebuild, and remove require an application-controlled quiescent boundary;
 live hot-swap is unsupported.
 
+Operation, policy, and context are validated together by the CMake entry and
+the shared Python entry. Only `install` accepts a policy or the
+`parent_install` context. A rejected closed-value combination reports
+`invalid_invocation` and performs no destination validation or mutation.
+
 Every operation emits one closed JSON report described by
 [`report-schema.json`](../contracts/t4.5.5/report-schema.json). Temporary paths,
 timestamps, process IDs, CPython patch versions, and kernel releases do not
@@ -72,14 +77,20 @@ origins inside the stage, verifies that user/global site paths and forbidden
 packages are absent, then invokes a native helper linked to the actual ABI
 v0.2 implementation. That helper completes the T4.5.4 handshake and self-test
 and performs two real Jinja renders through one persistent renderer. Only then
-is the ownership marker written and the stage published.
+is any authorized acquisition directory removed. The ownership marker is then
+written and the stage published. Acquisition-cleanup failure is therefore a
+prepublication failure and cannot produce a ready report or root. It may leave
+only the exact task-owned acquisition path for installer-admin cleanup.
 
 Fresh install uses one same-parent rename. On qualified Linux, rebuild keeps
 the prior ready environment throughout staging and validation, then uses one
-`renameat2(RENAME_EXCHANGE)` transition and deletes the old tree only after
-success. Every handled prepublication failure removes only task-owned staging
-data; a previous ready root remains unchanged. There is no runtime rollback,
-repair, or automatic maintenance service.
+`renameat2(RENAME_EXCHANGE)` transition as the commit point and deletes the old
+tree only after success. If that post-commit deletion fails, the operation
+still reports the committed ready root and emits an installer diagnostic; the
+exact task-owned old staging path may require installer-admin cleanup while
+the application is quiescent. Every handled prepublication failure removes
+only task-owned staging data; a previous ready root remains unchanged. There
+is no runtime rollback, repair, or automatic maintenance service.
 
 ## CMake integration and runtime handoff
 

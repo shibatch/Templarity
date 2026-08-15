@@ -29,6 +29,7 @@
       "invalid_or_unowned": "refuse without recursive deletion"
     }
   },
+  "invocation_validation": "Operation, policy, and context are validated together at the shared provisioner entry. Only install accepts a policy or parent_install context; rejected closed-value combinations report invalid_invocation and perform no destination validation or mutation.",
   "installation_policies": {
     "AUTO": "Only parent_install may convert provisioning failure into a successful native-only installation. Maintenance install reports failure. AUTO never grants acquisition authority.",
     "REQUIRED": "Parent installation fails unless a complete validated fallback is ready. Any prior ready environment remains untouched on replacement failure.",
@@ -63,14 +64,16 @@
     "worker_installation",
     "isolation_and_import_validation",
     "T4.5.4_handshake_self_test_and_real_render_validation",
+    "acquisition_cleanup_before_publication",
     "ready_marker_creation",
     "immediately_before_publication",
     "atomic_fresh_rename_or_Linux_rebuild_exchange",
     "old_environment_cleanup_after_successful_exchange"
   ],
   "failure_atomicity": {
-    "prepublication": "remove only task-owned staging and acquisition data; publish no new root; retain an existing ready root byte-for-byte",
-    "publication": "fresh install uses one same-parent rename; qualified Linux rebuild uses renameat2 RENAME_EXCHANGE at the documented quiescent maintenance boundary",
+    "prepublication": "remove acquisition data before publication, remove only task-owned staging data on failure, publish no new root, and retain an existing ready root byte-for-byte; failed acquisition cleanup may leave only that exact task-owned acquisition path for installer-admin cleanup",
+    "publication": "fresh install uses one same-parent rename; qualified Linux rebuild uses renameat2 RENAME_EXCHANGE as its commit point at the documented quiescent maintenance boundary",
+    "postcommit_cleanup": "failure to delete the exchanged old tree emits an installer diagnostic and may leave that exact task-owned staging path for installer-admin cleanup, but does not downgrade or hide the committed ready root",
     "runtime": "no rollback, repair, installer, download, or hot-swap service"
   },
   "validation_before_publication": [

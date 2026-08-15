@@ -100,6 +100,22 @@ def make_report(*, operation: str, policy: str | None, context: str, outcome: st
     }
 
 
+def validate_invocation(operation: str, policy: str | None, context: str) -> None:
+    if operation not in ("install", "rebuild", "status", "remove"):
+        raise ValueError("operation is not in the closed set")
+    if context not in ("parent_install", "maintenance"):
+        raise ValueError("context is not in the closed set")
+    if policy not in ("AUTO", "REQUIRED", "OFF", None):
+        raise ValueError("policy is not in the closed set")
+    if operation == "install":
+        if policy is None:
+            raise ProvisionError("invalid_invocation", "install requires a policy")
+    elif policy is not None or context != "maintenance":
+        raise ProvisionError(
+            "invalid_invocation",
+            "only install accepts a policy or parent_install context")
+
+
 def validate_destination(raw: str) -> Path:
     if not raw or not raw.strip():
         raise ProvisionError("unsafe_destination", "managed destination is empty")
@@ -558,6 +574,17 @@ class Provisioner:
             self.fault("import_validation")
             validate_runtime(staging, self.validator)
             self.fault("readiness_validation")
+            if acquisition is not None:
+                acquisition_to_remove = acquisition
+                acquisition = None
+                try:
+                    self.fault("acquisition_cleanup")
+                    safe_cleanup(acquisition_to_remove, parent,
+                                 f".{self.destination.name}.templarity-acquire-")
+                except OSError as error:
+                    raise ProvisionError(
+                        "prepublication_cleanup_failed",
+                        "cannot remove acquisition data before publication") from error
             write_marker(staging, self.destination)
             self.fault("immediately_before_publication")
             if operation == "install":
@@ -570,7 +597,16 @@ class Provisioner:
             rename_exchange(staging, self.destination)
             old = staging
             staging = None
-            safe_cleanup(old, parent, f".{self.destination.name}.templarity-stage-")
+            try:
+                self.fault("old_environment_cleanup")
+                safe_cleanup(old, parent, f".{self.destination.name}.templarity-stage-")
+            except (OSError, ProvisionError, RuntimeError) as error:
+                try:
+                    print("Templarity fallback provisioning: ready rebuild committed; "
+                          f"old environment cleanup requires installer attention: {error}",
+                          file=sys.stderr)
+                except OSError:
+                    pass
             return before, "rebuilt"
         finally:
             safe_cleanup(acquisition, parent, f".{self.destination.name}.templarity-acquire-")
@@ -581,15 +617,27 @@ def perform(*, operation: str, policy: str | None, context: str, destination_raw
             interpreter: Path | None, lock_path: Path | None, worker_source: Path | None,
             validator: Path | None, wheelhouse: Path | None, allow_acquisition: bool,
             fault: FaultHook | None = None) -> tuple[dict[str, Any], int]:
+    destination: Path | None = None
+    state_before = "unknown"
+    acquisition = "offline" if wheelhouse is not None else (
+        "authorized" if allow_acquisition else "none")
+    try:
+        validate_invocation(operation, policy, context)
+    except ValueError:
+        raise
+    except ProvisionError as error:
+        if error.diagnostic:
+            print(f"Templarity fallback provisioning: {error.diagnostic}", file=sys.stderr)
+        return make_report(
+            operation=operation, policy=policy, context=context,
+            outcome="failed", reason=error.reason, state_before="unknown",
+            state_after="unknown", acquisition=(acquisition if operation == "install" else None),
+            managed_root=None, native_install_continues=False), 1
     if operation == "install" and policy == "OFF":
         return make_report(operation=operation, policy=policy, context=context,
                            outcome="native_only", reason="off", state_before="unknown",
                            state_after="unknown", acquisition="none", managed_root=None,
                            native_install_continues=True), 0
-    destination: Path | None = None
-    state_before = "unknown"
-    acquisition = "offline" if wheelhouse is not None else (
-        "authorized" if allow_acquisition else "none")
     try:
         destination = validate_destination(destination_raw)
         state_before = basic_state(destination)
@@ -624,8 +672,6 @@ def perform(*, operation: str, policy: str | None, context: str, destination_raw
                                outcome="removed", reason="removed", state_before="ready",
                                state_after="absent", acquisition=None, managed_root=None,
                                native_install_continues=True), 0
-        if operation not in ("install", "rebuild"):
-            raise ProvisionError("internal_failure", "unknown operation")
         if None in (interpreter, lock_path, worker_source, validator):
             raise ProvisionError("no_compatible_interpreter", "provisioning inputs are incomplete")
         provisioner = Provisioner(destination=destination, interpreter=interpreter,
@@ -684,10 +730,6 @@ def main() -> int:
     parser.add_argument("--wheelhouse", type=Path)
     parser.add_argument("--allow-acquisition", action="store_true")
     arguments = parser.parse_args()
-    if arguments.operation == "install" and arguments.policy is None:
-        parser.error("install requires --policy")
-    if arguments.operation != "install" and arguments.policy is not None:
-        parser.error("only install accepts --policy")
     report, status = perform(
         operation=arguments.operation, policy=arguments.policy, context=arguments.context,
         destination_raw=arguments.destination, interpreter=arguments.interpreter,

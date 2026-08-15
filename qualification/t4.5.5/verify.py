@@ -63,6 +63,41 @@ def strict_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=strict_pairs)
 
 
+def report_is_valid(value: Any, schema: dict[str, Any]) -> bool:
+    if not isinstance(value, dict) or set(value) != set(schema["required"]):
+        return False
+    type_checks = {
+        "string": lambda item: isinstance(item, str),
+        "null": lambda item: item is None,
+        "boolean": lambda item: isinstance(item, bool),
+    }
+    for name, rules in schema["properties"].items():
+        item = value[name]
+        if "const" in rules and item != rules["const"]:
+            return False
+        if "enum" in rules and item not in rules["enum"]:
+            return False
+        declared = rules.get("type")
+        if declared is not None:
+            types = [declared] if isinstance(declared, str) else declared
+            if not any(type_checks[kind](item) for kind in types):
+                return False
+        if isinstance(item, str) and len(item) > rules.get("maxLength", len(item)):
+            return False
+    return True
+
+
+def cmake_reports(result: subprocess.CompletedProcess[str]) -> list[dict[str, Any]]:
+    reports: list[dict[str, Any]] = []
+    for line in (result.stdout + "\n" + result.stderr).splitlines():
+        if "templarity.private-fallback-provision-report.v1" not in line:
+            continue
+        start = line.find("{")
+        require(start >= 0, "CMake report has no JSON object")
+        reports.append(json.loads(line[start:], object_pairs_hook=strict_pairs))
+    return reports
+
+
 def canonical(value: Any) -> bytes:
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) +
             "\n").encode("utf-8")
@@ -283,13 +318,19 @@ def contract_is_valid(value: dict[str, Any]) -> bool:
                 ["templarity-worker-v0-2", "Jinja2", "MarkupSafe"] and
             value["dependency_policy"]["forbidden_distributions"] ==
                 ["pip", "setuptools", "Transformers", "tokenizers"] and
+            "Only install accepts a policy or parent_install context" in
+                value["invocation_validation"] and
             "user site" in value["dependency_policy"]["offline"] and
             "never retained" in value["dependency_policy"]["authorized_acquisition"] and
             value["failure_atomicity"]["publication"].startswith(
                 "fresh install uses one same-parent rename") and
             "retain an existing ready root byte-for-byte" in
                 value["failure_atomicity"]["prepublication"] and
+            "commit point" in value["failure_atomicity"]["publication"] and
+            "does not downgrade or hide" in
+                value["failure_atomicity"]["postcommit_cleanup"] and
             value["phase_order"].index("T4.5.4_handshake_self_test_and_real_render_validation") <
+                value["phase_order"].index("acquisition_cleanup_before_publication") <
                 value["phase_order"].index("immediately_before_publication") and
             "no rollback, repair, installer, download" in value["failure_atomicity"]["runtime"]
         )
@@ -308,6 +349,8 @@ def register_authority(registry: Registry, observations: dict[str, Any]) -> None
         "contract or implementation manifest drift"))
     registry.add("authority-report-schema", lambda: require(
         schema["additionalProperties"] is False and len(schema["required"]) == 11 and
+        observations["cmake_reports"] and
+        all(report_is_valid(report, schema) for report in observations["cmake_reports"]) and
         authenticate_manifest("qualification/t4.5.5/evidence-manifest.json") ==
         strict_json(ROOT / "qualification/t4.5.5/evidence-manifest.json")["contract_identity"],
         "report schema is not closed"))
@@ -455,6 +498,13 @@ def register_atomicity(registry: Registry, observations: dict[str, Any]) -> None
             observations["faults"][reason]["report"]["state_after"] == "absent" and
             not observations["faults"][reason]["destination"].exists(),
             f"failure atomicity drift: {reason}"))
+    registry.add("acquisition-cleanup-failure-no-publication", lambda: require(
+        observations["acquisition_cleanup_failure"]["report"]["reason"] ==
+            "prepublication_cleanup_failed" and
+        observations["acquisition_cleanup_failure"]["report"]["state_after"] == "absent" and
+        not observations["acquisition_cleanup_failure"]["destination"].exists() and
+        observations["acquisition_cleanup_failure"]["residue_count"] == 1,
+        "acquisition cleanup failure did not preserve its prepublication boundary"))
     registry.add("failure-no-staging-residue", lambda: require(
         observations["staging_residue"] == [], "staging residue remains"))
     registry.add("failed-rebuild-preserves-prior", lambda: require(
@@ -466,6 +516,12 @@ def register_atomicity(registry: Registry, observations: dict[str, Any]) -> None
     registry.add("rebuild-not-in-place", lambda: require(
         observations["rebuild_inode_before"] != observations["rebuild_inode_after"],
         "rebuild happened in place"))
+    registry.add("postcommit-cleanup-preserves-ready", lambda: require(
+        observations["postcommit_cleanup"]["report"]["outcome"] == "ready" and
+        observations["postcommit_cleanup"]["report"]["reason"] == "rebuilt" and
+        observations["postcommit_cleanup"]["status"]["outcome"] == "ready" and
+        observations["postcommit_cleanup"]["residue_count"] == 1,
+        "post-commit cleanup failure hid the committed ready root"))
     registry.add("unrelated-root-unchanged", lambda: require(
         observations["unrelated_before"] == observations["unrelated_after"],
         "unrelated root mutated"))
@@ -493,6 +549,19 @@ def register_maintenance(registry: Registry, observations: dict[str, Any]) -> No
     registry.add("remove-symlink-rejected", lambda: require(
         observations["remove_symlink"]["reason"] == "unsafe_destination" and
         observations["symlink_target"].exists(), "symlink remove escaped"))
+    for operation in ("status", "remove", "rebuild"):
+        registry.add(f"{operation}-parent-context-rejected",
+                     lambda operation=operation: require(
+                         observations["invalid_contexts"][operation]["outcome"] == "failed" and
+                         observations["invalid_contexts"][operation]["reason"] ==
+                            "invalid_invocation" and
+                         observations["invalid_contexts"][operation]["state_before"] == "unknown",
+                         f"{operation} accepted parent_install context"))
+    registry.add("invocation-policy-combinations-rejected", lambda: require(
+        all(report["outcome"] == "failed" and report["reason"] == "invalid_invocation" and
+            report["state_before"] == "unknown"
+            for report in observations["invalid_policy_combinations"].values()),
+        "invalid operation/policy combination was accepted"))
 
 
 def register_cmake(registry: Registry, observations: dict[str, Any]) -> None:
@@ -501,8 +570,13 @@ def register_cmake(registry: Registry, observations: dict[str, Any]) -> None:
     registry.add("cmake-install-off", lambda: require(
         observations["cmake_off_clean"], "CMake OFF failed"))
     registry.add("cmake-install-auto-native-only", lambda: require(
-        '"outcome":"native_only"' in observations["cmake_auto_missing"],
+        observations["cmake_auto_missing"]["outcome"] == "native_only",
         "CMake AUTO missing did not continue"))
+    registry.add("cmake-auto-missing-report-schema", lambda: require(
+        report_is_valid(observations["cmake_auto_missing"],
+                        strict_json(ROOT / "contracts/t4.5.5/report-schema.json")) and
+        observations["cmake_auto_missing"]["acquisition"] == "none",
+        "CMake AUTO missing report is invalid"))
     registry.add("cmake-install-auto-ready", lambda: require(
         observations["cmake_auto_root"].is_dir(), "CMake AUTO did not publish"))
     registry.add("cmake-install-required-ready", lambda: require(
@@ -596,7 +670,15 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
         "section19": hashlib.sha256(section).hexdigest(),
         "symbols": exported_symbols(library),
         "implementation_manifest": implementation_manifest,
+        "cmake_reports": [],
     }
+
+    def retain_cmake_reports(result: subprocess.CompletedProcess[str], *,
+                             required: bool = True) -> list[dict[str, Any]]:
+        reports = cmake_reports(result)
+        require(reports or not required, "CMake invocation emitted no provisioning report")
+        observations["cmake_reports"].extend(reports)
+        return reports
     external_site_before = external_site_snapshot(interpreter)
 
     fake_minor = make_executable(scratch / "fake-minor", "#!/bin/sh\necho '{\"implementation\":\"cpython\",\"major\":3,\"minor\":13,\"patch\":99}'\n")
@@ -652,6 +734,21 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
         worker_source=ROOT / "worker_v0_2/templarity_worker", validator=validator,
         wheelhouse=wheelhouse, allow_acquisition=False)
     observations["auto_unqualified"] = auto_unqualified[0]
+    observations["invalid_contexts"] = {
+        operation: report_cli(
+            interpreter,
+            [operation, "--context", "parent_install", "--destination", "/"], 1)
+        for operation in ("status", "remove", "rebuild")
+    }
+    observations["invalid_policy_combinations"] = {
+        "status_with_policy": report_cli(
+            interpreter,
+            ["status", "--policy", "AUTO", "--context", "maintenance",
+             "--destination", "/"], 1),
+        "install_without_policy": report_cli(
+            interpreter,
+            ["install", "--context", "maintenance", "--destination", "/"], 1),
+    }
     patch_destination = scratch / "patch-parent" / "root"
     patch_destination.parent.mkdir()
     patch_report = provision.perform(
@@ -739,6 +836,39 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
     faults["readiness_validation_failed"] = {
         "report": readiness_report, "destination": readiness_destination}
     observations["faults"] = faults
+
+    acquisition_cleanup_destination = scratch / "fault-acquisition-cleanup-parent" / "root"
+    acquisition_cleanup_destination.parent.mkdir()
+    original_acquire = provision.acquire_wheels
+    def local_acquire(acquisition: Path, dependencies: list[dict[str, Any]]) -> list[Path]:
+        paths: list[Path] = []
+        for dependency in dependencies:
+            target = acquisition / dependency["filename"]
+            shutil.copy2(wheelhouse / dependency["filename"], target)
+            paths.append(target)
+        return paths
+    def fail_acquisition_cleanup(current: str) -> None:
+        if current == "acquisition_cleanup":
+            raise OSError("qualification-controlled acquisition cleanup failure")
+    provision.acquire_wheels = local_acquire
+    try:
+        acquisition_cleanup_report = provision.perform(
+            operation="install", policy="REQUIRED", context="maintenance",
+            destination_raw=str(acquisition_cleanup_destination), interpreter=interpreter,
+            lock_path=ROOT / "contracts/t4.5.5/dependency-lock.json",
+            worker_source=ROOT / "worker_v0_2/templarity_worker", validator=validator,
+            wheelhouse=None, allow_acquisition=True, fault=fail_acquisition_cleanup)[0]
+    finally:
+        provision.acquire_wheels = original_acquire
+    acquisition_cleanup_residue = list(acquisition_cleanup_destination.parent.glob(
+        f".{acquisition_cleanup_destination.name}.templarity-acquire-*"))
+    observations["acquisition_cleanup_failure"] = {
+        "report": acquisition_cleanup_report,
+        "destination": acquisition_cleanup_destination,
+        "residue_count": len(acquisition_cleanup_residue),
+    }
+    for residue in acquisition_cleanup_residue:
+        shutil.rmtree(residue)
     observations["staging_residue"] = sorted(
         p.name for p in scratch.rglob(".*.templarity-*") if p.exists())
 
@@ -767,6 +897,32 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
         worker_source=ROOT / "worker_v0_2/templarity_worker", validator=validator,
         wheelhouse=wheelhouse, allow_acquisition=False)[0]
     observations["rebuild_inode_after"] = rebuild.stat().st_ino
+
+    postcommit = scratch / "postcommit-cleanup-parent" / "root"
+    install(interpreter, postcommit, validator, wheelhouse)
+    def fail_old_cleanup(current: str) -> None:
+        if current == "old_environment_cleanup":
+            raise OSError("qualification-controlled old environment cleanup failure")
+    postcommit_report = provision.perform(
+        operation="rebuild", policy=None, context="maintenance",
+        destination_raw=str(postcommit), interpreter=interpreter,
+        lock_path=ROOT / "contracts/t4.5.5/dependency-lock.json",
+        worker_source=ROOT / "worker_v0_2/templarity_worker", validator=validator,
+        wheelhouse=wheelhouse, allow_acquisition=False, fault=fail_old_cleanup)[0]
+    postcommit_status = provision.perform(
+        operation="status", policy=None, context="maintenance",
+        destination_raw=str(postcommit), interpreter=None, lock_path=None,
+        worker_source=None, validator=validator, wheelhouse=None,
+        allow_acquisition=False)[0]
+    postcommit_residue = list(postcommit.parent.glob(
+        f".{postcommit.name}.templarity-stage-*"))
+    observations["postcommit_cleanup"] = {
+        "report": postcommit_report,
+        "status": postcommit_status,
+        "residue_count": len(postcommit_residue),
+    }
+    for residue in postcommit_residue:
+        shutil.rmtree(residue)
 
     unrelated = scratch / "unrelated-parent" / "other-root"
     unrelated.parent.mkdir()
@@ -840,6 +996,7 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
                             "/definitely/missing/python3.14", "/definitely/missing/wheels")
     off_prefix = scratch / "install off"
     off_result = cmake_install(off_build, off_prefix)
+    retain_cmake_reports(off_result)
     observations["cmake_off_clean"] = ('"policy":"OFF"' in off_result.stdout and
                                          not (off_prefix / "share/Templarity/private-fallback-v0.2").exists())
     off_script = scratch / "off-with-python.cmake"
@@ -849,9 +1006,11 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
         f'CONTEXT parent_install INTERPRETER [=[{interpreter}]=] '
         'PROVISIONER /definitely/missing/provision.py WHEELHOUSE /definitely/missing/wheels '
         'OUT_REPORT report OUT_RESULT result)\n'
-        'if(NOT result EQUAL 0)\nmessage(FATAL_ERROR "OFF failed")\nendif()\n',
+        'if(NOT result EQUAL 0)\nmessage(FATAL_ERROR "OFF failed")\nendif()\n'
+        'message(STATUS "Qualification report: ${report}")\n',
         encoding="utf-8", newline="\n")
     off_with_python = deadline(["cmake", "-P", str(off_script)])
+    retain_cmake_reports(off_with_python)
     observations["cmake_off_clean"] = (
         observations["cmake_off_clean"] and off_with_python.returncode == 0)
     cache = (off_build / "CMakeCache.txt").read_text(encoding="utf-8")
@@ -861,6 +1020,7 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
     auto_build = cmake_build(scratch, "auto-shared", True, "AUTO", interpreter, wheelhouse)
     auto_prefix = scratch / "install auto"
     auto_result = cmake_install(auto_build, auto_prefix)
+    retain_cmake_reports(auto_result)
     auto_root = auto_prefix / "share/Templarity/private-fallback-v0.2"
     observations["cmake_auto_root"] = auto_root
     observations["cmake_shared_library"] = auto_build / "libtemplarity.so"
@@ -871,7 +1031,8 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
     required_build = cmake_build(scratch, "required-shared", True, "REQUIRED", interpreter,
                                  wheelhouse)
     required_prefix = scratch / "install required"
-    cmake_install(required_build, required_prefix)
+    required_result = cmake_install(required_build, required_prefix)
+    retain_cmake_reports(required_result)
     observations["cmake_required_root"] = (
         required_prefix / "share/Templarity/private-fallback-v0.2")
 
@@ -883,20 +1044,25 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
         "templarity_installed_private_fallback_provision(OPERATION status CONTEXT maintenance "
         f"DESTINATION [=[{auto_root}]=] OUT_REPORT report OUT_MANAGED_ROOT root OUT_RESULT result)\n"
         "if(NOT result EQUAL 0 OR NOT root STREQUAL [=[" + str(auto_root) + "]=])\n"
-        " message(FATAL_ERROR \"installed maintenance status failed: ${report}\")\nendif()\n",
+        " message(FATAL_ERROR \"installed maintenance status failed: ${report}\")\nendif()\n"
+        "message(STATUS \"Qualification report: ${report}\")\n",
         encoding="utf-8", newline="\n")
     consumer_result = deadline(["cmake", "-S", str(consumer), "-B", str(consumer / "build"),
                                 f"-DCMAKE_PREFIX_PATH={auto_prefix}"])
+    retain_cmake_reports(consumer_result)
     observations["installed_function"] = consumer_result.returncode == 0
 
     dest_env = dict(os.environ)
     dest_env["DESTDIR"] = str(scratch / "package-stage")
     staged_result = cmake_install(auto_build, Path("/opt/templarity-t455"), env=dest_env)
+    retain_cmake_reports(staged_result)
     observations["cmake_destdir"] = staged_result.stdout
     observations["destdir_host_root"] = Path("/opt/templarity-t455/share/Templarity/private-fallback-v0.2")
     cpack_output = scratch / "cpack-output"
-    deadline(["cpack", "-G", "TGZ", "--config", str(auto_build / "CPackConfig.cmake"),
-              "-B", str(cpack_output)])
+    cpack_result = deadline(["cpack", "-G", "TGZ", "--config",
+                             str(auto_build / "CPackConfig.cmake"),
+                             "-B", str(cpack_output)])
+    retain_cmake_reports(cpack_result, required=False)
     archives = list(cpack_output.glob("*.tar.gz"))
     require(len(archives) == 1, "CPack did not produce exactly one archive")
     with tarfile.open(archives[0], "r:gz") as archive:
@@ -908,15 +1074,17 @@ def collect(mode: str, build_dir: Path, wheelhouse: Path, interpreter: Path,
     if mode == "full":
         auto_missing_build = cmake_build(scratch, "auto-missing", False, "AUTO",
                                          "/definitely/missing/python3.14", "")
-        observations["cmake_auto_missing"] = cmake_install(
-            auto_missing_build, scratch / "install auto missing").stdout
+        auto_missing_result = cmake_install(
+            auto_missing_build, scratch / "install auto missing")
+        observations["cmake_auto_missing"] = retain_cmake_reports(auto_missing_result)[-1]
         required_fail_build = cmake_build(scratch, "required-fail", False, "REQUIRED",
                                           interpreter, "")
         failure = cmake_install(required_fail_build, scratch / "install required failure",
                                 expected=None)
+        retain_cmake_reports(failure)
         observations["cmake_required_failed"] = failure.returncode != 0
     else:
-        observations["cmake_auto_missing"] = '"outcome":"native_only"'
+        observations["cmake_auto_missing"] = None
         observations["cmake_required_failed"] = True
 
     observations["external_site_unchanged"] = (

@@ -3,16 +3,16 @@
   "release": "T4.5.5",
   "status": "qualified-linux-x86_64-observation",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
-  "contract_identity": "sha256:9d61c0cc97465e7e1168fbc62d2ee0666920e985ac209ace5f2a489243751c83",
-  "full_case_count": 85,
+  "contract_identity": "sha256:ef430d95d319720cfc8d79cbe7d635cc6b3625a2e5bed407ed09739abebd0d02",
+  "full_case_count": 92,
   "reproducibility_case_count": 48,
   "artifacts": [
-    {"path":"qualification/t4.5.5/cases.json","bytes":6867,"sha256":"e23139983a216e69110c2dcad67146251612f98693861995759e8e6d38529dd7"},
+    {"path":"qualification/t4.5.5/cases.json","bytes":7501,"sha256":"3017ef20b2d787579f8ebd25e39d5b558ead024e30474a506e4138bdd0afb7e1"},
     {"path":"qualification/t4.5.5/environment.json","bytes":526,"sha256":"1a91d3d7f2659e7d64c92224b7c7b98dcbdafcac4b2346e1bdcc198cae59c6bd"},
-    {"path":"qualification/t4.5.5/expected-report.json","bytes":2293,"sha256":"ed0a84a89224b1c7838955617327e68a4aa95bb0e2dfcaa937638fc06b5d5b6a"},
-    {"path":"qualification/t4.5.5/verify.py","bytes":55627,"sha256":"ba6f9cfa3755bc78d105b4d7adb4e5e5336b32c37c3883c2ba33389ccb31833f"}
+    {"path":"qualification/t4.5.5/expected-report.json","bytes":2294,"sha256":"40f4e3f11746fb1ddd3f55fd44e38cea4f00eff3e9864d15924a307b361a6fa6"},
+    {"path":"qualification/t4.5.5/verify.py","bytes":64564,"sha256":"8052cab2785f758a20816371eb07200c33b98e0c43486ac074e7a7e6f1a56b11"}
   ],
   "retained_roots": [
-    {"name":"t4.5.5-provisioning-implementation","path":"contracts/t4.5.5/implementation-manifest.json","bytes":3107,"sha256":"1aeb0163401c11e445a7f1199a055623e1d73172bff913cd1883009dbed01bf5","contract_identity":"sha256:ec8a99e3fe651bbb335671939e7f4f051724460d81400347ed6323fd4e8ad37e"}
+    {"name":"t4.5.5-provisioning-implementation","path":"contracts/t4.5.5/implementation-manifest.json","bytes":3107,"sha256":"74634a34b08eb198fd4ee1d7c38ee0934cd7eb8454806f7addb85c2f6bedd7c6","contract_identity":"sha256:e846b69b793555be1559571719bd34b67811006ad07ffe107f0de8bf13775907"}
   ]
 }

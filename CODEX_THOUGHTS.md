@@ -3442,3 +3442,55 @@ The final T4.5.5 provisioning implementation identity is
 `sha256:ec8a99e3fe651bbb335671939e7f4f051724460d81400347ed6323fd4e8ad37e`;
 the qualification-evidence identity is
 `sha256:9d61c0cc97465e7e1168fbc62d2ee0666920e985ac209ace5f2a489243751c83`.
+
+## 2026-08-15: T4.5.5 provisioning merge-blocker follow-up
+
+The user provided `reply239.txt` with two merge blockers and one additional
+qualification gap. I initialized the CMake acquisition observation before any
+interpreter path, so an explicitly configured missing interpreter cannot emit
+an empty or inherited value. Qualification now parses and validates every
+observable report from its CMake install, script, and installed-package
+invocations against the closed report schema, including the exact AUTO/missing
+case.
+
+Authorized acquisition data is now removed after complete readiness validation
+but before marker creation and publication. An injected cleanup failure leaves
+the destination absent and is reported as `prepublication_cleanup_failed`.
+For rebuild, `RENAME_EXCHANGE` is the commit point: failure to remove the
+exchanged old tree emits an installer diagnostic without downgrading or hiding
+the new ready root. Qualification injects both cleanup failures through executed
+paths and explicitly removes both controlled task-owned residues. The shared
+provisioner entry now validates operation, policy, and context together before
+destination inspection. The installed CLI rejects `parent_install` for
+`status`, `remove`, and `rebuild`, rejects a maintenance operation with a
+policy, and rejects install without a policy using closed failure reports.
+
+The first follow-up qualification attempt showed that CPack suppresses its
+internal install-script status output, so only observable report-producing
+invocations are required to emit a report; the direct staged-install invocation
+still validates the same deferred report. The next attempt exposed that the
+generic status error mapping converted `invalid_invocation` to `invalid`; I
+moved combination validation to the single common entry and fixed its closed
+failure response before rerunning the inventory.
+
+I reacquired the two immutable wheel inputs under `~/tmp/`, verified their
+recorded byte counts and SHA-256 identities, and used `/usr/bin/python3.14`.
+The final commands were:
+
+```text
+tools/run_with_deadline.sh 600 cmake -S . -B /home/codex/tmp/templarity-t455-reply239-build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_BUILD_TESTS=ON
+tools/run_with_deadline.sh 600 cmake --build /home/codex/tmp/templarity-t455-reply239-build -j 32
+tools/run_with_deadline.sh 1800 env LC_ALL=C.UTF-8 TZ=UTC PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=1 /usr/bin/python3 qualification/t4.5.5/verify.py --mode full --build-dir /home/codex/tmp/templarity-t455-reply239-build --wheelhouse /home/codex/tmp/templarity-t455-reply239-wheelhouse --interpreter /usr/bin/python3.14
+tools/run_with_deadline.sh 1800 env LC_ALL=C.UTF-8 TZ=Pacific/Honolulu PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=8675309 /usr/bin/python3 qualification/t4.5.5/verify.py --mode reproducibility --build-dir /home/codex/tmp/templarity-t455-reply239-build --wheelhouse /home/codex/tmp/templarity-t455-reply239-wheelhouse --interpreter /usr/bin/python3.14
+tools/run_with_deadline.sh 600 ctest --test-dir /home/codex/tmp/templarity-t455-reply239-build -j 32 --no-tests=error --output-on-failure
+```
+
+T4.5.5 passed 92/92 full cases and the unchanged 48/48 positive-only
+reproducibility cases; all six CTests passed. The full execution identity is
+`sha256:9a5c0c2eebad5eb37cdd4bbf31d173ca398f9602ce17928440005ffb9eb06a01`;
+the reproducibility execution identity remains
+`sha256:59ac6fc72e485b9e9d6230ca903ffecc13e618c166b897ca42efcb5627a8bd98`.
+The final implementation identity is
+`sha256:e846b69b793555be1559571719bd34b67811006ad07ffe107f0de8bf13775907`;
+the evidence identity is
+`sha256:ef430d95d319720cfc8d79cbe7d635cc6b3625a2e5bed407ed09739abebd0d02`.
