@@ -6,14 +6,17 @@ from __future__ import annotations
 import argparse
 import copy
 import ctypes as C
+import fcntl
 import hashlib
 import importlib.util
 import json
 import os
 from pathlib import Path
+import select
 import shutil
 import signal
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -41,6 +44,29 @@ class Failure(Exception):
 def require(value: bool, message: str) -> None:
     if not value:
         raise Failure(message)
+
+
+def write_frame(stream: Any, value: dict[str, Any]) -> None:
+    payload = json.dumps(value, ensure_ascii=False, allow_nan=False,
+                         separators=(",", ":")).encode("utf-8")
+    stream.write(struct.pack("<I", len(payload)))
+    stream.write(payload)
+    stream.flush()
+
+
+def read_frame(stream: Any) -> dict[str, Any]:
+    def exact(size: int) -> bytes:
+        value = bytearray()
+        while len(value) != size:
+            part = stream.read(size - len(value))
+            require(bool(part), "unexpected worker EOF")
+            value.extend(part)
+        return bytes(value)
+
+    size = struct.unpack("<I", exact(4))[0]
+    value = json.loads(exact(size).decode("utf-8"), object_pairs_hook=pairs)
+    require(type(value) is dict, "worker frame is not an object")
+    return value
 
 
 def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -546,9 +572,67 @@ def register_positive(registry: Registry, library: Path, managed_root: Path,
         process = subprocess.Popen([str(managed_root / "bin/python"), "-I", "-m",
                                     "templarity_worker"], stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        require(process.stdin is not None, "real worker stdin")
-        process.stdin.close()
-        require(process.wait(timeout=3) == 0, "real worker did not exit on sole control EOF")
+        require(process.stdin is not None and process.stdout is not None and
+                process.stderr is not None, "real worker pipes")
+        try:
+            nonce = "0123456789abcdef0123456789abcdef"
+            write_frame(process.stdin, {"message": "hello", "protocol": PROTOCOL,
+                                        "nonce": nonce})
+            hello = read_frame(process.stdout)
+            require(hello == {
+                "message": "hello",
+                "protocol": PROTOCOL,
+                "nonce": nonce,
+                "worker_implementation": "templarity-worker-v0.2-jinja",
+                "self_test": "5ea8ddd371ff8f43215d5243da3b087bd4380c48d12e0f78ec170cd01f23d1f4",
+            }, "real worker handshake")
+
+            rendered_bytes = 8_000_000
+            pipe_capacity = fcntl.fcntl(process.stdout.fileno(), fcntl.F_GETPIPE_SZ)
+            require(rendered_bytes > pipe_capacity * 2,
+                    "render response does not exceed stdout pipe capacity")
+            write_frame(process.stdin, {
+                "message": "render",
+                "protocol": PROTOCOL,
+                "request_id": 1,
+                "request": {
+                    "operation_id": "blocked-production-eof",
+                    "template": {
+                        "kind": "single",
+                        "source": "{% for item in range(100000) %}" + "x" * 80 +
+                                  "{% endfor %}",
+                    },
+                    "chat_options": {"track_generation": False},
+                    "tokenization": {
+                        "tokenizer_identity": "tokenizer:blocked-production-eof",
+                        "add_special_tokens": False,
+                    },
+                    "fallback_policy": "AllowPython",
+                    "operation_timeout_ms": 600000,
+                },
+                "context_json": "{}",
+                "remaining_timeout_ms": 600000,
+            })
+            readable, _, _ = select.select([process.stdout.fileno()], [], [], 10.0)
+            require(bool(readable), "real worker did not begin its large response")
+            prefix = os.read(process.stdout.fileno(), 4)
+            require(len(prefix) == 4 and struct.unpack("<I", prefix)[0] > pipe_capacity,
+                    "real worker response cannot block on stdout capacity")
+
+            started = time.monotonic()
+            process.stdin.close()
+            require(process.wait(timeout=1.5) == 0,
+                    "real worker did not exit while blocked on stdout after control EOF")
+            require(time.monotonic() - started <= 2.0,
+                    "real worker control-EOF exit exceeded two seconds")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            if not process.stdin.closed:
+                process.stdin.close()
+            process.stdout.close()
+            process.stderr.close()
     registry.add("positive-real-control-eof", real_eof)
 
 

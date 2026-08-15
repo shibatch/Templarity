@@ -3,7 +3,7 @@
   "release": "T4.5.7",
   "status": "qualified-linux-x86_64-observation",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
-  "contract_identity": "sha256:f37d726943063f1347e3c0096348c989e6013b4d76d3b8e8cce064a98aa16fc0",
+  "contract_identity": "sha256:8459504d766b2f44b8f57657250d694693336ab156a423fa6b52f5f623794486",
   "full_case_count": 98,
   "reproducibility_case_count": 22,
   "artifacts": [
@@ -11,9 +11,9 @@
     {"path":"qualification/t4.5.7/environment.json","bytes":1014,"sha256":"3e872ef4b62772acabb873e416d4a8515e7c07c0132447270ef0c3b2f0381fb9"},
     {"path":"qualification/t4.5.7/expected-report.json","bytes":5381,"sha256":"d71b888d2fcd4697a14de8474dce9dce2883e642bebe05d47663ee229064e53f"},
     {"path":"qualification/t4.5.7/mock_worker.py","bytes":8687,"sha256":"1b8db74d8e0fd233387d95834322422915a06de1674fa537c85883ed4eade851"},
-    {"path":"qualification/t4.5.7/verify.py","bytes":59385,"sha256":"6860d4f6efe7fba64ea7226f3ce6c662e695676fe7b8b298f150c5d324bdd5b3"}
+    {"path":"qualification/t4.5.7/verify.py","bytes":63004,"sha256":"f2d540d8779f89c607de81bdb1cac58c968732ab4f3d993c51c4e83a2c0730df"}
   ],
   "retained_roots": [
-    {"name":"t4.5.7-lifecycle-implementation","path":"contracts/t4.5.7/implementation-manifest.json","bytes":3053,"sha256":"7c294dfe0db4f58eb82f266f61071e82e124a5b7e03ee89319847d40ce170cbd","contract_identity":"sha256:6d5b72c773f6e921d416652c0dccdddf9219dedc44440d7928055fb2f944a2b3"}
+    {"name":"t4.5.7-lifecycle-implementation","path":"contracts/t4.5.7/implementation-manifest.json","bytes":3054,"sha256":"c092bc976a60c92ca581b5cc9861bdcaba2d5bb39c86abcca7b1d88685224b8b","contract_identity":"sha256:d2722f543b00669cfaf19b105b462641c1d98ebb5332211f00ccc8890849fbd0"}
   ]
 }

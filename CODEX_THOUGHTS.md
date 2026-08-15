@@ -3661,13 +3661,49 @@ Markdown local links, final newlines, generated-residue absence, exact
 final diff. Project Plan Section 19 remains
 `sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
 
-The final T4.5.7 implementation identity is
+The initial PR T4.5.7 implementation identity was
 `sha256:6d5b72c773f6e921d416652c0dccdddf9219dedc44440d7928055fb2f944a2b3`;
-the evidence identity is
+the initial evidence identity was
 `sha256:f37d726943063f1347e3c0096348c989e6013b4d76d3b8e8cce064a98aa16fc0`.
 The public ABI, all retained T4.5.1 through T4.5.6 artifacts, provisioning and
 support policy, Section 19, and the unqualified Windows boundary are unchanged.
 T4.5.7 and Phase T4.5 are complete; the Vulformer integration trial is next.
+
+## 2026-08-15: T4.5.7 lifecycle review follow-up
+
+The review in `reply242.txt` found two merge-blocking lifecycle coverage gaps
+and one unsupported verification claim. I moved active worker cleanup into the
+same lifecycle-locked completion decision that determines whether cancellation
+won, and retained the worker serialization lock through result/failure
+publication. The real-worker fault test now proves that a cancellation
+accepted after response receipt reaps the contacted PID and that the next
+independent render starts a different PID and generation at request ID one.
+
+The prior production control-EOF case exercised only an idle read. I replaced
+it with a direct private-protocol exchange against the production managed
+worker: after the exact handshake it requests an 8,000,000-byte render,
+authenticates a response length larger than the Linux stdout pipe capacity
+without draining the response, closes the sole control input, and requires
+exit plus exact process reap within the private two-second bound. The separate
+mock blocked-peer and abnormal-owner cases remain intact. I also removed the
+unauthenticated 200-iteration stress statement from the pull request; the
+closed verifier continues to authenticate its declared 20-iteration repeated
+loss/restart case and makes no broader claim.
+
+A fresh Debug shared configure/build passed all 7/7 parallel CTests. The
+authenticated T4.5.7 full inventory passed 98/98 and positive-only
+reproducibility passed 22/22 with their unchanged execution identities. A
+fresh Clang 21 ASan/UBSan Debug shared build passed 7/7 with leak detection,
+and the focused ThreadSanitizer fault/lifecycle test passed 1/1. Manifest
+authentication, exact 25-symbol export checks, Section 19 identity, strict
+JSON/Python syntax, Markdown links, final newlines, generated-residue absence,
+and `git diff --check` were checked on the final diff. The revised
+implementation identity is
+`sha256:d2722f543b00669cfaf19b105b462641c1d98ebb5332211f00ccc8890849fbd0`;
+the revised evidence identity is
+`sha256:8459504d766b2f44b8f57657250d694693336ab156a423fa6b52f5f623794486`.
+The public ABI, predecessor artifacts, inventory counts, Project Plan Section
+19, support policy, and Windows boundary are unchanged.
 
 ## 2026-08-15: T4.5.6 support-boundary follow-up
 

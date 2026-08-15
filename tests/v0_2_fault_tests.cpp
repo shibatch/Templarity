@@ -13,6 +13,9 @@ void templarity_v0_2_test_arm_completion_clock_relation(int relation);
 void templarity_v0_2_test_arm_worker_publication_barrier();
 void templarity_v0_2_test_wait_for_worker_publication_barrier();
 void templarity_v0_2_test_release_worker_publication_barrier();
+std::uint64_t templarity_v0_2_test_worker_generation(templarity_v0_2_renderer *renderer);
+std::uint64_t templarity_v0_2_test_worker_request_id(templarity_v0_2_renderer *renderer);
+std::int64_t templarity_v0_2_test_worker_pid(templarity_v0_2_renderer *renderer);
 }
 
 namespace {
@@ -180,6 +183,9 @@ int main() {
         fallback, &cancelled_after_response, &result, &failure);
   });
   templarity_v0_2_test_wait_for_worker_publication_barrier();
+  const auto cancelled_generation = templarity_v0_2_test_worker_generation(fallback);
+  const auto cancelled_pid = templarity_v0_2_test_worker_pid(fallback);
+  assert(cancelled_generation == 1 && cancelled_pid > 0);
   assert(templarity_v0_2_renderer_cancel(fallback, cancelled_after_response.operation_id) ==
          TEMPLARITY_V0_2_INVOKE_OK);
   templarity_v0_2_test_release_worker_publication_barrier();
@@ -194,6 +200,21 @@ int main() {
   assert(info.category == TEMPLARITY_V0_2_CATEGORY_CANCELLED &&
          info.detail == TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION);
   templarity_v0_2_logical_failure_release(failure);
+  assert(templarity_v0_2_test_worker_pid(fallback) == -1);
+
+  auto fresh_after_cancel = make_request("fresh-after-cancel");
+  fresh_after_cancel.template_source = view("fresh");
+  fresh_after_cancel.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
+  result = nullptr;
+  failure = nullptr;
+  assert(templarity_v0_2_renderer_render(fallback, &fresh_after_cancel, &result, &failure) ==
+         TEMPLARITY_V0_2_INVOKE_OK);
+  assert(result != nullptr && failure == nullptr);
+  assert(templarity_v0_2_test_worker_generation(fallback) == cancelled_generation + 1);
+  assert(templarity_v0_2_test_worker_request_id(fallback) == 1);
+  assert(templarity_v0_2_test_worker_pid(fallback) > 0 &&
+         templarity_v0_2_test_worker_pid(fallback) != cancelled_pid);
+  templarity_v0_2_result_release(result);
   assert(templarity_v0_2_renderer_release(fallback) == TEMPLARITY_V0_2_INVOKE_OK);
 #endif
   return 0;

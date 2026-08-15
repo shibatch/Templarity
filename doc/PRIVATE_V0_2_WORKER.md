@@ -48,7 +48,11 @@ Positive fractional milliseconds are rounded up only for poll and worker-budget
 transport; the monotonic clock comparison remains the sole expiry authority.
 Every exit after operation-registry publication uses one locked completion
 linearization, so an accepted cancel always publishes
-`Cancelled/HostCancellation`, including an allocation failure racing it.
+`Cancelled/HostCancellation`, including an allocation failure racing it. For
+an operation that contacted the worker, the same linearization point clears
+the active-operation association and invalidates/reaps its generation before
+worker serialization is released; a later independent render therefore
+starts a new generation at request ID one.
 
 T4.5.7 completes the private Linux lifecycle qualification. Every pipe is
 close-on-exec, each child closes every endpoint it does not own, and the real
@@ -56,10 +60,12 @@ worker watches HUP on a duplicate of its sole inherited stdin control channel.
 The duplicate is not another channel and retains no parent writer. It ensures
 abrupt owner death terminates a worker even while the main worker thread is
 blocked. Qualification observes adoption and exact reap with a Linux
-subreaper and proves unrelated later `exec` operations retain no endpoint. A
-terminated generation is observed and reaped before reuse; request numbering
-restarts inside each fresh generation, while current failed work is not
-retried.
+subreaper and proves unrelated later `exec` operations retain no endpoint. It
+also closes the production worker's control input while the main thread is
+blocked writing a response larger than stdout pipe capacity, then observes
+exit and exact reap within the private two-second bound. A terminated
+generation is observed and reaped before reuse; request numbering restarts
+inside each fresh generation, while current failed work is not retried.
 
 The production module under `worker_v0_2/` imports only the Python standard
 library, Jinja2, and MarkupSafe. It does not import the historical worker,

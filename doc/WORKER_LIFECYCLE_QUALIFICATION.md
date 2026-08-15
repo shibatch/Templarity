@@ -22,9 +22,11 @@ worker watches HUP on a duplicate of the same inherited stdin control channel.
 This is not a second control channel: it lets the worker exit if the renderer
 owner dies while template work or a read is blocked. Qualification uses a
 separate owner and a Linux subreaper for exact `waitpid` observation of both
-the production worker and a protocol-controlled blocked peer. It separately
-proves ordinary control-EOF exit and that unrelated later `exec` does not
-retain an endpoint.
+the production worker and a protocol-controlled blocked peer. It proves that
+the production worker exits and is exactly reaped within the private
+two-second bound when control EOF arrives while its main thread is blocked
+writing a response larger than stdout pipe capacity. It also proves that
+unrelated later `exec` does not retain an endpoint.
 
 Private cleanup allows at most two seconds for the graceful shutdown exchange
 and two further seconds for forced termination and reap. Stderr accounting
