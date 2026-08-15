@@ -1,0 +1,21 @@
+{
+  "schema": "templarity.t4.5.6-environment.v1",
+  "observation_date": "2026-08-15",
+  "platform": {
+    "family": "Linux",
+    "architecture": "x86_64",
+    "distribution": "Ubuntu 26.04 LTS",
+    "distribution_id": "ubuntu",
+    "distribution_version": "26.04",
+    "libc": "glibc 2.43-2ubuntu2.3",
+    "kernel_release_observed_not_selected": "7.0.0-29-generic"
+  },
+  "interpreters": [
+    {"minor":11,"patch":"3.11.15","provider":"python-build-standalone 20260718","executable_bytes":21721984,"executable_sha256":"8deffe5dd9ebcf98a062917a4e73bb8fbb7d5846f83dec01fb7506fd5d41c54e","archive_filename":"cpython-3.11.15+20260718-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz","archive_bytes":30930344,"archive_sha256":"23ccae6f1ff73e8aa8378436f869da003b8eb7d6c95f2bc706f494115ba1447d","archive_url":"https://github.com/astral-sh/python-build-standalone/releases/download/20260718/cpython-3.11.15%2B20260718-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"},
+    {"minor":12,"patch":"3.12.13","provider":"python-build-standalone 20260718","executable_bytes":30979368,"executable_sha256":"7d43f6e86a6c6dd12005ec77eb2055f1be3f1bb3adedf8afe0a87973fa7371ce","archive_filename":"cpython-3.12.13+20260718-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz","archive_bytes":34199823,"archive_sha256":"5854aa6ec71cad00334d5065633c210b2e7feb40956767a59a91791cadcf0b79","archive_url":"https://github.com/astral-sh/python-build-standalone/releases/download/20260718/cpython-3.12.13%2B20260718-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"},
+    {"minor":13,"patch":"3.13.14","provider":"python-build-standalone 20260718","executable_bytes":31402936,"executable_sha256":"396f548d3fc6ef4f52a81b2c6b51bb3f00d3e60c82081e1a80f66cfeba90b939","archive_filename":"cpython-3.13.14+20260718-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz","archive_bytes":34813607,"archive_sha256":"571a710c62520b26dbadbd16e8850e24565c01dea94440223bc16caa21614021","archive_url":"https://github.com/astral-sh/python-build-standalone/releases/download/20260718/cpython-3.13.14%2B20260718-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"},
+    {"minor":14,"patch":"3.14.4","provider":"Ubuntu package python3.14 3.14.4-1ubuntu0.1 amd64","executable_bytes":7481192,"executable_sha256":"b8d8288faefdd300201f43fcf00f6f539a27218eeed3a3dff5ab10b9c4c99700","archive_filename":null,"archive_bytes":null,"archive_sha256":null,"archive_url":null}
+  ],
+  "tools": {"cmake":"4.2.3","compiler":"GNU C/C++ 15.2.0"},
+  "selection_note": "Distribution, libc package revision, kernel, interpreter patches, executable identities, and archive identities are exact reproducibility observations only. Production selects Linux x86_64 with glibc 2.17 or newer, GIL-enabled standard-ABI CPython and a supported minor, then an exact release-lock cell."
+}

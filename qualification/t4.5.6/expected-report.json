@@ -1,0 +1,49 @@
+{
+  "schema": "templarity.t4.5.6-expected-reports.v1",
+  "reports": {
+    "full": {
+      "schema":"templarity.t4.5.6-qualification-report.v1",
+      "result":"pass",
+      "mode":"full",
+      "case_count":70,
+      "category_counts":{"authority":13,"matrix":28,"negatives":25,"provisioning":4},
+      "executed_case_identity":"sha256:40eb2a655889c438912ad65c542665e3bdd9472618394df1950b25a9496effd0",
+      "qualified_platform_cells":["linux-x86_64"],
+      "supported_cpython_minors":[11,12,13,14],
+      "qualified_dependency_pairs":7,
+      "executed_matrix_cells":28,
+      "semantic_observations_per_matrix_cell":32,
+      "jinja2_range":">=3.1.0,<=3.1.6",
+      "markupsafe_range":"==3.0.3",
+      "public_symbol_count":25,
+      "retained_t4_5_5_identity":"sha256:e846b69b793555be1559571719bd34b67811006ad07ffe107f0de8bf13775907",
+      "retained_t4_5_4_identity":"sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc",
+      "retained_t4_5_3_identity":"sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+      "retained_t4_5_2_identity":"sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+      "retained_t4_5_1_identity":"sha256:6c02e3ba74cebff18b8883dac7cb0d20b9fe5a70daf9e398d191f1b65e80f5a2",
+      "observation_identity":"sha256:1d0aa1f7a848261f1216b8e08800e4827fbb6c86e40241c3a0af26639cc6e64f"
+    },
+    "reproducibility": {
+      "schema":"templarity.t4.5.6-qualification-report.v1",
+      "result":"pass",
+      "mode":"reproducibility",
+      "case_count":45,
+      "category_counts":{"authority":13,"matrix":28,"provisioning":4},
+      "executed_case_identity":"sha256:4576017953479d66cd56b90023c69ad0b4cb1834476c923deb9b50cfd0430057",
+      "qualified_platform_cells":["linux-x86_64"],
+      "supported_cpython_minors":[11,12,13,14],
+      "qualified_dependency_pairs":7,
+      "executed_matrix_cells":28,
+      "semantic_observations_per_matrix_cell":32,
+      "jinja2_range":">=3.1.0,<=3.1.6",
+      "markupsafe_range":"==3.0.3",
+      "public_symbol_count":25,
+      "retained_t4_5_5_identity":"sha256:e846b69b793555be1559571719bd34b67811006ad07ffe107f0de8bf13775907",
+      "retained_t4_5_4_identity":"sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc",
+      "retained_t4_5_3_identity":"sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+      "retained_t4_5_2_identity":"sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+      "retained_t4_5_1_identity":"sha256:6c02e3ba74cebff18b8883dac7cb0d20b9fe5a70daf9e398d191f1b65e80f5a2",
+      "observation_identity":"sha256:22a56a1449ad51ca3b25edeee3acd036155a7f2ee48277a85e393a48e6b19eb1"
+    }
+  }
+}

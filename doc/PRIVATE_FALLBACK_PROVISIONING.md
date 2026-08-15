@@ -1,6 +1,6 @@
 # Private fallback provisioning
 
-T4.5.5 adds Templarity-owned installation and maintenance tooling for the
+T4.5.5 added Templarity-owned installation and maintenance tooling for the
 optional ABI v0.2 Jinja fallback. This is a private installer boundary, not a
 public C ABI, stable command-line interface, worker protocol, package-layout
 promise, or runtime discovery mechanism. The machine contract is
@@ -41,18 +41,31 @@ participate in normalized report identity.
 
 ## Interpreter and dependency inputs
 
-Installation tooling selects CPython 3.14 by implementation and major/minor.
-It neither compares CPython patches nor uses a Linux kernel release as a
-selector, and it never installs or changes machine-wide Python. T4.5.6 still
-owns publication of the actual platform/minor support matrix and broad,
-behaviorally qualified Jinja2/MarkupSafe ranges.
+T4.5.6 installation tooling accepts GIL-enabled standard-ABI CPython 3.11,
+3.12, 3.13, and 3.14 by implementation and major/minor on qualified Linux
+x86_64 with glibc 2.17 or newer. Automatic discovery probes the deterministic
+preference order 3.14, 3.13, 3.12, then 3.11 and skips unqualified candidates;
+an explicitly configured interpreter is never replaced and fails closed when
+unqualified. Tooling neither
+compares CPython patches nor uses a Linux kernel release as a selector, and it
+never installs or changes machine-wide Python. The broad behavioral policy is
+described in [`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
 
-The T4.5.5 qualification lock selects exactly Jinja2 3.1.6 and MarkupSafe
-3.0.3 wheels by filename, byte count, and SHA-256. Those identities are
-reproducibility inputs, not public compatibility ranges. The managed
+The T4.5.6 release lock selects exactly Jinja2 3.1.6 and a CPython-minor-
+specific MarkupSafe 3.0.3 wheel by distribution, version, filename and tags,
+byte count, SHA-256, and authorized URL. Those choices are release provisioning
+inputs, not the broad Jinja2 compatibility range. The managed
 environment contains only those packages, the authenticated project worker,
 and unavoidable distribution metadata. It contains no pip, setuptools,
 Transformers, tokenizers, model code, or development dependency.
+
+An official wheel becomes trusted installation input after its exact
+authorized URL, distribution, filename and tags, byte count, and SHA-256 match
+the authenticated release lock. The published managed root is installer-owned
+application configuration; third-party write access to it is outside the
+threat model. The ownership marker and status checks establish correctness and
+reproducibility and do not claim an independent security boundary against
+another writer with installation authority.
 
 An offline wheelhouse must contain exactly the two locked wheels. The
 provisioner performs no index lookup or transitive resolution. If no
@@ -100,7 +113,7 @@ options are available only when install rules are enabled:
 ```text
 TEMPLARITY_FALLBACK_POLICY=AUTO|REQUIRED|OFF
 TEMPLARITY_FALLBACK_DESTINATION=/absolute/application/private/root
-TEMPLARITY_FALLBACK_INTERPRETER=/absolute/path/to/python3.14
+TEMPLARITY_FALLBACK_INTERPRETER=/absolute/path/to/supported-cpython
 TEMPLARITY_FALLBACK_WHEELHOUSE=/absolute/closed/wheelhouse
 TEMPLARITY_FALLBACK_ALLOW_ACQUISITION=OFF|ON
 ```

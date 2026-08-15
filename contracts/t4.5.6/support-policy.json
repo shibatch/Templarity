@@ -1,0 +1,75 @@
+{
+  "schema": "templarity.private-fallback-support-policy.v1",
+  "release": "T4.5.6",
+  "fallback_support_status": "qualified",
+  "qualified_platforms": [
+    {
+      "cell": "linux-x86_64",
+      "platform_family": "linux",
+      "architecture": "x86_64",
+      "libc_family": "glibc",
+      "libc_minimum_version": "2.17",
+      "required_facilities": [
+        "absolute executable invocation",
+        "anonymous stdin stdout and stderr pipes",
+        "monotonic clock and bounded poll",
+        "application-private POSIX filesystem tree",
+        "same-parent atomic rename",
+        "renameat2 RENAME_EXCHANGE for rebuild",
+        "process terminate wait and reap"
+      ],
+      "cpython": {
+        "implementation": "cpython",
+        "threading_abi": "gil-enabled-standard-abi-only",
+        "supported_minors": [14, 13, 12, 11],
+        "discovery_preference": ["python3.14", "python3.13", "python3.12", "python3.11"],
+        "patch_policy": "accept compatible stable patches within each supported minor; exact patches are qualification observations, not selectors",
+        "patch_equality": false,
+        "prereleases": "unqualified"
+      }
+    }
+  ],
+  "dependency_support": {
+    "pair_policy": "complete_cartesian_product",
+    "Jinja2": {
+      "range": ">=3.1.0,<=3.1.6",
+      "included_stable_releases": ["3.1.0", "3.1.1", "3.1.2", "3.1.3", "3.1.4", "3.1.5", "3.1.6"],
+      "requires_python": ">=3.7",
+      "prereleases_and_yanked": "excluded"
+    },
+    "MarkupSafe": {
+      "range": "==3.0.3",
+      "included_stable_releases": ["3.0.3"],
+      "requires_python": ">=3.9",
+      "prereleases_and_yanked": "excluded",
+      "narrowing_reason": "3.0.3 is the only investigated stable release with authenticated compatible wheels for every supported CPython minor including 3.14"
+    }
+  },
+  "release_selection": {
+    "authority": "contracts/t4.5.6/release-lock.json",
+    "Jinja2": "3.1.6",
+    "MarkupSafe": "3.0.3"
+  },
+  "qualification_observations": {
+    "authority": "qualification/t4.5.6/environment.json",
+    "behavioral_evidence": "qualification/t4.5.6/expected-report.json",
+    "evidence_manifest": "qualification/t4.5.6/evidence-manifest.json",
+    "selector_status": "the glibc 2.17 ABI floor is a selector; exact OS, later libc version, kernel, interpreter patch, executable, and observation identities are not equality selectors"
+  },
+  "known_exclusions": [
+    "Windows fallback",
+    "macOS fallback",
+    "Linux architectures other than x86_64",
+    "musl Linux",
+    "glibc older than 2.17",
+    "PyPy and non-CPython implementations",
+    "CPython 3.10 and older",
+    "CPython 3.15 and future minors",
+    "CPython prereleases",
+    "Jinja2 outside 3.1.0 through 3.1.6",
+    "MarkupSafe other than 3.0.3",
+    "free-threaded CPython ABI wheels"
+  ],
+  "native_only": "The native library and NativeOnly rendering remain available when fallback is unsupported, absent, disabled, or not provisioned.",
+  "kernel_release_equality": false
+}

@@ -7,9 +7,10 @@ installation or explicit maintenance, and Transformers is retained as a
 development/reference oracle unless a demonstrated semantic gap is separately
 approved. See [ABI v0.2 and managed Jinja fallback](ABI_V0_2_DIRECTION.md).
 
-T4.5.5 owns that production provisioning boundary. Its exact CPython 3.14,
-Jinja2, and MarkupSafe inputs are authenticated qualification evidence and are
-not inherited from the historical T4.3 development bundle. The production
+T4.5.5 introduced that production provisioning boundary. T4.5.6 publishes the
+separate Linux x86_64 support matrix and current exact release selection; see
+[`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md). Its inputs are not inherited from
+the historical T4.3 development bundle. The production
 environment excludes pip, setuptools, Transformers, tokenizers, retained T1
 tools, and this development package. Offline and explicitly authorized
 acquisition, failure-atomic maintenance, and runtime handoff are documented in
