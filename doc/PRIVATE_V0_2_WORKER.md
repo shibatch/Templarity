@@ -50,9 +50,18 @@ Every exit after operation-registry publication uses one locked completion
 linearization, so an accepted cancel always publishes
 `Cancelled/HostCancellation`, including an allocation failure racing it. For
 an operation that contacted the worker, the same linearization point clears
-the active-operation association and invalidates/reaps its generation before
-worker serialization is released; a later independent render therefore
-starts a new generation at request ID one.
+the active-operation association. If cancellation or a completion deadline
+wins publication, it also invalidates/reaps that generation before worker
+serialization is released; a later independent render therefore starts a new
+generation at request ID one. Ordinary successful completion retains the
+ready generation.
+
+Once `fork()` registers a generation, startup holds an exception-safety guard
+until the exact handshake has been parsed and Ready is published. Any
+exception in that interval invalidates and reaps the generation. Frame receipt
+also invalidates and reaps if an exception occurs after its four-byte length
+prefix has been consumed, so unread payload bytes can never become the next
+response frame.
 
 T4.5.7 completes the private Linux lifecycle qualification. Every pipe is
 close-on-exec, each child closes every endpoint it does not own, and the real

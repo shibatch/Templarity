@@ -3697,13 +3697,49 @@ fresh Clang 21 ASan/UBSan Debug shared build passed 7/7 with leak detection,
 and the focused ThreadSanitizer fault/lifecycle test passed 1/1. Manifest
 authentication, exact 25-symbol export checks, Section 19 identity, strict
 JSON/Python syntax, Markdown links, final newlines, generated-residue absence,
-and `git diff --check` were checked on the final diff. The revised
+and `git diff --check` were checked on that diff. The first follow-up
 implementation identity is
 `sha256:d2722f543b00669cfaf19b105b462641c1d98ebb5332211f00ccc8890849fbd0`;
-the revised evidence identity is
+the first follow-up evidence identity is
 `sha256:8459504d766b2f44b8f57657250d694693336ab156a423fa6b52f5f623794486`.
 The public ABI, predecessor artifacts, inventory counts, Project Plan Section
 19, support policy, and Windows boundary are unchanged.
+
+## 2026-08-15: T4.5.7 exception-safety follow-up
+
+The review in `reply243.txt` confirmed the prior fixes and found that a
+completion deadline did not share cancellation's worker invalidation, that
+exceptions after worker registration or a consumed frame prefix could retain
+an unusable generation, and that numeric PID inequality was not a portable
+freshness condition. I made every nonordinary cancel/deadline completion for
+an operation associated with the worker invalidate and reap from the same
+lifecycle-locked decision before releasing worker serialization. ExactBoundary
+and ExpiredDuringOperation now have separate real-worker checks that require
+the renderer PID state to be reaped and a later render to start the next
+generation at request ID one.
+
+Startup now holds an exception-safety guard from immediately after the forked
+generation is registered until Ready is published. Frame receipt catches every
+exception after consuming its four-byte length prefix, invalidates/reaps the
+generation, and rethrows the original exception. Test-only allocation faults
+exercise both the post-exec/pre-Ready interval and the post-prefix/pre-payload
+interval; each is followed by a successful new generation at request ID one.
+The tests still require the replacement PID to be positive but no longer
+assume the OS cannot reuse the old numeric PID.
+
+The authenticated full and reproducibility inventories passed 98/98 and 22/22
+with unchanged execution identities. Fresh Debug shared CTest passed 7/7,
+fresh Clang 21 ASan/UBSan shared CTest passed 7/7 with leak detection, and the
+focused ThreadSanitizer fault test passed 1/1. Strict JSON, Python AST,
+Markdown links, final newlines, generated-residue absence, exact 25-symbol
+exports, Section 19 identity, manifest authentication, and `git diff --check`
+were checked after the final diff. The implementation identity is
+`sha256:ebd36dd00e9f16f7c1d22c1edb065fe62df911f6d8099b401f26d8f933afd324`;
+the evidence identity is
+`sha256:97494c74bae562d8d2f66fc2f94ea606682fbd5756551ad7ba0a58d9935eeee6`.
+The public ABI, private lifecycle model, inventory counts, all predecessors,
+Project Plan Section 19, provisioning/support policy, and Windows boundary are
+unchanged.
 
 ## 2026-08-15: T4.5.6 support-boundary follow-up
 

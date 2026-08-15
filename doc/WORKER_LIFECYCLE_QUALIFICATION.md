@@ -15,6 +15,14 @@ cleanup responsibility. Loss never retries the current request. Cleanup first
 invalidates and reaps the unusable generation; one later independent request
 may then start a fresh generation whose request counter begins at one.
 
+The direct fault test fixes the same cleanup result when accepted cancellation,
+an exact completion boundary, or an after-boundary completion deadline wins
+publication after a worker response. It also injects allocation exceptions
+after successful worker exec but before Ready and after a response length
+prefix but before payload allocation. Each case proves the contacted
+generation is reaped and the next independent render starts a new generation
+at request ID one; numeric PID reuse is allowed.
+
 Every created worker pipe endpoint begins close-on-exec. The child duplicates
 only its input, output, and diagnostic endpoints onto the standard descriptors
 that intentionally survive worker exec, then closes the originals. The real

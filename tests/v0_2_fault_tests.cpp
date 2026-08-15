@@ -10,6 +10,7 @@ void templarity_v0_2_test_arm_allocation_failure();
 void templarity_v0_2_test_wait_for_allocation_failure();
 void templarity_v0_2_test_release_allocation_failure();
 void templarity_v0_2_test_arm_completion_clock_relation(int relation);
+void templarity_v0_2_test_arm_worker_exception(int point);
 void templarity_v0_2_test_arm_worker_publication_barrier();
 void templarity_v0_2_test_wait_for_worker_publication_barrier();
 void templarity_v0_2_test_release_worker_publication_barrier();
@@ -90,6 +91,24 @@ templarity_v0_2_logical_detail failure_detail(templarity_v0_2_logical_failure *f
   return info.detail;
 }
 
+#if defined(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
+void assert_fresh_generation(templarity_v0_2_renderer *owner, std::uint64_t prior_generation,
+                             const char *operation) {
+  auto request = make_request(operation);
+  request.template_source = view("fresh");
+  request.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
+  templarity_v0_2_result *result = nullptr;
+  templarity_v0_2_logical_failure *failure = nullptr;
+  assert(templarity_v0_2_renderer_render(owner, &request, &result, &failure) ==
+         TEMPLARITY_V0_2_INVOKE_OK);
+  assert(result != nullptr && failure == nullptr);
+  assert(templarity_v0_2_test_worker_generation(owner) == prior_generation + 1);
+  assert(templarity_v0_2_test_worker_request_id(owner) == 1);
+  assert(templarity_v0_2_test_worker_pid(owner) > 0);
+  templarity_v0_2_result_release(result);
+}
+#endif
+
 void completion_relation_tests(templarity_v0_2_renderer *owner) {
   struct Case {
     int relation;
@@ -158,18 +177,70 @@ int main() {
   assert(templarity_v0_2_renderer_release(owner) == TEMPLARITY_V0_2_INVOKE_OK);
 
 #if defined(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
-  auto *fallback = make_renderer(TEMPLARITY_V0_2_TEST_MANAGED_ROOT);
-  auto successful_request = make_request("exact-result");
-  successful_request.template_source = view("ok");
-  successful_request.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
+  struct DeadlineCase {
+    int relation;
+    templarity_v0_2_logical_detail detail;
+    const char *operation;
+  };
+  const DeadlineCase deadline_cases[] = {
+      {2, TEMPLARITY_V0_2_DETAIL_EXACT_BOUNDARY, "worker-deadline-exact"},
+      {3, TEMPLARITY_V0_2_DETAIL_EXPIRED_DURING_OPERATION, "worker-deadline-after"},
+  };
+  for (const auto &deadline_case : deadline_cases) {
+    auto *deadline_owner = make_renderer(TEMPLARITY_V0_2_TEST_MANAGED_ROOT);
+    auto deadline_request = make_request(deadline_case.operation);
+    deadline_request.template_source = view("complete");
+    deadline_request.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
+    templarity_v0_2_result *result = nullptr;
+    templarity_v0_2_logical_failure *failure = nullptr;
+    templarity_v0_2_test_arm_completion_clock_relation(deadline_case.relation);
+    assert(templarity_v0_2_renderer_render(
+               deadline_owner, &deadline_request, &result, &failure) ==
+           TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE);
+    assert(result == nullptr && failure != nullptr);
+    assert(failure_detail(failure) == deadline_case.detail);
+    templarity_v0_2_logical_failure_release(failure);
+    const auto deadline_generation = templarity_v0_2_test_worker_generation(deadline_owner);
+    assert(deadline_generation == 1);
+    assert(templarity_v0_2_test_worker_pid(deadline_owner) == -1);
+    assert_fresh_generation(deadline_owner, deadline_generation, "fresh-after-deadline");
+    assert(templarity_v0_2_renderer_release(deadline_owner) == TEMPLARITY_V0_2_INVOKE_OK);
+  }
+
+  auto *startup_owner = make_renderer(TEMPLARITY_V0_2_TEST_MANAGED_ROOT);
+  auto startup_request = make_request("startup-exception");
+  startup_request.template_source = view("startup");
+  startup_request.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
   templarity_v0_2_result *result = nullptr;
   templarity_v0_2_logical_failure *failure = nullptr;
-  templarity_v0_2_test_arm_completion_clock_relation(2);
-  assert(templarity_v0_2_renderer_render(fallback, &successful_request, &result, &failure) ==
-         TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE);
-  assert(result == nullptr && failure != nullptr);
-  assert(failure_detail(failure) == TEMPLARITY_V0_2_DETAIL_EXACT_BOUNDARY);
-  templarity_v0_2_logical_failure_release(failure);
+  templarity_v0_2_test_arm_worker_exception(1);
+  assert(templarity_v0_2_renderer_render(startup_owner, &startup_request, &result, &failure) ==
+         TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY);
+  assert(result == nullptr && failure == nullptr);
+  const auto startup_generation = templarity_v0_2_test_worker_generation(startup_owner);
+  assert(startup_generation == 1);
+  assert(templarity_v0_2_test_worker_pid(startup_owner) == -1);
+  assert_fresh_generation(startup_owner, startup_generation, "fresh-after-startup-exception");
+  assert(templarity_v0_2_renderer_release(startup_owner) == TEMPLARITY_V0_2_INVOKE_OK);
+
+  auto *frame_owner = make_renderer(TEMPLARITY_V0_2_TEST_MANAGED_ROOT);
+  assert_fresh_generation(frame_owner, 0, "frame-worker-warmup");
+  auto frame_request = make_request("frame-prefix-exception");
+  frame_request.template_source = view("frame");
+  frame_request.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
+  result = nullptr;
+  failure = nullptr;
+  templarity_v0_2_test_arm_worker_exception(2);
+  assert(templarity_v0_2_renderer_render(frame_owner, &frame_request, &result, &failure) ==
+         TEMPLARITY_V0_2_INVOKE_OUT_OF_MEMORY);
+  assert(result == nullptr && failure == nullptr);
+  const auto frame_generation = templarity_v0_2_test_worker_generation(frame_owner);
+  assert(frame_generation == 1);
+  assert(templarity_v0_2_test_worker_pid(frame_owner) == -1);
+  assert_fresh_generation(frame_owner, frame_generation, "fresh-after-frame-exception");
+  assert(templarity_v0_2_renderer_release(frame_owner) == TEMPLARITY_V0_2_INVOKE_OK);
+
+  auto *fallback = make_renderer(TEMPLARITY_V0_2_TEST_MANAGED_ROOT);
 
   auto cancelled_after_response = make_request("cancel-after-response");
   cancelled_after_response.template_source = view("complete");
@@ -184,8 +255,7 @@ int main() {
   });
   templarity_v0_2_test_wait_for_worker_publication_barrier();
   const auto cancelled_generation = templarity_v0_2_test_worker_generation(fallback);
-  const auto cancelled_pid = templarity_v0_2_test_worker_pid(fallback);
-  assert(cancelled_generation == 1 && cancelled_pid > 0);
+  assert(cancelled_generation == 1 && templarity_v0_2_test_worker_pid(fallback) > 0);
   assert(templarity_v0_2_renderer_cancel(fallback, cancelled_after_response.operation_id) ==
          TEMPLARITY_V0_2_INVOKE_OK);
   templarity_v0_2_test_release_worker_publication_barrier();
@@ -201,20 +271,7 @@ int main() {
          info.detail == TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION);
   templarity_v0_2_logical_failure_release(failure);
   assert(templarity_v0_2_test_worker_pid(fallback) == -1);
-
-  auto fresh_after_cancel = make_request("fresh-after-cancel");
-  fresh_after_cancel.template_source = view("fresh");
-  fresh_after_cancel.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
-  result = nullptr;
-  failure = nullptr;
-  assert(templarity_v0_2_renderer_render(fallback, &fresh_after_cancel, &result, &failure) ==
-         TEMPLARITY_V0_2_INVOKE_OK);
-  assert(result != nullptr && failure == nullptr);
-  assert(templarity_v0_2_test_worker_generation(fallback) == cancelled_generation + 1);
-  assert(templarity_v0_2_test_worker_request_id(fallback) == 1);
-  assert(templarity_v0_2_test_worker_pid(fallback) > 0 &&
-         templarity_v0_2_test_worker_pid(fallback) != cancelled_pid);
-  templarity_v0_2_result_release(result);
+  assert_fresh_generation(fallback, cancelled_generation, "fresh-after-cancel");
   assert(templarity_v0_2_renderer_release(fallback) == TEMPLARITY_V0_2_INVOKE_OK);
 #endif
   return 0;

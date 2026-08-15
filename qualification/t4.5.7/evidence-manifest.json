@@ -3,7 +3,7 @@
   "release": "T4.5.7",
   "status": "qualified-linux-x86_64-observation",
   "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
-  "contract_identity": "sha256:8459504d766b2f44b8f57657250d694693336ab156a423fa6b52f5f623794486",
+  "contract_identity": "sha256:97494c74bae562d8d2f66fc2f94ea606682fbd5756551ad7ba0a58d9935eeee6",
   "full_case_count": 98,
   "reproducibility_case_count": 22,
   "artifacts": [
@@ -14,6 +14,6 @@
     {"path":"qualification/t4.5.7/verify.py","bytes":63004,"sha256":"f2d540d8779f89c607de81bdb1cac58c968732ab4f3d993c51c4e83a2c0730df"}
   ],
   "retained_roots": [
-    {"name":"t4.5.7-lifecycle-implementation","path":"contracts/t4.5.7/implementation-manifest.json","bytes":3054,"sha256":"c092bc976a60c92ca581b5cc9861bdcaba2d5bb39c86abcca7b1d88685224b8b","contract_identity":"sha256:d2722f543b00669cfaf19b105b462641c1d98ebb5332211f00ccc8890849fbd0"}
+    {"name":"t4.5.7-lifecycle-implementation","path":"contracts/t4.5.7/implementation-manifest.json","bytes":3054,"sha256":"8bac9ee42610f22b916534f57486c3ff52e04a853ba58b82686a343b4f29d466","contract_identity":"sha256:ebd36dd00e9f16f7c1d22c1edb065fe62df911f6d8099b401f26d8f933afd324"}
   ]
 }

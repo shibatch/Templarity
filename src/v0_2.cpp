@@ -77,6 +77,7 @@ struct AllocationFaultState {
 AllocationFaultState allocation_fault;
 AllocationFaultState worker_publication_barrier;
 std::atomic<int> completion_clock_relation{0};
+std::atomic<int> worker_exception_fault{0};
 
 Clock::time_point completion_observation(Clock::time_point deadline) noexcept {
   switch (completion_clock_relation.exchange(0, std::memory_order_acq_rel)) {
@@ -111,9 +112,16 @@ void worker_publication_checkpoint() {
   worker_publication_barrier.condition.wait(lock, [] { return worker_publication_barrier.released; });
   worker_publication_barrier.armed = false;
 }
+
+void worker_exception_checkpoint(int point) {
+  int expected = point;
+  if (worker_exception_fault.compare_exchange_strong(expected, 0, std::memory_order_acq_rel))
+    throw std::bad_alloc();
+}
 #else
 void allocation_fault_checkpoint() {}
 void worker_publication_checkpoint() {}
+void worker_exception_checkpoint(int) {}
 
 Clock::time_point completion_observation(Clock::time_point) noexcept { return Clock::now(); }
 #endif
@@ -919,8 +927,10 @@ IoResult receive_frame(templarity_v0_2_renderer &renderer, std::string &payload,
   if (size > kFrameMaximum)
     return IoResult::kBroken;
   try {
+    worker_exception_checkpoint(2);
     payload.resize(size);
-  } catch (const std::bad_alloc &) {
+  } catch (...) {
+    discard_worker(renderer);
     throw;
   }
   return transfer_read(output, error, stderr_retained, payload.data(), payload.size(), deadline,
@@ -997,22 +1007,27 @@ IoResult start_worker(templarity_v0_2_renderer &renderer, Clock::time_point dead
     renderer.worker.error = from_error[0];
     renderer.worker.ready = false;
   }
+  struct WorkerGenerationGuard {
+    templarity_v0_2_renderer &renderer;
+    bool active = true;
+    ~WorkerGenerationGuard() {
+      if (active)
+        (void)discard_worker(renderer);
+    }
+  } generation_guard{renderer};
   if (!set_nonblocking(to_child[1]) || !set_nonblocking(from_child[0]) ||
       !set_nonblocking(from_error[0])) {
     close_fd(exec_status[0]);
-    discard_worker(renderer);
     return IoResult::kBroken;
   }
   for (;;) {
     if (operation && operation->cancelled.load(std::memory_order_acquire)) {
       close_fd(exec_status[0]);
-      discard_worker(renderer);
       return IoResult::kCancelled;
     }
     const int wait = remaining_ms(deadline);
     if (wait == 0) {
       close_fd(exec_status[0]);
-      discard_worker(renderer);
       return IoResult::kDeadline;
     }
     pollfd descriptor{exec_status[0], POLLIN | POLLHUP, 0};
@@ -1021,7 +1036,6 @@ IoResult start_worker(templarity_v0_2_renderer &renderer, Clock::time_point dead
       continue;
     if (observed < 0) {
       close_fd(exec_status[0]);
-      discard_worker(renderer);
       return IoResult::kBroken;
     }
     if (observed == 0)
@@ -1030,11 +1044,11 @@ IoResult start_worker(templarity_v0_2_renderer &renderer, Clock::time_point dead
     const ssize_t count = ::read(exec_status[0], &child_error, sizeof(child_error));
     close_fd(exec_status[0]);
     if (count > 0) {
-      discard_worker(renderer);
       return IoResult::kBroken;
     }
     break;
   }
+  worker_exception_checkpoint(1);
   static std::atomic<std::uint64_t> nonce_counter{0};
   const auto seed = std::to_string(static_cast<long long>(pid)) + ":" +
                     std::to_string(++nonce_counter) + ":" +
@@ -1051,7 +1065,6 @@ IoResult start_worker(templarity_v0_2_renderer &renderer, Clock::time_point dead
   if (status == IoResult::kOk)
     status = receive_frame(renderer, payload, deadline, operation, stderr_retained);
   if (status != IoResult::kOk) {
-    discard_worker(renderer);
     return status;
   }
   templarity::core::json::Value response;
@@ -1064,13 +1077,13 @@ IoResult start_worker(templarity_v0_2_renderer &renderer, Clock::time_point dead
       !json_text(response.find("worker_implementation"), "templarity-worker-v0.2-jinja") ||
       !json_text(response.find("self_test"),
                  "5ea8ddd371ff8f43215d5243da3b087bd4380c48d12e0f78ec170cd01f23d1f4")) {
-    discard_worker(renderer);
     return IoResult::kBroken;
   }
   {
     std::lock_guard<std::mutex> lock(renderer.worker_control);
     renderer.worker.ready = true;
   }
+  generation_guard.active = false;
   return IoResult::kOk;
 }
 #endif
@@ -1598,7 +1611,7 @@ public:
     if (!registered_)
       return deadline_completion();
     Completion outcome = Completion::kOrdinary;
-    bool discard_cancelled_worker = false;
+    bool discard_nonordinary_worker = false;
     {
       std::lock_guard<std::mutex> lifecycle_lock(renderer_.lifecycle_mutex);
       if (operation_->cancelled.load(std::memory_order_acquire))
@@ -1611,7 +1624,7 @@ public:
         const auto active = renderer_.worker_operation.lock();
         if (active == operation_) {
           renderer_.worker_operation.reset();
-          discard_cancelled_worker = outcome == Completion::kCancelled;
+          discard_nonordinary_worker = outcome != Completion::kOrdinary;
         }
       }
 #endif
@@ -1619,7 +1632,7 @@ public:
       registered_ = false;
     }
 #if !defined(_WIN32)
-    if (discard_cancelled_worker)
+    if (discard_nonordinary_worker)
       (void)discard_worker(renderer_);
 #endif
     return outcome;
@@ -1744,6 +1757,10 @@ void templarity_v0_2_test_release_allocation_failure() {
 
 void templarity_v0_2_test_arm_completion_clock_relation(int relation) {
   completion_clock_relation.store(relation, std::memory_order_release);
+}
+
+void templarity_v0_2_test_arm_worker_exception(int point) {
+  worker_exception_fault.store(point, std::memory_order_release);
 }
 
 void templarity_v0_2_test_arm_worker_publication_barrier() {
