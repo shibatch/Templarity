@@ -3733,13 +3733,47 @@ fresh Clang 21 ASan/UBSan shared CTest passed 7/7 with leak detection, and the
 focused ThreadSanitizer fault test passed 1/1. Strict JSON, Python AST,
 Markdown links, final newlines, generated-residue absence, exact 25-symbol
 exports, Section 19 identity, manifest authentication, and `git diff --check`
-were checked after the final diff. The implementation identity is
+were checked after that diff. The second follow-up implementation identity was
 `sha256:ebd36dd00e9f16f7c1d22c1edb065fe62df911f6d8099b401f26d8f933afd324`;
-the evidence identity is
+the second follow-up evidence identity was
 `sha256:97494c74bae562d8d2f66fc2f94ea606682fbd5756551ad7ba0a58d9935eeee6`.
 The public ABI, private lifecycle model, inventory counts, all predecessors,
 Project Plan Section 19, provisioning/support policy, and Windows boundary are
 unchanged.
+
+## 2026-08-15: T4.5.7 shutdown exception boundary
+
+The next review identified that `receive_frame()` correctly rethrew an
+allocation exception after invalidating a partially received generation, but
+the `noexcept` shutdown caller had no exception boundary and would therefore
+terminate the process. I enclosed the complete shutdown path in a catch-all
+cleanup boundary. Any exception during shutdown request construction,
+transport, response allocation, parsing, or validation now performs bounded
+discard/reap and returns cleanup failure; renderer close still publishes
+Closed with `INVOKE_INTERNAL_FAILURE`.
+
+The direct real-worker fault test now blocks at allocation fault point two
+after consuming the shutdown response prefix. While the first close is paused,
+a second close deterministically joins Closing. Releasing the fault proves the
+process remains alive, both joined callers receive the same finalized
+`INVOKE_INTERNAL_FAILURE`, the worker PID state is reaped, and render observes
+Closed. A later close after Closed is also checked as idempotent `INVOKE_OK`,
+preserving the frozen ABI v0.2 distinction between a caller joined to Closing
+and a new caller after Closed.
+
+The authenticated T4.5.7 full and reproducibility inventories passed 98/98 and
+22/22 with unchanged execution identities. Fresh Debug shared CTest passed
+7/7, fresh Clang 21 ASan/UBSan shared CTest passed 7/7 with leak detection, and
+the focused ThreadSanitizer fault test passed 1/1. Strict JSON, Python AST,
+Markdown links, final newlines, generated-residue absence, exact 25-symbol
+exports, Section 19 identity, manifest authentication, and `git diff --check`
+were checked after the final diff. The implementation identity is
+`sha256:0b4fcad69a5713284bbeae4340dbab4bc7d273c6a4392d9079ac377b0fc80874`;
+the evidence identity is
+`sha256:4794edfdce953f04831c8b256d98640fd36dff0bbd1387237fc7e555080b0cc0`.
+The public ABI and its Closed-call semantics, private lifecycle model,
+inventory counts, all predecessors, Project Plan Section 19,
+provisioning/support policy, and Windows boundary are unchanged.
 
 ## 2026-08-15: T4.5.6 support-boundary follow-up
 

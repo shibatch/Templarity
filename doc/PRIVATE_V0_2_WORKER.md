@@ -76,6 +76,14 @@ exit and exact reap within the private two-second bound. A terminated
 generation is observed and reaped before reuse; request numbering restarts
 inside each fresh generation, while current failed work is not retried.
 
+The bounded shutdown exchange is a no-throw cleanup boundary. Allocation,
+framing, parsing, or other exceptions while constructing, sending, receiving,
+or validating shutdown are caught internally, the worker is invalidated and
+reaped, and close publishes Closed with `INVOKE_INTERNAL_FAILURE`. A concurrent
+close already joined to Closing receives that same finalized status. A later
+call made after Closed remains idempotent `INVOKE_OK` as frozen by the ABI v0.2
+C contract.
+
 The production module under `worker_v0_2/` imports only the Python standard
 library, Jinja2, and MarkupSafe. It does not import the historical worker,
 development tools, Transformers, tokenizers, model code, installers, network

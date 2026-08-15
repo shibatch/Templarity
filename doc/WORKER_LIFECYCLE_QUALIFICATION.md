@@ -44,6 +44,13 @@ ABI promises. Close drains admitted renders without implicit cancellation,
 rejects later renders with the frozen Closing/Closed statuses, and publishes
 Closed even when private cleanup returns `INVOKE_INTERNAL_FAILURE`.
 
+The direct fault test also pauses after consuming a real shutdown response
+prefix, admits a second close caller to the existing Closing transition, and
+then injects allocation failure. It proves both joined close callers return
+the same `INVOKE_INTERNAL_FAILURE`, the worker is reaped, renderer operations
+observe Closed, and a later close on Closed retains the frozen idempotent
+`INVOKE_OK` result.
+
 The closed full inventory executes 98 cases exactly once through the compiled
 public ABI and real subprocesses. The separately inventoried 22-case
 positive-only run repeats lazy launch, reuse, distinct renderer ownership,

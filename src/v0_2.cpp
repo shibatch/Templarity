@@ -76,6 +76,8 @@ struct AllocationFaultState {
 
 AllocationFaultState allocation_fault;
 AllocationFaultState worker_publication_barrier;
+AllocationFaultState worker_exception_barrier;
+AllocationFaultState close_join_barrier;
 std::atomic<int> completion_clock_relation{0};
 std::atomic<int> worker_exception_fault{0};
 
@@ -115,13 +117,32 @@ void worker_publication_checkpoint() {
 
 void worker_exception_checkpoint(int point) {
   int expected = point;
-  if (worker_exception_fault.compare_exchange_strong(expected, 0, std::memory_order_acq_rel))
-    throw std::bad_alloc();
+  if (!worker_exception_fault.compare_exchange_strong(expected, 0, std::memory_order_acq_rel))
+    return;
+  std::unique_lock<std::mutex> lock(worker_exception_barrier.mutex);
+  if (worker_exception_barrier.armed) {
+    worker_exception_barrier.reached = true;
+    worker_exception_barrier.condition.notify_all();
+    worker_exception_barrier.condition.wait(
+        lock, [] { return worker_exception_barrier.released; });
+    worker_exception_barrier.armed = false;
+  }
+  throw std::bad_alloc();
+}
+
+void close_join_checkpoint() {
+  std::lock_guard<std::mutex> lock(close_join_barrier.mutex);
+  if (!close_join_barrier.armed)
+    return;
+  close_join_barrier.reached = true;
+  close_join_barrier.armed = false;
+  close_join_barrier.condition.notify_all();
 }
 #else
 void allocation_fault_checkpoint() {}
 void worker_publication_checkpoint() {}
 void worker_exception_checkpoint(int) {}
+void close_join_checkpoint() {}
 
 Clock::time_point completion_observation(Clock::time_point) noexcept { return Clock::now(); }
 #endif
@@ -1508,61 +1529,66 @@ WorkerOutcome run_worker(templarity_v0_2_renderer &renderer, const RequestValue 
 
 #if !defined(_WIN32)
 bool shutdown_worker(templarity_v0_2_renderer &renderer) noexcept {
-  std::unique_lock<std::mutex> serial(renderer.worker_serial);
-  bool ready = false;
-  pid_t pid = -1;
-  {
-    std::lock_guard<std::mutex> lock(renderer.worker_control);
-    ready = renderer.worker.ready;
-    pid = renderer.worker.pid;
-  }
-  if (pid <= 0)
-    return true;
-  const auto deadline = Clock::now() + kCleanupTimeout;
-  bool graceful = false;
-  if (ready) {
-    std::ostringstream request;
-    request << "{\"message\":\"shutdown\",\"protocol\":";
-    escape_json(request, kProtocol);
-    request << '}';
-    std::size_t stderr_retained = 0;
-    auto status = send_frame(renderer, request.str(), deadline, {}, stderr_retained);
-    std::string response;
-    if (status == IoResult::kOk)
-      status = receive_frame(renderer, response, deadline, {}, stderr_retained);
-    if (status == IoResult::kOk) {
-      templarity::core::json::Value root;
-      graceful = templarity::core::json::parse(response, {4, 8, false, false}, root).ok() &&
-                 exact_keys(root, {"message", "protocol"}) &&
-                 json_text(root.find("message"), "shutdown") &&
-                 json_text(root.find("protocol"), kProtocol);
-    }
-  }
-  if (graceful) {
+  try {
+    std::unique_lock<std::mutex> serial(renderer.worker_serial);
+    bool ready = false;
+    pid_t pid = -1;
     {
       std::lock_guard<std::mutex> lock(renderer.worker_control);
-      close_fd(renderer.worker.input);
-      close_fd(renderer.worker.output);
-      close_fd(renderer.worker.error);
-      renderer.worker.ready = false;
+      ready = renderer.worker.ready;
+      pid = renderer.worker.pid;
     }
-    for (;;) {
-      int child_status = 0;
-      const pid_t observed = ::waitpid(pid, &child_status, WNOHANG);
-      if (observed == pid) {
-        std::lock_guard<std::mutex> lock(renderer.worker_control);
-        renderer.worker.pid = -1;
-        return WIFEXITED(child_status) && WEXITSTATUS(child_status) == 0;
+    if (pid <= 0)
+      return true;
+    const auto deadline = Clock::now() + kCleanupTimeout;
+    bool graceful = false;
+    if (ready) {
+      std::ostringstream request;
+      request << "{\"message\":\"shutdown\",\"protocol\":";
+      escape_json(request, kProtocol);
+      request << '}';
+      std::size_t stderr_retained = 0;
+      auto status = send_frame(renderer, request.str(), deadline, {}, stderr_retained);
+      std::string response;
+      if (status == IoResult::kOk)
+        status = receive_frame(renderer, response, deadline, {}, stderr_retained);
+      if (status == IoResult::kOk) {
+        templarity::core::json::Value root;
+        graceful = templarity::core::json::parse(response, {4, 8, false, false}, root).ok() &&
+                   exact_keys(root, {"message", "protocol"}) &&
+                   json_text(root.find("message"), "shutdown") &&
+                   json_text(root.find("protocol"), kProtocol);
       }
-      if (observed < 0 && errno != EINTR)
-        break;
-      if (Clock::now() >= deadline)
-        break;
-      (void)::poll(nullptr, 0, 10);
     }
+    if (graceful) {
+      {
+        std::lock_guard<std::mutex> lock(renderer.worker_control);
+        close_fd(renderer.worker.input);
+        close_fd(renderer.worker.output);
+        close_fd(renderer.worker.error);
+        renderer.worker.ready = false;
+      }
+      for (;;) {
+        int child_status = 0;
+        const pid_t observed = ::waitpid(pid, &child_status, WNOHANG);
+        if (observed == pid) {
+          std::lock_guard<std::mutex> lock(renderer.worker_control);
+          renderer.worker.pid = -1;
+          return WIFEXITED(child_status) && WEXITSTATUS(child_status) == 0;
+        }
+        if (observed < 0 && errno != EINTR)
+          break;
+        if (Clock::now() >= deadline)
+          break;
+        (void)::poll(nullptr, 0, 10);
+      }
+    }
+    discard_worker(renderer);
+    return false;
+  } catch (...) {
+    (void)discard_worker(renderer);
+    return false;
   }
-  discard_worker(renderer);
-  return false;
 }
 #endif
 
@@ -1761,6 +1787,39 @@ void templarity_v0_2_test_arm_completion_clock_relation(int relation) {
 
 void templarity_v0_2_test_arm_worker_exception(int point) {
   worker_exception_fault.store(point, std::memory_order_release);
+}
+
+void templarity_v0_2_test_arm_blocking_worker_exception(int point) {
+  {
+    std::lock_guard<std::mutex> lock(worker_exception_barrier.mutex);
+    worker_exception_barrier.armed = true;
+    worker_exception_barrier.reached = false;
+    worker_exception_barrier.released = false;
+  }
+  worker_exception_fault.store(point, std::memory_order_release);
+}
+
+void templarity_v0_2_test_wait_for_worker_exception() {
+  std::unique_lock<std::mutex> lock(worker_exception_barrier.mutex);
+  worker_exception_barrier.condition.wait(
+      lock, [] { return worker_exception_barrier.reached; });
+}
+
+void templarity_v0_2_test_release_worker_exception() {
+  std::lock_guard<std::mutex> lock(worker_exception_barrier.mutex);
+  worker_exception_barrier.released = true;
+  worker_exception_barrier.condition.notify_all();
+}
+
+void templarity_v0_2_test_arm_close_join() {
+  std::lock_guard<std::mutex> lock(close_join_barrier.mutex);
+  close_join_barrier.armed = true;
+  close_join_barrier.reached = false;
+}
+
+void templarity_v0_2_test_wait_for_close_join() {
+  std::unique_lock<std::mutex> lock(close_join_barrier.mutex);
+  close_join_barrier.condition.wait(lock, [] { return close_join_barrier.reached; });
 }
 
 void templarity_v0_2_test_arm_worker_publication_barrier() {
@@ -2024,6 +2083,7 @@ templarity_v0_2_renderer_close(templarity_v0_2_renderer *renderer) {
     if (renderer->state == RendererState::kClosed)
       return TEMPLARITY_V0_2_INVOKE_OK;
     if (renderer->state == RendererState::kClosing) {
+      close_join_checkpoint();
       renderer->lifecycle_cv.wait(lock, [&] { return renderer->state == RendererState::kClosed; });
       return renderer->close_status;
     }

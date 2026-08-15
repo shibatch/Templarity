@@ -11,6 +11,11 @@ void templarity_v0_2_test_wait_for_allocation_failure();
 void templarity_v0_2_test_release_allocation_failure();
 void templarity_v0_2_test_arm_completion_clock_relation(int relation);
 void templarity_v0_2_test_arm_worker_exception(int point);
+void templarity_v0_2_test_arm_blocking_worker_exception(int point);
+void templarity_v0_2_test_wait_for_worker_exception();
+void templarity_v0_2_test_release_worker_exception();
+void templarity_v0_2_test_arm_close_join();
+void templarity_v0_2_test_wait_for_close_join();
 void templarity_v0_2_test_arm_worker_publication_barrier();
 void templarity_v0_2_test_wait_for_worker_publication_barrier();
 void templarity_v0_2_test_release_worker_publication_barrier();
@@ -239,6 +244,34 @@ int main() {
   assert(templarity_v0_2_test_worker_pid(frame_owner) == -1);
   assert_fresh_generation(frame_owner, frame_generation, "fresh-after-frame-exception");
   assert(templarity_v0_2_renderer_release(frame_owner) == TEMPLARITY_V0_2_INVOKE_OK);
+
+  auto *shutdown_owner = make_renderer(TEMPLARITY_V0_2_TEST_MANAGED_ROOT);
+  assert_fresh_generation(shutdown_owner, 0, "shutdown-worker-warmup");
+  templarity_v0_2_invocation_status shutdown_status[2]{TEMPLARITY_V0_2_INVOKE_OK,
+                                                       TEMPLARITY_V0_2_INVOKE_OK};
+  templarity_v0_2_test_arm_blocking_worker_exception(2);
+  std::thread first_close(
+      [&] { shutdown_status[0] = templarity_v0_2_renderer_close(shutdown_owner); });
+  templarity_v0_2_test_wait_for_worker_exception();
+  templarity_v0_2_test_arm_close_join();
+  std::thread joined_close(
+      [&] { shutdown_status[1] = templarity_v0_2_renderer_close(shutdown_owner); });
+  templarity_v0_2_test_wait_for_close_join();
+  templarity_v0_2_test_release_worker_exception();
+  first_close.join();
+  joined_close.join();
+  assert(shutdown_status[0] == TEMPLARITY_V0_2_INVOKE_INTERNAL_FAILURE);
+  assert(shutdown_status[1] == shutdown_status[0]);
+  assert(templarity_v0_2_test_worker_pid(shutdown_owner) == -1);
+  auto closed_request = make_request("render-after-failed-shutdown");
+  result = nullptr;
+  failure = nullptr;
+  assert(templarity_v0_2_renderer_render(
+             shutdown_owner, &closed_request, &result, &failure) ==
+         TEMPLARITY_V0_2_INVOKE_RENDERER_CLOSED);
+  assert(result == nullptr && failure == nullptr);
+  assert(templarity_v0_2_renderer_close(shutdown_owner) == TEMPLARITY_V0_2_INVOKE_OK);
+  assert(templarity_v0_2_renderer_release(shutdown_owner) == TEMPLARITY_V0_2_INVOKE_OK);
 
   auto *fallback = make_renderer(TEMPLARITY_V0_2_TEST_MANAGED_ROOT);
 
