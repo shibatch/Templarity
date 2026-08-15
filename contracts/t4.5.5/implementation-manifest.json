@@ -1,0 +1,28 @@
+{
+  "schema": "templarity.t4.5.5-provisioning-implementation-manifest.v1",
+  "release": "T4.5.5",
+  "status": "implemented-linux-x86_64-qualified",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
+  "contract_identity": "sha256:e846b69b793555be1559571719bd34b67811006ad07ffe107f0de8bf13775907",
+  "supersedes_contract_identity": "sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc",
+  "predecessor_source_revision": "672ea709c1bd38fb2492ea67b2baaf4d40f4b955",
+  "succession_scope": "T4.5.5 adds private installation and maintenance provisioning and supersedes T4.5.4 authentication only for live paths explicitly retained in this manifest. The T4.5.4 identity remains historical evidence and its runtime protocol semantics remain unchanged.",
+  "artifacts": [
+    {"path":"CMakeLists.txt","bytes":14485,"sha256":"8120bce3e953c128220420bcc9807ce3e88dfb2ca14ef211d523c366b580df1c"},
+    {"path":"cmake/TemplarityCPackStaging.cmake","bytes":110,"sha256":"2bfa02e16a764de8f617ac0fb8ca8266c07ebc48d5cc9d83dae6da1e4523a5ea"},
+    {"path":"cmake/TemplarityConfig.cmake.in","bytes":297,"sha256":"bfe419919cdfed55a1e80cae6c041e364c074c3fb2a9991dc0b781f07500f387"},
+    {"path":"cmake/TemplarityInstallProvision.cmake.in","bytes":1562,"sha256":"81e596b6ca9fdd7bdf4a9812b635f156f40e3122a70adae8a43c5a968a61a014"},
+    {"path":"cmake/TemplarityProvision.cmake","bytes":7120,"sha256":"02d976a26bdf1ae3c80fffc71b983827484eaa1b0d8c5b4de60aec9692f4cbe3"},
+    {"path":"cmake/TemplarityProvisionInstalled.cmake.in","bytes":944,"sha256":"0f7064ba057e9f2b1d5a5ae7bd0e46ca367cb5a68fc065dc4b3fc8a7b1840efd"},
+    {"path":"contracts/t4.5.5/dependency-lock.json","bytes":2509,"sha256":"76867251aca1a8eac92933ea7b16fa34d54a8478d55a8fae339ecfd901619e77"},
+    {"path":"contracts/t4.5.5/provisioning-contract.json","bytes":6196,"sha256":"e140b31c3f4d533d48fae6a2ef54b175a90e491b9ab3c65292db5c1f12046da6"},
+    {"path":"contracts/t4.5.5/report-schema.json","bytes":2071,"sha256":"e43642c07eed688ea7b99bc47f3309984e70e60d58214cd0985ffd154d42a51d"},
+    {"path":"doc/PRIVATE_FALLBACK_PROVISIONING.md","bytes":6475,"sha256":"7531336a64b9b61b871139e03f4f785346612383a1f7793f21ac0ca2948b97ea"},
+    {"path":"doc/PRIVATE_V0_2_WORKER.md","bytes":4569,"sha256":"73e8d141552e55851a85e3caccafc58aa7fccb0357d9c360a9483c88ab80b9cd"},
+    {"path":"provisioning/provision.py","bytes":36641,"sha256":"c18b33c84cd4ed4c356da622387e3c0f8d4ad65ce0a9097ec06a2ad2fa6049a2"},
+    {"path":"provisioning/validate.cpp","bytes":3380,"sha256":"1909aeca1df8e6c59fbd72348731075d7dbce5291df92c9dc59377d1807339e5"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.4-production-implementation","path":"contracts/t4.5.4/implementation-manifest.json","bytes":3810,"sha256":"105e5547027632ee3642b168fe19dd88a22b6157c1e47bd6393188fccd399bec","contract_identity":"sha256:dd3fe2d12311e4b0aa63065ce4e57b0e787a07a498c75d79ebfc3c066d5a84bc"}
+  ]
+}

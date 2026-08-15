@@ -54,8 +54,10 @@ The production module under `worker_v0_2/` imports only the Python standard
 library, Jinja2, and MarkupSafe. It does not import the historical worker,
 development tools, Transformers, tokenizers, model code, installers, network
 clients, or user plugins. Exact dependency versions in T4.5.4 qualification
-are reproducibility evidence only. Provisioning and support ranges remain
-T4.5.5 and T4.5.6 work.
+are reproducibility evidence only. T4.5.5 now provides the separate private
+installation/maintenance boundary described in
+[`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md);
+T4.5.6 still owns support-range publication.
 
 The authenticated private protocol description is
 [`private-worker-protocol.json`](../contracts/t4.5.4/private-worker-protocol.json).

@@ -17,8 +17,11 @@ identities 2, three opaque objects, and nine versioned functions. T4.5.4 now
 implements those declarations in the source-tree library and supplies the
 production Jinja2/MarkupSafe-only worker plus the qualified private Linux
 pipe/process integration. The private protocol remains replaceable and is
-documented in [`PRIVATE_V0_2_WORKER.md`](PRIVATE_V0_2_WORKER.md). T4.5.5
-application-private provisioning is the current next target. There is no
+documented in [`PRIVATE_V0_2_WORKER.md`](PRIVATE_V0_2_WORKER.md). T4.5.5 is
+complete and
+implements application-private provisioning as documented in
+[`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
+T4.5.6 support-matrix publication is current and remains separate. There is no
 requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
@@ -179,8 +182,10 @@ identity from a process name or a global library location. CMake and installer
 integration normally supply that root; the host does not select or inspect
 individual Python packages or worker files.
 
-Provisioning may invoke `venv` and `pip` only during explicit install or
-maintenance operations. Runtime rendering, probing, restart, and recovery do
+Provisioning may create a fresh `venv` only during explicit install or
+maintenance operations. The T4.5.5 implementation extracts its two exact
+authenticated wheels without retaining or invoking pip. Runtime rendering,
+probing, restart, and recovery do
 not install, download, upgrade, or repair dependencies. Official qualified
 installers may carry a platform wheelhouse; source installation may acquire
 the exact Templarity-selected dependencies at install time when a wheelhouse
@@ -220,6 +225,13 @@ process, pipe, timing, and filesystem facilities demonstrated by platform
 qualification. An absent, end-of-life, too-old, or otherwise unqualified
 interpreter is treated as no compatible interpreter for `AUTO`. It does not
 make native Templarity unavailable.
+
+T4.5.5 exercises CPython 3.14 minor selection and exact Jinja2 3.1.6 and
+MarkupSafe 3.0.3 wheel identities. Those versions and hashes are reproducible
+provisioning evidence, not the broad support ranges owned by T4.5.6. Offline
+installation requires the exact closed two-wheel directory. Fetching the same
+two locked HTTPS artifacts requires a separate explicit installation-time
+authorization that is never retained by the environment or runtime.
 
 Templarity does not accumulate compatibility branches for obsolete Python
 versions merely because a user has an old environment. Additional old-Python

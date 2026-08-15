@@ -37,6 +37,20 @@ endif()
 if(TEMPLARITY_ENABLE_INSTALL)
   include(GNUInstallDirs)
   include(CMakePackageConfigHelpers)
+  set(TEMPLARITY_FALLBACK_POLICY "AUTO" CACHE STRING
+      "Private fallback install policy: AUTO, REQUIRED, or OFF")
+  set_property(CACHE TEMPLARITY_FALLBACK_POLICY PROPERTY STRINGS AUTO REQUIRED OFF)
+  set(TEMPLARITY_FALLBACK_DESTINATION "" CACHE PATH
+      "Exact application-private fallback destination (empty derives it from the install prefix)")
+  set(TEMPLARITY_FALLBACK_INTERPRETER "" CACHE FILEPATH
+      "Optional exact CPython executable selected by installation tooling")
+  set(TEMPLARITY_FALLBACK_WHEELHOUSE "" CACHE PATH
+      "Optional exact closed fallback dependency wheelhouse")
+  option(TEMPLARITY_FALLBACK_ALLOW_ACQUISITION
+         "Authorize exact locked dependency acquisition during a real install" OFF)
+  if(NOT TEMPLARITY_FALLBACK_POLICY MATCHES "^(AUTO|REQUIRED|OFF)$")
+    message(FATAL_ERROR "TEMPLARITY_FALLBACK_POLICY must be AUTO, REQUIRED, or OFF")
+  endif()
 endif()
 
 set(TEMPLARITY_TEST_WORKER_EXECUTABLE "" CACHE FILEPATH
@@ -94,6 +108,24 @@ set_target_properties(templarity PROPERTIES
   CXX_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN YES
 )
+
+if(TEMPLARITY_ENABLE_INSTALL)
+  add_executable(templarity_provision_validate provisioning/validate.cpp)
+  set_target_properties(templarity_provision_validate PROPERTIES
+    OUTPUT_NAME templarity-provision-validate)
+  target_compile_features(templarity_provision_validate PRIVATE cxx_std_17)
+  target_link_libraries(templarity_provision_validate PRIVATE Templarity::templarity Threads::Threads)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(templarity_provision_validate PRIVATE
+      -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+  endif()
+  if(UNIX AND NOT APPLE AND TEMPLARITY_BUILD_SHARED)
+    file(RELATIVE_PATH TEMPLARITY_VALIDATOR_TO_LIB
+      "/${CMAKE_INSTALL_LIBEXECDIR}/Templarity" "/${CMAKE_INSTALL_LIBDIR}")
+    set_target_properties(templarity_provision_validate PROPERTIES
+      INSTALL_RPATH "\$ORIGIN/${TEMPLARITY_VALIDATOR_TO_LIB}")
+  endif()
+endif()
 if(TEMPLARITY_BUILD_SHARED)
   target_compile_definitions(templarity
     PRIVATE TEMPLARITY_SHARED_BUILD TEMPLARITY_V0_2_SHARED_BUILD
@@ -122,6 +154,22 @@ if(TEMPLARITY_ENABLE_INSTALL)
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
     INSTALL_DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
   )
+  configure_file(cmake/TemplarityProvision.cmake
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvision.cmake" COPYONLY)
+  configure_file(cmake/TemplarityProvisionInstalled.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvisionInstalled.cmake" @ONLY)
+  set(TEMPLARITY_BUILD_PROVISION_MODULE
+      "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvision.cmake")
+  set(TEMPLARITY_SOURCE_PROVISIONER
+      "${CMAKE_CURRENT_SOURCE_DIR}/provisioning/provision.py")
+  set(TEMPLARITY_SOURCE_LOCK
+      "${CMAKE_CURRENT_SOURCE_DIR}/contracts/t4.5.5/dependency-lock.json")
+  set(TEMPLARITY_SOURCE_WORKER
+      "${CMAKE_CURRENT_SOURCE_DIR}/worker_v0_2/templarity_worker")
+  set(TEMPLARITY_BUILD_VALIDATOR
+      "${CMAKE_CURRENT_BINARY_DIR}/templarity-provision-validate")
+  configure_file(cmake/TemplarityInstallProvision.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityInstallProvision.cmake" @ONLY)
   write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
     VERSION "${PROJECT_VERSION}"
@@ -134,6 +182,9 @@ if(TEMPLARITY_ENABLE_INSTALL)
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
   )
+  install(TARGETS templarity_provision_validate
+    RUNTIME DESTINATION "${CMAKE_INSTALL_LIBEXECDIR}/Templarity"
+  )
   install(FILES include/templarity/templarity.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/templarity"
   )
@@ -145,11 +196,21 @@ if(TEMPLARITY_ENABLE_INSTALL)
   install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvision.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvisionInstalled.cmake"
     DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
+  )
+  install(FILES provisioning/provision.py contracts/t4.5.5/dependency-lock.json
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/Templarity/provisioning"
+  )
+  install(DIRECTORY worker_v0_2/templarity_worker
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/Templarity/provisioning"
+    FILES_MATCHING PATTERN "*.py"
   )
   install(FILES LICENSE_1_0.txt COPYRIGHT.txt
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
   )
+  install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/TemplarityInstallProvision.cmake")
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -279,6 +340,8 @@ if(TEMPLARITY_ENABLE_PACKAGING)
   set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE_1_0.txt")
   set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
   set(CPACK_MONOLITHIC_INSTALL ON)
+  set(CPACK_INSTALL_SCRIPTS
+      "${CMAKE_CURRENT_SOURCE_DIR}/cmake/TemplarityCPackStaging.cmake")
   set(CPACK_SOURCE_GENERATOR "")
 
   include(CPack)

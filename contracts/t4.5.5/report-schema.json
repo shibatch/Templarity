@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:templarity:private-fallback-provision-report:v1",
+  "title": "Templarity private fallback provisioning report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "operation", "policy", "context", "outcome", "reason", "state_before", "state_after", "acquisition", "managed_root", "native_install_continues"],
+  "properties": {
+    "schema": {"const": "templarity.private-fallback-provision-report.v1"},
+    "operation": {"enum": ["install", "rebuild", "status", "remove"]},
+    "policy": {"type": ["string", "null"], "enum": ["AUTO", "REQUIRED", "OFF", null]},
+    "context": {"enum": ["parent_install", "maintenance"]},
+    "outcome": {"enum": ["ready", "native_only", "removed", "absent", "invalid", "failed", "deferred"]},
+    "reason": {"enum": ["installed", "already_ready", "rebuilt", "ready", "off", "removed", "absent", "staged_install_deferred", "invalid_invocation", "no_compatible_interpreter", "unqualified_interpreter", "unsafe_destination", "invalid_existing_root", "rebuild_requires_ready", "dependency_source_not_authorized", "wheelhouse_missing", "wheelhouse_unexpected_artifact", "wheelhouse_missing_artifact", "wheelhouse_duplicate_artifact", "wheel_identity_mismatch", "acquisition_failed", "environment_creation_failed", "dependency_installation_failed", "worker_installation_failed", "import_validation_failed", "readiness_validation_failed", "prepublication_cleanup_failed", "publication_failed", "internal_failure"]},
+    "state_before": {"enum": ["absent", "ready", "invalid", "unknown"]},
+    "state_after": {"enum": ["absent", "ready", "invalid", "unknown"]},
+    "acquisition": {"description": "Dependency-source mode declared for this invocation; OFF and staged installation report none because they ignore all dependency sources.", "type": ["string", "null"], "enum": ["none", "offline", "authorized", null]},
+    "managed_root": {"type": ["string", "null"], "maxLength": 4096},
+    "native_install_continues": {"type": "boolean"}
+  }
+}

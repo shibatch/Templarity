@@ -34,8 +34,9 @@ private Linux pipe/process integration, with 124-case full and 17-case
 positive-only reproducibility qualifications. Its project-owner-approved
 follow-up retains the frozen T4.5.2/T4.5.3 artifacts byte-for-byte, supersedes
 only their conflicting Jinja-validation/backend-resolution precedence, and
-passes 132 full cases. T4.5.5 application-private
-environment provisioning is the current next target; the approved ABI v0.2 architecture is
+passes 132 full cases. T4.5.5 implements application-private environment
+provisioning with 85-case full and 48-case positive-only qualification;
+T4.5.6 support-matrix publication is next. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -1815,7 +1816,7 @@ Planning estimate: three to four focused implementation sessions.
 
 ### Phase T4.5: ABI v0.2 and managed Jinja fallback
 
-Current phase. T4.5.1 through T4.5.4 are complete and T4.5.5 is current. Replace the
+Current phase. T4.5.1 through T4.5.5 are complete and T4.5.6 is current. Replace the
 pre-release ABI v0.1 candidate without preserving binary compatibility. The
 complete project-owner direction is
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
@@ -1860,11 +1861,17 @@ production behavior.
    selection, wrapper projection/default, and projected-tree accounting remain
    before policy. The amended full qualification passes 132 cases; the
    positive-only selection remains 17 cases.
-5. **Current (T4.5.5):** implement Templarity-owned application-private provisioning with `AUTO`
-   (default), `REQUIRED`, and `OFF` install modes plus explicit install,
-   rebuild, status, and remove operations. Runtime must never install,
-   download, upgrade, or repair dependencies.
-6. Publish the actually qualified CPython minor/platform matrix and broad
+5. **Complete (T4.5.5):** Templarity-owned application-private provisioning
+   supplies `AUTO` (default), `REQUIRED`, and `OFF` install modes plus explicit
+   install, rebuild, status, and remove operations. It selects CPython by
+   qualified minor, consumes either a closed authenticated wheelhouse or
+   separately authorized exact install-time acquisition, validates a fresh
+   isolated environment through the real T4.5.4 worker boundary, and publishes
+   it failure-atomically. CMake configure/build remain Python-independent;
+   staged packaging never publishes a build-host root. Runtime never installs,
+   downloads, upgrades, or repairs dependencies. See
+   [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
+6. **Current (T4.5.6):** publish the actually qualified CPython minor/platform matrix and broad
    behaviorally qualified Jinja2/MarkupSafe ranges. Accept compatible CPython
    patches within a qualified minor and do not use Linux kernel patch equality
    as a fallback-selection condition. An absent, obsolete, or unqualified
@@ -1879,7 +1886,8 @@ production behavior.
    host-authorized fallback template without runtime license, copyright,
    attribution, or provenance checks. Keep template, executable, interpreter,
    environment, endpoint, and network authority outside chatbot-user input.
-9. Integrate provisioning with CMake/installers. Vulformer supplies an
+9. T4.5.5 integrates private provisioning with the Templarity CMake install and
+   installed maintenance module. Future Vulformer integration supplies an
    application-private prefix, pins a Templarity submodule, and calls the public
    API; it does not select Python packages, run `pip`, or implement the worker
    protocol.

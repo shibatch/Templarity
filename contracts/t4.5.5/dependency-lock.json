@@ -1,0 +1,47 @@
+{
+  "schema": "templarity.private-fallback-dependency-lock.v1",
+  "release": "T4.5.5",
+  "scope": "Exact Linux x86_64 / CPython 3.14 provisioning qualification inputs, not a public compatibility range",
+  "interpreter": {
+    "implementation": "cpython",
+    "major": 3,
+    "minor": 14,
+    "patch_equality": false,
+    "kernel_release_equality": false
+  },
+  "dependencies": [
+    {
+      "name": "Jinja2",
+      "version": "3.1.6",
+      "filename": "jinja2-3.1.6-py3-none-any.whl",
+      "bytes": 134899,
+      "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+      "acquisition_url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "license_member": "jinja2-3.1.6.dist-info/licenses/LICENSE.txt"
+    },
+    {
+      "name": "MarkupSafe",
+      "version": "3.0.3",
+      "filename": "markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "bytes": 23005,
+      "sha256": "457a69a9577064c05a97c41f4e65148652db078a3a509039e64d3467b9e7ef97",
+      "acquisition_url": "https://files.pythonhosted.org/packages/41/3c/a36c2450754618e62008bf7435ccb0f88053e07592e6028a34776213d877/markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "license": "BSD-3-Clause",
+      "license_member": "markupsafe-3.0.3.dist-info/licenses/LICENSE.txt"
+    }
+  ],
+  "worker_artifact": {
+    "distribution": "templarity-worker-v0-2",
+    "version": "0.2.0",
+    "identity_basis": "Artifact entries in path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF",
+    "identity": "sha256:59a53f259b7db87690aaa863b1e32c29299880605e512a91f3f3c575bfc061af",
+    "files": [
+      {"path":"worker_v0_2/templarity_worker/__init__.py","bytes":88,"sha256":"2816b72a4aa384822172b49c7a99829e7caa2b7794984e739f26ea0a72227569"},
+      {"path":"worker_v0_2/templarity_worker/__main__.py","bytes":49,"sha256":"130acafaef8483625c857235eb995dace14121a5ba10eec2c7464c9f045153a7"},
+      {"path":"worker_v0_2/templarity_worker/engine.py","bytes":28408,"sha256":"377222da60c4dfca1a5c62af1d9e595f3165af3afe19332b6c6cac12623ce0e4"},
+      {"path":"worker_v0_2/templarity_worker/main.py","bytes":10416,"sha256":"3add23c6ecf102530cadf3b621a7275e1493541d2dc6f4345876aac76aa2e143"}
+    ]
+  },
+  "forbidden_runtime_distributions": ["pip", "setuptools", "Transformers", "tokenizers"]
+}
