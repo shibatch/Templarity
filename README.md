@@ -29,9 +29,12 @@ the follow-up full qualification passes 132/132 cases. T4.5.5 is complete and im
 application-private environment provisioning with private
 `AUTO`/`REQUIRED`/`OFF` install policy, closed offline or explicitly authorized
 dependency inputs, failure-atomic rebuild, read-only status, and marker-gated
-removal. Its execution-backed qualification covers 85 full and 48
-positive-only reproducibility cases. T4.5.6 support-matrix publication is
-current.
+removal. Its final execution-backed qualification covers 92 full and 48
+positive-only reproducibility cases. T4.5.6 is complete: the optional fallback
+is qualified on Linux x86_64 for CPython 3.11 through 3.14, Jinja2 3.1.0
+through 3.1.6, and MarkupSafe 3.0.3. All 28 dependency/interpreter cells run
+through the real worker and ABI; see the [fallback support matrix](doc/FALLBACK_SUPPORT.md).
+T4.5.7 worker-lifecycle qualification is current.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -61,6 +64,7 @@ Project documents:
 - [Production ABI v0.2 source-tree header](include/templarity/templarity_v0_2.h)
 - [Private ABI v0.2 worker implementation](doc/PRIVATE_V0_2_WORKER.md)
 - [Private fallback provisioning](doc/PRIVATE_FALLBACK_PROVISIONING.md)
+- [Optional fallback support matrix](doc/FALLBACK_SUPPORT.md)
 - [T4.5.4 implementation manifest](contracts/t4.5.4/implementation-manifest.json)
 - [T4.5.4 qualification evidence](qualification/t4.5.4/evidence-manifest.json)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)

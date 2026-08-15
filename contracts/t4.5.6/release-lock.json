@@ -1,0 +1,54 @@
+{
+  "schema": "templarity.private-fallback-release-lock.v1",
+  "release": "T4.5.6",
+  "scope": "Exact release-selected Linux x86_64 provisioning artifacts; broad behavioral support is separate",
+  "platform": {"family":"linux","architecture":"x86_64","libc":"glibc","kernel_release_equality":false},
+  "interpreter": {"implementation":"cpython","major":3,"patch_equality":false},
+  "cells": [
+    {
+      "id": "linux-x86_64-cpython311",
+      "minor": 11,
+      "dependencies": [
+        {"name":"Jinja2","version":"3.1.6","filename":"jinja2-3.1.6-py3-none-any.whl","python_tag":"py3","abi_tag":"none","platform_tag":"any","bytes":134899,"sha256":"85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67","acquisition_url":"https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl","license":"BSD-3-Clause","license_member":"jinja2-3.1.6.dist-info/licenses/LICENSE.txt"},
+        {"name":"MarkupSafe","version":"3.0.3","filename":"markupsafe-3.0.3-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","python_tag":"cp311","abi_tag":"cp311","platform_tag":"manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64","bytes":22940,"sha256":"0bf2a864d67e76e5c9a34dc26ec616a66b9888e25e7b9460e1c76d3293bd9dbf","acquisition_url":"https://files.pythonhosted.org/packages/30/ac/0273f6fcb5f42e314c6d8cd99effae6a5354604d461b8d392b5ec9530a54/markupsafe-3.0.3-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","license":"BSD-3-Clause","license_member":"markupsafe-3.0.3.dist-info/licenses/LICENSE.txt"}
+      ]
+    },
+    {
+      "id": "linux-x86_64-cpython312",
+      "minor": 12,
+      "dependencies": [
+        {"name":"Jinja2","version":"3.1.6","filename":"jinja2-3.1.6-py3-none-any.whl","python_tag":"py3","abi_tag":"none","platform_tag":"any","bytes":134899,"sha256":"85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67","acquisition_url":"https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl","license":"BSD-3-Clause","license_member":"jinja2-3.1.6.dist-info/licenses/LICENSE.txt"},
+        {"name":"MarkupSafe","version":"3.0.3","filename":"markupsafe-3.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","python_tag":"cp312","abi_tag":"cp312","platform_tag":"manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64","bytes":22947,"sha256":"d6dd0be5b5b189d31db7cda48b91d7e0a9795f31430b7f271219ab30f1d3ac9d","acquisition_url":"https://files.pythonhosted.org/packages/3c/2e/8d0c2ab90a8c1d9a24f0399058ab8519a3279d1bd4289511d74e909f060e/markupsafe-3.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","license":"BSD-3-Clause","license_member":"markupsafe-3.0.3.dist-info/licenses/LICENSE.txt"}
+      ]
+    },
+    {
+      "id": "linux-x86_64-cpython313",
+      "minor": 13,
+      "dependencies": [
+        {"name":"Jinja2","version":"3.1.6","filename":"jinja2-3.1.6-py3-none-any.whl","python_tag":"py3","abi_tag":"none","platform_tag":"any","bytes":134899,"sha256":"85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67","acquisition_url":"https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl","license":"BSD-3-Clause","license_member":"jinja2-3.1.6.dist-info/licenses/LICENSE.txt"},
+        {"name":"MarkupSafe","version":"3.0.3","filename":"markupsafe-3.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","python_tag":"cp313","abi_tag":"cp313","platform_tag":"manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64","bytes":22980,"sha256":"ccfcd093f13f0f0b7fdd0f198b90053bf7b2f02a3927a30e63f3ccc9df56b676","acquisition_url":"https://files.pythonhosted.org/packages/a9/21/9b05698b46f218fc0e118e1f8168395c65c8a2c750ae2bab54fc4bd4e0e8/markupsafe-3.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","license":"BSD-3-Clause","license_member":"markupsafe-3.0.3.dist-info/licenses/LICENSE.txt"}
+      ]
+    },
+    {
+      "id": "linux-x86_64-cpython314",
+      "minor": 14,
+      "dependencies": [
+        {"name":"Jinja2","version":"3.1.6","filename":"jinja2-3.1.6-py3-none-any.whl","python_tag":"py3","abi_tag":"none","platform_tag":"any","bytes":134899,"sha256":"85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67","acquisition_url":"https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl","license":"BSD-3-Clause","license_member":"jinja2-3.1.6.dist-info/licenses/LICENSE.txt"},
+        {"name":"MarkupSafe","version":"3.0.3","filename":"markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","python_tag":"cp314","abi_tag":"cp314","platform_tag":"manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64","bytes":23005,"sha256":"457a69a9577064c05a97c41f4e65148652db078a3a509039e64d3467b9e7ef97","acquisition_url":"https://files.pythonhosted.org/packages/41/3c/a36c2450754618e62008bf7435ccb0f88053e07592e6028a34776213d877/markupsafe-3.0.3-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl","license":"BSD-3-Clause","license_member":"markupsafe-3.0.3.dist-info/licenses/LICENSE.txt"}
+      ]
+    }
+  ],
+  "worker_artifact": {
+    "distribution": "templarity-worker-v0-2",
+    "version": "0.2.0",
+    "identity_basis": "Artifact entries in path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF",
+    "identity": "sha256:59a53f259b7db87690aaa863b1e32c29299880605e512a91f3f3c575bfc061af",
+    "files": [
+      {"path":"worker_v0_2/templarity_worker/__init__.py","bytes":88,"sha256":"2816b72a4aa384822172b49c7a99829e7caa2b7794984e739f26ea0a72227569"},
+      {"path":"worker_v0_2/templarity_worker/__main__.py","bytes":49,"sha256":"130acafaef8483625c857235eb995dace14121a5ba10eec2c7464c9f045153a7"},
+      {"path":"worker_v0_2/templarity_worker/engine.py","bytes":28408,"sha256":"377222da60c4dfca1a5c62af1d9e595f3165af3afe19332b6c6cac12623ce0e4"},
+      {"path":"worker_v0_2/templarity_worker/main.py","bytes":10416,"sha256":"3add23c6ecf102530cadf3b621a7275e1493541d2dc6f4345876aac76aa2e143"}
+    ]
+  },
+  "forbidden_runtime_distributions": ["pip", "setuptools", "Transformers", "tokenizers"]
+}

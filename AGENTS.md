@@ -39,13 +39,14 @@ reproducibility cases. T4.5.5 is complete: it implements Templarity-owned applic
 environment provisioning with private install/rebuild/status/remove
 operations, `AUTO`/`REQUIRED`/`OFF` install policy, closed exact dependency
 selection, real-worker prepublication validation, and failure-atomic Linux
-publication. Its full and positive-only inventories contain 85 and 48 cases.
-T4.5.6 support-matrix publication is the current next task in the Templarity 0.2 / ABI
-v0.2 redesign recorded in `doc/ABI_V0_2_DIRECTION.md`. Exact qualification
-environment identities are reproducibility evidence, not requirements for
-Linux kernel or dependency patch equality; production support should cover
-broad behaviorally qualified ranges, with CPython compatibility expressed at
-minor-version granularity.
+publication. Its final full and positive-only inventories contain 92 and 48
+cases. T4.5.6 is complete: Linux x86_64 fallback is qualified for CPython
+3.11 through 3.14, Jinja2 3.1.0 through 3.1.6, and MarkupSafe 3.0.3 across the
+complete 28-cell product. Exact qualification environment identities remain
+reproducibility evidence, not Linux-kernel or CPython-patch equality
+requirements. T4.5.7 worker-lifecycle qualification is the current next task
+in the Templarity 0.2 / ABI v0.2 redesign recorded in
+`doc/ABI_V0_2_DIRECTION.md`.
 Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration

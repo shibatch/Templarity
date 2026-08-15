@@ -3,7 +3,7 @@ include_guard(GLOBAL)
 function(templarity_private_fallback_provision)
   set(_options ALLOW_ACQUISITION STAGED_INSTALL)
   set(_one_value OPERATION POLICY CONTEXT DESTINATION INTERPRETER WHEELHOUSE
-                 PROVISIONER LOCK WORKER_SOURCE VALIDATOR OUT_REPORT OUT_MANAGED_ROOT
+                 PROVISIONER SUPPORT_POLICY LOCK WORKER_SOURCE VALIDATOR OUT_REPORT OUT_MANAGED_ROOT
                  OUT_RESULT)
   cmake_parse_arguments(TPF "${_options}" "${_one_value}" "" ${ARGN})
 
@@ -59,7 +59,7 @@ function(templarity_private_fallback_provision)
     if(NOT _python)
       unset(_templarity_python)
       unset(_templarity_python CACHE)
-      find_program(_templarity_python NAMES python3.14)
+      find_program(_templarity_python NAMES python3.14 python3.13 python3.12 python3.11)
       set(_python "${_templarity_python}")
     endif()
     if(_python AND NOT EXISTS "${_python}")
@@ -82,13 +82,14 @@ function(templarity_private_fallback_provision)
       endif()
       set(_root "")
     else()
-      if(NOT TPF_DESTINATION OR NOT TPF_PROVISIONER OR NOT TPF_LOCK OR
+      if(NOT TPF_DESTINATION OR NOT TPF_PROVISIONER OR NOT TPF_SUPPORT_POLICY OR NOT TPF_LOCK OR
          NOT TPF_WORKER_SOURCE OR NOT TPF_VALIDATOR)
         message(FATAL_ERROR "Templarity fallback provisioning inputs are incomplete")
       endif()
       set(_command "${_python}" -I "${TPF_PROVISIONER}" "${TPF_OPERATION}"
                    --context "${TPF_CONTEXT}" --destination "${TPF_DESTINATION}"
-                   --interpreter "${_python}" --lock "${TPF_LOCK}"
+                   --interpreter "${_python}" --support-policy "${TPF_SUPPORT_POLICY}"
+                   --lock "${TPF_LOCK}"
                    --worker-source "${TPF_WORKER_SOURCE}" --validator "${TPF_VALIDATOR}")
       if(TPF_OPERATION STREQUAL "install")
         list(APPEND _command --policy "${TPF_POLICY}")

@@ -21,7 +21,8 @@ documented in [`PRIVATE_V0_2_WORKER.md`](PRIVATE_V0_2_WORKER.md). T4.5.5 is
 complete and
 implements application-private provisioning as documented in
 [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
-T4.5.6 support-matrix publication is current and remains separate. There is no
+T4.5.6 support-matrix publication is complete and remains separate from exact
+release artifact selection. T4.5.7 lifecycle qualification is current. There is no
 requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
@@ -226,12 +227,16 @@ qualification. An absent, end-of-life, too-old, or otherwise unqualified
 interpreter is treated as no compatible interpreter for `AUTO`. It does not
 make native Templarity unavailable.
 
-T4.5.5 exercises CPython 3.14 minor selection and exact Jinja2 3.1.6 and
-MarkupSafe 3.0.3 wheel identities. Those versions and hashes are reproducible
-provisioning evidence, not the broad support ranges owned by T4.5.6. Offline
-installation requires the exact closed two-wheel directory. Fetching the same
-two locked HTTPS artifacts requires a separate explicit installation-time
-authorization that is never retained by the environment or runtime.
+T4.5.6 qualifies Linux x86_64 fallback for CPython 3.11 through 3.14, Jinja2
+3.1.0 through 3.1.6, and MarkupSafe 3.0.3 across the complete 28-cell product.
+Compatible CPython patches within each minor are accepted. Exact patches,
+executables, OS/libc data, and kernel releases remain evidence rather than
+selectors. New provisioning separately selects exact Jinja2 3.1.6 and
+minor-specific MarkupSafe 3.0.3 wheels. Offline installation requires the
+exact closed two-wheel directory. Fetching the same two locked HTTPS artifacts
+requires a separate explicit installation-time authorization that is never
+retained by the environment or runtime. The complete consumer statement is
+[`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
 
 Templarity does not accumulate compatibility branches for obsolete Python
 versions merely because a user has an old environment. Additional old-Python
@@ -245,9 +250,8 @@ CMake continues to build a Python-free native library by default. Templarity
 also supplies provisioning inputs and integration for a host's installer.
 On Windows, CMake/CPack or the parent application's packaging system builds
 the installer, and that installer invokes the Templarity-owned provisioning
-operation. The specific Windows installer technology and the initial
-qualified CPython/Jinja2 versions are implementation and qualification
-outcomes, not unresolved architecture decisions.
+operation. The specific Windows installer technology remains unresolved; it
+does not broaden the completed Linux x86_64 fallback qualification.
 
 Vulformer continues to pin an exact Templarity Git submodule commit and use
 `add_subdirectory()`. It requests rendering through the public API and does

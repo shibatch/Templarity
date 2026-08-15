@@ -3494,3 +3494,73 @@ The final implementation identity is
 `sha256:e846b69b793555be1559571719bd34b67811006ad07ffe107f0de8bf13775907`;
 the evidence identity is
 `sha256:ef430d95d319720cfc8d79cbe7d635cc6b3625a2e5bed407ed09739abebd0d02`.
+
+## 2026-08-15: T4.5.6 fallback support matrix
+
+The user requested an authenticated production fallback support policy that
+separates broad behavioral support, exact release-selected provisioning
+artifacts, and exact qualification observations. Starting from merged T4.5.5
+revision `fa1ea734d906f4e06a6a9da8074c317e1a0336c4`, I qualified Linux x86_64
+with glibc across CPython 3.11, 3.12, 3.13, and 3.14; every stable Jinja2
+release from 3.1.0 through 3.1.6; and MarkupSafe 3.0.3. The complete Cartesian
+product contains 28 real worker/public-ABI cells with 32 semantic observations
+per cell. PyPI release metadata and exact files.pythonhosted.org wheels, plus
+immutable python-build-standalone GitHub release archives for CPython 3.11,
+3.12, and 3.13, supplied the external primary evidence. Exact URLs, byte
+counts, SHA-256 values, Python requirements, and observed interpreter
+executables are retained in the T4.5.6 authority and evidence files.
+
+The production provisioner now consumes a closed support policy and a distinct
+per-minor release lock. Automatic installer discovery prefers CPython 3.14,
+3.13, 3.12, then 3.11, while an explicit supported interpreter remains
+selected. The probe requires final-release CPython on Linux x86_64 with glibc
+and rejects unsupported minors, non-CPython implementations, and prereleases
+before environment creation. CPython patch and Linux kernel equality are not
+selectors. New roots select exact Jinja2 3.1.6 and MarkupSafe 3.0.3 wheels;
+the MarkupSafe wheel identity is distinct for each CPython minor. The v2
+marker binds the selected platform/minor/dependency tuple and current policy
+and lock identities, while exact valid T4.5.5 v1 roots remain recognized and
+rebuild through the same path. Runtime rendering does not read these files,
+and `OFF` remains independent of Python and the matrix.
+
+The first adversarial review closed unknown JSON members and added direct
+success/failure operation-correlation checks to every matrix cell. The second
+review found that Linux x86_64 alone could admit musl despite glibc-only wheel
+evidence; the policy and probe now require the glibc family without selecting
+an exact libc version. The third review replaced duplicated-endpoint-only
+range negatives with evidence-derived release/product checks and strengthened
+closed-environment validation to reject forbidden distribution metadata as
+well as importable modules, user site, and external global site paths. The
+fourth review added explicit final-release probing and execution-backed
+CPython 3.10, PyPy, and CPython 3.14 prerelease rejection, including AUTO
+native-only degradation. The fifth review bound the recorded distribution,
+libc-package, and kernel observations to the executing qualification
+environment without making them production selectors. The final complete
+review found no remaining material concern.
+
+Final T4.5.6 qualification passed 69/69 full cases and 45/45 positive-only
+reproducibility cases. Their execution identities are
+`sha256:b36cfc29d41ea7cc91c468bd5128ef67ccb7f78c32db77054f7c0ec67adfa9e0`
+and
+`sha256:4576017953479d66cd56b90023c69ad0b4cb1834476c923deb9b50cfd0430057`;
+the observation identities are
+`sha256:376988460243b6f4300ab1514830efce858a450dd382c3693dd07cafb7c418d0`
+and
+`sha256:22a56a1449ad51ca3b25edeee3acd036155a7f2ee48277a85e393a48e6b19eb1`.
+The exact historical T4.5.5 source passed 92/92 full and 48/48
+reproducibility cases; retained T4.5.4 passed 132/17, T4.5.3 passed 174/19,
+T4.5.2 passed 246/14, and the retained T4.5.1, T3.3, and T3.5 qualifications
+also passed. Fresh Debug shared and ASan/UBSan Debug shared builds each passed
+all six parallel CTests, the exact 25-symbol export set passed, and the exact
+explicit CPython 3.11 installed-package provisioning path passed. Strict JSON,
+19 Draft 2020-12 schemas, 38 Python files, manifests, local Markdown links,
+final newlines, generated residue, and `git diff --check` passed. Project Plan
+Section 19 retained SHA-256
+`ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+The final T4.5.6 implementation identity is
+`sha256:f7641db9d4c47e4b4715ebc1d167c89b79733254a7f61b3a5b98f3314ac5dd70`;
+the evidence identity is
+`sha256:4349a6c0dee0eecd0b0497e677d70b0422dc92c95f2999650008b23bc10c1125`.
+No public ABI, public symbol, frozen T4.5.2 through T4.5.5 artifact, Section 19,
+Windows fallback, or T4.5.7 lifecycle behavior changed. T4.5.6 is complete and
+T4.5.7 is current.

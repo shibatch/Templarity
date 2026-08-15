@@ -1,0 +1,20 @@
+{
+  "schema": "templarity.t4.5.6-support-matrix-evidence-manifest.v1",
+  "release": "T4.5.6",
+  "status": "qualified-linux-x86_64",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
+  "contract_identity": "sha256:4349a6c0dee0eecd0b0497e677d70b0422dc92c95f2999650008b23bc10c1125",
+  "full_case_count": 69,
+  "reproducibility_case_count": 45,
+  "executed_matrix_cells": 28,
+  "semantic_observations_per_matrix_cell": 32,
+  "artifacts": [
+    {"path":"qualification/t4.5.6/cases.json","bytes":6070,"sha256":"363c91fb38aa24d6731cad7d4dd22f7f9399790588a07cbc470f398526d4577b"},
+    {"path":"qualification/t4.5.6/environment.json","bytes":2775,"sha256":"99363b09ca05174de0e971df6ee91e7fb9f90cc6d19abf46b673b4eac125877f"},
+    {"path":"qualification/t4.5.6/expected-report.json","bytes":2706,"sha256":"f140aeaa34177e1bf96b0509ca968098f374d2cac3a42039eeb87ffd06a5e78e"},
+    {"path":"qualification/t4.5.6/verify.py","bytes":44232,"sha256":"c651b1d01a223081408f259e19f9f66f75098a4a711b9f9ba57bf23900ed8a4d"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.6-support-matrix-implementation","path":"contracts/t4.5.6/implementation-manifest.json","bytes":3132,"sha256":"8ee511060ee268351e34591a7e2b210f02be93f02859483a91be530f6fb18943","contract_identity":"sha256:f7641db9d4c47e4b4715ebc1d167c89b79733254a7f61b3a5b98f3314ac5dd70"}
+  ]
+}

@@ -163,7 +163,9 @@ if(TEMPLARITY_ENABLE_INSTALL)
   set(TEMPLARITY_SOURCE_PROVISIONER
       "${CMAKE_CURRENT_SOURCE_DIR}/provisioning/provision.py")
   set(TEMPLARITY_SOURCE_LOCK
-      "${CMAKE_CURRENT_SOURCE_DIR}/contracts/t4.5.5/dependency-lock.json")
+      "${CMAKE_CURRENT_SOURCE_DIR}/contracts/t4.5.6/release-lock.json")
+  set(TEMPLARITY_SOURCE_SUPPORT_POLICY
+      "${CMAKE_CURRENT_SOURCE_DIR}/contracts/t4.5.6/support-policy.json")
   set(TEMPLARITY_SOURCE_WORKER
       "${CMAKE_CURRENT_SOURCE_DIR}/worker_v0_2/templarity_worker")
   set(TEMPLARITY_BUILD_VALIDATOR
@@ -200,7 +202,9 @@ if(TEMPLARITY_ENABLE_INSTALL)
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvisionInstalled.cmake"
     DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
   )
-  install(FILES provisioning/provision.py contracts/t4.5.5/dependency-lock.json
+  install(FILES provisioning/provision.py
+    contracts/t4.5.6/release-lock.json
+    contracts/t4.5.6/support-policy.json
     DESTINATION "${CMAKE_INSTALL_DATADIR}/Templarity/provisioning"
   )
   install(DIRECTORY worker_v0_2/templarity_worker
