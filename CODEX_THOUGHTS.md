@@ -3960,3 +3960,50 @@ the evidence identity is
 `sha256:09bee811e71bcd5cb21dd27cacd9a97ccb8ec0920f10e771815cb7963b4fa581`.
 The public/runtime/worker/support/provisioner boundaries and Project Plan
 Section 19 remain unchanged.
+
+## 2026-08-15: ABI v0.2 Vulformer integration-contract correction
+
+The follow-up review in `reply245.txt` found that the current Vulformer
+integration text still mixed the retired ABI v0.1 requirements/probe/snapshot
+model into the implemented ABI v0.2 direction. I fast-forwarded local `main`
+to the merged T4.5.8 result and created a new focused documentation branch.
+
+I updated the authoritative Project Plan integration contract and Phase T5 to
+pin numeric API and ABI identities 2, consume the embedded CMake query and
+registration boundary, resolve the managed root against the real application
+install prefix, and use one real `AllowPython` render before service
+publication as the readiness probe. The result correlation, host tokenization,
+capacity checks, and direct v0.2 invocation/logical-failure classification are
+now explicit. The obsolete current-integration requirements handle,
+probe/snapshot API, and readiness-state taxonomy were removed while the
+historical ABI v0.1 contract remained unchanged.
+
+This was documentation-only. I checked the affected Markdown structure and
+local links, final newlines, focused absence of the retired integration terms,
+and `git diff --check`. Project Plan Section 19 retained its exact
+`sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`
+identity. No build or CTest run was required or performed.
+
+## 2026-08-15: Structured-CHAT integration boundary follow-up
+
+The review in `reply246.txt` confirmed the ABI v0.2 correction and requested
+two final integration clarifications. I limited renderer creation and the real
+readiness render to explicitly enabled structured CHAT services with positive
+message capacity and an authenticated template. Text, token, JSONL, and zero-
+message-capacity construction now explicitly remain renderer-, CHAT-storage-,
+and fallback-worker-free.
+
+I also defined the immutable CHAT model/service identity in ABI v0.2 terms:
+template kind, exact single-source or ordered bundle-member source identities,
+selected name and source digest, tokenizer identity, `add_special_tokens`, and
+the applicable contract/API/ABI identity. The resolved managed-root path,
+worker availability, selected backend, diagnostics, operation ID, rendered
+digest, and generation spans are explicitly operational or per-request facts
+rather than model/service identity.
+
+This remained documentation-only. I checked the affected Markdown structure
+and local links, final newlines, the structured-CHAT/zero-message wording in
+both Section 14 and Phase T5, the two-file documentation-only scope, and
+`git diff --check`. Project Plan Section 19 remains byte-identical at
+`sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
+No build or CTest run was required or performed.
