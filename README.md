@@ -39,8 +39,12 @@ T4.5.7 and Phase T4.5 are complete. Its 98-case full and 22-case
 positive-only qualification cover private worker ownership, reuse,
 loss/restart, control EOF, abrupt owner death, bounded shutdown/reap,
 deadlines, cancellation, close/drain, and resource accounting. The current
-next work is an exact-commit Vulformer submodule and `add_subdirectory()`
-integration trial; that integration is not implemented here.
+exact-commit integration trial produced one narrow CMake correction. T4.5.8
+now separates standalone install/export/package rules from application-private
+fallback support installed by an embedding parent. The generic
+`EXCLUDE_FROM_ALL` parent fixture passes 43 full and 32 positive-only cases.
+The host-specific integration trial remains the next work; no host source is
+included here.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -74,6 +78,9 @@ Project documents:
 - [T4.5.4 implementation manifest](contracts/t4.5.4/implementation-manifest.json)
 - [T4.5.4 qualification evidence](qualification/t4.5.4/evidence-manifest.json)
 - [T4.5.7 private lifecycle qualification](doc/WORKER_LIFECYCLE_QUALIFICATION.md)
+- [T4.5.8 embedded fallback install contract](contracts/t4.5.8/embedded-install-contract.json)
+- [T4.5.8 implementation manifest](contracts/t4.5.8/implementation-manifest.json)
+- [T4.5.8 qualification evidence](qualification/t4.5.8/evidence-manifest.json)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)
@@ -129,6 +136,10 @@ install-time Python discovery and execution, or `REQUIRED` to make a validated
 fallback mandatory. The exact application-private root and other private
 installer options are described in
 [Private fallback provisioning](doc/PRIVATE_FALLBACK_PROVISIONING.md).
+`TEMPLARITY_ENABLE_INSTALL` now controls only the standalone library, header,
+export, and package metadata. Top-level defaults preserve the prior behavior
+by also enabling `TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL`; either facility
+can be disabled independently.
 
 An independent consumer needs only the installed package and public target:
 
@@ -165,9 +176,36 @@ target_link_libraries(vulformer PRIVATE Templarity::templarity)
 ```
 
 Static linkage is the integration default. Parent `BUILD_SHARED_LIBS` and
-`BUILD_TESTING` do not enable Templarity shared linkage or tests. A subproject
-must explicitly opt into the narrowly named `TEMPLARITY_BUILD_TESTS`,
-`TEMPLARITY_ENABLE_INSTALL`, or `TEMPLARITY_ENABLE_PACKAGING` facilities.
+`BUILD_TESTING` do not enable Templarity shared linkage or tests. An embedding
+parent that wants only its application-private fallback support uses the
+following closed interface after `add_subdirectory()`:
+
+```cmake
+set(TEMPLARITY_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(TEMPLARITY_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+set(TEMPLARITY_ENABLE_PACKAGING OFF CACHE BOOL "" FORCE)
+set(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL ON CACHE BOOL "" FORCE)
+add_subdirectory(external/templarity templarity-build EXCLUDE_FROM_ALL)
+
+templarity_get_embedded_fallback_install_info(
+  OUT_ENABLED templarity_fallback_enabled
+  OUT_MANAGED_ROOT_RELATIVE templarity_fallback_root_relative
+  OUT_PREREQUISITE_TARGET templarity_fallback_prerequisite
+  OUT_MAINTENANCE_MODULE_RELATIVE templarity_maintenance_module_relative)
+templarity_register_embedded_fallback_install()
+add_dependencies(application_target "${templarity_fallback_prerequisite}")
+target_link_libraries(application_target PRIVATE Templarity::templarity)
+```
+
+The registration function must be called from the parent's non-excluded
+directory. The query returns only the prefix-relative opaque root
+`share/Templarity/private-fallback-v0.2`, prerequisite target
+`templarity_embedded_fallback_prerequisite`, and prefix-relative maintenance
+module location. The parent resolves the root against its actual installation
+prefix and passes it unchanged to ABI v0.2. It does not inspect the root's
+internal Python layout. `cmake --install --prefix` may differ from the
+configure-time prefix. Configure and normal build never discover or execute
+Python; the returned prerequisite only builds the native validator.
 
 The historical T4.3 independently versioned worker candidate carries the
 unchanged worker wheel, exact rebuilt Transformers wheel, exact frozen runtime wheelhouse,

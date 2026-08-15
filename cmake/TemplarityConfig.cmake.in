@@ -6,5 +6,7 @@ if(@TEMPLARITY_CONFIG_NEEDS_THREADS@)
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/TemplarityTargets.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/TemplarityProvisionInstalled.cmake")
+if(@TEMPLARITY_CONFIG_HAS_PROVISIONING@)
+  include("${CMAKE_CURRENT_LIST_DIR}/TemplarityProvisionInstalled.cmake")
+endif()
 check_required_components(Templarity)

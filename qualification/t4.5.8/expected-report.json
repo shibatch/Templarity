@@ -1,0 +1,37 @@
+{
+  "schema": "templarity.t4.5.8-expected-reports.v1",
+  "reports": {
+    "full": {
+      "schema":"templarity.t4.5.8-embedded-install-report.v1",
+      "result":"pass",
+      "mode":"full",
+      "case_count":43,
+      "category_counts":{"authority":9,"hygiene":5,"integration":17,"negative":6,"options":5,"sanitizer":1},
+      "executed_case_identity":"sha256:5e9f8f48a5ca60504ebb5c874431d0aa95c2d636d90b99cabd06cfdfc1d8b219",
+      "managed_root_relative":"share/Templarity/private-fallback-v0.2",
+      "prerequisite_target":"templarity_embedded_fallback_prerequisite",
+      "maintenance_module_relative":"lib/cmake/Templarity/TemplarityProvisionInstalled.cmake",
+      "public_symbol_count":25,
+      "retained_t4_5_7_implementation_identity":"sha256:0b4fcad69a5713284bbeae4340dbab4bc7d273c6a4392d9079ac377b0fc80874",
+      "retained_t4_5_7_evidence_identity":"sha256:4794edfdce953f04831c8b256d98640fd36dff0bbd1387237fc7e555080b0cc0",
+      "section19_sha256":"ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669",
+      "observation_identity":"sha256:f1073733435b785562b04f95d40beb4c894415ac1bfda6fa3f333896b79a1c64"
+    },
+    "reproducibility": {
+      "schema":"templarity.t4.5.8-embedded-install-report.v1",
+      "result":"pass",
+      "mode":"reproducibility",
+      "case_count":32,
+      "category_counts":{"authority":9,"hygiene":5,"integration":15,"options":3},
+      "executed_case_identity":"sha256:58fd1283d26939d895b80f0c73f0f19e7fd59696f9e1e0a84520b209f4484066",
+      "managed_root_relative":"share/Templarity/private-fallback-v0.2",
+      "prerequisite_target":"templarity_embedded_fallback_prerequisite",
+      "maintenance_module_relative":"lib/cmake/Templarity/TemplarityProvisionInstalled.cmake",
+      "public_symbol_count":25,
+      "retained_t4_5_7_implementation_identity":"sha256:0b4fcad69a5713284bbeae4340dbab4bc7d273c6a4392d9079ac377b0fc80874",
+      "retained_t4_5_7_evidence_identity":"sha256:4794edfdce953f04831c8b256d98640fd36dff0bbd1387237fc7e555080b0cc0",
+      "section19_sha256":"ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669",
+      "observation_identity":"sha256:d0de11922aa9f79840b9be7342f5fa3f3fbeb512d42256d633346648626686d2"
+    }
+  }
+}

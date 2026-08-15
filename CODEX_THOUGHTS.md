@@ -3820,3 +3820,76 @@ the evidence identity is
 The final adversarial diff review found no remaining material concern. Public
 ABI/source, the 25-symbol set, frozen predecessor artifacts, Project Plan
 Section 19, Windows fallback, and T4.5.7 lifecycle behavior remain unchanged.
+
+## 2026-08-15: T4.5.8 embedded fallback install correction
+
+The user requested the narrow correction found by the first exact-commit host
+integration exercise, starting from exact T4.5.7 revision
+`ebbedb2810467ab92f8476d315d94f85c23e3ca7`. I separated
+`TEMPLARITY_ENABLE_INSTALL`, which now owns only standalone library, header,
+export, and package installation, from the new independently enabled
+`TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL`. A parent using
+`add_subdirectory(... EXCLUDE_FROM_ALL)` can explicitly register only private
+fallback support, query a prefix-relative opaque root and maintenance module,
+and attach the returned `templarity_embedded_fallback_prerequisite` to its
+normal target. Top-level defaults retain the previous combined behavior;
+packaging requires only standalone installation.
+
+The installed support and install script resolve the actual
+`cmake --install --prefix` rather than a configure-time prefix. The installed
+maintenance module locates provisioner, lock, policy, worker, validator, and
+managed root from its own location without `TemplarityConfig.cmake` or
+`PACKAGE_PREFIX_DIR`. Configure and normal build do not discover or execute
+Python. Staged `OFF`, `AUTO`, and `REQUIRED` outcomes are decided before any
+installed-module or Python access. The generic parent fixture links the static
+source target, explicitly builds the validator prerequisite, installs its own
+ABI v0.2 consumer, and never installs a standalone Templarity library, header,
+export/config file, or CPack definition.
+
+The first complete review covered all four standalone/embedded combinations,
+`EXCLUDE_FROM_ALL` scope, validator build-before-install, policy/staging, path
+provenance, and static parent ownership. It found that the initial helper
+could inherit parent-directory GNU install variables at its call site; I
+instead retained all Templarity-resolved prefix-relative paths in global
+properties. The first real `REQUIRED` run also correctly exposed that the
+unchanged T4.5.6 release lock authenticates the pre-lifecycle worker while the
+current production source is the retained T4.5.7 worker. I left that historical
+lock byte-identical and added a T4.5.8 successor lock with byte-identical
+dependency/platform/interpreter selection and the authenticated T4.5.7 worker
+identity. No provisioner semantic or support-policy change was needed.
+
+The second complete review rebuilt the generic parent from clean scratch,
+used different configure and install prefixes, rendered through the installed
+ABI v0.2 consumer, included the maintenance module without package config,
+checked source/build/configure-prefix leakage, executed the contract and old-
+lock mutations, and reauthenticated the frozen runtime, public header and
+25-symbol surface, predecessor identities, and Section 19. It found no further
+defect. The final T4.5.8 inventories passed 43/43 full cases with seed 17/UTC
+and 32/32 positive-only cases with seed 8675309/Pacific-Honolulu. The full run
+includes the fresh Debug static parent, standalone shared regression, `OFF`,
+`AUTO`, `REQUIRED`, `DESTDIR`, relocation, exact positive/negative install
+inventories, an intentionally unbuilt-validator failure, persistent worker
+validation, and ASan/UBSan parent/validator/render execution.
+
+A separate fresh Debug shared build passed all seven parallel CTests. The
+retained exact-revision qualifications passed T4.5.7 98/98 and 22/22, T4.5.6
+70/70 and 45/45 across all 28 support cells, and T4.5.5 92/92 and 48/48. The
+first attempted retained T4.5.7 run used the changed working tree and correctly
+failed its historical manifest on `AGENTS.md`; rerunning the historical
+verifier from an exact predecessor worktree against the new compiled library
+resolved that authority mistake. Exact primary-distribution wheels named by
+the retained locks were downloaded only into `~/tmp` for qualification. I
+removed those wheel stages, exact-revision worktrees, and task build trees
+after the final runs while retaining the reusable environments under
+`~/venv`.
+
+The final implementation identity is
+`sha256:335ba0a48f13cf8edb8d019557706e67c14bfbc63bfe3a6ce8f448f3d5f6d555`;
+the evidence identity is
+`sha256:4dbc657ea5648430a8990865d20064d245f7fcc0a25a88fc541344b954dfedb3`.
+Strict JSON, Python AST, local Markdown links, final newlines, generated
+residue, manifest authentication, `git diff --check`, and the unchanged
+Section 19 identity were checked. Public ABI v0.2, `src/v0_2.cpp`, production
+worker and lifecycle, private protocol, historical release lock, support
+policy, provisioner semantics, package identity, SONAME/SOVERSION, Windows
+fallback, and Section 19 did not change.

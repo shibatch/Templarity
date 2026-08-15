@@ -1,0 +1,98 @@
+{
+  "schema": "templarity.embedded-fallback-install-contract.v1",
+  "release": "T4.5.8",
+  "status": "implemented-linux-x86_64-qualified",
+  "authority": "Private CMake integration contract; no public C ABI, worker protocol, managed-root layout, package identity, or stable CLI is added.",
+  "options": {
+    "TEMPLARITY_ENABLE_INSTALL": "standalone_library_header_export_only",
+    "TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL": "application_private_fallback_support_only",
+    "TEMPLARITY_ENABLE_PACKAGING": {
+      "requires": "TEMPLARITY_ENABLE_INSTALL",
+      "does_not_require": "TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL"
+    },
+    "top_level_defaults": {
+      "TEMPLARITY_ENABLE_INSTALL": true,
+      "TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL": true,
+      "TEMPLARITY_ENABLE_PACKAGING": true
+    },
+    "subproject_defaults": {
+      "TEMPLARITY_ENABLE_INSTALL": false,
+      "TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL": false,
+      "TEMPLARITY_ENABLE_PACKAGING": false
+    }
+  },
+  "embedded_parent_interface": {
+    "registration_function": "templarity_register_embedded_fallback_install",
+    "query_function": "templarity_get_embedded_fallback_install_info",
+    "query_outputs": {
+      "enabled": "boolean",
+      "managed_root_relative": "share/Templarity/private-fallback-v0.2",
+      "prerequisite_target": "templarity_embedded_fallback_prerequisite",
+      "maintenance_module_relative": "lib/cmake/Templarity/TemplarityProvisionInstalled.cmake"
+    },
+    "required_parent_graph": "The parent calls the registration function from its non-excluded directory and adds the returned prerequisite target to one of its normal build targets before install.",
+    "source_inclusion": "add_subdirectory(<Templarity> <binary-dir> EXCLUDE_FROM_ALL)",
+    "link_target": "Templarity::templarity",
+    "linkage": "static when standalone install is disabled",
+    "managed_root_visibility": "opaque_prefix_relative_root_only"
+  },
+  "embedded_install": {
+    "positive_members": [
+      "templarity_provision_validate",
+      "provisioning/provision.py",
+      "contracts/t4.5.8/release-lock.json",
+      "contracts/t4.5.6/support-policy.json",
+      "worker_v0_2/templarity_worker/*.py",
+      "cmake/TemplarityInstallProvision.cmake.in",
+      "cmake/TemplarityProvision.cmake",
+      "cmake/TemplarityProvisionInstalled.cmake.in",
+      "LICENSE_1_0.txt",
+      "COPYRIGHT.txt",
+      "install-generated opaque managed root when policy publishes ready"
+    ],
+    "forbidden_members": [
+      "libtemplarity.a",
+      "libtemplarity shared library",
+      "include/templarity/templarity.h",
+      "include/templarity/templarity_v0_2.h",
+      "TemplarityTargets.cmake",
+      "TemplarityConfig.cmake",
+      "TemplarityConfigVersion.cmake",
+      "Templarity CPack configuration or package artifact"
+    ],
+    "duplicate_rule": "When standalone and embedded install are both enabled, support assets and project license files are registered exactly once.",
+    "validator_rule": "cmake --install never builds the validator; the explicit prerequisite target must participate in the parent normal build and an unbuilt validator makes install fail.",
+    "python_authority": "Python discovery, execution, wheel inspection, acquisition, environment creation, managed-root mutation, and network access occur only during explicit install or maintenance, never configure or normal build."
+  },
+  "relocation": {
+    "default": "All parent-visible placement is install-prefix relative and cmake --install --prefix selects the actual prefix.",
+    "configured_prefix_authority": false,
+    "source_or_build_path_authority": false,
+    "explicit_absolute_destination": "Retained only for standalone top-level installation; rejected by the relocatable embedded-parent registration path.",
+    "maintenance_resolution": "The installed module derives its prefix from CMAKE_CURRENT_LIST_DIR and configured relative paths without TemplarityConfig.cmake or PACKAGE_PREFIX_DIR."
+  },
+  "policies": {
+    "OFF": "success without Python discovery or execution and without managed-root creation",
+    "REQUIRED": "success only with a validated ready root; otherwise parent install fails",
+    "AUTO": "ready on success or successful native-only install on provisioning failure; no implicit acquisition authority",
+    "DESTDIR_or_CPack": "OFF remains native-only, AUTO is deferred, REQUIRED fails, and no build-host runtime root is created"
+  },
+  "release_authority": {
+    "dependency_selection": "Byte-identical dependency cells from contracts/t4.5.6/release-lock.json",
+    "worker_selection": "T4.5.7 production worker source authenticated by contracts/t4.5.7/implementation-manifest.json",
+    "successor_lock": "contracts/t4.5.8/release-lock.json",
+    "support_policy": "contracts/t4.5.6/support-policy.json",
+    "provisioner_semantics_changed": false
+  },
+  "excluded_changes": [
+    "public ABI v0.2",
+    "production runtime source",
+    "private worker protocol",
+    "worker lifecycle",
+    "support matrix",
+    "provisioner policy and publication semantics",
+    "package identity or SONAME/SOVERSION",
+    "Windows fallback",
+    "Project Plan Section 19"
+  ]
+}

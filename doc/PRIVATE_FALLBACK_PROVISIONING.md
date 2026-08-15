@@ -107,8 +107,12 @@ is no runtime rollback, repair, or automatic maintenance service.
 
 ## CMake integration and runtime handoff
 
-Configure and build never discover Python or provision a fallback. Install
-options are available only when install rules are enabled:
+Configure and build never discover Python or provision a fallback.
+`TEMPLARITY_ENABLE_INSTALL` controls only standalone native library, header,
+export, and package installation.
+`TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL` independently makes the private
+fallback support available for registration. The fallback policy inputs are
+available when that embedded facility is enabled:
 
 ```text
 TEMPLARITY_FALLBACK_POLICY=AUTO|REQUIRED|OFF
@@ -130,3 +134,50 @@ ready outcome, the exact `OUT_MANAGED_ROOT`. The host passes that opaque root
 unchanged in `templarity_v0_2_renderer_config.managed_fallback_root`. The
 native library never infers an application identity or searches for an
 environment from its own location.
+
+### Embedded parent registration
+
+After `add_subdirectory(<Templarity> <binary-dir> EXCLUDE_FROM_ALL)`, a parent
+with standalone install and packaging disabled calls
+`templarity_register_embedded_fallback_install()` from its own non-excluded
+directory. This explicitly registers the support assets in the parent install
+graph; it does not rely on install rules from the excluded subdirectory.
+Calling it twice is an error.
+
+`templarity_get_embedded_fallback_install_info()` requires four output names
+and returns:
+
+- whether embedded fallback installation is enabled;
+- opaque managed root `share/Templarity/private-fallback-v0.2`, relative to the
+  actual install prefix;
+- prerequisite target `templarity_embedded_fallback_prerequisite`; and
+- maintenance module
+  `lib/cmake/Templarity/TemplarityProvisionInstalled.cmake`, also prefix
+  relative.
+
+The parent attaches the prerequisite target to one of its normal build
+targets. It builds the validator and its static Templarity dependency before
+install; `cmake --install` does not build missing targets and intentionally
+fails if the validator is absent. This dependency performs no Python
+discovery, execution, wheel inspection, acquisition, or managed-root mutation.
+
+The embedded-only install contains the validator, provisioner, T4.5.8 release
+lock, retained T4.5.6 support policy, T4.5.7 production worker source, install
+script, standalone maintenance module, and project license notices. It does
+not contain `libtemplarity`, either public header, Templarity export/config
+metadata, or Templarity CPack definitions. The parent executable owns its
+static link result.
+
+The installed maintenance module derives its prefix from
+`CMAKE_CURRENT_LIST_DIR`; it does not require `TemplarityConfig.cmake` or
+`PACKAGE_PREFIX_DIR`. It exposes resolved support-asset paths and
+`TEMPLARITY_PRIVATE_MANAGED_ROOT` for explicit maintenance. Neither it nor the
+installed support text embeds the source tree, build tree, or configure-time
+install prefix. An explicit absolute `TEMPLARITY_FALLBACK_DESTINATION` remains
+a standalone top-level installation override and is rejected by the
+relocatable embedded-parent registration path.
+
+T4.5.8 retains the T4.5.6 dependency cells byte-for-byte in a successor release
+lock while authenticating the T4.5.7 lifecycle worker source. The old T4.5.6
+lock and all T4.5.7 artifacts remain unchanged. Provisioning policy,
+publication, staging, support-matrix, and trust semantics are unchanged.
