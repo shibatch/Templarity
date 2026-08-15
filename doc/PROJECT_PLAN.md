@@ -1279,23 +1279,22 @@ Vulformer is one possible host and is not part of the renderer project.
 
 Vulformer may make renderer support optional at build or packaging time. When
 enabled, it pins an exact Templarity Git commit as a Git submodule and includes
-that checkout with CMake `add_subdirectory()`. It also pins the renderer
-API/ABI version and registry semantic identity. The submodule remains an
-independent Templarity repository rather than copied implementation code in
-the Vulformer source tree. Installed config-mode `find_package(Templarity)`
-remains supported for independent consumers, but is not a Vulformer
-integration condition.
+that checkout with CMake `add_subdirectory()`. It also pins numeric renderer
+API identity 2 and ABI identity 2. The submodule remains an independent
+Templarity repository rather than copied implementation code in the Vulformer
+source tree. Installed config-mode `find_package(Templarity)` remains supported
+for independent consumers, but is not a Vulformer integration condition.
 
 The embedding configuration disables Templarity standalone install/export,
 packaging, tests, and shared linkage; enables the independently named embedded
 fallback install facility; and adds Templarity with `EXCLUDE_FROM_ALL`. The
-parent calls `templarity_register_embedded_fallback_install()` from its own
-non-excluded directory. It queries a prefix-relative opaque managed root,
-prefix-relative installed maintenance module, and explicit native validator
-prerequisite through
-`templarity_get_embedded_fallback_install_info()`. The parent attaches that
-prerequisite to a normal target and resolves the opaque root against its actual
-install prefix, including a prefix supplied by `cmake --install --prefix`.
+parent queries a prefix-relative opaque managed root, prefix-relative installed
+maintenance module, and explicit native validator prerequisite through
+`templarity_get_embedded_fallback_install_info()`, then calls
+`templarity_register_embedded_fallback_install()` from its own non-excluded
+directory. It attaches the prerequisite to a normal target and resolves the
+opaque root against its actual install prefix, including a prefix supplied by
+`cmake --install --prefix`.
 Returned paths derive from Templarity's actual validated relative
 GNUInstallDirs configuration, so alternatives such as `lib64` are preserved;
 empty, absolute, and parent-escaping data/library/libexec directories fail
@@ -1307,19 +1306,28 @@ the already-generated install script or bypass relocation policy.
 This interface does not expose or authorize private interpreter, worker,
 site-package, executable, or protocol layout.
 
-For structured chat, the intended pre-admission sequence is:
+The current ABI v0.2 integration sequence is:
 
-1. authenticate model, tokenizer, template bundle, processor, render-input
-   normalizer, and special-token metadata;
-2. construct a bounded renderer request;
-3. render through the selected `NativeOnly` or `AllowPython` policy;
-4. validate the returned profile, template, normalizer, registry, processor,
-   and tokenization identities;
-5. tokenize the exact rendered UTF-8 using the authenticated host tokenizer
-   and returned tokenization contract;
-6. validate final token IDs, context length, and request capacities;
-7. allocate and retain all inference request authority;
-8. admit the inference request.
+1. pin the exact Templarity Git commit and numeric API and ABI identities 2;
+2. after `add_subdirectory()`, query the embedded fallback information,
+   register its install rules from the parent, and attach the returned native
+   validator prerequisite to a normal target;
+3. resolve the returned prefix-relative opaque managed root against the actual
+   Vulformer application install prefix to obtain its absolute path;
+4. create a v0.2 renderer with that resolved managed root;
+5. before publishing the Vulformer service, submit one
+   `TEMPLARITY_V0_2_ALLOW_PYTHON` (`AllowPython`) render as a readiness probe
+   using the actual authenticated template source or bundle and a bounded
+   representative context;
+6. on success, verify the result's operation ID, template kind, selected name
+   or absence, selected-source SHA-256, tokenizer identity,
+   `add_special_tokens`, rendered SHA-256, and generation spans against the
+   request and rendered UTF-8;
+7. tokenize the exact rendered UTF-8 using the authenticated Vulformer
+   tokenizer, validate final token IDs, context length, and request capacities,
+   allocate the inference request authority, and only then admit the request;
+8. classify readiness failure directly from the v0.2 invocation status or,
+   for `INVOKE_LOGICAL_FAILURE`, its logical category and detail.
 
 Renderer, worker, template, and tokenization failures occur before inference
 admission. Once admitted, inference does not call the renderer or worker.
@@ -1332,39 +1340,12 @@ Vulformer does not independently:
 - start, handshake, monitor, or restart the fallback worker;
 - install or download renderer dependencies.
 
-It may query renderer fallback state and expose a host-level capability or
-diagnostic. Every such query asks Templarity to derive an opaque immutable
-`templarity_fallback_requirements` handle from the complete prospective render
-request. Vulformer does not construct capability bits and does not cache
-or expose a profile-only `Ready` value. Inference support, template metadata
-presence, native renderability, and Python fallback availability for an exact
-requirements tuple are distinct states.
-
-At minimum, a future host integration should distinguish:
-
-```text
-NoTemplate
-NativeVerified
-PythonFallbackAvailable(requirements)
-PythonFallbackRequiredButUnavailable(requirements, fallback_state)
-UnsupportedProfile(requirements)
-UnsupportedNormalizer(requirements)
-UnsupportedProcessor(requirements)
-UnsupportedCapabilities(requirements)
-```
-
-`PythonFallbackAvailable(requirements)` is emitted only from a `Ready`
-snapshot whose echoed requirements exactly equal the query. The unsupported
-states map from `UnsupportedProfile`, `UnsupportedNormalizer`, and
-`UnsupportedProcessor`, and `UnsupportedCapabilities` without dropping the
-requirements payload. All other non-ready fallback states map to
-`PythonFallbackRequiredButUnavailable(requirements, fallback_state)` when the
-request requires Python fallback.
-
-Worker availability is operational and does not by itself change model
-semantics. Template source identity, render-input normalizer identity,
-processor identity, tokenizer identity, compatibility profile, and registry
-semantics may participate in a chat-specific model key.
+ABI v0.2 has no separate fallback-requirements, probe, snapshot, or readiness-
+state API. The pre-publication render is the readiness observation for the
+exact template, context, tokenizer identity, special-token choice, policy, and
+managed root supplied by Vulformer. Worker availability is operational and
+does not by itself change model semantics; every later render still reports
+its own invocation status or logical result through the v0.2 boundary.
 
 ## 15. Verification strategy
 
@@ -1946,8 +1927,8 @@ production behavior.
    boundary independently of standalone installation. Future Vulformer
    integration pins a Templarity submodule, supplies an application install
    prefix, uses the returned opaque root and prerequisite, and calls the public
-   C API; it does not select Python packages, run `pip`, or implement the
-   worker protocol.
+   ABI v0.2 C API with numeric API and ABI identities 2; it does not select
+   Python packages, run `pip`, or implement the worker protocol.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional
@@ -1964,18 +1945,26 @@ trial. Formal stable-ABI, 1.0,
 SONAME/SOVERSION, installed-package compatibility, Windows fallback, and
 coordinated Windows/Vulformer packaging decisions remain future work.
 
-- after the ABI v0.2 boundary is implemented and qualified, pin one exact
-  Templarity Git submodule commit and include
-  it with CMake `add_subdirectory()`; do not make installed `find_package`
-  discovery a Vulformer integration prerequisite;
+- pin one exact Templarity Git submodule commit and numeric API and ABI
+  identities 2, and include it with CMake `add_subdirectory()`; do not make
+  installed `find_package` discovery a Vulformer integration prerequisite;
 - qualify Windows x86_64 build, native-only package, extraction, PE surface,
   and runtime behavior as part of the coordinated Windows host integration;
-- add the thin host adapter;
-- bind authenticated template, render-input normalizer, processor, and
-  tokenizer identity;
-- implement pre-admission render and host tokenization;
-- prove final token-ID parity;
-- expose native, fallback-ready, fallback-unavailable, and unsupported states;
+- add the thin host adapter, query and register embedded fallback support,
+  attach its native validator prerequisite, and resolve the returned managed
+  root to an absolute path against the actual Vulformer install prefix;
+- create the v0.2 renderer with that root and bind the authenticated template
+  source or bundle, selected name, tokenizer identity, and special-token
+  choice in a bounded request;
+- before service publication, perform one `TEMPLARITY_V0_2_ALLOW_PYTHON`
+  (`AllowPython`) render with the actual template and representative bounded
+  context as the readiness probe;
+- verify result correlation, selected-source and rendered hashes, and
+  generation spans, then perform host tokenization and prove final token-ID
+  parity before inference admission;
+- classify readiness failures directly from v0.2 invocation status and logical
+  category/detail without a separate requirements, probe, snapshot, or
+  readiness-state API;
 - reuse the same path from future Web, compatibility, and language bindings.
 
 ### Phase T6: Extended capabilities
@@ -1995,10 +1984,11 @@ coordinated Windows/Vulformer packaging decisions remain future work.
   ABI v0.1 candidate facts. They were not formally released as stable ABI v1,
   and ABI v0.2 need not preserve them.
 - The imported and source-tree alias target is `Templarity::templarity`.
-  Future Vulformer integration pins an exact Git submodule commit, uses
-  `add_subdirectory(... EXCLUDE_FROM_ALL)`, and defaults to static linkage.
-  Templarity tests, standalone install/export, embedded fallback support, and
-  packaging require explicit narrowly named opt-in when it is a subproject.
+  Future Vulformer integration pins an exact Git submodule commit and numeric
+  API and ABI identities 2, uses `add_subdirectory(... EXCLUDE_FROM_ALL)`, and
+  defaults to static linkage. Templarity tests, standalone install/export,
+  embedded fallback support, and packaging require explicit narrowly named
+  opt-in when it is a subproject.
   An embedding parent explicitly registers fallback support from its own
   non-excluded directory, attaches the queried native validator prerequisite
   to a normal target, and receives only prefix-relative opaque managed-root

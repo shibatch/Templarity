@@ -3960,3 +3960,26 @@ the evidence identity is
 `sha256:09bee811e71bcd5cb21dd27cacd9a97ccb8ec0920f10e771815cb7963b4fa581`.
 The public/runtime/worker/support/provisioner boundaries and Project Plan
 Section 19 remain unchanged.
+
+## 2026-08-15: ABI v0.2 Vulformer integration-contract correction
+
+The follow-up review in `reply245.txt` found that the current Vulformer
+integration text still mixed the retired ABI v0.1 requirements/probe/snapshot
+model into the implemented ABI v0.2 direction. I fast-forwarded local `main`
+to the merged T4.5.8 result and created a new focused documentation branch.
+
+I updated the authoritative Project Plan integration contract and Phase T5 to
+pin numeric API and ABI identities 2, consume the embedded CMake query and
+registration boundary, resolve the managed root against the real application
+install prefix, and use one real `AllowPython` render before service
+publication as the readiness probe. The result correlation, host tokenization,
+capacity checks, and direct v0.2 invocation/logical-failure classification are
+now explicit. The obsolete current-integration requirements handle,
+probe/snapshot API, and readiness-state taxonomy were removed while the
+historical ABI v0.1 contract remained unchanged.
+
+This was documentation-only. I checked the affected Markdown structure and
+local links, final newlines, focused absence of the retired integration terms,
+and `git diff --check`. Project Plan Section 19 retained its exact
+`sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`
+identity. No build or CTest run was required or performed.
