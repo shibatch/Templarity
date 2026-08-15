@@ -1,0 +1,21 @@
+{
+  "schema": "templarity.t4.5.8-embedded-install-evidence-manifest.v1",
+  "release": "T4.5.8",
+  "status": "qualified-linux-x86_64-observation",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
+  "contract_identity": "sha256:09bee811e71bcd5cb21dd27cacd9a97ccb8ec0920f10e771815cb7963b4fa581",
+  "full_case_count": 48,
+  "reproducibility_case_count": 33,
+  "artifacts": [
+    {"path":"qualification/t4.5.8/cases.json","bytes":4090,"sha256":"00037e3060b09d2a53be6a0edc0ee0b7d9ee199b4b44dcec8406d68125f8ae54"},
+    {"path":"qualification/t4.5.8/environment.json","bytes":833,"sha256":"273ddb2ab54053ddc050c051219db6060892054a2426f03cb6fcea2a31ebc2bb"},
+    {"path":"qualification/t4.5.8/expected-report.json","bytes":2219,"sha256":"e227b0c5069bf71b5f68b8f1152958a1fea39802308f0dffa888818b514533fc"},
+    {"path":"qualification/t4.5.8/parent/CMakeLists.txt","bytes":2085,"sha256":"151c4b3608cf66c9fb2effee9d625cd2c14bd6b19d85493b2e1eb31279a78e5a"},
+    {"path":"qualification/t4.5.8/parent/consumer.cpp","bytes":3364,"sha256":"d306a816f5c66d53cfb440ba1df2786acefc97cd34e44e8c695b95c7fd5e7d3e"},
+    {"path":"qualification/t4.5.8/parent/integration-info.cmake.in","bytes":330,"sha256":"695bebfebc590142098f0babc9b0529727236e69ff319b21100edcab0cdda000"},
+    {"path":"qualification/t4.5.8/verify.py","bytes":47487,"sha256":"4f39961ef064f54a0d6a1b64a48aa7dac5742fd17c4c6e0f6038bb2a3efe3d4c"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.8-embedded-install-implementation","path":"contracts/t4.5.8/implementation-manifest.json","bytes":3426,"sha256":"a70a4ac3e40b596085133e2694f6b18c99c0ac14351bbcf5910e8c07fb26c277","contract_identity":"sha256:71fd854868b0f7959a6e9ec2a7b501d311c790f335d19ea95f5a38dd3b361849"}
+  ]
+}

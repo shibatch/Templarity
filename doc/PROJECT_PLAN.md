@@ -39,7 +39,11 @@ provisioning with final 92-case full and 48-case positive-only qualification.
 T4.5.6 qualifies Linux x86_64 with glibc 2.17 or newer across GIL-enabled
 standard-ABI CPython 3.11 through 3.14,
 Jinja2 3.1.0 through 3.1.6, and MarkupSafe 3.0.3. T4.5.7 and Phase T4.5 are
-complete; the Vulformer integration trial is next. The approved ABI v0.2 architecture is
+complete. The first exact-commit integration exercise exposed a narrow CMake
+install coupling. T4.5.8 corrects it by separating standalone
+install/export/package rules from application-private fallback support and
+qualifies the corrected boundary with a generic embedding parent. The
+host-specific Vulformer integration trial remains next. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -1282,6 +1286,27 @@ the Vulformer source tree. Installed config-mode `find_package(Templarity)`
 remains supported for independent consumers, but is not a Vulformer
 integration condition.
 
+The embedding configuration disables Templarity standalone install/export,
+packaging, tests, and shared linkage; enables the independently named embedded
+fallback install facility; and adds Templarity with `EXCLUDE_FROM_ALL`. The
+parent calls `templarity_register_embedded_fallback_install()` from its own
+non-excluded directory. It queries a prefix-relative opaque managed root,
+prefix-relative installed maintenance module, and explicit native validator
+prerequisite through
+`templarity_get_embedded_fallback_install_info()`. The parent attaches that
+prerequisite to a normal target and resolves the opaque root against its actual
+install prefix, including a prefix supplied by `cmake --install --prefix`.
+Returned paths derive from Templarity's actual validated relative
+GNUInstallDirs configuration, so alternatives such as `lib64` are preserved;
+empty, absolute, and parent-escaping data/library/libexec directories fail
+configuration. Embedded registration uses the top-level state captured while
+Templarity itself is configured rather than a caller-scope variable. Any
+explicit fallback destination is captured at the same boundary; clearing or
+replacing the parent variable after `add_subdirectory()` cannot disagree with
+the already-generated install script or bypass relocation policy.
+This interface does not expose or authorize private interpreter, worker,
+site-package, executable, or protocol layout.
+
 For structured chat, the intended pre-admission sequence is:
 
 1. authenticate model, tokenizer, template bundle, processor, render-input
@@ -1828,7 +1853,7 @@ Planning estimate: three to four focused implementation sessions.
 
 ### Phase T4.5: ABI v0.2 and managed Jinja fallback
 
-Complete. T4.5.1 through T4.5.7 are complete. Replace the
+Complete. T4.5.1 through T4.5.8 are complete. Replace the
 pre-release ABI v0.1 candidate without preserving binary compatibility. The
 complete project-owner direction is
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md); the implementation sessions
@@ -1899,15 +1924,30 @@ production behavior.
    22-case positive-only inventories use the compiled ABI and real
    subprocesses; see
    [`WORKER_LIFECYCLE_QUALIFICATION.md`](WORKER_LIFECYCLE_QUALIFICATION.md).
-8. Preserve exact-identity admission for native dispatch while allowing a
+8. **Complete (T4.5.8):** separated standalone native
+   install/export/package rules from explicitly registered
+   application-private fallback support. A generic parent fixture statically
+   links `Templarity::templarity` through
+   `add_subdirectory(... EXCLUDE_FROM_ALL)`, attaches the queried validator
+   prerequisite to its normal graph, installs to a changed prefix, provisions
+   and renders through the real ABI v0.2 worker, and consumes the self-locating
+   maintenance module without installed package config metadata. The 48-case
+   full and 33-case positive-only inventories also cover option combinations,
+   `OFF`, `AUTO`, `REQUIRED`, `DESTDIR`, exact embedded inventories, missing
+   prerequisites, duplicate registration, alternate relative GNUInstallDirs,
+   absolute-directory and caller-scope-shadow rejection, source/build path
+   leakage, and ASan/UBSan. Configure and normal build remain Python-free; see
+   [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
+9. Preserve exact-identity admission for native dispatch while allowing a
    host-authorized fallback template without runtime license, copyright,
    attribution, or provenance checks. Keep template, executable, interpreter,
    environment, endpoint, and network authority outside chatbot-user input.
-9. T4.5.5 integrates private provisioning with the Templarity CMake install and
-   installed maintenance module. Future Vulformer integration supplies an
-   application-private prefix, pins a Templarity submodule, and calls the public
-   API; it does not select Python packages, run `pip`, or implement the worker
-   protocol.
+10. T4.5.8 exposes private support through a closed CMake registration/query
+   boundary independently of standalone installation. Future Vulformer
+   integration pins a Templarity submodule, supplies an application install
+   prefix, uses the returned opaque root and prerequisite, and calls the public
+   C API; it does not select Python packages, run `pip`, or implement the
+   worker protocol.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional
@@ -1916,9 +1956,11 @@ being absorbed into these estimates.
 
 ### Phase T5: Vulformer integration
 
-Current next phase. Templarity is ready for an exact-commit integration trial.
-Feedback may require a later narrow Templarity correction, but no speculative
-public ABI is added before the trial. Formal stable-ABI, 1.0,
+Current next phase. The generic exact-commit embedding exercise and its narrow
+T4.5.8 CMake correction are complete; the host-specific exact-commit
+integration trial is next. Further feedback may require another narrow
+Templarity correction, but no speculative public ABI is added before that
+trial. Formal stable-ABI, 1.0,
 SONAME/SOVERSION, installed-package compatibility, Windows fallback, and
 coordinated Windows/Vulformer packaging decisions remain future work.
 
@@ -1955,8 +1997,13 @@ coordinated Windows/Vulformer packaging decisions remain future work.
 - The imported and source-tree alias target is `Templarity::templarity`.
   Future Vulformer integration pins an exact Git submodule commit, uses
   `add_subdirectory(... EXCLUDE_FROM_ALL)`, and defaults to static linkage.
-  Templarity tests, install rules, and packaging require explicit narrowly
-  named opt-in when it is a subproject.
+  Templarity tests, standalone install/export, embedded fallback support, and
+  packaging require explicit narrowly named opt-in when it is a subproject.
+  An embedding parent explicitly registers fallback support from its own
+  non-excluded directory, attaches the queried native validator prerequisite
+  to a normal target, and receives only prefix-relative opaque managed-root
+  and maintenance-module locations. Standalone install/export/package rules
+  are independent of this facility.
 - Templarity-created source, public headers, build definitions, documentation,
   tests, and qualification tooling use the Boost Software License 1.0
   (`BSL-1.0`) with the copyright notice `Copyright (c) 2026 Naoki Shibata and
@@ -2059,8 +2106,10 @@ coordinated Windows/Vulformer packaging decisions remain future work.
   application-private process boundary and bounded protocol.
 - Registry signing and update policy.
 - Whether canonicalization remains publication-only or later enters runtime.
-- The exact optional CMake features and runtime configuration around the
-  decided Vulformer Git-submodule and `add_subdirectory()` integration.
+- The exact host-adapter and runtime configuration around the decided
+  Vulformer Git-submodule and `add_subdirectory()` integration. T4.5.8 resolves
+  the generic optional CMake registration/query, install-prefix relocation,
+  and native validator prerequisite boundary.
 - A future authenticated provider-mode request contract for library-owned
   formatters without template source, if Templarity ever supports them.
 

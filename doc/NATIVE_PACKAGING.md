@@ -90,6 +90,29 @@ and private installed CMake maintenance function are installer assets; they
 do not change the public native ABI, package version, or SONAME. See
 [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
 
+T4.5.8 separates that fallback support from the standalone package boundary.
+`TEMPLARITY_ENABLE_INSTALL` installs only the library, historical standalone
+header, export/config metadata, and license files.
+`TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL` controls only the private
+validator, provisioning inputs, worker source, maintenance module, licenses,
+and install-time provisioning. Top-level defaults enable both, preserving the
+prior source-install behavior. `TEMPLARITY_ENABLE_PACKAGING` requires the
+standalone install option but does not require embedded fallback support.
+
+An `EXCLUDE_FROM_ALL` parent may disable standalone install and packaging,
+enable embedded fallback support, and explicitly register that support from
+the parent directory. Its install tree contains no Templarity archive/shared
+library, public header, Targets/Config/ConfigVersion file, or Templarity CPack
+definition. The parent application owns the statically linked executable or
+library it installs. The embedded support's managed root and maintenance
+module locations are install-prefix relative, including when `cmake --install
+--prefix` overrides the configured prefix. `DESTDIR` and CPack staging retain
+the existing deferred rules and do not create a build-host runtime root.
+Embedded support validates the configured data, library, and libexec
+GNUInstallDirs values as non-empty, non-escaping relative paths. The query and
+installed layout follow valid alternatives such as `lib64`; absolute values
+are rejected rather than bypassing the actual install prefix.
+
 Only the Boost Software License 1.0 and Templarity copyright notice apply to
 the files in this native-only package. The repository's separately licensed
 Apache-2.0 template evidence is not included and is not relicensed.

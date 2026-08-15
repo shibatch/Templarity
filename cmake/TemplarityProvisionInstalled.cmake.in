@@ -1,15 +1,19 @@
 include("${CMAKE_CURRENT_LIST_DIR}/TemplarityProvision.cmake")
 
+get_filename_component(_templarity_private_prefix
+  "${CMAKE_CURRENT_LIST_DIR}/@TEMPLARITY_EMBEDDED_MAINTENANCE_TO_PREFIX@" ABSOLUTE)
 set(TEMPLARITY_PRIVATE_PROVISIONER
-    "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/Templarity/provisioning/provision.py")
+    "${_templarity_private_prefix}/@TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE@/provision.py")
 set(TEMPLARITY_PRIVATE_PROVISIONING_LOCK
-    "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/Templarity/provisioning/release-lock.json")
+    "${_templarity_private_prefix}/@TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE@/release-lock.json")
 set(TEMPLARITY_PRIVATE_FALLBACK_SUPPORT_POLICY
-    "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/Templarity/provisioning/support-policy.json")
+    "${_templarity_private_prefix}/@TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE@/support-policy.json")
 set(TEMPLARITY_PRIVATE_WORKER_SOURCE
-    "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_DATADIR@/Templarity/provisioning/templarity_worker")
+    "${_templarity_private_prefix}/@TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE@/templarity_worker")
 set(TEMPLARITY_PRIVATE_PROVISIONING_VALIDATOR
-    "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBEXECDIR@/Templarity/templarity-provision-validate")
+    "${_templarity_private_prefix}/@TEMPLARITY_EMBEDDED_VALIDATOR_RELATIVE@")
+set(TEMPLARITY_PRIVATE_MANAGED_ROOT
+    "${_templarity_private_prefix}/@TEMPLARITY_EMBEDDED_MANAGED_ROOT_RELATIVE@")
 
 macro(templarity_installed_private_fallback_provision)
   templarity_private_fallback_provision(

@@ -23,8 +23,10 @@ implements application-private provisioning as documented in
 [`PRIVATE_FALLBACK_PROVISIONING.md`](PRIVATE_FALLBACK_PROVISIONING.md).
 T4.5.6 support-matrix publication is complete and remains separate from exact
 release artifact selection. T4.5.7 lifecycle qualification and Phase T4.5 are
-complete. The current next work is the exact-commit Vulformer integration
-trial. There is no
+complete. The exact-commit integration trial exposed one narrow CMake install
+coupling; T4.5.8 now separates standalone installation from embedded private
+fallback support and qualifies that boundary with a generic parent fixture.
+The host-specific integration trial remains next. There is no
 requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
@@ -269,6 +271,30 @@ not choose Python packages, invoke `pip`, implement worker discovery, or own
 the worker protocol. Windows qualification remains coordinated with the
 future Vulformer integration, while native-only Templarity remains usable on
 other hosted C++17 platforms independently of that work.
+
+The generic embedded-parent boundary uses static `Templarity::templarity` from
+`add_subdirectory(... EXCLUDE_FROM_ALL)` while disabling Templarity standalone
+install/export/package rules. The parent explicitly registers only private
+fallback support and attaches the returned native validator prerequisite to
+its normal build graph. A closed query returns a prefix-relative opaque managed
+root and installed maintenance-module location derived from Templarity's
+validated relative GNUInstallDirs configuration. Thus `lib64` and multiarch
+library directories remain usable, while empty, absolute, or parent-escaping
+data/library/libexec directories fail configuration. The interface exposes no
+interpreter, worker, site-packages, executable, or protocol layout.
+Templarity captures both its top-level classification and any explicit
+destination during its own configuration, so later caller-scope variables
+cannot change embedded registration policy.
+Installation may use a different `--prefix` from configuration; the parent
+resolves the same relative root against the actual application prefix and
+supplies it to ABI v0.2.
+
+The installed maintenance module is independent of installed package config
+metadata and derives its prefix from its own location. Configure and normal
+build remain Python-free; only install and explicit maintenance have Python
+authority. Embedded-only installation adds neither `libtemplarity`, public
+headers, CMake exports/config files, nor Templarity CPack state to the parent
+tree.
 
 ## Historical boundary
 

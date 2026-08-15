@@ -1,0 +1,30 @@
+{
+  "schema": "templarity.t4.5.8-embedded-install-implementation-manifest.v1",
+  "release": "T4.5.8",
+  "status": "implemented-and-qualified-linux-x86_64",
+  "identity_basis": "Artifacts in ordinal path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF; then retained roots in listed order as retained, NUL, name, NUL, path, NUL, decimal bytes, NUL, SHA-256, NUL, retained contract identity, LF.",
+  "contract_identity": "sha256:71fd854868b0f7959a6e9ec2a7b501d311c790f335d19ea95f5a38dd3b361849",
+  "supersedes_contract_identity": "sha256:0b4fcad69a5713284bbeae4340dbab4bc7d273c6a4392d9079ac377b0fc80874",
+  "predecessor_source_revision": "ebbedb2810467ab92f8476d315d94f85c23e3ca7",
+  "predecessor_source_tree": "86f23b0c1381fd8e2d655993e381c192e3189e3b",
+  "succession_scope": "T4.5.8 supersedes only the CMake boundary between standalone installation and explicitly registered application-private fallback support, its successor release lock for the retained T4.5.7 worker, qualification, and evolving status documentation. The public ABI, runtime, worker protocol and lifecycle, provisioner semantics, support policy, historical release lock, and T4.5.1 through T4.5.7 authority remain unchanged.",
+  "artifacts": [
+    {"path":"AGENTS.md","bytes":19052,"sha256":"24769adfcf306cf428f4f2788b3e3669d3230f678743178a0c26f209fa530da6"},
+    {"path":"CMakeLists.txt","bytes":17770,"sha256":"a4f7b1919b5ed9aac490a264f2cb589c574f590e7eecbb26f1fe3ec4797b7cce"},
+    {"path":"README.md","bytes":18946,"sha256":"803d2b9c5aff7da520626af22b583132da1d0f0346a18b862f7c60554001dd45"},
+    {"path":"cmake/TemplarityConfig.cmake.in","bytes":348,"sha256":"2451f1836cf7a97e122770c3248c0779f8e31f5efafa13709b9a18e8b9e06955"},
+    {"path":"cmake/TemplarityEmbeddedFallback.cmake","bytes":3801,"sha256":"b297c2df60369dc3a947e664407c5d211d6dcb3dc25dfd9dc1a4b78c02d24fa1"},
+    {"path":"cmake/TemplarityInstallProvision.cmake.in","bytes":3017,"sha256":"6f0ded043c08a5b37fc89f3ca8bb1dbbb03418bd1b004129e09a111a4af5aa72"},
+    {"path":"cmake/TemplarityProvisionInstalled.cmake.in","bytes":1380,"sha256":"9109efa3384a90c6705fab612fefe7d5378665d7dae0a8e4ba04b0d968769982"},
+    {"path":"contracts/t4.5.8/embedded-install-contract.json","bytes":6367,"sha256":"d14d5985885d33a2caf0753918351cb7e7cadee52b4c52d3a530ab7883fac0a7"},
+    {"path":"contracts/t4.5.8/release-lock.json","bytes":6579,"sha256":"2e18e98886efb721e2007f97b2dafb40a3f01698971281cceda8533e820425ca"},
+    {"path":"doc/ABI_V0_2_DIRECTION.md","bytes":17392,"sha256":"bddf89ef653f171696fbedf84ac77862b819c55a043bf29149855d4918535893"},
+    {"path":"doc/CODEMAP.md","bytes":11640,"sha256":"61f92ddc53a8f65ba07dc00f3dca19f02697690d780f2d9481cd24591419e163"},
+    {"path":"doc/NATIVE_PACKAGING.md","bytes":7829,"sha256":"380a5ac62402d3c85939409b9c43ca960b81b28677fa64f8c54f6955477b7acb"},
+    {"path":"doc/PRIVATE_FALLBACK_PROVISIONING.md","bytes":11095,"sha256":"1bc40bcb099a007a57875a26ad3f9bc8ff9fed0ff6bb99bb087ed7d0ceb3e8b8"},
+    {"path":"doc/PROJECT_PLAN.md","bytes":151426,"sha256":"4a7a8b9a14d8f3eadb070ae94f69b268621e07986c28774954aad32e0b186363"}
+  ],
+  "retained_roots": [
+    {"name":"t4.5.7-lifecycle-implementation","path":"contracts/t4.5.7/implementation-manifest.json","bytes":3054,"sha256":"3ebd843ecc76cb4dd7358fdeefa6495bf9faa02c7791ba20b3f2ce282304cc4f","contract_identity":"sha256:0b4fcad69a5713284bbeae4340dbab4bc7d273c6a4392d9079ac377b0fc80874"}
+  ]
+}

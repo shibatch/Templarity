@@ -3820,3 +3820,143 @@ the evidence identity is
 The final adversarial diff review found no remaining material concern. Public
 ABI/source, the 25-symbol set, frozen predecessor artifacts, Project Plan
 Section 19, Windows fallback, and T4.5.7 lifecycle behavior remain unchanged.
+
+## 2026-08-15: T4.5.8 embedded fallback install correction
+
+The user requested the narrow correction found by the first exact-commit host
+integration exercise, starting from exact T4.5.7 revision
+`ebbedb2810467ab92f8476d315d94f85c23e3ca7`. I separated
+`TEMPLARITY_ENABLE_INSTALL`, which now owns only standalone library, header,
+export, and package installation, from the new independently enabled
+`TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL`. A parent using
+`add_subdirectory(... EXCLUDE_FROM_ALL)` can explicitly register only private
+fallback support, query a prefix-relative opaque root and maintenance module,
+and attach the returned `templarity_embedded_fallback_prerequisite` to its
+normal target. Top-level defaults retain the previous combined behavior;
+packaging requires only standalone installation.
+
+The installed support and install script resolve the actual
+`cmake --install --prefix` rather than a configure-time prefix. The installed
+maintenance module locates provisioner, lock, policy, worker, validator, and
+managed root from its own location without `TemplarityConfig.cmake` or
+`PACKAGE_PREFIX_DIR`. Configure and normal build do not discover or execute
+Python. Staged `OFF`, `AUTO`, and `REQUIRED` outcomes are decided before any
+installed-module or Python access. The generic parent fixture links the static
+source target, explicitly builds the validator prerequisite, installs its own
+ABI v0.2 consumer, and never installs a standalone Templarity library, header,
+export/config file, or CPack definition.
+
+The first complete review covered all four standalone/embedded combinations,
+`EXCLUDE_FROM_ALL` scope, validator build-before-install, policy/staging, path
+provenance, and static parent ownership. It found that the initial helper
+could inherit parent-directory GNU install variables at its call site; I
+instead retained all Templarity-resolved prefix-relative paths in global
+properties. The first real `REQUIRED` run also correctly exposed that the
+unchanged T4.5.6 release lock authenticates the pre-lifecycle worker while the
+current production source is the retained T4.5.7 worker. I left that historical
+lock byte-identical and added a T4.5.8 successor lock with byte-identical
+dependency/platform/interpreter selection and the authenticated T4.5.7 worker
+identity. No provisioner semantic or support-policy change was needed.
+
+The second complete review rebuilt the generic parent from clean scratch,
+used different configure and install prefixes, rendered through the installed
+ABI v0.2 consumer, included the maintenance module without package config,
+checked source/build/configure-prefix leakage, executed the contract and old-
+lock mutations, and reauthenticated the frozen runtime, public header and
+25-symbol surface, predecessor identities, and Section 19. It found no further
+defect. The final T4.5.8 inventories passed 43/43 full cases with seed 17/UTC
+and 32/32 positive-only cases with seed 8675309/Pacific-Honolulu. The full run
+includes the fresh Debug static parent, standalone shared regression, `OFF`,
+`AUTO`, `REQUIRED`, `DESTDIR`, relocation, exact positive/negative install
+inventories, an intentionally unbuilt-validator failure, persistent worker
+validation, and ASan/UBSan parent/validator/render execution.
+
+A separate fresh Debug shared build passed all seven parallel CTests. The
+retained exact-revision qualifications passed T4.5.7 98/98 and 22/22, T4.5.6
+70/70 and 45/45 across all 28 support cells, and T4.5.5 92/92 and 48/48. The
+first attempted retained T4.5.7 run used the changed working tree and correctly
+failed its historical manifest on `AGENTS.md`; rerunning the historical
+verifier from an exact predecessor worktree against the new compiled library
+resolved that authority mistake. Exact primary-distribution wheels named by
+the retained locks were downloaded only into `~/tmp` for qualification. I
+removed those wheel stages, exact-revision worktrees, and task build trees
+after the final runs while retaining the reusable environments under
+`~/venv`.
+
+The final implementation identity is
+`sha256:335ba0a48f13cf8edb8d019557706e67c14bfbc63bfe3a6ce8f448f3d5f6d555`;
+the evidence identity is
+`sha256:4dbc657ea5648430a8990865d20064d245f7fcc0a25a88fc541344b954dfedb3`.
+Strict JSON, Python AST, local Markdown links, final newlines, generated
+residue, manifest authentication, `git diff --check`, and the unchanged
+Section 19 identity were checked. Public ABI v0.2, `src/v0_2.cpp`, production
+worker and lifecycle, private protocol, historical release lock, support
+policy, provisioner semantics, package identity, SONAME/SOVERSION, Windows
+fallback, and Section 19 did not change.
+
+## 2026-08-15: T4.5.8 install-path and caller-scope follow-up
+
+The PR review in `reply244.txt` found two CMake correctness gaps. Embedded
+destinations were derived from GNUInstallDirs without rejecting absolute or
+parent-escaping values, so a valid CMake override could bypass
+`cmake --install --prefix`. The registration helper also evaluated
+`TEMPLARITY_IS_TOP_LEVEL` in its caller's directory scope, allowing an
+unrelated parent variable to bypass the embedded absolute-destination rule.
+
+I now require non-empty, prefix-relative, non-parent-traversing
+`CMAKE_INSTALL_DATADIR`, `CMAKE_INSTALL_LIBDIR`, and
+`CMAKE_INSTALL_LIBEXECDIR` whenever embedded fallback installation is enabled.
+Valid alternatives remain supported: query results, support placement,
+validator placement, the self-locating module, and its prefix traversal all
+derive from the actual configured values, including `lib64` or a multiarch
+library directory. The top-level state is captured in a GLOBAL property while
+Templarity itself is configured, and registration reads that fact instead of
+the caller-scope variable.
+
+Qualification now configures, builds, and installs an `OFF` parent with
+`application-resources`, `lib64`, and `private-libexec`, verifies the exact
+returned values and installed locations, and confirms the parent consumer
+prints the alternate opaque root. Three separate real CMake configurations
+reject absolute data, library, and libexec directories. A generated parent
+sets `TEMPLARITY_IS_TOP_LEVEL=ON` around `add_subdirectory()` and still cannot
+register an explicit absolute destination. Bootstrap qualification passed the
+expanded 46-case full and 33-case positive-only inventories. The initial full
+bootstrap stopped because CMake line-wrapped the expected diagnostic; the
+three configurations had all failed correctly, so I narrowed the assertion to
+the stable variable name and diagnostic prefix before rerunning.
+
+The final authenticated reruns passed 46/46 full cases with seed 17/UTC and
+33/33 positive-only cases with seed 8675309/Pacific-Honolulu. The full run's
+ASan/UBSan path passed, and a fresh Debug shared build passed all seven
+parallel CTests. The regenerated implementation identity is
+`sha256:f9aa420e8bf35cca7dfa9b36656cf1ddae34a317afc0a8a7a0b6d5a7044417bb`;
+the evidence identity is
+`sha256:4baeb0b10fef898878d987bf2cb5e8d8de9253bcf3ced946946edcc2e9b1e9ba`.
+The public header, runtime and worker source, support policy, historical
+release lock, provisioner, Project Plan Section 19, and 25-symbol surface
+remain unchanged.
+
+## 2026-08-15: T4.5.8 captured-destination and traversal follow-up
+
+The next review correctly identified that registration captured the top-level
+classification but still read `TEMPLARITY_FALLBACK_DESTINATION` from its
+caller scope. Since the generated install script had already embedded the
+value seen inside Templarity, a parent could otherwise clear the ordinary
+variable after `add_subdirectory()` and make registration disagree with
+installation. I now capture the exact destination in a GLOBAL property beside
+the top-level state and use only those two configuration-boundary facts during
+registration.
+
+The qualification has two new real CMake negatives. One sets an absolute
+destination in the cache, adds Templarity, clears the caller-scope ordinary
+variable, and proves registration still rejects it. The other configures
+`CMAKE_INSTALL_DATADIR=share/../../outside` and proves the parent-traversal
+rule is exercised rather than merely documented. The final authenticated
+inventories passed 48/48 full and 33/33 positive-only cases; the full ASan/
+UBSan path passed, and a fresh Debug shared build passed all seven parallel
+CTests. The regenerated implementation identity is
+`sha256:71fd854868b0f7959a6e9ec2a7b501d311c790f335d19ea95f5a38dd3b361849`;
+the evidence identity is
+`sha256:09bee811e71bcd5cb21dd27cacd9a97ccb8ec0920f10e771815cb7963b4fa581`.
+The public/runtime/worker/support/provisioner boundaries and Project Plan
+Section 19 remain unchanged.

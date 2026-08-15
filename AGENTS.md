@@ -46,9 +46,13 @@ for GIL-enabled standard-ABI CPython 3.11 through 3.14, Jinja2 3.1.0 through
 complete 28-cell product. Exact qualification environment identities remain
 reproducibility evidence, not Linux-kernel or CPython-patch equality
 requirements. T4.5.7 and Phase T4.5 are complete; the private Linux worker
-lifecycle passes 98 full and 22 positive-only cases. The current next task is
-the exact-commit Vulformer Git-submodule / CMake `add_subdirectory()`
-integration trial recorded in `doc/ABI_V0_2_DIRECTION.md`.
+lifecycle passes 98 full and 22 positive-only cases. T4.5.8 is complete: it
+separates standalone install/export/package rules from explicitly registered
+application-private fallback support, and its generic embedding-parent
+qualification passes 48 full and 33 positive-only cases. The current next
+task is the host-specific exact-commit Vulformer Git-submodule / CMake
+`add_subdirectory()` integration trial recorded in
+`doc/ABI_V0_2_DIRECTION.md`.
 Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
@@ -104,11 +108,12 @@ template/bundle selection, and generic wrapper projection/re-accounting precede
 policy resolution. Jinja syntax, static-environment, AST, and include-graph
 checks occur only after a usable selected backend can evaluate them. Do not
 edit the historical T4.5.2 or T4.5.3 artifacts to restate this amendment.
-`doc/PRIVATE_FALLBACK_PROVISIONING.md` describes the private T4.5.5 installer
-and maintenance boundary. Its contract, implementation, dependency lock,
-report schema, and evidence manifests are authenticated under
-`contracts/t4.5.5` and `qualification/t4.5.5`; they add no stable public CLI,
-C ABI, worker protocol, or environment-layout promise.
+`doc/PRIVATE_FALLBACK_PROVISIONING.md` describes the private installer and
+maintenance boundary. T4.5.8's machine-readable embedded-parent CMake
+registration/query and relocation rules are authenticated under
+`contracts/t4.5.8` and `qualification/t4.5.8`; they preserve the retained
+T4.5.5--T4.5.7 provisioning, support, and lifecycle authorities and add no
+stable public CLI, C ABI, worker protocol, or environment-layout promise.
 
 Before changing a contract or adding implementation, inspect every affected
 section of that document. Update all sections that express the changed rule,

@@ -14,29 +14,45 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   include(CTest)
   set(TEMPLARITY_BUILD_TESTS_DEFAULT "${BUILD_TESTING}")
   set(TEMPLARITY_ENABLE_INSTALL_DEFAULT ON)
+  set(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL_DEFAULT ON)
   set(TEMPLARITY_ENABLE_PACKAGING_DEFAULT ON)
 else()
   set(TEMPLARITY_IS_TOP_LEVEL OFF)
   set(TEMPLARITY_BUILD_TESTS_DEFAULT OFF)
   set(TEMPLARITY_ENABLE_INSTALL_DEFAULT OFF)
+  set(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL_DEFAULT OFF)
   set(TEMPLARITY_ENABLE_PACKAGING_DEFAULT OFF)
 endif()
 option(TEMPLARITY_BUILD_TESTS "Build Templarity's internal tests"
        "${TEMPLARITY_BUILD_TESTS_DEFAULT}")
-option(TEMPLARITY_ENABLE_INSTALL "Enable Templarity install rules"
+option(TEMPLARITY_ENABLE_INSTALL
+       "Enable standalone Templarity library/header/export install rules"
        "${TEMPLARITY_ENABLE_INSTALL_DEFAULT}")
+option(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL
+       "Enable registration of application-private fallback support install rules"
+       "${TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL_DEFAULT}")
 option(TEMPLARITY_ENABLE_PACKAGING "Enable Templarity CPack targets"
        "${TEMPLARITY_ENABLE_PACKAGING_DEFAULT}")
 unset(TEMPLARITY_BUILD_TESTS_DEFAULT)
 unset(TEMPLARITY_ENABLE_INSTALL_DEFAULT)
+unset(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL_DEFAULT)
 unset(TEMPLARITY_ENABLE_PACKAGING_DEFAULT)
 
 if(TEMPLARITY_ENABLE_PACKAGING AND NOT TEMPLARITY_ENABLE_INSTALL)
-  message(FATAL_ERROR "TEMPLARITY_ENABLE_PACKAGING requires TEMPLARITY_ENABLE_INSTALL")
+  message(FATAL_ERROR
+    "TEMPLARITY_ENABLE_PACKAGING requires standalone TEMPLARITY_ENABLE_INSTALL")
 endif()
+if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL AND
+   NOT TEMPLARITY_ENABLE_INSTALL AND TEMPLARITY_BUILD_SHARED)
+  message(FATAL_ERROR
+    "Embedded-only fallback install requires static Templarity linkage")
+endif()
+
+include(GNUInstallDirs)
 if(TEMPLARITY_ENABLE_INSTALL)
-  include(GNUInstallDirs)
   include(CMakePackageConfigHelpers)
+endif()
+if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
   set(TEMPLARITY_FALLBACK_POLICY "AUTO" CACHE STRING
       "Private fallback install policy: AUTO, REQUIRED, or OFF")
   set_property(CACHE TEMPLARITY_FALLBACK_POLICY PROPERTY STRINGS AUTO REQUIRED OFF)
@@ -109,7 +125,7 @@ set_target_properties(templarity PROPERTIES
   VISIBILITY_INLINES_HIDDEN YES
 )
 
-if(TEMPLARITY_ENABLE_INSTALL)
+if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
   add_executable(templarity_provision_validate provisioning/validate.cpp)
   set_target_properties(templarity_provision_validate PROPERTIES
     OUTPUT_NAME templarity-provision-validate)
@@ -125,6 +141,8 @@ if(TEMPLARITY_ENABLE_INSTALL)
     set_target_properties(templarity_provision_validate PROPERTIES
       INSTALL_RPATH "\$ORIGIN/${TEMPLARITY_VALIDATOR_TO_LIB}")
   endif()
+  add_custom_target(templarity_embedded_fallback_prerequisite
+    DEPENDS templarity_provision_validate)
 endif()
 if(TEMPLARITY_BUILD_SHARED)
   target_compile_definitions(templarity
@@ -148,30 +166,17 @@ if(TEMPLARITY_ENABLE_INSTALL)
   if(TEMPLARITY_BUILD_SHARED)
     set(TEMPLARITY_CONFIG_NEEDS_THREADS OFF)
   endif()
+  if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
+    set(TEMPLARITY_CONFIG_HAS_PROVISIONING 1)
+  else()
+    set(TEMPLARITY_CONFIG_HAS_PROVISIONING 0)
+  endif()
 
   configure_package_config_file(
     cmake/TemplarityConfig.cmake.in
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
     INSTALL_DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
   )
-  configure_file(cmake/TemplarityProvision.cmake
-    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvision.cmake" COPYONLY)
-  configure_file(cmake/TemplarityProvisionInstalled.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvisionInstalled.cmake" @ONLY)
-  set(TEMPLARITY_BUILD_PROVISION_MODULE
-      "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvision.cmake")
-  set(TEMPLARITY_SOURCE_PROVISIONER
-      "${CMAKE_CURRENT_SOURCE_DIR}/provisioning/provision.py")
-  set(TEMPLARITY_SOURCE_LOCK
-      "${CMAKE_CURRENT_SOURCE_DIR}/contracts/t4.5.6/release-lock.json")
-  set(TEMPLARITY_SOURCE_SUPPORT_POLICY
-      "${CMAKE_CURRENT_SOURCE_DIR}/contracts/t4.5.6/support-policy.json")
-  set(TEMPLARITY_SOURCE_WORKER
-      "${CMAKE_CURRENT_SOURCE_DIR}/worker_v0_2/templarity_worker")
-  set(TEMPLARITY_BUILD_VALIDATOR
-      "${CMAKE_CURRENT_BINARY_DIR}/templarity-provision-validate")
-  configure_file(cmake/TemplarityInstallProvision.cmake.in
-    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityInstallProvision.cmake" @ONLY)
   write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
     VERSION "${PROJECT_VERSION}"
@@ -184,9 +189,6 @@ if(TEMPLARITY_ENABLE_INSTALL)
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
   )
-  install(TARGETS templarity_provision_validate
-    RUNTIME DESTINATION "${CMAKE_INSTALL_LIBEXECDIR}/Templarity"
-  )
   install(FILES include/templarity/templarity.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/templarity"
   )
@@ -198,23 +200,75 @@ if(TEMPLARITY_ENABLE_INSTALL)
   install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/TemplarityConfigVersion.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvision.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvisionInstalled.cmake"
     DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
   )
-  install(FILES provisioning/provision.py
-    contracts/t4.5.6/release-lock.json
-    contracts/t4.5.6/support-policy.json
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/Templarity/provisioning"
-  )
-  install(DIRECTORY worker_v0_2/templarity_worker
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/Templarity/provisioning"
-    FILES_MATCHING PATTERN "*.py"
-  )
-  install(FILES LICENSE_1_0.txt COPYRIGHT.txt
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
-  )
-  install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/TemplarityInstallProvision.cmake")
+  if(NOT TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
+    install(FILES LICENSE_1_0.txt COPYRIGHT.txt
+      DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
+    )
+  endif()
+endif()
+
+if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
+  foreach(_templarity_install_dir IN ITEMS
+      CMAKE_INSTALL_DATADIR CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_LIBEXECDIR)
+    set(_templarity_install_dir_value "${${_templarity_install_dir}}")
+    string(REPLACE "\\" "/" _templarity_install_dir_normalized
+      "${_templarity_install_dir_value}")
+    if(_templarity_install_dir_value STREQUAL "" OR
+       IS_ABSOLUTE "${_templarity_install_dir_value}" OR
+       _templarity_install_dir_normalized MATCHES "(^|/)\\.\\.(/|$)")
+      message(FATAL_ERROR
+        "${_templarity_install_dir} must be a non-empty install-prefix-relative directory when embedded fallback installation is enabled")
+    endif()
+  endforeach()
+  unset(_templarity_install_dir)
+  unset(_templarity_install_dir_value)
+  unset(_templarity_install_dir_normalized)
+
+  set(TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE
+      "${CMAKE_INSTALL_DATADIR}/Templarity/provisioning")
+  set(TEMPLARITY_EMBEDDED_MANAGED_ROOT_RELATIVE
+      "${CMAKE_INSTALL_DATADIR}/Templarity/private-fallback-v0.2")
+  set(TEMPLARITY_EMBEDDED_VALIDATOR_RELATIVE
+      "${CMAKE_INSTALL_LIBEXECDIR}/Templarity/templarity-provision-validate")
+  set(TEMPLARITY_EMBEDDED_MAINTENANCE_MODULE_RELATIVE
+      "${CMAKE_INSTALL_LIBDIR}/cmake/Templarity/TemplarityProvisionInstalled.cmake")
+  get_filename_component(TEMPLARITY_EMBEDDED_MAINTENANCE_RELATIVE_DIR
+    "${TEMPLARITY_EMBEDDED_MAINTENANCE_MODULE_RELATIVE}" DIRECTORY)
+  file(RELATIVE_PATH TEMPLARITY_EMBEDDED_MAINTENANCE_TO_PREFIX
+    "/${TEMPLARITY_EMBEDDED_MAINTENANCE_RELATIVE_DIR}/" "/")
+
+  configure_file(cmake/TemplarityProvision.cmake
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvision.cmake" COPYONLY)
+  configure_file(cmake/TemplarityProvisionInstalled.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityProvisionInstalled.cmake" @ONLY)
+  configure_file(cmake/TemplarityInstallProvision.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/TemplarityInstallProvision.cmake" @ONLY)
+
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_SOURCE_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_BINARY_DIR
+    "${CMAKE_CURRENT_BINARY_DIR}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_CONFIGURED_TOP_LEVEL
+    "${TEMPLARITY_IS_TOP_LEVEL}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_CONFIGURED_FALLBACK_DESTINATION
+    "${TEMPLARITY_FALLBACK_DESTINATION}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE
+    "${TEMPLARITY_EMBEDDED_SUPPORT_RELATIVE}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_MANAGED_ROOT_RELATIVE
+    "${TEMPLARITY_EMBEDDED_MANAGED_ROOT_RELATIVE}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_VALIDATOR_RELATIVE
+    "${TEMPLARITY_EMBEDDED_VALIDATOR_RELATIVE}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_MAINTENANCE_MODULE_RELATIVE
+    "${TEMPLARITY_EMBEDDED_MAINTENANCE_MODULE_RELATIVE}")
+  set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_LICENSE_RELATIVE
+    "${CMAKE_INSTALL_DATADIR}/licenses/Templarity")
+endif()
+
+include(cmake/TemplarityEmbeddedFallback.cmake)
+if(TEMPLARITY_IS_TOP_LEVEL AND TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
+  templarity_register_embedded_fallback_install()
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")

@@ -1,0 +1,58 @@
+{
+  "schema": "templarity.t4.5.8-embedded-install-cases.v1",
+  "cases": [
+    {"id":"authority-contract","group":"authority","reproducible":true},
+    {"id":"authority-predecessor-revision","group":"authority","reproducible":true},
+    {"id":"authority-predecessor-identities","group":"authority","reproducible":true},
+    {"id":"authority-successor-release-lock","group":"authority","reproducible":true},
+    {"id":"authority-frozen-runtime","group":"authority","reproducible":true},
+    {"id":"authority-section19","group":"authority","reproducible":true},
+    {"id":"authority-public-header","group":"authority","reproducible":true},
+    {"id":"authority-public-symbols","group":"authority","reproducible":true},
+    {"id":"authority-environment","group":"authority","reproducible":true},
+
+    {"id":"option-build-only","group":"options","reproducible":true},
+    {"id":"option-standalone-only","group":"options","reproducible":true},
+    {"id":"option-standalone-and-embedded","group":"options","reproducible":true},
+    {"id":"option-packaging-requires-standalone","group":"options","reproducible":false},
+    {"id":"option-embedded-only-rejects-shared","group":"options","reproducible":false},
+
+    {"id":"parent-exclude-static-link","group":"integration","reproducible":true},
+    {"id":"parent-query-closed-values","group":"integration","reproducible":true},
+    {"id":"parent-alternate-relative-install-dirs","group":"integration","reproducible":true},
+    {"id":"parent-explicit-prerequisite","group":"integration","reproducible":true},
+    {"id":"configure-build-python-purity","group":"integration","reproducible":true},
+    {"id":"configure-build-no-root-mutation","group":"integration","reproducible":true},
+    {"id":"off-install-native-consumer","group":"integration","reproducible":true},
+    {"id":"off-install-support-assets","group":"integration","reproducible":true},
+    {"id":"off-install-no-python-or-root","group":"integration","reproducible":true},
+    {"id":"required-prefix-relocation","group":"integration","reproducible":true},
+    {"id":"required-real-v02-render","group":"integration","reproducible":true},
+    {"id":"required-persistent-validation","group":"integration","reproducible":true},
+    {"id":"maintenance-module-independent","group":"integration","reproducible":true},
+    {"id":"auto-failure-native-only","group":"integration","reproducible":false},
+    {"id":"destdir-deferred","group":"integration","reproducible":false},
+    {"id":"embedded-tree-negative-inventory","group":"integration","reproducible":true},
+    {"id":"embedded-no-cpack","group":"integration","reproducible":true},
+    {"id":"embedded-no-absolute-path-leak","group":"integration","reproducible":true},
+
+    {"id":"negative-unbuilt-validator-install","group":"negative","reproducible":false},
+    {"id":"negative-duplicate-registration","group":"negative","reproducible":false},
+    {"id":"negative-absolute-gnu-install-dirs","group":"negative","reproducible":false},
+    {"id":"negative-parent-traversing-gnu-install-dir","group":"negative","reproducible":false},
+    {"id":"negative-caller-top-level-shadow","group":"negative","reproducible":false},
+    {"id":"negative-caller-destination-shadow","group":"negative","reproducible":false},
+    {"id":"negative-contract-option-coupling","group":"negative","reproducible":false},
+    {"id":"negative-contract-absolute-managed-root","group":"negative","reproducible":false},
+    {"id":"negative-contract-missing-forbidden-member","group":"negative","reproducible":false},
+    {"id":"negative-release-lock-old-worker","group":"negative","reproducible":false},
+
+    {"id":"sanitizer-parent-validator-render","group":"sanitizer","reproducible":false},
+
+    {"id":"hygiene-strict-json","group":"hygiene","reproducible":true},
+    {"id":"hygiene-python-ast","group":"hygiene","reproducible":true},
+    {"id":"hygiene-markdown-links","group":"hygiene","reproducible":true},
+    {"id":"hygiene-final-newlines","group":"hygiene","reproducible":true},
+    {"id":"hygiene-generated-residue","group":"hygiene","reproducible":true}
+  ]
+}

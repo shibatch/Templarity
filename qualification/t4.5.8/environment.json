@@ -1,0 +1,16 @@
+{
+  "schema": "templarity.t4.5.8-embedded-install-environment.v1",
+  "role": "Observable Linux qualification environment, not an equality selector or public compatibility promise",
+  "platform": "Linux x86_64",
+  "kernel_observation": "7.0.0-29-generic",
+  "libc_observation": "glibc 2.43-2ubuntu2.3",
+  "compiler_observation": "GCC 15.2.0-16ubuntu1",
+  "cmake_observation": "4.2.3",
+  "ninja_observation": "1.13.2",
+  "driver_python_observation": "CPython 3.14.4",
+  "sanitizers": ["AddressSanitizer", "UndefinedBehaviorSanitizer"],
+  "full_environment": {"PYTHONHASHSEED":"17","LC_ALL":"C.UTF-8","TZ":"UTC"},
+  "reproducibility_environment": {"PYTHONHASHSEED":"8675309","LC_ALL":"C.UTF-8","TZ":"Pacific/Honolulu"},
+  "exact_environment_identity_required": false,
+  "configured_and_install_prefixes_intentionally_different": true
+}

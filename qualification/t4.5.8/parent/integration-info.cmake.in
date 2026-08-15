@@ -1,0 +1,4 @@
+set(TEMPLARITY_PARENT_EMBEDDED_ENABLED "@_templarity_embedded_enabled@")
+set(TEMPLARITY_PARENT_MANAGED_ROOT_RELATIVE "@_templarity_managed_root_relative@")
+set(TEMPLARITY_PARENT_PREREQUISITE_TARGET "@_templarity_prerequisite_target@")
+set(TEMPLARITY_PARENT_MAINTENANCE_MODULE_RELATIVE "@_templarity_maintenance_module_relative@")

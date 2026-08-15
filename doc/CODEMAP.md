@@ -32,9 +32,9 @@ native-package members.
 | `worker_v0_2/templarity_worker/` | Standalone production Jinja2/MarkupSafe engine and private length-prefixed worker module; no Transformers, model, tokenizer, plugin, installer, filesystem-loader, or network dependency | real subprocess cases in `qualification/t4.5.4/verify.py` |
 | `provisioning/provision.py`, `contracts/t4.5.6/support-policy.json`, `contracts/t4.5.6/release-lock.json` | Private install/maintenance operations, Linux x86_64 and CPython-minor support selection, exact per-minor closed wheel authentication/extraction, isolated environment staging, versioned marker ownership, and failure-atomic Linux publication/removal | 70-case full and 45-case positive-only `qualification/t4.5.6/verify.py`; historical 92/48-case T4.5.5 qualification at its exact predecessor revision |
 | `provisioning/validate.cpp` | Prepublication readiness helper that drives two real renders through the existing ABI v0.2 worker handshake/self-test and persistent renderer | install/runtime-handoff cases in `qualification/t4.5.5/verify.py` |
-| `cmake/TemplarityProvision.cmake`, `cmake/TemplarityInstallProvision.cmake.in`, `cmake/TemplarityProvisionInstalled.cmake.in` | Thin install and installed-maintenance integration for private `AUTO`, `REQUIRED`, and `OFF` policy, with deterministic supported-minor discovery only during provisioning and no configure/build-time Python discovery | CMake and per-minor provisioning cases in `qualification/t4.5.6/verify.py`; historical install-policy and staging cases in T4.5.5 |
+| `cmake/TemplarityEmbeddedFallback.cmake`, `cmake/TemplarityProvision.cmake`, `cmake/TemplarityInstallProvision.cmake.in`, `cmake/TemplarityProvisionInstalled.cmake.in` | Closed embedded-parent registration/query, thin install policy entry, and self-locating installed maintenance integration for private `AUTO`, `REQUIRED`, and `OFF`, with no configure/build-time Python discovery | generic `EXCLUDE_FROM_ALL` parent, relocation, policy, staging, path-leak, and sanitizer cases in `qualification/t4.5.8/verify.py`; per-minor provisioning in retained T4.5.6 |
 | `cmake/templarity.exports.map` | ELF shared-library export restriction retaining all 16 ABI v0.1 candidate symbols and exposing the nine source-tree ABI v0.2 symbols | shared symbol inspection in retained T4.4 and T4.5.4 qualification |
-| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Historical ABI v0.1 candidate's native 1.0.0 static/shared build, isolated subproject options, relocatable `Templarity::templarity` export, same-major package metadata, `SOVERSION 1`, and standard CPack Archive metadata with installed project license/copyright | relocated `qualification/t4.1/consumer` static/shared tests, `qualification/t4.4/add_subdirectory`, `qualification/t4.4/verify.py` |
+| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Historical ABI v0.1 candidate's native 1.0.0 static/shared build and standalone export/package boundary, plus the independently enabled embedded fallback install boundary; top-level defaults preserve prior combined behavior | relocated `qualification/t4.1/consumer`, retained T4.4 package/add-subdirectory qualification, and T4.5.8 option-combination/inventory qualification |
 
 `qualification/t3.5/verify.py` is development qualification rather than a
 production module. It authenticates the three retained T1.2 records and their
@@ -97,6 +97,17 @@ relocated source tree and verifies that parent linkage/test policy does not
 enable Templarity shared linkage, tests, installation, or packaging.
 `qualification/t4.4/verify.py` checks the exact shared export/ELF surface and
 the closed static/shared install and archive inventories.
+
+`qualification/t4.5.8/parent` is the generic application-parent fixture for
+the corrected embedded fallback install boundary. It uses only the public
+CMake registration/query functions, links the static source-tree target,
+connects the returned prerequisite to its normal build, and installs its own
+ABI v0.2 consumer. `qualification/t4.5.8/verify.py` exercises fresh OFF, AUTO,
+REQUIRED, `DESTDIR`, prefix-relocated, unbuilt-validator, standalone/embedded
+option-combination, negative inventory, and ASan/UBSan configurations without
+using host-project source. It also executes alternate relative GNUInstallDirs,
+rejects absolute data/library/libexec destinations, and proves a caller-scope
+top-level variable cannot bypass embedded relocation.
 
 `tools/t4_3/package_bundles.py` is offline distribution tooling rather than a
 native production module. It assembles and verifies the independently
