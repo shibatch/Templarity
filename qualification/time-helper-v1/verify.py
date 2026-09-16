@@ -10,6 +10,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import sysconfig
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +32,8 @@ def require(value: bool, message: str) -> None:
 
 
 def verify(library: Path, managed_root: Path) -> None:
+    require(Path(sys.prefix).resolve() == managed_root,
+            "direct-engine checks require the specified managed-root Python")
     contract = json.loads((ROOT / "contracts/time-helper-v1/contract.json").read_text())
     require(contract["schema"] == "templarity.abi-v0.2-time-helper-amendment.v1",
             "time-helper contract schema drift")
@@ -38,6 +41,9 @@ def verify(library: Path, managed_root: Path) -> None:
             contract["effective_rule"]["call"] ==
             "datetime.now().strftime(format) at each executed call",
             "time-helper behavior drift")
+    require(contract["effective_rule"]["signature"] ==
+            "one required positional-or-keyword argument named format; format_value is not an accepted keyword",
+            "time-helper keyword signature drift")
     old = json.loads((ROOT / "contracts/t4.5.8/release-lock.json").read_text())
     lock = json.loads((ROOT / "contracts/time-helper-v1/release-lock.json").read_text())
     require(lock["cells"] == old["cells"] and lock["platform"] == old["platform"] and
@@ -63,6 +69,11 @@ def verify(library: Path, managed_root: Path) -> None:
                 "rendered hash mismatch")
         api.lib.templarity_v0_2_result_release(result)
 
+        source = "{{ strftime_now(format='literal') }}"
+        request, keep = api.make_request(source=source)
+        result, info = api.success(request, "literal")
+        api.lib.templarity_v0_2_result_release(result)
+
         before = datetime.now().strftime("%Y-%m-%d")
         request, keep = api.make_request(source="{{ strftime_now('%Y-%m-%d') }}")
         result, info = api.success(request)
@@ -78,6 +89,9 @@ def verify(library: Path, managed_root: Path) -> None:
         request, keep = api.make_request(source="{{ strftime_now(1) }}")
         api.failure(request, "TemplateEvaluation", "InvalidOperation", 1)
         request, keep = api.make_request(
+            source="{{ strftime_now(format_value='literal') }}")
+        api.failure(request, "TemplateEvaluation", "InvalidOperation", 1)
+        request, keep = api.make_request(
             source="{{ strftime_now('%Y') }}", policy=legacy.NATIVE_ONLY)
         api.failure(request, "FallbackDisabled", "DisabledByPolicy", 1)
         request, keep = api.make_request(source="{{ [1]|random }}")
@@ -85,8 +99,25 @@ def verify(library: Path, managed_root: Path) -> None:
     finally:
         api.release()
 
-    from templarity_worker import engine
-    from templarity_worker.main import LIMITS
+    from templarity_worker import engine, main as worker_main
+
+    package_dir = Path(sysconfig.get_path("purelib")).resolve() / "templarity_worker"
+    require(package_dir.is_relative_to(managed_root),
+            "managed-root site-packages escapes the specified root")
+    locked_files = {
+        Path(item["path"]).name: item
+        for item in lock["worker_artifact"]["files"]
+    }
+    for module, name in ((engine, "engine.py"), (worker_main, "main.py")):
+        module_path = Path(module.__file__).resolve()
+        require(module_path == package_dir / name,
+                f"direct-engine module {name} is not from the specified managed root")
+        data = module_path.read_bytes()
+        require(len(data) == locked_files[name]["bytes"] and
+                hashlib.sha256(data).hexdigest() == locked_files[name]["sha256"],
+                f"direct-engine module {name} differs from the current release lock")
+
+    LIMITS = worker_main.LIMITS
 
     class FakeMoment:
         def __init__(self, sequence: int) -> None:

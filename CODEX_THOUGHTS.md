@@ -4045,3 +4045,25 @@ installed `libexec/Templarity/templarity-provision-validate` resolved the
 invocation. Historical T4.5.4/T4.5.8 identity-locked qualifications were not
 rerun against the changed successor source; their retained evidence is not
 claimed as new-source qualification.
+
+## 2026-09-16: Time-helper review follow-up
+
+The review found two concrete gaps before PR #27 could merge: the worker used
+`format_value` instead of the pinned reference helper's `format` parameter,
+and direct-engine qualification could import an ambient worker package.
+I changed the production signature to the exact `format` keyword, recorded
+that contract rule, and added real-ABI positive `format=` and negative
+`format_value=` calls. The worker release lock now authenticates the changed
+source bytes and aggregate identity.
+
+The verifier now requires `sys.prefix` to be the requested managed root and
+requires `engine.py` and `main.py` to come from that root's site-packages with
+bytes matching the current release lock. It still checks per-call clock reads
+and rendered UTF-8 bounds against those imported modules. A fresh Debug
+static/shared CMake build and offline `REQUIRED` install succeeded; the real
+ABI/direct-engine qualification passed with the managed-root interpreter in
+isolated mode. Deliberately invoking the qualifier with system Python failed
+at the root check, and injecting source via `PYTHONPATH` failed at the module
+origin check. All seven CTests passed in both static and shared builds with
+the required parallel/no-empty-test options. The existing managed-root/old-
+lock compatibility question was explicitly outside this review request.

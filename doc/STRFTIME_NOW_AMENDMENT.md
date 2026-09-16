@@ -9,6 +9,8 @@ T4.5.4 backend-resolution precedence amendment remain unchanged.
 
 For every executed `strftime_now(format)` call, the managed worker returns
 `datetime.now().strftime(format)`, matching the pinned Transformers helper.
+The required argument is named `format`, so `strftime_now(format='%Y')` is
+valid while `strftime_now(format_value='%Y')` is not.
 `datetime.now()` reads the worker's process-local wall clock and local timezone
 at that call; the renderer neither substitutes UTC nor caches a timestamp per
 render. A host-supplied date in ordinary context is not an equivalent
@@ -32,5 +34,8 @@ No additional Jinja globals or random helpers are enabled.
 Qualification should cover a literal format, a date format bracketed by
 process-local before/after clock observations, invalid arguments, output
 bounds, a real managed-worker render, and install/rebuild with the successor
-release lock. This is a Templarity worker feature, not a Vulformer-side
+release lock. The direct-engine verifier must run under the specified managed
+root's Python and checks that both imported worker modules have that root's
+installed paths and current release-lock bytes. This is a Templarity worker
+feature, not a Vulformer-side
 rendering fallback or error suppression.

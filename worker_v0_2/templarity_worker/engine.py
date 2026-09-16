@@ -458,8 +458,8 @@ def make_environment(limits: dict[str, int], loader: Any = None) -> Any:
         except (TypeError, ValueError, OverflowError):
             fail("TemplateEvaluation", "InvalidOperation")
 
-    def strftime_now(format_value: str) -> str:
-        return datetime.now().strftime(format_value)
+    def strftime_now(format: str) -> str:
+        return datetime.now().strftime(format)
 
     environment.globals["range"] = lambda *args: active_state().bounded_range(*args)
     environment.globals["raise_exception"] = raise_exception

@@ -8,6 +8,7 @@
     "global": "strftime_now",
     "backend": "qualified Python fallback only",
     "call": "datetime.now().strftime(format) at each executed call",
+    "signature": "one required positional-or-keyword argument named format; format_value is not an accepted keyword",
     "clock": "worker process-local wall clock and local timezone; no host-supplied timestamp, UTC substitution, or per-render caching",
     "format": "Python datetime.strftime accepts the format argument and platform-supported directives without Templarity rewriting",
     "result": "ordinary Jinja string output subject to the existing rendered UTF-8 limit, operation deadline, correlation, and generation-span rules",

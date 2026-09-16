@@ -149,7 +149,7 @@
     "distribution": "templarity-worker-v0-2",
     "version": "0.2.0",
     "identity_basis": "Artifact entries in path order as artifact, NUL, path, NUL, decimal bytes, NUL, SHA-256, LF",
-    "identity": "sha256:050089fa378f84cfe10bd999ba3c4137a7d674c0b4cfea9ba960b788e569e20d",
+    "identity": "sha256:5ba4f7ab90493be62ef35e91b7ed712a9739d21d4c536791dfcc4f3f87505e51",
     "files": [
       {
         "path": "worker_v0_2/templarity_worker/__init__.py",
@@ -163,8 +163,8 @@
       },
       {
         "path": "worker_v0_2/templarity_worker/engine.py",
-        "bytes": 28487,
-        "sha256": "2d74e77547089f7deb48d700928356a27eed8542a5bc715e336c11388874a1ab"
+        "bytes": 28475,
+        "sha256": "3a47851fbb8ea42fe29306132794fe67b291dde7c5e7091d7f8842f92b2ec403"
       },
       {
         "path": "worker_v0_2/templarity_worker/main.py",
