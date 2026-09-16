@@ -45,6 +45,11 @@ fallback support installed by an embedding parent. The generic
 `EXCLUDE_FROM_ALL` parent fixture passes 48 full and 33 positive-only cases.
 The host-specific integration trial remains the next work; no host source is
 included here.
+The current Python fallback additionally supports the narrowly qualified
+`strftime_now(format)` Jinja global through a successor contract; the frozen
+T4.5.2/T4.5.3 artifacts remain unchanged. See the
+[time-helper amendment](doc/STRFTIME_NOW_AMENDMENT.md). Vulformer must pin a
+Templarity commit containing this change before relying on that helper.
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -81,6 +86,9 @@ Project documents:
 - [T4.5.8 embedded fallback install contract](contracts/t4.5.8/embedded-install-contract.json)
 - [T4.5.8 implementation manifest](contracts/t4.5.8/implementation-manifest.json)
 - [T4.5.8 qualification evidence](qualification/t4.5.8/evidence-manifest.json)
+- [Effective `strftime_now` successor contract](contracts/time-helper-v1/contract.json)
+- [Current private fallback release lock](contracts/time-helper-v1/release-lock.json)
+- [Time-helper qualification](qualification/time-helper-v1/verify.py)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)

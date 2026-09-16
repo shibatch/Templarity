@@ -39,6 +39,10 @@ backend resolution. Generic native context, operation-ID, selection, wrapper
 projection/default, and projected-tree accounting checks remain before policy.
 Jinja-dependent checks run only through an actually available selected
 backend; they never require Python for `NativeOnly` or a future native backend.
+The later [`strftime_now` successor contract](STRFTIME_NOW_AMENDMENT.md)
+supersedes only the T4.5.2 exclusion of that one Jinja global for the qualified
+Python fallback; it does not edit either frozen contract or the precedence
+amendment.
 
 ## Native portability boundary
 
@@ -113,10 +117,12 @@ callbacks, arbitrary Jinja plugins, model or tokenizer loading, tokenization,
 or inference. The frozen logical environment includes standard Jinja filters
 and tests, loop controls, JSON rendering, template-controlled errors,
 generation tracking, generation-prompt behavior, final-message continuation,
-and named-template selection. It exposes no time helper; dates and times may
-be supplied only as ordinary bounded context data without Templarity assigning
-calendar or clock semantics. The exact environment and observable errors are
-qualified by T4.5.2.
+and named-template selection. T4.5.2 originally exposed no time helper; the
+later narrow successor adds only `strftime_now(format)` to qualified Python
+fallback using the worker's process-local wall clock. Host-supplied dates and
+times remain ordinary bounded context data and are not an equivalent
+replacement. The original environment and observable errors were qualified
+by T4.5.2, with this one subsequent exception.
 
 The production result remains rendered UTF-8 plus the host-tokenization and
 correlation facts needed by the caller. Host tokenization uses the host-owned

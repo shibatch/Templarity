@@ -53,6 +53,11 @@ qualification passes 48 full and 33 positive-only cases. The current next
 task is the host-specific exact-commit Vulformer Git-submodule / CMake
 `add_subdirectory()` integration trial recorded in
 `doc/ABI_V0_2_DIRECTION.md`.
+After T4.5.8, a narrow successor adds the `strftime_now(format)` Jinja global
+to the qualified Python fallback. The frozen T4.5.2/T4.5.3 artifacts and
+historical qualifications remain unchanged; the effective contract, current
+release lock, and focused real-worker qualification are under
+`contracts/time-helper-v1` and `qualification/time-helper-v1`.
 Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
@@ -108,6 +113,9 @@ template/bundle selection, and generic wrapper projection/re-accounting precede
 policy resolution. Jinja syntax, static-environment, AST, and include-graph
 checks occur only after a usable selected backend can evaluate them. Do not
 edit the historical T4.5.2 or T4.5.3 artifacts to restate this amendment.
+`contracts/time-helper-v1/contract.json` supersedes only the historical
+T4.5.2 exclusion of `strftime_now` for the qualified Python fallback. It does
+not change public ABI identity, native-only dispatch, or worker-network policy.
 `doc/PRIVATE_FALLBACK_PROVISIONING.md` describes the private installer and
 maintenance boundary. T4.5.8's machine-readable embedded-parent CMake
 registration/query and relocation rules are authenticated under

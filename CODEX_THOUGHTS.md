@@ -4007,3 +4007,63 @@ both Section 14 and Phase T5, the two-file documentation-only scope, and
 `git diff --check`. Project Plan Section 19 remains byte-identical at
 `sha256:ad3f0876688404a1739d5ee09bc6dcdcb37d446703669cb02977fcc8582e2669`.
 No build or CTest run was required or performed.
+
+## 2026-09-16: Qualified `strftime_now` successor for ABI v0.2 fallback
+
+The user reported that GPT-OSS CHAT startup reaches the explicit
+`UnsupportedEnvironment/TimeHelperUnavailable` refusal (516/4871) because its
+template calls `strftime_now`. They requested a Templarity time-helper contract
+and implementation. A later clarification leaves Vulformer's submodule pin and
+startup regression to work in the Vulformer repository, not this Templarity
+change. No Vulformer source or submodule was changed.
+
+I checked the immutable Transformers `b3a36037d3feb22e3f0174b3dd4248fcc0f0f722`
+helper source and made the qualified fallback Jinja global call
+`datetime.now().strftime(format)` at each execution. The worker process-local
+clock is intentional; it is not replaced with UTC, a host context value, or a
+render-level cached time. The historical T4.5.2/T4.5.3 artifacts and their
+identities remain unchanged. A narrow successor contract, current release
+lock, and focused verifier cover the new behavior, while the private worker
+protocol, native-only dispatch, output/error bounds, and dependency cells stay
+unchanged. The current embedded install now selects the successor lock so a
+fresh install can authenticate the changed worker. An existing managed root
+requires explicit maintenance rebuild; runtime does not repair it.
+
+Verification used Debug static and shared CMake builds through
+`tools/run_with_deadline.sh`, a `REQUIRED` offline install with the local CPython
+3.14 wheelhouse, and a real shared-library/managed-worker helper verifier. The
+verifier passed literal and local-date rendering, per-call clock reads,
+SHA-256 correlation, invalid
+arguments, NativeOnly refusal, retained random-filter refusal, and rendered
+UTF-8 bounds. All seven CTests passed with `-j "$(nproc)"` and
+`--no-tests=error`. The installed lock was byte-identical to the successor
+lock, and explicit offline `rebuild` returned `ready`/`rebuilt`; the verifier
+passed again against the rebuilt root. Two initial rebuild attempts failed
+without changing the ready root: one incorrectly supplied an install-only
+policy and the other pointed to a nonexistent validator path. Using the
+installed `libexec/Templarity/templarity-provision-validate` resolved the
+invocation. Historical T4.5.4/T4.5.8 identity-locked qualifications were not
+rerun against the changed successor source; their retained evidence is not
+claimed as new-source qualification.
+
+## 2026-09-16: Time-helper review follow-up
+
+The review found two concrete gaps before PR #27 could merge: the worker used
+`format_value` instead of the pinned reference helper's `format` parameter,
+and direct-engine qualification could import an ambient worker package.
+I changed the production signature to the exact `format` keyword, recorded
+that contract rule, and added real-ABI positive `format=` and negative
+`format_value=` calls. The worker release lock now authenticates the changed
+source bytes and aggregate identity.
+
+The verifier now requires `sys.prefix` to be the requested managed root and
+requires `engine.py` and `main.py` to come from that root's site-packages with
+bytes matching the current release lock. It still checks per-call clock reads
+and rendered UTF-8 bounds against those imported modules. A fresh Debug
+static/shared CMake build and offline `REQUIRED` install succeeded; the real
+ABI/direct-engine qualification passed with the managed-root interpreter in
+isolated mode. Deliberately invoking the qualifier with system Python failed
+at the root check, and injecting source via `PYTHONPATH` failed at the module
+origin check. All seven CTests passed in both static and shared builds with
+the required parallel/no-empty-test options. The existing managed-root/old-
+lock compatibility question was explicitly outside this review request.

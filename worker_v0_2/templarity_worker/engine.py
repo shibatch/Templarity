@@ -7,6 +7,7 @@ tools, Transformers, tokenizer packages, model material, or host plugins.
 from __future__ import annotations
 
 from copy import deepcopy
+from datetime import datetime
 import json
 import math
 import re
@@ -457,8 +458,12 @@ def make_environment(limits: dict[str, int], loader: Any = None) -> Any:
         except (TypeError, ValueError, OverflowError):
             fail("TemplateEvaluation", "InvalidOperation")
 
+    def strftime_now(format: str) -> str:
+        return datetime.now().strftime(format)
+
     environment.globals["range"] = lambda *args: active_state().bounded_range(*args)
     environment.globals["raise_exception"] = raise_exception
+    environment.globals["strftime_now"] = strftime_now
     environment.globals["_templarity_count_iter"] = lambda value: active_state().count_iter(value)
     environment.filters["tojson"] = tojson
     return environment
@@ -478,8 +483,6 @@ def _preflight_tree(environment: Any, tree: Any) -> None:
     for node in tree.find_all(jinja2.nodes.Name):
         if node.name == "lipsum":
             fail("UnsupportedEnvironment", "LipsumUnavailable")
-        if node.name == "strftime_now":
-            fail("UnsupportedEnvironment", "TimeHelperUnavailable")
 
 
 def preflight_environment(environment: Any, source: str) -> Any:

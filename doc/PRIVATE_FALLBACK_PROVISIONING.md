@@ -170,8 +170,8 @@ install; `cmake --install` does not build missing targets and intentionally
 fails if the validator is absent. This dependency performs no Python
 discovery, execution, wheel inspection, acquisition, or managed-root mutation.
 
-The embedded-only install contains the validator, provisioner, T4.5.8 release
-lock, retained T4.5.6 support policy, T4.5.7 production worker source, install
+The embedded-only install contains the validator, provisioner, current
+successor release lock, retained T4.5.6 support policy, production worker source, install
 script, standalone maintenance module, and project license notices. It does
 not contain `libtemplarity`, either public header, Templarity export/config
 metadata, or Templarity CPack definitions. The parent executable owns its
@@ -196,3 +196,10 @@ T4.5.8 retains the T4.5.6 dependency cells byte-for-byte in a successor release
 lock while authenticating the T4.5.7 lifecycle worker source. The old T4.5.6
 lock and all T4.5.7 artifacts remain unchanged. Provisioning policy,
 publication, staging, support-matrix, and trust semantics are unchanged.
+The later `strftime_now` successor installs
+[`contracts/time-helper-v1/release-lock.json`](../contracts/time-helper-v1/release-lock.json)
+instead of the historical T4.5.8 lock. Its dependency cells and provisioning
+policy are unchanged; its worker source identity reflects the added Jinja
+global. An already provisioned root must be explicitly rebuilt through the
+installed maintenance operation to adopt the changed worker; runtime never
+updates it.
