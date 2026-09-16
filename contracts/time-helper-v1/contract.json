@@ -1,0 +1,31 @@
+{
+  "schema": "templarity.abi-v0.2-time-helper-amendment.v1",
+  "status": "effective-successor-to-t4.5.2-environment-exclusion",
+  "retained_logical_contract_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+  "retained_c_contract_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+  "superseded_rule": "contracts/t4.5.2/environment.json: excluded_globals.strftime_now and time.helper_supported=false",
+  "effective_rule": {
+    "global": "strftime_now",
+    "backend": "qualified Python fallback only",
+    "call": "datetime.now().strftime(format) at each executed call",
+    "clock": "worker process-local wall clock and local timezone; no host-supplied timestamp, UTC substitution, or per-render caching",
+    "format": "Python datetime.strftime accepts the format argument and platform-supported directives without Templarity rewriting",
+    "result": "ordinary Jinja string output subject to the existing rendered UTF-8 limit, operation deadline, correlation, and generation-span rules",
+    "call_failure": "TypeError, ValueError, or arithmetic failures map to TemplateEvaluation/InvalidOperation; undefined values and other failures retain their existing Jinja evaluation mapping",
+    "static_preflight": "a reference to strftime_now is no longer TimeHelperUnavailable",
+    "historical_detail": "TimeHelperUnavailable remains a retained ABI v0.2 numeric value but is not emitted for this supported global"
+  },
+  "unchanged": [
+    "frozen T4.5.2 and T4.5.3 artifact bytes and identities",
+    "T4.5.4 Jinja/backend precedence amendment",
+    "numeric API and ABI identities 2 and nine public functions",
+    "closed Jinja environment except for this one global",
+    "RNG exclusions, worker process protocol, native-only behavior, and host tokenization"
+  ],
+  "reference": {
+    "repository": "https://github.com/huggingface/transformers",
+    "commit": "b3a36037d3feb22e3f0174b3dd4248fcc0f0f722",
+    "path": "src/transformers/utils/chat_template_utils.py",
+    "behavior": "the pinned helper returns datetime.now().strftime(format)"
+  }
+}

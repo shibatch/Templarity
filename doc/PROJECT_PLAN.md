@@ -43,6 +43,8 @@ complete. The first exact-commit integration exercise exposed a narrow CMake
 install coupling. T4.5.8 corrects it by separating standalone
 install/export/package rules from application-private fallback support and
 qualifies the corrected boundary with a generic embedding parent. The
+later narrow `strftime_now` successor adds the time helper only to qualified
+Python fallback while retaining the frozen T4.5.2/T4.5.3 bytes. The
 host-specific Vulformer integration trial remains next. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
@@ -1874,12 +1876,14 @@ production behavior.
 2. **Complete (T4.5.2):** froze the generic bounded UTF-8 Jinja
    template/bundle and ordered JSON-compatible context contract, including
    strict input numbers, qualified standard Jinja expression semantics, a
-   closed environment without a time helper, UTF-8 generation spans, excluded
+   historically closed environment without a time helper, UTF-8 generation spans, excluded
    ambient RNG helpers, bounds, errors, policy, deadline, result, and
    correlation semantics. The execution-backed 246-case full qualification,
    14-case positive-only reproducibility qualification, and
    authenticated artifact family are described in
    [`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md).
+   A later narrow successor enables only `strftime_now` for the qualified
+   Python fallback; see [`STRFTIME_NOW_AMENDMENT.md`](STRFTIME_NOW_AMENDMENT.md).
 3. **Complete (T4.5.3):** froze the definition-only C ABI v0.2 over that
    contract with numeric API/ABI identities 2, three opaque owning objects,
    nine versioned symbols, exact request/result/failure mappings, and qualified

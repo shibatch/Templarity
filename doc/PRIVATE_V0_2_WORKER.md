@@ -7,7 +7,8 @@ discovery, readiness, protocol, or package contract.
 
 The effective public authority is the byte-identical frozen T4.5.2 and T4.5.3
 contracts plus the narrow
-[`precedence-amendment.json`](../contracts/t4.5.4/precedence-amendment.json).
+[`precedence-amendment.json`](../contracts/t4.5.4/precedence-amendment.json)
+and later [`strftime_now` successor](STRFTIME_NOW_AMENDMENT.md).
 The amendment changes only the conflicting phase boundary. Native ingress owns
 strict context, operation-ID, template/bundle selection, generic wrapper
 reserved-name/default projection, and projected-tree re-accounting before
@@ -15,6 +16,8 @@ policy resolution. Jinja syntax, static environment, AST, and include graph
 checks occur only after a selected backend is actually available to evaluate
 them. Consequently `NativeOnly`, native-ineligible `CompareWithPython`, and an
 unavailable fallback do not start Python merely to inspect Jinja.
+The successor enables one additional Jinja global for the qualified Python
+fallback without changing that phase boundary or the public ABI.
 
 The renderer deep-copies the optional managed-fallback root at creation and
 performs no filesystem or process work then. A render that actually needs
