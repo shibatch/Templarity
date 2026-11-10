@@ -316,6 +316,9 @@ std::optional<FailureValue> validate_context(std::string_view source,
                    operation_id);
   const auto status =
       templarity::core::json::parse(source, {64, 100000, false, true}, state.root);
+  if (status.ok() && has_long_number_token(source))
+    return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_NUMBER_TOKEN,
+                   operation_id);
   if (!status.ok()) {
     if (status.code == TEMPLARITY_STATUS_INVALID_UTF8) {
       const auto detail = source.size() >= 3 && static_cast<unsigned char>(source[0]) == 0xefU &&

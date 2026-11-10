@@ -34,7 +34,7 @@ struct ParseLimits {
   std::size_t maximum_depth;
   std::size_t maximum_nodes;
   bool allow_uint64 = false;
-  bool allow_v0_2_decimal = false;
+  bool allow_v0_2_number = false;
 };
 
 Status parse(std::string_view bytes, ParseLimits limits, Value &output) noexcept;

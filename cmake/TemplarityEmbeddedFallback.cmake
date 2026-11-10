@@ -64,7 +64,7 @@ function(templarity_register_embedded_fallback_install)
     RUNTIME DESTINATION "${_validator_dir}")
   install(FILES
     "${_source}/provisioning/provision.py"
-    "${_source}/contracts/time-helper-v1/release-lock.json"
+    "${_source}/contracts/json-number-v1/release-lock.json"
     "${_source}/contracts/t4.5.6/support-policy.json"
     DESTINATION "${_support}")
   install(DIRECTORY "${_source}/worker_v0_2/templarity_worker"

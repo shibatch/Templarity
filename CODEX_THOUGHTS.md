@@ -4067,3 +4067,39 @@ at the root check, and injecting source via `PYTHONPATH` failed at the module
 origin check. All seven CTests passed in both static and shared builds with
 the required parallel/no-empty-test options. The existing managed-root/old-
 lock compatibility question was explicitly outside this review request.
+
+## 2026-11-10: Finite JSON decimal and exponent successor
+
+The user requested that ABI v0.2 context JSON accept finite decimal and
+exponent spellings such as `1.0`, `-0.0`, and `1e-7`. I implemented this as a
+cumulative narrow successor rather than editing the frozen T4.5.2/T4.5.3
+artifacts. Integer syntax remains signed 64-bit with bare `-0` rejected.
+Tokens containing a decimal point or exponent now accept standard JSON number
+spelling, round to binary64, preserve signed zero, and reject infinity plus a
+nonzero significand that underflows to zero. The 768-byte raw number-token
+bound and existing error categories remain unchanged.
+
+Native ingress and the production Python worker now implement the same value
+domain while the original context bytes continue to cross the private worker
+boundary unchanged. I added core parser and ABI tests, a machine-readable
+successor contract, a cumulative authenticated worker release lock, and a
+focused real-ABI/managed-worker qualifier. The qualifier covers decimal and
+exponent variants, trailing fractional zero, signed zero, maximum finite and
+minimum subnormal binary64 values, native-before-policy acceptance, overflow,
+underflow, bare integer negative zero, and an over-limit number token. Current
+embedded installation selects the cumulative release lock; the dependency
+cells, API/ABI identity, process protocol, time helper, and runtime network
+policy did not change.
+
+Focused core and v0.2 executables passed first. Fresh Debug static and shared
+CMake configurations and builds then succeeded, and all seven parallel CTests
+passed in both builds with `--no-tests=error`. The first `REQUIRED` install
+attempt found that the prior task's temporary wheelhouse no longer existed and
+failed closed before publishing a managed root. I reconstructed a task-local
+wheelhouse from the exact official URLs in the authenticated lock, confirmed
+the locked SHA-256 values, and the offline `REQUIRED` install then published a
+ready root. The new qualification passed using that root's isolated CPython
+3.14 interpreter and the real shared ABI. JSON syntax, release-lock identity,
+Markdown links/final newlines, `git diff --check`, and the unchanged Section 19
+identity were checked before commit. No model, tokenizer, gated artifact, or
+inference was used.

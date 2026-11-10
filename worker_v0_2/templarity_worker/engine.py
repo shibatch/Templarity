@@ -16,7 +16,8 @@ from typing import Any, Iterator
 
 
 INTEGER = re.compile(r"(?:0|-?[1-9][0-9]*)\Z")
-DECIMAL = re.compile(r"-?(?:0|[1-9][0-9]*)\.[0-9]*[1-9]\Z")
+FINITE_NUMBER = re.compile(
+    r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?\Z")
 BOUND_DETAILS = {
     "raw_context_json":"RawContextJson", "json_depth":"JsonDepth", "json_nodes":"JsonNodes",
     "object_members":"ObjectMembers", "object_members_total":"ObjectMembersTotal",
@@ -72,10 +73,15 @@ def _decode_integer(token: str, limits: dict[str, int]) -> int:
 def _decode_decimal(token: str, limits: dict[str, int]) -> float:
     if len(token.encode()) > limits["number_token"]:
         fail("ResourceLimit", "NumberToken")
-    if not DECIMAL.fullmatch(token):
+    if (not FINITE_NUMBER.fullmatch(token) or
+            ("." not in token and "e" not in token.lower())):
         fail("InvalidRequest", "InvalidNumber")
     value = float(token)
-    if not math.isfinite(value) or value == 0.0:
+    exponent = token.lower().find("e")
+    significand = token if exponent < 0 else token[:exponent]
+    if (not math.isfinite(value) or
+            (value == 0.0 and any(
+                character in "123456789" for character in significand))):
         fail("InvalidRequest", "InvalidNumber")
     return value
 
@@ -154,7 +160,7 @@ def validate_context(root: dict[str, Any], limits: dict[str, int]) -> int:
             enforce_bound("string_value", len(raw), limits)
             logical = checked_add(logical, len(raw))
         elif type(value) is float:
-            if not math.isfinite(value) or value == 0.0 and math.copysign(1.0, value) < 0:
+            if not math.isfinite(value):
                 fail("InvalidRequest", "InvalidNumber")
             logical = checked_add(logical, 8)
         elif type(value) is int and type(value) is not bool:
