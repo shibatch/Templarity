@@ -196,10 +196,15 @@ T4.5.8 retains the T4.5.6 dependency cells byte-for-byte in a successor release
 lock while authenticating the T4.5.7 lifecycle worker source. The old T4.5.6
 lock and all T4.5.7 artifacts remain unchanged. Provisioning policy,
 publication, staging, support-matrix, and trust semantics are unchanged.
-The later `strftime_now` successor installs
+The previous `strftime_now` successor installed
 [`contracts/time-helper-v1/release-lock.json`](../contracts/time-helper-v1/release-lock.json)
 instead of the historical T4.5.8 lock. Its dependency cells and provisioning
 policy are unchanged; its worker source identity reflects the added Jinja
 global. An already provisioned root must be explicitly rebuilt through the
 installed maintenance operation to adopt the changed worker; runtime never
 updates it.
+The cumulative finite JSON-number successor now installs
+[`contracts/json-number-v1/release-lock.json`](../contracts/json-number-v1/release-lock.json).
+It retains those dependency cells and the time helper while authenticating the
+worker's expanded decimal/exponent decoder. The explicit-rebuild and
+runtime-no-repair rules are unchanged.

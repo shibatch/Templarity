@@ -50,6 +50,10 @@ The current Python fallback additionally supports the narrowly qualified
 T4.5.2/T4.5.3 artifacts remain unchanged. See the
 [time-helper amendment](doc/STRFTIME_NOW_AMENDMENT.md). Vulformer must pin a
 Templarity commit containing this change before relying on that helper.
+The cumulative finite JSON-number successor also accepts standard decimal and
+exponent spellings such as `1.0`, `-0.0`, and `1e-7` while retaining bounded
+finite binary64 conversion. See the
+[JSON-number amendment](doc/JSON_NUMBER_AMENDMENT.md).
 ABI v0.2 retains a Python-free native core plus an optional,
 Templarity-provisioned, application-private Jinja fallback. See the
 [ABI v0.2 direction](doc/ABI_V0_2_DIRECTION.md). The remaining T2 native-
@@ -87,8 +91,11 @@ Project documents:
 - [T4.5.8 implementation manifest](contracts/t4.5.8/implementation-manifest.json)
 - [T4.5.8 qualification evidence](qualification/t4.5.8/evidence-manifest.json)
 - [Effective `strftime_now` successor contract](contracts/time-helper-v1/contract.json)
-- [Current private fallback release lock](contracts/time-helper-v1/release-lock.json)
-- [Time-helper qualification](qualification/time-helper-v1/verify.py)
+- [Time-helper predecessor release lock](contracts/time-helper-v1/release-lock.json)
+- [Time-helper predecessor qualification](qualification/time-helper-v1/verify.py)
+- [Effective finite JSON-number successor contract](contracts/json-number-v1/contract.json)
+- [Current private fallback release lock](contracts/json-number-v1/release-lock.json)
+- [Finite JSON-number qualification](qualification/json-number-v1/verify.py)
 - [Pre-release native ABI status](doc/ABI_COMPATIBILITY.md)
 - [Implemented ABI v0.1 C API guide](doc/C_API.md)
 - [External Doxygen C API reference](doc/C_API_REFERENCE.dox)

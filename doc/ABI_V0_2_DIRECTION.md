@@ -43,6 +43,9 @@ The later [`strftime_now` successor contract](STRFTIME_NOW_AMENDMENT.md)
 supersedes only the T4.5.2 exclusion of that one Jinja global for the qualified
 Python fallback; it does not edit either frozen contract or the precedence
 amendment.
+The cumulative [`finite JSON-number successor`](JSON_NUMBER_AMENDMENT.md)
+supersedes only T4.5.2's non-integer spelling and negative-decimal-zero rule.
+It retains the frozen artifacts, public ABI, bounds, and non-finite rejection.
 
 ## Native portability boundary
 
@@ -109,6 +112,10 @@ invalid UTF-8, non-finite numbers, and values outside the documented byte,
 depth, node, and aggregate bounds. `messages`, `tools`, `documents`, special
 tokens, multimodal placeholders, and later template variables are context
 data rather than separately frozen C structure fields.
+T4.5.2 originally restricted finite non-integers to a canonical decimal
+subset. The later cumulative successor accepts standard JSON decimal and
+exponent spellings, including signed decimal zero, under the same binary64
+and number-token bounds.
 
 "Complete Jinja support" means the complete standard Jinja language over that
 JSON-compatible value domain, plus the documented Templarity chat-template

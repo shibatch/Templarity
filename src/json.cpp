@@ -56,6 +56,11 @@ bool append_scalar(std::uint32_t scalar, std::string &output) {
   return true;
 }
 
+bool nonzero_significand(std::string_view token) noexcept {
+  const std::size_t end = token.find_first_of("eE");
+  return token.substr(0, end).find_first_of("123456789") != std::string_view::npos;
+}
+
 class Parser {
 public:
   Parser(std::string_view bytes, ParseLimits limits) : bytes_(bytes), limits_(limits) {}
@@ -240,16 +245,8 @@ private:
       if (position_ >= bytes_.size()) {
         return kSyntax;
       }
-      if (bytes_[position_] == '0') {
-        ++position_;
-        if (!limits_.allow_v0_2_decimal || position_ >= bytes_.size() ||
-            bytes_[position_] != '.')
-          return kLexical;
-      }
     }
-    if (position_ > begin && bytes_[position_ - 1] == '0' && bytes_[begin] == '-') {
-      /* The leading zero of a negative v0.2 decimal was consumed above. */
-    } else if (bytes_[position_] == '0') {
+    if (bytes_[position_] == '0') {
       ++position_;
       if (position_ < bytes_.size() && bytes_[position_] >= '0' && bytes_[position_] <= '9') {
         while (position_ < bytes_.size() && bytes_[position_] >= '0' && bytes_[position_] <= '9') {
@@ -264,39 +261,57 @@ private:
     } else {
       return kSyntax;
     }
+    bool non_integer = false;
     if (position_ < bytes_.size() && bytes_[position_] == '.') {
-      if (!limits_.allow_v0_2_decimal)
+      if (!limits_.allow_v0_2_number)
         return kLexical;
+      non_integer = true;
       ++position_;
       const std::size_t fractional_begin = position_;
       while (position_ < bytes_.size() && bytes_[position_] >= '0' &&
              bytes_[position_] <= '9')
         ++position_;
-      if (position_ == fractional_begin || bytes_[position_ - 1] == '0' ||
-          (position_ < bytes_.size() &&
-           (bytes_[position_] == 'e' || bytes_[position_] == 'E')))
+      if (position_ == fractional_begin)
         return kLexical;
-      const auto token = bytes_.substr(begin, position_ - begin);
+    }
+    if (position_ < bytes_.size() &&
+        (bytes_[position_] == 'e' || bytes_[position_] == 'E')) {
+      if (!limits_.allow_v0_2_number)
+        return kLexical;
+      non_integer = true;
+      ++position_;
+      if (position_ < bytes_.size() &&
+          (bytes_[position_] == '+' || bytes_[position_] == '-'))
+        ++position_;
+      const std::size_t exponent_begin = position_;
+      while (position_ < bytes_.size() && bytes_[position_] >= '0' &&
+             bytes_[position_] <= '9')
+        ++position_;
+      if (position_ == exponent_begin)
+        return kLexical;
+    }
+    const auto token = bytes_.substr(begin, position_ - begin);
+    if (token.size() > limits_.maximum_number_token)
+      return kNumberTokenLimit;
+    if (non_integer) {
+      if (!nonzero_significand(token)) {
+        output.type = Type::kFloat;
+        output.floating = token.front() == '-' ? -0.0 : 0.0;
+        return kOk;
+      }
       double result = 0.0;
       const auto converted = std::from_chars(token.data(), token.data() + token.size(), result);
       if (converted.ec != std::errc{} || converted.ptr != token.data() + token.size() ||
-          !std::isfinite(result) || result == 0.0)
+          !std::isfinite(result))
+        return kRange;
+      if (result == 0.0)
         return kRange;
       output.type = Type::kFloat;
       output.floating = result;
       return kOk;
     }
-    if (position_ < bytes_.size() &&
-        (bytes_[position_] == 'e' || bytes_[position_] == 'E')) {
-      while (position_ < bytes_.size() &&
-             ((bytes_[position_] >= '0' && bytes_[position_] <= '9') || bytes_[position_] == '.' ||
-              bytes_[position_] == 'e' || bytes_[position_] == 'E' || bytes_[position_] == '+' ||
-              bytes_[position_] == '-')) {
-        ++position_;
-      }
+    if (token == "-0")
       return kLexical;
-    }
-    const auto token = bytes_.substr(begin, position_ - begin);
     std::int64_t result = 0;
     const auto converted = std::from_chars(token.data(), token.data() + token.size(), result);
     if (converted.ec == std::errc::result_out_of_range) {

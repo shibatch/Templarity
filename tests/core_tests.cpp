@@ -1,12 +1,14 @@
 #include "bounded_output.h"
 #include "checked_arithmetic.h"
 #include "formatter.h"
+#include "json.h"
 #include "request.h"
 #include "result.h"
 #include "status.h"
 #include "utf8.h"
 
 #include <cstddef>
+#include <cmath>
 #include <cstdint>
 #include <fstream>
 #include <iostream>
@@ -144,6 +146,56 @@ void output_tests() {
         "formatter consumes already typed synthetic message facts");
   check(formatter_output.bytes() == messages[2].content.value().bytes(),
         "formatter preserves presence and synthetic untrusted bytes without hidden ingress");
+}
+
+void v0_2_number_tests() {
+  using templarity::core::json::Type;
+  using templarity::core::json::Value;
+  Value value;
+  const auto parse = [&value](std::string_view source, bool allow = true) {
+    return templarity::core::json::parse(source, {16, 64, false, allow}, value);
+  };
+  const bool parsed =
+      parse("{\"one\":1.0,\"negative_zero\":-0.0,\"small\":1e-7,\"large\":1E+2}").ok();
+  check(parsed,
+        "ABI v0.2 successor accepts finite JSON decimal and exponent syntax");
+  if (parsed) {
+    check(value.find("one")->type == Type::kFloat && value.find("one")->floating == 1.0 &&
+              value.find("negative_zero")->type == Type::kFloat &&
+              value.find("negative_zero")->floating == 0.0 &&
+              std::signbit(value.find("negative_zero")->floating) &&
+              value.find("small")->floating == 1e-7 && value.find("large")->floating == 100.0,
+          "ABI v0.2 successor publishes the expected finite binary64 values");
+  }
+  check(parse("{\"zero\":-0.000e+999}").ok() &&
+            std::signbit(value.find("zero")->floating),
+        "zero significand remains signed zero independently of exponent magnitude");
+  check(parse("{\"x\":1.0}", false).detail == TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER,
+        "historical integer-only parser mode still rejects a decimal");
+  check(parse("{\"x\":-0}").detail == TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER,
+        "ABI v0.2 successor retains the noncanonical integer negative-zero rejection");
+  for (const char *source : {"{\"x\":1e309}", "{\"x\":1e-4000}"})
+    check(parse(source).detail == TEMPLARITY_DETAIL_JSON_NUMBER_RANGE,
+          "ABI v0.2 successor rejects an out-of-range binary64 conversion");
+  for (const char *source : {"{\"x\":01}", "{\"x\":1.}", "{\"x\":1e}"}) {
+    check(!parse(source).ok(), "ABI v0.2 successor rejects malformed JSON number syntax");
+  }
+  const auto bounded = [&value](std::string_view token) {
+    return templarity::core::json::parse(token, {16, 64, false, true, 768}, value);
+  };
+  const std::string exact = "1." + std::string(765, '0') + "1";
+  check(exact.size() == 768 && bounded(exact).ok(),
+        "number-token limit accepts exactly 768 bytes");
+  const auto over = bounded(exact + "1");
+  check(over.code == TEMPLARITY_STATUS_RESOURCE_LIMIT &&
+            over.detail == templarity::core::json::kNumberTokenLimit.detail,
+        "number-token limit rejects 769 bytes in the parser");
+  check(bounded(std::string(768, '9')).detail == TEMPLARITY_DETAIL_JSON_NUMBER_RANGE &&
+            bounded(std::string(769, '9')).code == TEMPLARITY_STATUS_RESOURCE_LIMIT,
+        "integer token bound precedes integer range conversion");
+  check(bounded("1e" + std::string(766, '9')).detail == TEMPLARITY_DETAIL_JSON_NUMBER_RANGE &&
+            bounded("1e" + std::string(767, '9')).code == TEMPLARITY_STATUS_RESOURCE_LIMIT,
+        "exponent token bound precedes binary64 range conversion");
 }
 
 templarity_limits_v1 request_limits() {
@@ -360,6 +412,7 @@ int main() {
   arithmetic_tests();
   utf8_tests();
   output_tests();
+  v0_2_number_tests();
   request_frontend_tests();
   worker_result_tests();
   if (failures != 0) {

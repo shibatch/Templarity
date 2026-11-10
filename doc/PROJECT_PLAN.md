@@ -44,7 +44,9 @@ install coupling. T4.5.8 corrects it by separating standalone
 install/export/package rules from application-private fallback support and
 qualifies the corrected boundary with a generic embedding parent. The
 later narrow `strftime_now` successor adds the time helper only to qualified
-Python fallback while retaining the frozen T4.5.2/T4.5.3 bytes. The
+Python fallback while retaining the frozen T4.5.2/T4.5.3 bytes. A cumulative
+finite JSON-number successor accepts standard decimal and exponent spellings
+under the retained bounds and finite binary64 domain. The
 host-specific Vulformer integration trial remains next. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
@@ -1884,6 +1886,9 @@ production behavior.
    [`ABI_V0_2_LOGICAL_CONTRACT.md`](ABI_V0_2_LOGICAL_CONTRACT.md).
    A later narrow successor enables only `strftime_now` for the qualified
    Python fallback; see [`STRFTIME_NOW_AMENDMENT.md`](STRFTIME_NOW_AMENDMENT.md).
+   A cumulative successor also expands finite JSON non-integer spelling while
+   preserving the frozen contract; see
+   [`JSON_NUMBER_AMENDMENT.md`](JSON_NUMBER_AMENDMENT.md).
 3. **Complete (T4.5.3):** froze the definition-only C ABI v0.2 over that
    contract with numeric API/ABI identities 2, three opaque owning objects,
    nine versioned symbols, exact request/result/failure mappings, and qualified

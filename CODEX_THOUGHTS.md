@@ -4067,3 +4067,84 @@ at the root check, and injecting source via `PYTHONPATH` failed at the module
 origin check. All seven CTests passed in both static and shared builds with
 the required parallel/no-empty-test options. The existing managed-root/old-
 lock compatibility question was explicitly outside this review request.
+
+## 2026-11-10: Finite JSON decimal and exponent successor
+
+The user requested that ABI v0.2 context JSON accept finite decimal and
+exponent spellings such as `1.0`, `-0.0`, and `1e-7`. I implemented this as a
+cumulative narrow successor rather than editing the frozen T4.5.2/T4.5.3
+artifacts. Integer syntax remains signed 64-bit with bare `-0` rejected.
+Tokens containing a decimal point or exponent now accept standard JSON number
+spelling, round to binary64, preserve signed zero, and reject infinity plus a
+nonzero significand that underflows to zero. The 768-byte raw number-token
+bound and existing error categories remain unchanged.
+
+Native ingress and the production Python worker now implement the same value
+domain while the original context bytes continue to cross the private worker
+boundary unchanged. I added core parser and ABI tests, a machine-readable
+successor contract, a cumulative authenticated worker release lock, and a
+focused real-ABI/managed-worker qualifier. The qualifier covers decimal and
+exponent variants, trailing fractional zero, signed zero, maximum finite and
+minimum subnormal binary64 values, native-before-policy acceptance, overflow,
+underflow, bare integer negative zero, and an over-limit number token. Current
+embedded installation selects the cumulative release lock; the dependency
+cells, API/ABI identity, process protocol, time helper, and runtime network
+policy did not change.
+
+Focused core and v0.2 executables passed first. Fresh Debug static and shared
+CMake configurations and builds then succeeded, and all seven parallel CTests
+passed in both builds with `--no-tests=error`. The first `REQUIRED` install
+attempt found that the prior task's temporary wheelhouse no longer existed and
+failed closed before publishing a managed root. I reconstructed a task-local
+wheelhouse from the exact official URLs in the authenticated lock, confirmed
+the locked SHA-256 values, and the offline `REQUIRED` install then published a
+ready root. The new qualification passed using that root's isolated CPython
+3.14 interpreter and the real shared ABI. JSON syntax, release-lock identity,
+Markdown links/final newlines, `git diff --check`, and the unchanged Section 19
+identity were checked before commit. No model, tokenizer, gated artifact, or
+inference was used.
+
+## 2026-11-10: Number-token review follow-up
+
+The PR #28 review found that native number-token enforcement ran after numeric
+conversion and rescanned successful raw contexts. It also found that the
+over-limit ABI case allowed Python, so the worker could mask a missing native
+limit. I added an optional private parser limit, supplied 768 at the v0.2
+context ingress, and check it immediately after recognizing the numeric token,
+before zero-significand inspection or either numeric conversion. The parser's
+private resource-limit signal maps directly to public `NumberToken`. The
+second raw-context scanner was removed. Other parser callers retain their
+existing default, and the production worker and release lock are unchanged.
+
+Core tests cover 768-byte acceptance, 769-byte parser rejection, and integer
+and exponent range errors yielding to the length bound only above 768 bytes.
+The real ABI qualifier now requires NativeOnly over-limit rejection and
+exact-fit NativeOnly acceptance before policy, plus exact-fit worker rendering.
+A focused structural regression asserts that the parser's length rejection
+precedes both significand inspection and the first conversion; this protects
+the conversion-order requirement even if a later check could mask an error.
+
+Verification used scratch root
+`/home/codex/tmp/templarity-number-review.a3Wvlr` (denoted `$task_root` below).
+Both Debug CMake trees were configured with
+`-DTEMPLARITY_V0_2_TEST_MANAGED_ROOT=$task_root/install/share/Templarity/private-fallback-v0.2`.
+The static tree used the REQUIRED offline fallback install and the shared tree
+used `-DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL=OFF`.
+Commands and outcomes:
+
+- `tools/run_with_deadline.sh 600 cmake --build $task_root/static -j 16`
+  and the corresponding shared build passed.
+- `tools/run_with_deadline.sh 60 $task_root/static/templarity_core_tests`
+  passed before broader testing.
+- `tools/run_with_deadline.sh 600 cmake --install $task_root/static` published
+  a ready managed root using the two exact locked official wheels.
+- `PYTHONDONTWRITEBYTECODE=1 tools/run_with_deadline.sh 600 $task_root/install/share/Templarity/private-fallback-v0.2/bin/python -I qualification/json-number-v1/verify.py --library $task_root/shared/libtemplarity.so --managed-root $task_root/install/share/Templarity/private-fallback-v0.2`
+  passed.
+- `tools/run_with_deadline.sh 600 ctest --test-dir $task_root/static -j "$(nproc)" --no-tests=error --output-on-failure`
+  and the corresponding shared invocation passed all seven tests each, with
+  the actual managed-worker paths enabled.
+
+JSON syntax, final newlines, the unchanged frozen artifacts and Section 19,
+and `git diff --check` were checked. The repository has no Actions workflow
+and `gh run list --branch feature/finite-json-numbers --limit 5` returned no
+runs; these are local verification results, not a GitHub Actions pass.

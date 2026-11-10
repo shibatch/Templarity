@@ -69,6 +69,18 @@ int main() {
       request("native", "{{ value }}", "{\"value\":\"x\"}", TEMPLARITY_V0_2_NATIVE_ONLY);
   expect_failure(native, native_request, TEMPLARITY_V0_2_CATEGORY_FALLBACK_DISABLED,
                  TEMPLARITY_V0_2_DETAIL_DISABLED_BY_POLICY);
+  for (const char *context : {"{\"value\":1.0}", "{\"value\":-0.0}",
+                              "{\"value\":1e-7}", "{\"value\":1E+2}"}) {
+    auto finite = request("finite", "{{ value }}", context, TEMPLARITY_V0_2_NATIVE_ONLY);
+    expect_failure(native, finite, TEMPLARITY_V0_2_CATEGORY_FALLBACK_DISABLED,
+                   TEMPLARITY_V0_2_DETAIL_DISABLED_BY_POLICY);
+  }
+  for (const char *context : {"{\"value\":-0}", "{\"value\":1e309}",
+                              "{\"value\":1e-4000}"}) {
+    auto excluded = request("excluded", "{{ value }}", context, TEMPLARITY_V0_2_NATIVE_ONLY);
+    expect_failure(native, excluded, TEMPLARITY_V0_2_CATEGORY_INVALID_REQUEST,
+                   TEMPLARITY_V0_2_DETAIL_INVALID_NUMBER);
+  }
   assert(templarity_v0_2_renderer_release(native) == TEMPLARITY_V0_2_INVOKE_OK);
 
 #if defined(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
@@ -87,6 +99,19 @@ int main() {
   assert(std::string(reinterpret_cast<const char *>(info.rendered_utf8.data),
                      info.rendered_utf8.size) == "Hello 世界!");
   assert(info.backend == TEMPLARITY_V0_2_BACKEND_PYTHON_FALLBACK);
+  templarity_v0_2_result_release(result);
+
+  auto numbers = request("numbers", "{{ a }}|{{ b }}|{{ c }}|{{ d }}",
+                         "{\"a\":1.0,\"b\":-0.0,\"c\":1e-7,\"d\":1.2300}",
+                         TEMPLARITY_V0_2_ALLOW_PYTHON);
+  assert(templarity_v0_2_renderer_render(fallback, &numbers, &result, &failure) ==
+         TEMPLARITY_V0_2_INVOKE_OK);
+  info = {};
+  info.struct_size = sizeof(info);
+  info.abi_version = TEMPLARITY_V0_2_ABI_VERSION;
+  assert(templarity_v0_2_result_get_info(result, &info) == TEMPLARITY_V0_2_INVOKE_OK);
+  assert(std::string(reinterpret_cast<const char *>(info.rendered_utf8.data),
+                     info.rendered_utf8.size) == "1.0|-0.0|1e-07|1.23");
   templarity_v0_2_result_release(result);
 
   auto controlled =

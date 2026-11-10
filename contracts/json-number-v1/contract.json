@@ -1,0 +1,31 @@
+{
+  "schema": "templarity.abi-v0.2-json-number-amendment.v1",
+  "status": "effective-successor-to-t4.5.2-number-syntax",
+  "retained_logical_contract_identity": "sha256:552ec163100e5f4ea026035a8388bdb1180ad480ec87efa1d4ad958938c38aca",
+  "retained_c_contract_identity": "sha256:22e19d5f5b39a3ff3a4740523f3d1da3962c00ee095f9c6fafdc6cce1658b7a3",
+  "cumulative_predecessor": {
+    "path": "contracts/time-helper-v1/contract.json",
+    "sha256": "06591b495aa831dead2b2bb12f4f8ef45d66eae74ef6aa9b4eddae5650a6e05f"
+  },
+  "superseded_rule": "doc/ABI_V0_2_LOGICAL_CONTRACT.md Section 2 canonical non-integer syntax and negative-zero exclusions",
+  "effective_rule": {
+    "integer": "0 or -?[1-9][0-9]* with a mathematical value in signed 64-bit; bare -0 remains invalid",
+    "non_integer": "-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)? with at least one decimal point or exponent",
+    "representation": "correctly rounded IEEE-754 binary64",
+    "finite": "conversion must be finite; NaN and infinities remain outside JSON and invalid",
+    "zero": "decimal or exponent syntax may produce positive or negative zero and preserves its binary64 sign",
+    "underflow": "a token with a nonzero significand that converts to zero is InvalidRequest/InvalidNumber",
+    "overflow": "a token that converts to infinity or otherwise exceeds binary64 is InvalidRequest/InvalidNumber",
+    "examples_accepted": ["1.0", "-0.0", "1e-7", "1E+2", "1.2300", "-0.000e+999"],
+    "examples_rejected": ["-0", "1e309", "1e-4000", "NaN", "Infinity"],
+    "bound": "the existing 768-byte number-token limit applies to the exact raw ASCII token immediately after lexical recognition and before significand inspection or numeric conversion",
+    "ingress_equivalence": "native validation and the qualified Python fallback decode the same original context JSON under this rule"
+  },
+  "unchanged": [
+    "frozen T4.5.2 and T4.5.3 artifact bytes and identities",
+    "numeric API and ABI identities 2 and nine public functions",
+    "all JSON bounds, ordering, duplicate-member, UTF-8, projection, and error-precedence rules other than the superseded number acceptance rule",
+    "time-helper-v1 behavior",
+    "worker process protocol, native-only behavior, dependency cells, and host tokenization"
+  ]
+}

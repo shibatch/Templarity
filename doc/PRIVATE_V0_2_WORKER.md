@@ -8,7 +8,8 @@ discovery, readiness, protocol, or package contract.
 The effective public authority is the byte-identical frozen T4.5.2 and T4.5.3
 contracts plus the narrow
 [`precedence-amendment.json`](../contracts/t4.5.4/precedence-amendment.json)
-and later [`strftime_now` successor](STRFTIME_NOW_AMENDMENT.md).
+and the cumulative [`strftime_now`](STRFTIME_NOW_AMENDMENT.md) and
+[`finite JSON-number`](JSON_NUMBER_AMENDMENT.md) successors.
 The amendment changes only the conflicting phase boundary. Native ingress owns
 strict context, operation-ID, template/bundle selection, generic wrapper
 reserved-name/default projection, and projected-tree re-accounting before

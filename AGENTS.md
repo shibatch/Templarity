@@ -55,9 +55,15 @@ task is the host-specific exact-commit Vulformer Git-submodule / CMake
 `doc/ABI_V0_2_DIRECTION.md`.
 After T4.5.8, a narrow successor adds the `strftime_now(format)` Jinja global
 to the qualified Python fallback. The frozen T4.5.2/T4.5.3 artifacts and
-historical qualifications remain unchanged; the effective contract, current
-release lock, and focused real-worker qualification are under
+historical qualifications remain unchanged; the effective contract,
+predecessor release lock, and focused real-worker qualification are under
 `contracts/time-helper-v1` and `qualification/time-helper-v1`.
+A cumulative narrow successor accepts standard finite JSON decimal and
+exponent syntax, including signed decimal zero, while retaining signed-64
+integer syntax and bounded binary64 conversion. Its effective contract,
+current release lock, and qualification are under `contracts/json-number-v1`
+and `qualification/json-number-v1`; frozen T4.5.2/T4.5.3 files remain
+unchanged.
 Windows build, package, extraction,
 PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
@@ -116,6 +122,10 @@ edit the historical T4.5.2 or T4.5.3 artifacts to restate this amendment.
 `contracts/time-helper-v1/contract.json` supersedes only the historical
 T4.5.2 exclusion of `strftime_now` for the qualified Python fallback. It does
 not change public ABI identity, native-only dispatch, or worker-network policy.
+`contracts/json-number-v1/contract.json` cumulatively supersedes only the
+historical T4.5.2 non-integer number syntax and negative-decimal-zero
+exclusion. It does not change the v1 logical family, public ABI identity,
+number-token bound, or non-finite-value rejection.
 `doc/PRIVATE_FALLBACK_PROVISIONING.md` describes the private installer and
 maintenance boundary. T4.5.8's machine-readable embedded-parent CMake
 registration/query and relocation rules are authenticated under
