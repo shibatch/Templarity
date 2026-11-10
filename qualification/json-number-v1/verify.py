@@ -54,6 +54,17 @@ def verify(library: Path, managed_root: Path) -> None:
     provision.verify_lock(ROOT / "contracts/json-number-v1/release-lock.json",
                           ROOT / "worker_v0_2/templarity_worker", policy)
 
+    # Structural regression: neither conversion nor zero-significand inspection
+    # may precede the parser's length guard, even if later code masks its error.
+    parser_source = (ROOT / "src/json.cpp").read_text()
+    number_body = parser_source.split("Status number(Value &output) {", 1)[1].split(
+        "Status array(", 1)[0]
+    guard = number_body.index("if (token.size() > limits_.maximum_number_token)")
+    rejection = number_body.index("return kNumberTokenLimit;", guard)
+    require(rejection < number_body.index("nonzero_significand(token)") and
+            rejection < number_body.index("std::from_chars"),
+            "parser number-token bound must precede significand inspection and conversion")
+
     from templarity_worker import engine, main as worker_main
 
     package_dir = Path(sysconfig.get_path("purelib")).resolve() / "templarity_worker"
@@ -100,15 +111,28 @@ def verify(library: Path, managed_root: Path) -> None:
             request, keep = api.make_request(source="{{ value }}", context=context)
             api.failure(request, "InvalidRequest", "InvalidNumber", 1)
 
-        long_token = b"1." + b"0" * 766 + b"1"
+        exact_token = b"1." + b"0" * 765 + b"1"
+        require(len(exact_token) == 768, "exact number-token test setup drift")
+        request, keep = api.make_request(
+            source="{{ value }}", context=b'{"value":' + exact_token + b'}',
+            policy=legacy.NATIVE_ONLY)
+        api.failure(request, "FallbackDisabled", "DisabledByPolicy", 1)
+        request, keep = api.make_request(
+            source="{{ value }}", context=b'{"value":' + exact_token + b'}')
+        result, info = api.success(request, "1.0")
+        api.lib.templarity_v0_2_result_release(result)
+        long_token = exact_token + b"1"
         require(len(long_token) == 769, "number-token test setup drift")
         request, keep = api.make_request(
-            source="{{ value }}", context=b'{"value":' + long_token + b'}')
+            source="{{ value }}", context=b'{"value":' + long_token + b'}',
+            policy=legacy.NATIVE_ONLY)
         api.failure(request, "ResourceLimit", "NumberToken", 1)
     finally:
         api.release()
 
     limits = worker_main.LIMITS
+    require(engine.strict_decode(b'{"value":' + exact_token + b'}', limits)["value"] == 1.0,
+            "direct worker rejected exact-fit number token")
     for context, expected in successes:
         decoded = engine.strict_decode(context, limits)
         value = decoded["value"]

@@ -18,7 +18,7 @@
     "overflow": "a token that converts to infinity or otherwise exceeds binary64 is InvalidRequest/InvalidNumber",
     "examples_accepted": ["1.0", "-0.0", "1e-7", "1E+2", "1.2300", "-0.000e+999"],
     "examples_rejected": ["-0", "1e309", "1e-4000", "NaN", "Infinity"],
-    "bound": "the existing 768-byte number-token limit applies to the exact raw ASCII token",
+    "bound": "the existing 768-byte number-token limit applies to the exact raw ASCII token immediately after lexical recognition and before significand inspection or numeric conversion",
     "ingress_equivalence": "native validation and the qualified Python fallback decode the same original context JSON under this rule"
   },
   "unchanged": [

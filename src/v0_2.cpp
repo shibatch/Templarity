@@ -249,58 +249,6 @@ std::optional<FailureValue> classify_operation_id(std::string_view value) {
   return std::nullopt;
 }
 
-bool has_long_number_token(std::string_view source) noexcept {
-  bool in_string = false;
-  bool escaped = false;
-  for (std::size_t index = 0; index < source.size();) {
-    const char character = source[index];
-    if (in_string) {
-      if (escaped)
-        escaped = false;
-      else if (character == '\\')
-        escaped = true;
-      else if (character == '"')
-        in_string = false;
-      ++index;
-      continue;
-    }
-    if (character == '"') {
-      in_string = true;
-      ++index;
-      continue;
-    }
-    if (character != '-' && (character < '0' || character > '9')) {
-      ++index;
-      continue;
-    }
-    const std::size_t start = index;
-    if (source[index] == '-')
-      ++index;
-    const std::size_t integer_start = index;
-    while (index < source.size() && source[index] >= '0' && source[index] <= '9')
-      ++index;
-    if (integer_start == index) {
-      index = start + 1;
-      continue;
-    }
-    if (index < source.size() && source[index] == '.') {
-      ++index;
-      while (index < source.size() && source[index] >= '0' && source[index] <= '9')
-        ++index;
-    }
-    if (index < source.size() && (source[index] == 'e' || source[index] == 'E')) {
-      ++index;
-      if (index < source.size() && (source[index] == '+' || source[index] == '-'))
-        ++index;
-      while (index < source.size() && source[index] >= '0' && source[index] <= '9')
-        ++index;
-    }
-    if (index - start > 768)
-      return true;
-  }
-  return false;
-}
-
 struct ContextState {
   templarity::core::json::Value root;
   std::uint64_t nodes = 0;
@@ -315,10 +263,7 @@ std::optional<FailureValue> validate_context(std::string_view source,
     return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_RAW_CONTEXT_JSON,
                    operation_id);
   const auto status =
-      templarity::core::json::parse(source, {64, 100000, false, true}, state.root);
-  if (status.ok() && has_long_number_token(source))
-    return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_NUMBER_TOKEN,
-                   operation_id);
+      templarity::core::json::parse(source, {64, 100000, false, true, 768}, state.root);
   if (!status.ok()) {
     if (status.code == TEMPLARITY_STATUS_INVALID_UTF8) {
       const auto detail = source.size() >= 3 && static_cast<unsigned char>(source[0]) == 0xefU &&
@@ -333,7 +278,7 @@ std::optional<FailureValue> validate_context(std::string_view source,
                      TEMPLARITY_V0_2_DETAIL_DUPLICATE_MEMBER, operation_id);
     if (status.detail == TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER ||
         status.detail == TEMPLARITY_DETAIL_JSON_NUMBER_RANGE) {
-      if (has_long_number_token(source))
+      if (status.code == TEMPLARITY_STATUS_RESOURCE_LIMIT)
         return logical(TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_NUMBER_TOKEN,
                        operation_id);
       return logical(TEMPLARITY_V0_2_CATEGORY_INVALID_REQUEST,

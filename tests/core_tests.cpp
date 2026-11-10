@@ -180,6 +180,22 @@ void v0_2_number_tests() {
   for (const char *source : {"{\"x\":01}", "{\"x\":1.}", "{\"x\":1e}"}) {
     check(!parse(source).ok(), "ABI v0.2 successor rejects malformed JSON number syntax");
   }
+  const auto bounded = [&value](std::string_view token) {
+    return templarity::core::json::parse(token, {16, 64, false, true, 768}, value);
+  };
+  const std::string exact = "1." + std::string(765, '0') + "1";
+  check(exact.size() == 768 && bounded(exact).ok(),
+        "number-token limit accepts exactly 768 bytes");
+  const auto over = bounded(exact + "1");
+  check(over.code == TEMPLARITY_STATUS_RESOURCE_LIMIT &&
+            over.detail == templarity::core::json::kNumberTokenLimit.detail,
+        "number-token limit rejects 769 bytes in the parser");
+  check(bounded(std::string(768, '9')).detail == TEMPLARITY_DETAIL_JSON_NUMBER_RANGE &&
+            bounded(std::string(769, '9')).code == TEMPLARITY_STATUS_RESOURCE_LIMIT,
+        "integer token bound precedes integer range conversion");
+  check(bounded("1e" + std::string(766, '9')).detail == TEMPLARITY_DETAIL_JSON_NUMBER_RANGE &&
+            bounded("1e" + std::string(767, '9')).code == TEMPLARITY_STATUS_RESOURCE_LIMIT,
+        "exponent token bound precedes binary64 range conversion");
 }
 
 templarity_limits_v1 request_limits() {

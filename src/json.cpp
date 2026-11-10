@@ -291,6 +291,8 @@ private:
         return kLexical;
     }
     const auto token = bytes_.substr(begin, position_ - begin);
+    if (token.size() > limits_.maximum_number_token)
+      return kNumberTokenLimit;
     if (non_integer) {
       if (!nonzero_significand(token)) {
         output.type = Type::kFloat;

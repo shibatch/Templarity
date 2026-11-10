@@ -23,8 +23,10 @@ exponent syntax are accepted, and the binary64 zero sign is observable to
 Jinja. A nonzero significand that underflows to zero and a value that
 overflows to infinity fail as `InvalidRequest/InvalidNumber`; therefore
 `1e-4000` and `1e309` remain invalid. `NaN` and infinity remain outside JSON.
-The existing 768-byte raw number-token bound applies before any value can be
-published.
+The existing 768-byte raw number-token bound applies immediately after lexical
+token recognition, before significand inspection or numeric conversion.
+Native ingress passes the bound into the parser and maps its limit signal
+directly to `ResourceLimit/NumberToken` before policy resolution.
 
 Native ingress and the qualified Python worker both decode the caller's exact
 context JSON under this rule. Templarity does not rewrite a token before the

@@ -35,7 +35,12 @@ struct ParseLimits {
   std::size_t maximum_nodes;
   bool allow_uint64 = false;
   bool allow_v0_2_number = false;
+  std::size_t maximum_number_token = static_cast<std::size_t>(-1);
 };
+
+// Private parser signal; callers map it to their own versioned error vocabulary.
+inline constexpr Status kNumberTokenLimit{TEMPLARITY_STATUS_RESOURCE_LIMIT,
+                                           TEMPLARITY_DETAIL_JSON_LEXICAL_NUMBER};
 
 Status parse(std::string_view bytes, ParseLimits limits, Value &output) noexcept;
 
