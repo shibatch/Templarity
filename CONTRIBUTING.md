@@ -25,7 +25,7 @@ the contribution's rights, provenance, accuracy, and quality.
 
 Model-template sources, derived fixtures, and model-source evidence must pass
 the exact-source license and provenance process in
-[Section 7.4 of the project plan](doc/PROJECT_PLAN.md#74-template-license-eligibility)
+[model-template admission policy](doc/TEMPLATE_ADMISSION.md)
 before they are retained. That policy is separate from Templarity's project
 license.
 

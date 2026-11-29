@@ -189,7 +189,9 @@ if(TEMPLARITY_ENABLE_INSTALL)
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
   )
-  install(FILES include/templarity/templarity.h
+  install(FILES
+    include/templarity/templarity.h
+    include/templarity/templarity_v0_2.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/templarity"
   )
   install(EXPORT TemplarityTargets
@@ -207,6 +209,8 @@ if(TEMPLARITY_ENABLE_INSTALL)
       DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
     )
   endif()
+  install(DIRECTORY examples/ DESTINATION "${CMAKE_INSTALL_DOCDIR}/examples"
+    FILES_MATCHING PATTERN "CMakeLists.txt" PATTERN "*.c" PATTERN "*.cpp")
 endif()
 
 if(TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)

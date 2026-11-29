@@ -374,8 +374,8 @@ that dependency.
 
 ## T1.4 inspectable registry-candidate publication
 
-T1.4 publishes a development review package, not the accepted registry defined
-by `PROJECT_PLAN.md` Section 7.3. The closed
+T1.4 publishes a development review package, not a runtime registry. See the
+[renderer architecture](ARCHITECTURE.md). The closed
 [`registry-candidate` schema](../schemas/templarity.t1.4-registry-candidate.v1.schema.json)
 has exactly one state: `development_registry_candidate_only`. That state says
 the native formatter is not implemented, native conformance is not performed,

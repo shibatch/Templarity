@@ -55,11 +55,11 @@ An application that supplies its own CPython must install it at a durable
 path before provisioning the managed environment. That environment uses
 the selected base interpreter for its lifetime. A product installer that
 chooses its prefix at installation time must provision against the
-interpreter at its final installed path. Vulformer's installer-level policy
-for selecting or acquiring that interpreter is recorded in
-[`PROJECT_PLAN.md`, Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration).
+interpreter at its final installed path. Interpreter acquisition, if any,
+is owned by that installer, not Templarity. See [installation](INSTALL.md).
 
-The T4.5.6 release lock selects exactly Jinja2 3.1.6 and a CPython-minor-
+The [active release lock](../contracts/json-number-v1/release-lock.json)
+selects exactly Jinja2 3.1.6 and a CPython-minor-
 specific MarkupSafe 3.0.3 wheel by distribution, version, filename and tags,
 byte count, SHA-256, and authorized URL. Those choices are release provisioning
 inputs, not the broad Jinja2 compatibility range. The managed
