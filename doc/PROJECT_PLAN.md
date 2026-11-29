@@ -2059,6 +2059,16 @@ Vulformer branch and Vulformer's full regression gate are separate; this
 result does not claim either, actual AWS-node execution, or Windows
 qualification.
 
+On Ubuntu 26.04.1, the installed CHAT startup regression also passed on
+Vulformer candidate `086524a9a4b7d81c04443c1e3da4b03cc5db15cd` (whose
+installer is the one qualified above). It checks alternate GNUInstallDirs
+paths, a non-default runtime configuration name, installed worker readiness,
+and clean server shutdown. The installed server also started and stopped in
+two fresh networkless processes with the checkout and alternate build tree
+hidden. The test reused a verified local compact fixture and sent no
+inference request. This is a focused host regression, not the full
+Vulformer test gate.
+
 The following items describe the host integration contract and its remaining
 platform work. Formal stable-ABI, 1.0, SONAME/SOVERSION, and installed-package
 compatibility decisions remain future work.
@@ -2110,6 +2120,8 @@ The opening queue uses representative official releases. Linked qualification
 reports cover only their stated revisions and tested routes. Other entries
 are candidates for Section 7.4 review and execution-backed qualification.
 A candidate listing grants no admission, native dispatch, or support status.
+The [T6 source review](T6_SOURCE_INTAKE.md) identifies exact pending sources,
+separates their license evidence routes, and records decisions still needed.
 
 | Vulformer model families | First CHAT qualification candidates |
 |---|---|

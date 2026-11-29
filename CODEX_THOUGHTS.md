@@ -4384,3 +4384,34 @@ and generation-span comparisons, seven logical-error cases and 39
 complete host token sequences, including control-token atomicity. Both
 original and adapted sources were evaluated through the actual ABI.
 No runtime code, frozen fixture, worker or package identity changed.
+
+## 2026-11-29: T5 installed CHAT startup and remaining T6 source review
+
+The owner asked to continue the remaining T5 and T6 work. I checked the
+Vulformer candidate `086524a9a4b7d81c04443c1e3da4b03cc5db15cd` in a separate
+worktree. I reconstructed its pinned source archives and CPython 3.14
+wheelhouse, checked their hashes, and reused the already available
+compact CHAT fixture after verifying the three model-fixture hashes and
+the repository's tokenizer configuration. Through the deadline wrapper
+in a networkless namespace, I ran
+`tools/test_templarity_install_configuration.py` with explicit C/C++
+compilers, CPython 3.14, the local wheelhouse and compact fixture on
+Ubuntu 26.04.1. Its default/alternate configuration cases, invalid
+layout rejection cases, actual installed server readiness and clean
+shutdown passed. The installed server repeated that readiness/shutdown
+sequence twice with the checkout and alternate build tree hidden.
+No weights were downloaded or inference requests submitted. The
+Vulformer full regression, which includes inference tests, did not run.
+
+I authenticated the exact upstream commit, Git tree, template path,
+file identity and license evidence for the 19 pending T6 sources in
+`doc/T6_SOURCE_INTAKE.md`. Filtered Git transfers contained commits
+and trees only; exact non-weight review files were retrieved separately.
+The eleven in-tree LICENSE files match the Apache-2.0 terms after
+whitespace normalization before the appendix. The three Mistral model
+cards carry an access note identical to the previously reviewed note,
+but are different revisions. The five Gemma 4 model cards link the
+publisher's Apache license and require a separate decision because the
+v2 parser rejects `license_link` on the model-card route. The packet is
+intake evidence, not approval; no new model source was retained,
+adapted or qualified.
