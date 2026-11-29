@@ -27,7 +27,7 @@ complete. The exact-commit integration trial exposed one narrow CMake install
 coupling; T4.5.8 now separates standalone installation from embedded private
 fallback support and qualifies that boundary with a generic parent fixture.
 Vulformer implements the Linux host integration. The agreed on-demand CPython
-policy and remaining destination-side packaging work are recorded in
+policy and local Ubuntu 22.04 destination-install qualification are recorded in
 [`PROJECT_PLAN.md`, Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration).
 There is no requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package

@@ -48,7 +48,9 @@ Ubuntu 22.04 LTS x86_64 is an explicit installation support target.
 The Vulformer installation policy reuses compatible CPython. On-demand
 acquisition of a pinned private interpreter requires an explicit, default-off
 CMake option. `TEMPLARITY_FALLBACK_POLICY=OFF` selects native-only installation.
-The destination-side packaging path is pending.
+The destination-side installer passed local Ubuntu 22.04 x86_64
+qualification in a Vulformer candidate. Vulformer delivery and its full
+regression gate remain separate.
 See [Phase T5](doc/PROJECT_PLAN.md#phase-t5-vulformer-integration).
 Phase T6 plans CHAT coverage for eligible open-source releases supported by
 Vulformer, with qualification by exact template, host tokenizer and feature.

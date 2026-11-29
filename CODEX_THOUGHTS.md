@@ -4299,3 +4299,27 @@ to the installed root. Normal offline install passed, followed by
 `qualification/json-number-v1/verify.py --library $prefix/lib/libtemplarity.so --managed-root $root`.
 The initial mixed-minor wheel staging was rejected as intended; separating
 the locked wheels by interpreter minor version resolved the test setup.
+
+The unchanged no-argument T4.5.8 parent also configured, built, installed
+with `REQUIRED`, and rendered offline through its installed consumer.
+I used the existing fixture's `--render-prefix $prefix` mode without
+regenerating the frozen qualification.
+
+The separate Vulformer worktree produced local candidate
+`02c7110425e8da6bf0cf74acaded2e0f882e8bf6`, pinned to the Templarity support
+change `a2201de5c399d6e21e1ac2936ab90097eca59f35`. On Ubuntu Base
+22.04.5 with GCC 12, Ninja, and Python 3.10.12, the clean Release build
+and install used the host deadline and build-lock wrappers. I tested
+`cmake --install $build --prefix $destination` for offline local reuse,
+cold pinned CPython 3.11.18 acquisition using a locked local wheelhouse,
+`AUTO` and `REQUIRED` without a compatible interpreter, and `OFF` with
+the system Python executable unavailable. For the cold install I mounted
+only Ubuntu and the installed prefix, disabled network access, and ran
+the installed Templarity validator twice in independent processes. It
+rendered and closed both times. The base prefix was inside the destination,
+not the checkout. The system Python was unchanged. The Git submodule
+and offline source archive paths matched the candidate pin. A separate
+CPU Debug product build with GCC 15.2 passed its offline installed
+layout and real-render checks. The existing `-gz=zstd` flags do not build
+with Jammy GCC 12 in Debug, so those are distinct profiles. No inference,
+model downloads, Windows tests, or full Vulformer regression were run.

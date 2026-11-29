@@ -2009,13 +2009,6 @@ interpreter, that interpreter must stay available after removing the build
 checkout and restarting the service.
 [Ubuntu 22.04 default Python](https://packages.ubuntu.com/jammy/python3).
 
-The Templarity install and worker checks passed in Ubuntu Base 22.04.5
-userspace with glibc 2.35 and an application-supplied CPython 3.11.18.
-With CPython installed under the product prefix, the native readiness
-validator rendered successfully in a fresh networkless process with only the
-installed prefix mounted. This is evidence for the Templarity component.
-Vulformer package qualification on Ubuntu 22.04 remains open.
-
 The project owner chose on-demand CPython acquisition to keep the ordinary
 Vulformer distribution small. The distribution omits the interpreter archive.
 For CHAT installation on supported Linux x86_64, the installer uses an
@@ -2031,28 +2024,33 @@ at a durable application-private path under the actual destination prefix
 before invoking Templarity provisioning. A rejected explicit interpreter is
 reported as a configuration failure.
 
-Vulformer already uses compatible-first selection and pinned acquisition at
-configure time for build-tree CHAT staging. The checkout-local location in
-that implementation is for staging. The remaining work applies the new
-explicit acquisition option to that path and performs installer selection
-at the actual target, where Python availability can differ from the build
-machine.
-[Vulformer build change](https://github.com/shibatch/vulformer/commit/193920c446d754392e3c8bdd5bcb57b1fca45055).
+The destination-install candidate is locally qualified at Vulformer commit
+`02c7110425e8da6bf0cf74acaded2e0f882e8bf6`, on the
+`codex/templarity-t5-destination` branch. It pins Templarity
+`a2201de5c399d6e21e1ac2936ab90097eca59f35`. Product configuration
+does not select CPython. The installer uses support-only registration and
+supplies the interpreter to the installed Templarity maintenance owner.
+Build-stage selection is separate and does not become a destination default.
 
-The next T5 qualification must cover these installation paths on Ubuntu
-22.04 x86_64:
+On Ubuntu Base 22.04.5 x86_64 with glibc 2.35 and GCC 12, the CPU Release
+product passed the Linux T5 installation checks:
 
-- with compatible CPython and the locked wheels available locally, install
-  and render with networking disabled;
-- with only system Python 3.10 and the CMake acquisition option enabled,
-  acquire and verify the pinned private interpreter during CHAT install,
-  then render and restart with networking disabled and the checkout absent;
-- with the interpreter unavailable and acquisition disabled or unsuccessful,
-  preserve the installation policy. `AUTO` leaves the native installation
-  usable and `REQUIRED` reports failure;
-- with `TEMPLARITY_FALLBACK_POLICY=OFF`, build and install the native product
-  on a system without Python. This path skips interpreter discovery and
-  acquisition even when the acquisition option is enabled.
+- A compatible CPython and the locked wheelhouse were reused offline.
+- With only system Python 3.10.12, enabled acquisition installed the
+  pinned private CPython 3.11.18 at the actual destination. The installed
+  validator rendered through ABI v0.2 in two fresh processes without
+  networking, a checkout, or a build tree. System Python was unchanged.
+- With acquisition disabled or unsuccessful, `AUTO` installed an operable
+  native product and `REQUIRED` failed. An incompatible explicit interpreter
+  failed rather than silently switching to another one.
+- With `TEMPLARITY_FALLBACK_POLICY=OFF`, the native product built, installed,
+  and its CLI executables started while the system Python executable and
+  networking were unavailable, even with acquisition enabled.
+
+This closes the local Linux installation qualification. Delivery of the
+Vulformer branch and Vulformer's full regression gate are separate; this
+result does not claim either, actual AWS-node execution, or Windows
+qualification.
 
 The following items describe the host integration contract and its remaining
 platform work. Formal stable-ABI, 1.0, SONAME/SOVERSION, and installed-package
