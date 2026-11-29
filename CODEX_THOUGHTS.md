@@ -4218,3 +4218,19 @@ This follow-up changes documentation. I checked the affected Markdown
 links and final newlines, the Section 19 digest, and `git diff --check`.
 The existing Ubuntu 22.04 Templarity results remain the component evidence.
 The Vulformer installer acquisition path is planned work.
+
+## 2026-11-29: Open-source model coverage roadmap
+
+The user asked to expand Templarity's roadmap to open-source models supported
+by Vulformer since the original tier audit. I checked Vulformer's production
+model admission matrix at `13fb3a8a847561a46f00b9f377cf83bb624e63a7` and
+the official public model-card metadata for the new intake references.
+Phase T6 now defines a recurring candidate review, an initial queue, and
+separate gates for exact license and provenance review, managed-worker
+rendered bytes and errors, host token IDs, and media evidence. Additional
+native work belongs to T2 and needs its own evidence. Candidate model cards
+are preliminary intake references. Section 7.4 still owns admission.
+
+The documentation change retains the exact T0 and Section 19 evidence. I
+checked the candidate links, local Markdown links, final newlines, Section 19
+digest and `git diff --check`. No executable inputs changed.

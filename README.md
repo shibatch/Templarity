@@ -50,6 +50,9 @@ acquisition of a pinned private interpreter requires an explicit, default-off
 CMake option. `TEMPLARITY_FALLBACK_POLICY=OFF` selects native-only installation.
 The destination-side packaging path is pending.
 See [Phase T5](doc/PROJECT_PLAN.md#phase-t5-vulformer-integration).
+Phase T6 plans CHAT coverage for eligible open-source releases supported by
+Vulformer, with qualification by exact template, host tokenizer and feature.
+See the [model coverage roadmap](doc/PROJECT_PLAN.md#phase-t6-open-source-model-coverage-and-extended-capabilities).
 The current Python fallback additionally supports the narrowly qualified
 `strftime_now(format)` Jinja global through a successor contract; the frozen
 T4.5.2/T4.5.3 artifacts remain unchanged. See the

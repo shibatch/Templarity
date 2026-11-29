@@ -227,6 +227,12 @@ that depends on them.
 
 ## Evidence and conformance
 
+Phase T6 draws open-source CHAT candidates from Vulformer's implemented
+model and input scope. Use the exact official model release, applicable host
+path, and template admission and qualification rules in
+`doc/PROJECT_PLAN.md`, Sections 7.4 and 16. Family names and generic fallback
+success do not establish model support.
+
 Changes to compatibility claims or registry eligibility require reproducible
 official evidence. Prefer immutable upstream revisions and record source path,
 byte count, digest, license/provenance, and reference-environment identity as

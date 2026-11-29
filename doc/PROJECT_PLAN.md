@@ -91,6 +91,9 @@ interpreter and the selected fallback policy permits it.
 
 The renderer produces formatted UTF-8 and an explicit host-tokenization
 contract. Tokenization and inference remain the host's responsibility.
+The model coverage roadmap follows eligible open-source CHAT models within
+Vulformer's implemented scope. Phase T6 defines how to add coverage as
+Vulformer gains new model and input capabilities.
 
 ## 2. Non-goals
 
@@ -553,6 +556,15 @@ and qualification tooling use the Boost Software License 1.0 (`BSL-1.0`).
 That root project license does not relicense admitted third-party material.
 Existing Apache-2.0 source, evidence, template artifacts, attribution, and
 admission records remain governed by this section and their retained license.
+
+For Phase T6, inclusion in the open-source model coverage roadmap requires
+an official, public, ungated model release with documented permissive
+redistribution terms for the exact revision and model artifacts in scope.
+Review those terms and the exact template's coverage separately. A license
+for implementation code or publicly visible weights alone does not
+establish model and template eligibility. The Apache-2.0 template allowlist
+and exact-file review above apply to every candidate. Vulformer model
+admission supplies evidence of the host's technical scope.
 
 ## 8. Fallback policies
 
@@ -1742,9 +1754,13 @@ surfaces do not share a clean implementation.
    portability hardening; use an eighth session if fixes materially change a
    formatter or registry entry.
 
-Every native entry remains subject to Section 7.4. Gemma 4 and the optional
-GPT-OSS/Harmony adapter are later qualified tracks, not hidden additions to the
-initial T2 estimate.
+The original native candidates and estimate remain useful historical planning
+inputs. Phase T6 admits further eligible Vulformer CHAT models and qualifies
+their rendering paths. Select additional native work after that evidence
+identifies a requirement for Python-free operation or a measured benefit.
+Every native entry remains subject to Section 7.4 and the ABI v0.2 dispatch
+decision. Gemma 4 native work and any dedicated GPT-OSS/Harmony adapter
+remain separately scoped tracks.
 
 ### Phase T3: Optional Python worker — complete
 
@@ -2073,13 +2089,63 @@ compatibility decisions remain future work.
   readiness-state API;
 - reuse the same path from future Web, compatibility, and language bindings.
 
-### Phase T6: Extended capabilities
+### Phase T6: Open-source model coverage and extended capabilities
 
-- qualify tools, reasoning, documents, and multimodal branches as separately
-  declared capabilities within the already-frozen v1 schema;
-- add additional compatibility profiles without changing old semantics;
-- consider runtime canonical matching only if exact raw registry expansion is
-  insufficient.
+After T5, qualify CHAT rendering for eligible open-source model releases
+within the actual capabilities of Vulformer's implemented model and
+tokenizer paths. Refresh the candidate set from Vulformer's production
+admission matrix as support grows. For this planning snapshot, use the
+[Vulformer model-admission matrix at `13fb3a8a`](https://github.com/shibatch/vulformer/blob/13fb3a8a847561a46f00b9f377cf83bb624e63a7/doc/MODEL_ADMISSION.md#2-current-support-matrix).
+This snapshot is a development input. The renderer still selects and
+qualifies behavior by authenticated template, context and tokenizer facts.
+
+The opening queue uses representative official releases. Its rows are
+candidates for Section 7.4 review and execution-backed qualification. They
+carry no admission, native dispatch, or support status.
+
+| Vulformer model families | First CHAT qualification candidates |
+|---|---|
+| Mistral and Mixtral | Reuse the admitted T1.2 legacy text corpus for the v0.2 migration. Review the Mistral v0.3, Mixtral tools and Nemo candidates from Section 19 before their tool paths. |
+| SmolLM3 and dense Qwen2/Qwen2.5 | Text CHAT first. Use [SmolLM3-3B](https://huggingface.co/HuggingFaceTB/SmolLM3-3B/blob/a07cc9a04f16550a088caea529712d1d335b0ac1/README.md) and [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/README.md) as initial intake references. |
+| Qwen3 dense and MoE | Start with the text and thinking variants in Section 19. Evaluate tool CHAT separately, including [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct/blob/b2cff646eb4bb1d68355c01b18ae02e7cf42d120/README.md). |
+| Qwen3Next and Qwen3.5 dense text | Start with [Qwen3-Next-80B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/blob/9c7f2fbe84465e40164a94cc16cd30b6999b0cc7/README.md) and the text route of [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/README.md). Qualify the exact context projection and host tokenization of each route. |
+| Gemma 4 dense and MoE, and GPT-OSS | Start with the official template candidates in Section 19. Qualify Gemma 4 text ahead of media and tool branches. Qualify GPT-OSS through its HF Jinja template first. Treat a dedicated Harmony adapter and host response parsing as separate work. |
+
+Use the same intake for additional Vulformer families, including Qwen2 MoE,
+DeepSeek V2/V3 and DiffusionGemma. Open a candidate only when a concrete
+official release meets Section 7.4, supplies an authenticated CHAT template,
+and has the applicable host CHAT and tokenizer path. A family name, a
+converted package, or an inference witness cannot establish that scope.
+Llama-compatible execution can cover eligible derivatives with their own
+admitted source. The Llama 3.x and Gemma 3 exclusions in Section 7.4 apply.
+Library-owned formatting without an authenticated template requires an
+explicit future provider contract.
+
+1. **Intake and reference evidence.** For each exact release, record
+   publisher, revision and template or bundle identities, license and notice
+   decisions, tokenizer identity, reference environment, selected CHAT
+   branches, and the applicable host path. An identical source may share
+   reference cases only after context, tokenizer and output/error equivalence
+   have been established.
+2. **Text and tools qualification.** Exercise the admitted template through
+   the production ABI v0.2 managed fallback and compare exact rendered
+   UTF-8 and structured errors with the pinned official oracle. Check host
+   tokenization separately under Section 15.6. Record the paths exercised
+   for text, thinking, tools and documents. A proved compatibility gap
+   becomes a scoped contract or worker task. Transformers stays a
+   development oracle.
+3. **Media and optional native qualification.** Add media paths when host
+   processor identity, normalization, placeholder annotations, and final
+   token IDs can each be qualified. Keep media loading and token expansion
+   with the host. Native candidates follow T2 and require their own exact
+   dispatch authority and parity evidence. Additional compatibility
+   profiles require independent qualification. Consider runtime canonical
+   matching only if exact raw registry expansion is insufficient.
+
+Record support per qualified revision, template, host route and feature.
+An oracle capture or a successful generic render is evidence at its own
+level. Official host CHAT coverage requires result and error parity plus
+the final host token-ID check for the claimed scope.
 
 ## 17. Decisions retained by this draft
 
@@ -2160,6 +2226,9 @@ compatibility decisions remain future work.
 - The initial template-license allowlist is Apache-2.0. Llama 3.x and Gemma 3
   are explicitly excluded from official support, evidence acquisition,
   dedicated implementation, registry publication, and conformance claims.
+- Phase T6 draws open-source model candidates from Vulformer's implemented
+  scope. Eligibility and CHAT conformance are established for the exact
+  release and feature before publishing support.
 - The host authenticates sources and owns tokenization and inference.
 - Template selection follows the requested compatibility profile inside the
   renderer.
@@ -2196,7 +2265,8 @@ compatibility decisions remain future work.
   release-selection policy were resolved by T4.5.6.
 - Formal stable-ABI and future-version compatibility policy after ABI v0.2 is
   implemented and qualified.
-- Initial template families and per-formatter supported capability sets.
+- Exact eligible model revisions, per-release feature sets and any additional
+  native formatter priorities within the Phase T6 coverage roadmap.
 - Authenticated processor semantic manifests beyond the generic identity and
   media-annotation contract frozen by T0.2.
 - Worker sandbox and per-platform resource controls beyond the already decided

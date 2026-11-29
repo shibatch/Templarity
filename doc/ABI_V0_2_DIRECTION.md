@@ -138,6 +138,11 @@ correlation facts needed by the caller. Host tokenization uses the host-owned
 exact tokenizer and does not ask Python fallback to load tokenizer assets or
 return token IDs.
 
+The open-source coverage roadmap uses this common ABI to qualify exact
+templates and host input paths across Vulformer's supported model families.
+The selection criteria, candidate order and evidence requirements are in
+[`PROJECT_PLAN.md`, Phase T6](PROJECT_PLAN.md#phase-t6-open-source-model-coverage-and-extended-capabilities).
+
 ## Production Python implementation
 
 The production fallback uses Jinja2, MarkupSafe, and a Templarity-owned
