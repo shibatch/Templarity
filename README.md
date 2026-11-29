@@ -45,8 +45,11 @@ fallback support installed by an embedding parent. The generic
 `EXCLUDE_FROM_ALL` parent fixture passes 48 full and 33 positive-only cases.
 Vulformer has integrated ABI v0.2 on Linux with an exact submodule pin.
 Ubuntu 22.04 LTS x86_64 is an explicit installation support target.
-The remaining host build decision concerns configure-time CPython selection
-for the staged CHAT runtime. See [Phase T5](doc/PROJECT_PLAN.md#phase-t5-vulformer-integration).
+The Vulformer installation policy reuses compatible CPython. On-demand
+acquisition of a pinned private interpreter requires an explicit, default-off
+CMake option. `TEMPLARITY_FALLBACK_POLICY=OFF` selects native-only installation.
+The destination-side packaging path is pending.
+See [Phase T5](doc/PROJECT_PLAN.md#phase-t5-vulformer-integration).
 The current Python fallback additionally supports the narrowly qualified
 `strftime_now(format)` Jinja global through a successor contract; the frozen
 T4.5.2/T4.5.3 artifacts remain unchanged. See the

@@ -4197,3 +4197,24 @@ installed prefix ran
 Vulformer package and AWS kernel still need their own qualification. This
 change records component evidence and the provisioning path requirement in
 documentation.
+
+## 2026-11-29: On-demand CPython policy
+
+The project owner chose to keep CPython out of the ordinary Vulformer
+distribution and acquire a pinned interpreter only when a qualified one
+is unavailable. The owner then specified CMake opt-in behavior and the
+Python-free product path. The policy calls for a separate default-off
+Vulformer acquisition option and retains the existing
+`TEMPLARITY_FALLBACK_POLICY=OFF` native-only path. I checked Vulformer main's existing configure-time
+selection and archive verification and documented it as a build-staging
+path. Phase T5 now owns destination-side selection, acquisition, interpreter
+lifetime, and Ubuntu 22.04 qualification for the actual distributed product.
+Section 14 assigns base interpreter selection to host installation or
+staging and keeps Templarity's qualification and environment provisioning
+ownership. The installer must install any acquired interpreter at a durable
+destination path before provisioning the fallback.
+
+This follow-up changes documentation. I checked the affected Markdown
+links and final newlines, the Section 19 digest, and `git diff --check`.
+The existing Ubuntu 22.04 Templarity results remain the component evidence.
+The Vulformer installer acquisition path is planned work.

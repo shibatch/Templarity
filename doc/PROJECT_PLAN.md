@@ -47,8 +47,8 @@ later narrow `strftime_now` successor adds the time helper only to qualified
 Python fallback while retaining the frozen T4.5.2/T4.5.3 bytes. A cumulative
 finite JSON-number successor accepts standard decimal and exponent spellings
 under the retained bounds and finite binary64 domain. Vulformer has integrated
-ABI v0.2 on Linux. The remaining T5 decision concerns who selects and supplies
-CPython for the host build that stages CHAT. The approved ABI v0.2 architecture is
+ABI v0.2 on Linux. T5 next applies the agreed on-demand CPython policy to
+Vulformer installation on Ubuntu 22.04. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -1343,13 +1343,14 @@ The current ABI v0.2 integration sequence is:
 Renderer, worker, template, and tokenization failures occur before inference
 admission. Once admitted, inference does not call the renderer or worker.
 
-Vulformer does not independently:
+Vulformer's installer and CHAT build staging may select or acquire the base
+CPython under the policy in Phase T5. Templarity owns interpreter qualification,
+dependency selection, and managed environment provisioning. The Vulformer
+runtime resolves the published managed root and calls the C ABI. Templarity
+owns the Jinja environment and worker lifecycle.
 
-- locate Python installations;
-- inspect Python package versions;
-- construct a Jinja environment;
-- start, handshake, monitor, or restart the fallback worker;
-- install or download renderer dependencies.
+Interpreter discovery and acquisition are installer or build-staging
+operations. Worker startup and recovery use the published managed root.
 
 ABI v0.2 has no separate fallback-requirements, probe, snapshot, or readiness-
 state API. The pre-publication render is the readiness observation for the
@@ -1983,12 +1984,11 @@ The current pin includes the time-helper and finite-number successors.
 
 Ubuntu 22.04 LTS on Linux x86_64 is an explicit installation support target
 for the host integration because deployed AWS nodes still use it. The
-acceptance case starts with the distribution's
-Python 3.10 and does not require an OS upgrade or a replacement system Python.
-It covers offline installation with a compatible application-supplied CPython
-and the locked wheels, then readiness rendering from the installed prefix.
-For an application that supplies CPython, the packaged interpreter must stay
-available after removing the build checkout and restarting the service.
+acceptance case starts with the distribution's Python 3.10 and preserves it.
+The application install must work on that OS with a compatible interpreter
+either present before install or acquired on demand. When it acquires an
+interpreter, that interpreter must stay available after removing the build
+checkout and restarting the service.
 [Ubuntu 22.04 default Python](https://packages.ubuntu.com/jammy/python3).
 
 The Templarity install and worker checks passed in Ubuntu Base 22.04.5
@@ -1998,19 +1998,43 @@ validator rendered successfully in a fresh networkless process with only the
 installed prefix mounted. This is evidence for the Templarity component.
 Vulformer package qualification on Ubuntu 22.04 remains open.
 
-The CHAT-enabled host build still needs a decision about configure-time CPython
-selection. Vulformer searches for compatible system CPython
-at configure time and, on supported Linux x86_64 builds with no compatible
-system candidate or explicit interpreter, acquires a pinned prebuilt
-interpreter. It calls Templarity's probe for compatibility and passes the
-validated path as the explicit interpreter input. The existing checkout-local
-location serves build-tree staging. The managed environment depends on its
-base interpreter after installation, so a distributable Vulformer install
-must supply a durable interpreter path or use a qualified interpreter already
-installed at the destination. Decide whether to document configure-time
-selection for staged CHAT as a product-level exception to Section 14 or align
-Vulformer's build with the existing discovery boundary.
+The project owner chose on-demand CPython acquisition to keep the ordinary
+Vulformer distribution small. The distribution omits the interpreter archive.
+For CHAT installation on supported Linux x86_64, the installer uses an
+explicit interpreter if provided and checks it through Templarity. Otherwise
+it first reuses a qualified interpreter available at the destination, including
+an already provisioned application-private interpreter. A separate Vulformer
+CMake option, disabled by default, authorizes CPython acquisition for the
+CHAT installer and build staging. Wheel acquisition has its own
+Templarity setting. With CPython acquisition enabled and no compatible
+interpreter available, the installer downloads the
+exact product-pinned upstream archive, verifies its SHA-256, and installs it
+at a durable application-private path under the actual destination prefix
+before invoking Templarity provisioning. A rejected explicit interpreter is
+reported as a configuration failure.
+
+Vulformer already uses compatible-first selection and pinned acquisition at
+configure time for build-tree CHAT staging. The checkout-local location in
+that implementation is for staging. The remaining work applies the new
+explicit acquisition option to that path and performs installer selection
+at the actual target, where Python availability can differ from the build
+machine.
 [Vulformer build change](https://github.com/shibatch/vulformer/commit/193920c446d754392e3c8bdd5bcb57b1fca45055).
+
+The next T5 qualification must cover these installation paths on Ubuntu
+22.04 x86_64:
+
+- with compatible CPython and the locked wheels available locally, install
+  and render with networking disabled;
+- with only system Python 3.10 and the CMake acquisition option enabled,
+  acquire and verify the pinned private interpreter during CHAT install,
+  then render and restart with networking disabled and the checkout absent;
+- with the interpreter unavailable and acquisition disabled or unsuccessful,
+  preserve the installation policy. `AUTO` leaves the native installation
+  usable and `REQUIRED` reports failure;
+- with `TEMPLARITY_FALLBACK_POLICY=OFF`, build and install the native product
+  on a system without Python. This path skips interpreter discovery and
+  acquisition even when the acquisition option is enabled.
 
 The following items describe the host integration contract and its remaining
 platform work. Formal stable-ABI, 1.0, SONAME/SOVERSION, and installed-package
@@ -2096,8 +2120,9 @@ compatibility decisions remain future work.
 - One renderer API supports verified native execution and optional Python
   fallback.
 - Templarity owns fallback dependency selection, application-private
-  provisioning, availability, worker lifecycle, and restart. The host supplies
-  only the private installation root.
+  provisioning, availability, worker lifecycle, and restart. The host
+  runtime supplies the private installation root. The host installer can
+  supply a base interpreter under the Phase T5 policy.
 - `AUTO` is the default installation mode; `REQUIRED` and `OFF` are explicit.
   Installation or maintenance may create a venv and invoke `pip`; runtime never
   installs, downloads, upgrades, or repairs dependencies.
@@ -2178,10 +2203,6 @@ compatibility decisions remain future work.
   application-private process boundary and bounded protocol.
 - Registry signing and update policy.
 - Whether canonicalization remains publication-only or later enters runtime.
-- Whether Vulformer may select and, when necessary, acquire the CPython
-  interpreter during configure for its staged CHAT build. The Ubuntu 22.04
-  x86_64 installation target and existing Linux integration are recorded in
-  Phase T5.
 - A future authenticated provider-mode request contract for library-owned
   formatters without template source, if Templarity ever supports them.
 

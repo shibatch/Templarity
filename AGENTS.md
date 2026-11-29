@@ -50,10 +50,12 @@ lifecycle passes 98 full and 22 positive-only cases. T4.5.8 is complete: it
 separates standalone install/export/package rules from explicitly registered
 application-private fallback support, and its generic embedding-parent
 qualification passes 48 full and 33 positive-only cases. Vulformer has
-implemented the Linux ABI v0.2 integration. The remaining T5 decision is
-whether its configure-time CPython discovery and acquisition for staged CHAT
-should be an explicit product-level exception to the Templarity integration
-contract. Ubuntu 22.04 LTS x86_64 is an explicit installation support target.
+implemented the Linux ABI v0.2 integration. Ubuntu 22.04 LTS x86_64 is an
+installation support target. Vulformer reuses a compatible CPython for CHAT.
+Acquiring a pinned interpreter when none is available requires a separate,
+default-off Vulformer CMake option. `TEMPLARITY_FALLBACK_POLICY=OFF` selects
+native-only product installation. T5 still needs destination-side Vulformer
+packaging and qualification.
 See `doc/PROJECT_PLAN.md`, Phase T5.
 After T4.5.8, a narrow successor adds the `strftime_now(format)` Jinja global
 to the qualified Python fallback. The frozen T4.5.2/T4.5.3 artifacts and
