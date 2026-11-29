@@ -43,6 +43,8 @@ read-only; it does not publish or write an admission record.
 
 The [qualification](../qualification/linked-apache-v3/verify.py) takes the
 exact Google text snapshot and the [fixed Gemma 4-12B model card](https://huggingface.co/google/gemma-4-12B-it/blob/707f0a3b8a3c7ad586ed01e27eafbad8a27dd0f7/README.md)
-as external inputs. It exercises both links on a synthetic source, confirms
-that the real card selects the reviewed Google link, and checks the failure
-cases. It does not admit Gemma 4 or retain its source.
+as external inputs. It exercises both links on a synthetic source, including
+one positive with a repository-root `NOTICE` file whose bytes and identity
+are bound to the admission record. It also confirms that the real card
+selects the reviewed Google link and checks the failure cases. It does not
+admit Gemma 4 or retain its source.

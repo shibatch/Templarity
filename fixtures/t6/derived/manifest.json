@@ -1,7 +1,7 @@
 {
   "schema": "templarity.t6-derived-template-fixtures.v1",
   "smollm3": {
-    "expected_qualification": {"rendered": 20, "logical_errors": 2, "token_sequences": 22},
+    "expected_qualification": {"rendered": 21, "logical_errors": 3, "token_sequences": 23},
     "tokenizer_inputs": {
       "tokenizer.json": {
         "bytes": 17208819,
@@ -22,7 +22,7 @@
     }
   },
   "qwen25": {
-    "expected_qualification": {"rendered": 15, "logical_errors": 5, "token_sequences": 17},
+    "expected_qualification": {"rendered": 16, "logical_errors": 6, "token_sequences": 18},
     "tokenizer_inputs": {
       "tokenizer.json": {
         "bytes": 7031645,

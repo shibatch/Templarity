@@ -4472,3 +4472,33 @@ HF token IDs. An offline `AutoProcessor` load could not instantiate the
 Unified processor in the renderer reference venv without Pillow. I did
 not change that frozen environment, qualify real media processing, add
 a runtime dependency, fetch weights, or run inference.
+
+## 2026-11-29: Add continuation and NOTICE regression cases
+
+The review suggested two optional qualification additions. I added a
+trailing-whitespace continuation and an ABI generation-tracking conflict
+case for each of SmolLM3 and Qwen2.5, and added a synthetic root NOTICE to
+the linked Apache v3 suite. The original templates and the adaptations
+all ran in the actual managed worker. The NOTICE-positive record passed
+the validator and the CLI. Production code and frozen contracts are
+unchanged.
+
+I configured and built a shared Debug Templarity tree with
+`TEMPLARITY_FALLBACK_POLICY=REQUIRED`, then ran `cmake --install` offline
+with the locked CPython 3.14 wheelhouse. The Vulformer tokenizer probe
+used the CPU Release build at `086524a9a4b7d81c04443c1e3da4b03cc5db15cd`.
+Through `tools/run_with_deadline.sh` and an offline network namespace:
+
+- `ctest --test-dir "$build" -j "$(nproc)" --no-tests=error --output-on-failure`
+  passed 7/7.
+- `TZ=UTC LC_ALL=C "$REFERENCE_PYTHON" -I qualification/t6/verify_derived.py --reference-inputs "$INPUTS" --host-tokenizer-probe "$HOST_PROBE" --library "$LIBRARY" --managed-root "$MANAGED_ROOT"`
+  passed 21 render/span, 3 error, and 23 tokenizer checks for SmolLM3 and
+  16 render/span, 6 error, and 18 tokenizer checks for Qwen2.5.
+- `"$REFERENCE_PYTHON" -I qualification/t6/verify_gemma4.py` with the same
+  library, root, and probe and all five pinned Gemma input directories
+  passed 115 render, 10 error, and 200 tokenizer checks.
+- `"$REFERENCE_PYTHON" -I qualification/linked-apache-v3/verify.py --google-license-snapshot "$SNAPSHOT" --gemma-model-card "$CARD"`
+  passed three positives, the CLI, the ten existing negatives, v2
+  compatibility, and the offline guard.
+
+The diff, local documentation links, and final newlines were checked.

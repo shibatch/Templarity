@@ -61,6 +61,15 @@ def set_card(record, root, data):
     resign(record)
 
 
+def add_tree_path(record, root, path):
+    tree_path = root / "tree-evidence.json"
+    tree = strict_json_bytes(tree_path.read_bytes())
+    tree["paths"].append(path)
+    data = canonical_json_bytes(tree, newline=True)
+    tree_path.write_bytes(data)
+    record["repository_tree"].update(evidence_bytes=len(data), evidence_sha256=sha256_bytes(data))
+
+
 def rejected(call, diagnostic):
     try:
         call()
@@ -113,19 +122,30 @@ def verify(google_snapshot, gemma_card):
         root = Path(tmp)
         asf_record, asf_card = candidate(root / "asf", policy, ASF, canonical)
         google_record, _ = candidate(root / "google", policy, GOOGLE, google)
-        for data, directory in ((asf_record, root / "asf"), (google_record, root / "google")):
+        notice_root = root / "google-with-notice"
+        notice_record, _ = candidate(notice_root, policy, GOOGLE, google)
+        notice_data = b"Synthetic template project\nCopyright 2026 Synthetic Template Authors\n"
+        (notice_root / "NOTICE").write_bytes(notice_data)
+        add_tree_path(notice_record, notice_root, "NOTICE")
+        notice_record["notice"] = {
+            "status": "present", "path": "NOTICE", "bytes": len(notice_data),
+            "sha256": sha256_bytes(notice_data), "handling": "Retain upstream NOTICE with redistribution.",
+        }
+        resign(notice_record)
+        for data, directory in ((asf_record, root / "asf"), (google_record, root / "google"),
+                                (notice_record, notice_root)):
             require(v3.validate_record(data, directory) == canonical_json_bytes(data, newline=True),
                     "linked Apache record did not validate canonically")
 
         staged = root / "linked-record.json"
-        staged.write_bytes(canonical_json_bytes(google_record, newline=True))
+        staged.write_bytes(canonical_json_bytes(notice_record, newline=True))
         process = subprocess.run(
             [sys.executable, "-B", ROOT / "tools/t1_1/admit_linked_source.py",
-             "--record", staged, "--evidence-root", root / "google"],
+             "--record", staged, "--evidence-root", notice_root],
             capture_output=True, text=True, timeout=15,
         )
-        require(process.returncode == 0 and google_record["provenance_record_identity"] in process.stdout,
-                f"v3 CLI did not accept the verified link: {process.stderr}")
+        require(process.returncode == 0 and notice_record["provenance_record_identity"] in process.stdout,
+                f"v3 CLI did not accept the verified link with NOTICE: {process.stderr}")
 
         legacy = strict_json_bytes(FIXTURE_RECORD.read_bytes())
         require(v2.validate_record(legacy, FIXTURE_ROOT) == canonical_json_bytes(legacy, newline=True),
@@ -154,14 +174,6 @@ def verify(google_snapshot, gemma_card):
             record["license"]["linked_text"].update(
                 snapshot_bytes=len(changed), snapshot_sha256=sha256_bytes(changed))
 
-        def root_license_present(record, directory):
-            tree_path = directory / "tree-evidence.json"
-            tree = strict_json_bytes(tree_path.read_bytes())
-            tree["paths"].append("LICENSE")
-            data = canonical_json_bytes(tree, newline=True)
-            tree_path.write_bytes(data)
-            record["repository_tree"].update(evidence_bytes=len(data), evidence_sha256=sha256_bytes(data))
-
         negative(other_link, "no reviewed Apache-2.0 snapshot")
         negative(lambda r, p: r["license"]["linked_text"].update(declared_url=GOOGLE),
                  "differs from immutable model card")
@@ -174,11 +186,11 @@ def verify(google_snapshot, gemma_card):
         negative(lambda r, p: set_card(r, p, asf_card.replace(
             b"license: apache-2.0", b"license: apache-2.0\nlicense_name: Custom")),
                  "declaration missing or conflicting")
-        negative(root_license_present, "root license candidate")
+        negative(lambda r, p: add_tree_path(r, p, "LICENSE"), "root license candidate")
         negative(lambda r, p: r["license_review"].update(exact_file_coverage_decision="not_approved"),
                  "human license review not complete")
         negative(lambda r, p: r["access"].update(gated=True), "not public and ungated")
-    print("PASS: two linked Apache routes, v3 CLI, ten negative cases, v2 compatibility, offline guard")
+    print("PASS: three linked Apache cases (including NOTICE), v3 CLI, ten negatives, v2 compatibility, offline guard")
 
 
 if __name__ == "__main__":

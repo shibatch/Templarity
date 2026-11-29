@@ -20,16 +20,23 @@ template. There is no native formatter or new registry entry.
 
 | Approved source | Exact UTF-8 results and generation-span matches | Logical errors | Complete host token sequences |
 |---|---:|---:|---:|
-| SmolLM3-3B `a07cc9a04f16550a088caea529712d1d335b0ac1`, `chat_template.jinja` | 20 | 2 | 22 |
-| Qwen2.5-7B-Instruct `a09a35458c702b33eeacc393d103063234e8bc28`, `tokenizer_config.json` → `chat_template` | 15 | 5 | 17 |
+| SmolLM3-3B `a07cc9a04f16550a088caea529712d1d335b0ac1`, `chat_template.jinja` | 21 | 3 | 23 |
+| Qwen2.5-7B-Instruct `a09a35458c702b33eeacc393d103063234e8bc28`, `tokenizer_config.json` → `chat_template` | 16 | 6 | 18 |
 
-Each case compares both the official and modified sources through the
-managed ABI v0.2 with the exact official source in the pinned Transformers
-Jinja helper. Positive cases compare rendered bytes, generation byte
-spans, and result identities. Error cases compare the qualified logical
-category and detail. The host check feeds the actual ABI result into
+Both the official and modified sources run through the managed ABI v0.2.
+Render cases use the exact official source in the pinned Transformers Jinja
+helper as the reference for rendered bytes and generation spans; the ABI
+checks also compare result identities. Error cases check the qualified
+logical category and detail. The host check feeds the actual ABI result into
 Vulformer's production HF tokenizer, compares all token IDs with
 Tokenizers 0.22.2, and checks both turn delimiters for atomicity.
+
+Both models exercise `continue_final_message` on a final assistant message
+ending in spaces, a tab, and a newline. The render preserves that suffix
+without generation spans. SmolLM3 uses the boolean form and Qwen2.5 names
+the `content` field. A separate ABI-only case per model verifies that
+continuation with generation tracking enabled returns
+`ContinuationFailure/ConflictWithGenerationTracking`.
 
 The cases cover text CHAT, generation prompts, state and role differences,
 SmolLM3 thinking selection and date-bearing preambles, and selected tool

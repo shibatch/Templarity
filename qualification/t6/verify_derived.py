@@ -99,7 +99,7 @@ def cases(slug):
         ], True, {"tools": [tool]}, None
 
 
-def render_reference(original, slug, case):
+def render_reference(original, slug, case, *, continuation=False, track_generation=True):
     from transformers.utils import chat_template_utils as hf
     from jinja2 import TemplateError
 
@@ -107,7 +107,8 @@ def render_reference(original, slug, case):
     try:
         rendered, spans = hf.render_jinja_template(
             conversations=[messages], chat_template=original, add_generation_prompt=generate,
-            return_assistant_tokens_mask=(slug == "smollm3"), **variables,
+            continue_final_message=continuation,
+            return_assistant_tokens_mask=(slug == "smollm3" and track_generation), **variables,
         )
     except (TypeError, TemplateError) as exc:
         require(type(exc).__name__ == error, f"unexpected reference failure: {exc}")
@@ -119,14 +120,17 @@ def render_reference(original, slug, case):
     return text, byte_spans
 
 
-def render_abi(abi, api, source, identity, case, tokenizer, expected, spans):
+def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
+               continuation=False, track_generation=True):
     operation, messages, generate, variables, error = case
     operation = operation.encode("ascii")
     context = json.dumps({"messages": messages, **variables}, ensure_ascii=False,
                          separators=(",", ":")).encode()
     request, keep = api.make_request(
         operation=operation, source=source, context=context,
-        generation=3 if generate else 2, track=2, tokenizer=tokenizer,
+        generation=3 if generate else 2, track=2 if track_generation else 1, tokenizer=tokenizer,
+        continuation=4 if isinstance(continuation, str) else (3 if continuation else 0),
+        continuation_field=continuation if isinstance(continuation, str) else "",
     )
     status, result, failure = api.invoke(request)
     try:
@@ -136,12 +140,13 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans):
             info = abi.FailureInfo(struct_size=ctypes.sizeof(abi.FailureInfo), abi_version=2)
             require(api.lib.templarity_v0_2_logical_failure_get_info(failure, ctypes.byref(info)) == 0,
                     "logical failure getter")
-            category, detail = {
-                "UndefinedError": ("UndefinedUse", "UndefinedOperation"),
-                "TypeError": ("TemplateEvaluation", "InvalidOperation"),
-                "TemplateError": ("TemplateControlled", "RaisedByTemplate"),
+            category, detail, detail_code = {
+                "UndefinedError": ("UndefinedUse", "UndefinedOperation", abi.DETAILS["UndefinedOperation"]),
+                "TypeError": ("TemplateEvaluation", "InvalidOperation", abi.DETAILS["InvalidOperation"]),
+                "TemplateError": ("TemplateControlled", "RaisedByTemplate", abi.DETAILS["RaisedByTemplate"]),
+                "ConflictWithGenerationTracking": ("ContinuationFailure", "ConflictWithGenerationTracking", 0x1802),
             }[error]
-            require((info.category, info.detail) == (abi.CATEGORIES[category], abi.DETAILS[detail]),
+            require((info.category, info.detail) == (abi.CATEGORIES[category], detail_code),
                     f"wrong logical error: {info.category:#x}/{info.detail:#x}, want {category}/{detail}")
             require(info.operation_id_state == abi.VIEW_PRESENT and abi.raw(info.operation_id) == operation,
                     "logical failure correlation")
@@ -223,22 +228,38 @@ def verify(reference_inputs, host_probe, library, managed_root):
         require(slug != "qwen25" or not (evidence / "chat_template.jinja").exists(),
                 "unexpected Qwen tokenizer template override")
         tok_identity = "sha256:" + item["tokenizer_inputs"]["tokenizer.json"]["sha256"]
+        final_content = "Café 漢字  \t\n"
+        messages = [msg("user", "Start a reply."), msg("assistant", final_content)]
+        continuation = True if slug == "smollm3" else "content"
+        checks = [(case, {}) for case in cases(slug)] + [
+            (("continue-final-message", messages, False, {}, None),
+             {"continuation": continuation, "track_generation": False}),
+            (("continue-with-generation-tracking", messages, False, {}, "ConflictWithGenerationTracking"),
+             {"continuation": continuation, "track_generation": True}),
+        ]
         render_pairs = []
         failures = 0
         api = abi.Api(library, managed_root)
         try:
-            for case in cases(slug):
-                expect, spans = render_reference(original, slug, case)
-                try:
-                    up = render_abi(abi, api, original, original_identity, case, tok_identity, expect, spans)
-                except RuntimeError as exc:
-                    raise RuntimeError(f"{slug}/{case[0]}/official: {exc}") from exc
-                try:
-                    derived = render_abi(abi, api, rewrite, rewrite_identity, case, tok_identity, expect, spans)
-                except RuntimeError as exc:
-                    raise RuntimeError(f"{slug}/{case[0]}/adaptation: {exc}") from exc
+            for case, options in checks:
+                if case[-1] == "ConflictWithGenerationTracking":
+                    # This option conflict belongs to the ABI, not to the Jinja helper.
+                    expect, spans = None, None
+                else:
+                    expect, spans = render_reference(original, slug, case, **options)
+                    if options.get("continuation"):
+                        require(expect.endswith(final_content) and not spans,
+                                f"{slug}: continuation must preserve trailing whitespace without spans")
+                observed = []
+                for label, source, identity in (("official", original, original_identity),
+                                                ("adaptation", rewrite, rewrite_identity)):
+                    try:
+                        observed.append(render_abi(abi, api, source, identity, case, tok_identity, expect, spans,
+                                                   **options))
+                    except RuntimeError as exc:
+                        raise RuntimeError(f"{slug}/{case[0]}/{label}: {exc}") from exc
                 if case[-1] is None:
-                    render_pairs.append((case[0], up, derived))
+                    render_pairs.append((case[0], *observed))
                 else:
                     failures += 1
         finally:
