@@ -78,6 +78,7 @@ environment. A standalone release tarball does not include Git history.
 |---|---|
 | T0.3 / T1.1 v2 / legacy T3.5 | `f4a9edf1a32768f33545d3687c99260aabe790e7` / `e6536de9cbadeaf918c0198e7add6f90418a8437` / `fb14442` |
 | T4.1 / T4.2 / T4.3 / T4.4 | `d283169` / `8910d05` / `5a708c754da49074f2b49916cbe234a4e0d016e1` / `8600b3f` |
+| T4.5.2 / T4.5.3 definition qualification | `865a6f0483331868cb7300c5960c3d420fbb872c` / `0494a4383c120f1c7e3e4270e9415c0cfe20e54d` |
 | T4.5.4 / T4.5.5 / T4.5.6 | `672ea709c1bd38fb2492ea67b2baaf4d40f4b955` / `0fc03f6` / `7f66a15` |
 | T4.5.7 / T4.5.8 | `7175c7f` / `e08c478` |
 | Time-helper predecessor | `94848c34954b3f4dd0a6bfdfffaa68693fce326b` |
@@ -87,6 +88,10 @@ For example:
 ```sh
 git worktree add --detach "$HOME/tmp/templarity-t453" 0494a43
 ```
+
+For example, T4.5.2 tests that editing the then-current direction document
+does not change the frozen contract identity. The old direction document is
+intentionally absent from the current release tree.
 
 The [supportability audit at the pre-release baseline](https://github.com/shibatch/Templarity/blob/092defa6b728a044207860217ae3b08d7ace56d2/doc/PROJECT_PLAN.md#19-supportability-audit-2026-08-02)
 is unchanged in Git history. It records observations and candidate research,
