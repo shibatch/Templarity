@@ -5,7 +5,11 @@ It is not the production deployment plan for ABI v0.2. In ABI v0.2,
 Templarity provisions an application-private fallback environment during
 installation or explicit maintenance, and Transformers is retained as a
 development/reference oracle unless a demonstrated semantic gap is separately
-approved. See [ABI v0.2 and managed Jinja fallback](ABI_V0_2_DIRECTION.md).
+approved. See [current installation and platform support](INSTALL.md).
+
+Rebuild these exact historical artifacts at the T4.3 revision listed in
+[historical qualifications](VERIFICATION.md#historical-qualifications);
+they are not the Templarity 1.0.0 release packages.
 
 T4.5.5 introduced that production provisioning boundary. T4.5.6 publishes the
 separate Linux x86_64 support matrix and current exact release selection; see

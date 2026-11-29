@@ -4,7 +4,8 @@ This map covers the native Templarity implementation and its direct tests. The
 frozen logical and ABI contracts remain authoritative; this file records source
 ownership rather than duplicating their rules.
 
-Consumer-facing documentation for the implemented ABI v0.1 candidate is in
+Consumer-facing documentation for the current ABI v0.2 is in
+[`API.md`](API.md). The legacy ABI v0.1 is documented in
 [`C_API.md`](C_API.md), with complete
 external declaration documentation in
 [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox). These source-checkout documents
@@ -14,7 +15,7 @@ native-package members.
 | Module | Ownership | Direct tests |
 |---|---|---|
 | `include/templarity/templarity.h` | Implemented ABI v0.1 candidate with numeric API/ABI 1, unchanged from frozen T0.3 | `tests/c11_smoke.c`, `tests/cpp_smoke.cpp`, `tests/abi_tests.cpp`, `qualification/t4.4/abi_layout.c` |
-| `include/templarity/templarity_v0_2.h` | Production source-tree declaration wrapper for the exact frozen T4.5.3 ABI v0.2 header; not yet installed or packaged | preprocessing equivalence in `qualification/t4.5.4/verify.py`, `tests/v0_2_tests.cpp` |
+| `include/templarity/templarity_v0_2.h` | Self-contained installed declaration with the exact frozen T4.5.3 ABI v0.2 body | declaration comparison and standalone sample builds in `qualification/release/verify.sh`, `tests/v0_2_tests.cpp` |
 | `src/checked_arithmetic.h` | Checked unsigned size arithmetic | `tests/core_tests.cpp`; limit normalization in `tests/abi_tests.cpp` |
 | `src/status.h` | Typed internal status/detail propagation | `tests/core_tests.cpp`, `tests/abi_tests.cpp` |
 | `src/utf8.h`, `src/utf8.cpp` | Single-pass strict UTF-8 ingress validation and typed validated views | `tests/core_tests.cpp`; ABI view validation in `tests/abi_tests.cpp` |
@@ -33,8 +34,8 @@ native-package members.
 | `provisioning/provision.py`, `contracts/t4.5.6/support-policy.json`, `contracts/t4.5.6/release-lock.json` | Private install/maintenance operations, Linux x86_64 and CPython-minor support selection, exact per-minor closed wheel authentication/extraction, isolated environment staging, versioned marker ownership, and failure-atomic Linux publication/removal | 70-case full and 45-case positive-only `qualification/t4.5.6/verify.py`; historical 92/48-case T4.5.5 qualification at its exact predecessor revision |
 | `provisioning/validate.cpp` | Prepublication readiness helper that drives two real renders through the existing ABI v0.2 worker handshake/self-test and persistent renderer | install/runtime-handoff cases in `qualification/t4.5.5/verify.py` |
 | `cmake/TemplarityEmbeddedFallback.cmake`, `cmake/TemplarityProvision.cmake`, `cmake/TemplarityInstallProvision.cmake.in`, `cmake/TemplarityProvisionInstalled.cmake.in` | Embedded-parent registration/query, optional support-only registration for parent-owned interpreter selection, and self-locating maintenance for private `AUTO`, `REQUIRED`, and `OFF`. No configure/build-time Python discovery; the current install selects the cumulative JSON-number successor release lock | historical generic `EXCLUDE_FROM_ALL` parent, relocation, policy, staging, path-leak, and sanitizer cases in `qualification/t4.5.8/verify.py`; current install/real-ABI checks in `qualification/json-number-v1/verify.py` and `qualification/t5/verify.py` |
-| `cmake/templarity.exports.map` | ELF shared-library export restriction retaining all 16 ABI v0.1 candidate symbols and exposing the nine source-tree ABI v0.2 symbols | shared symbol inspection in retained T4.4 and T4.5.4 qualification |
-| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Historical ABI v0.1 candidate's native 1.0.0 static/shared build and standalone export/package boundary, plus the independently enabled embedded fallback install boundary; top-level defaults preserve prior combined behavior | relocated `qualification/t4.1/consumer`, retained T4.4 package/add-subdirectory qualification, and T4.5.8 option-combination/inventory qualification |
+| `cmake/templarity.exports.map` | ELF shared-library export restriction to 16 legacy ABI v0.1 and nine ABI v0.2 symbols | installed export inspection in `qualification/release/verify.sh` |
+| `CMakeLists.txt`, `cmake/TemplarityConfig.cmake.in`, `LICENSE_1_0.txt`, `COPYRIGHT.txt` | Standalone 1.0.0 install, package version and exported target; separate optional embedded fallback install | release-archive qualification, `qualification/t5/verify.py`, and historical T4.4/T4.5.8 packaging checks |
 
 `qualification/t3.5/verify.py` is development qualification rather than a
 production module. It authenticates the three retained T1.2 records and their

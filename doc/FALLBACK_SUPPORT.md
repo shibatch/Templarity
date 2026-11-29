@@ -43,15 +43,14 @@ Python 3.10 remains installed. CHAT fallback uses a compatible interpreter
 already available at the destination, or one acquired as needed by the
 Vulformer installer when its CMake acquisition option is enabled. The option
 defaults to off. A provisioned environment requires its base interpreter
-at the recorded path for its installed lifetime. See
-[Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration) for the component
-evidence and the host packaging work.
+at the recorded path for its installed lifetime. See [installation](INSTALL.md)
+for standalone use. Templarity itself does not acquire interpreters.
 
 ## Support versus release selection
 
 The broad behavioral matrix and the release's installation choice are
 different authorities. The support policy permits all seven Jinja2 releases
-above. [`release-lock.json`](../contracts/t4.5.6/release-lock.json) selects
+above. The [active release lock](../contracts/json-number-v1/release-lock.json) selects
 Jinja2 3.1.6 and MarkupSafe 3.0.3 for new managed environments. It names the
 exact Jinja2 wheel and a distinct exact MarkupSafe wheel for each CPython
 minor, including filename and tags, bytes, SHA-256, and authorized HTTPS URL.

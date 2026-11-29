@@ -1,0 +1,70 @@
+name: Release checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: ${{ matrix.os }} / CPython ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            python: '3.11'
+            minor: 11
+          - os: ubuntu-24.04
+            python: '3.14'
+            minor: 14
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Stage release source and locked wheels
+        env:
+          CPYTHON_MINOR: ${{ matrix.minor }}
+        run: |
+          mkdir -p "$HOME/tmp"
+          stage=$(mktemp -d "$HOME/tmp/templarity-release-ci.XXXXXX")
+          echo "RELEASE_STAGE=$stage" >> "$GITHUB_ENV"
+          mkdir "$stage/wheels" "$stage/output"
+          git archive --format=tar.gz --prefix=templarity-1.0.0/ \
+            --output="$stage/source.tar.gz" HEAD
+          jq -er --argjson minor "$CPYTHON_MINOR" '
+            .cells[] | select(.minor == $minor) | .dependencies[] |
+            [.filename, .sha256, .acquisition_url] | @tsv
+          ' contracts/json-number-v1/release-lock.json |
+            while IFS=$'\t' read -r filename sha url; do
+              curl --fail --silent --show-error --max-time 60 "$url" -o "$stage/wheels/$filename"
+              printf '%s  %s\n' "$sha" "$stage/wheels/$filename" | sha256sum --check
+            done
+          test "$(find "$stage/wheels" -maxdepth 1 -type f | wc -l)" -eq 2
+      - name: Test CMake installs, archives, and the real managed worker
+        run: |
+          tools/run_with_deadline.sh 20m bash qualification/release/verify.sh \
+            "$RELEASE_STAGE/source.tar.gz" "$RELEASE_STAGE/output" \
+            "$(command -v python)" "$RELEASE_STAGE/wheels"
+      - name: Retain checked release archives
+        if: matrix.os == 'ubuntu-22.04'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: templarity-1.0.0-linux-x86_64
+          path: ${{ env.RELEASE_STAGE }}/output/
+          if-no-files-found: error
+      - name: Clean scratch files
+        if: always() && env.RELEASE_STAGE != ''
+        run: |
+          stage=$(realpath -e -- "$RELEASE_STAGE")
+          [[ "$stage" == "$HOME/tmp/templarity-release-ci."* && "$stage" == "$RELEASE_STAGE" ]]
+          rm -r -- "$stage"

@@ -1,12 +1,8 @@
-# Templarity implemented C API (ABI v0.1 candidate)
+# Legacy C API v0.1
 
-This guide is the consumer entry point for the currently implemented C API.
-The project now classifies it as the unreleased ABI v0.1 candidate, despite
-the existing numeric `TEMPLARITY_API_VERSION == 1`,
-`TEMPLARITY_ABI_VERSION == 1`, package version `1.0.0`, and SONAME 1. Those
-values and the behavior documented here are retained historical facts, not a
-stable-v1 release or a compatibility promise. ABI v0.2 may replace this API;
-see the [approved ABI v0.2 direction](ABI_V0_2_DIRECTION.md).
+Templarity ships this ABI unchanged for existing integrations. New consumers
+should use [C ABI v0.2](API.md); the library and CMake target are shared.
+See the [release compatibility policy](ABI_COMPATIBILITY.md).
 
 This guide explains how to call the API safely without requiring readers to reconstruct
 the rules from the project plan or qualification artifacts. The
@@ -42,12 +38,9 @@ The following identities are deliberately independent:
 - each compatibility profile has its own semantic identity; and
 - registry and worker protocol identities have separate contracts.
 
-A documentation clarification that changes no declaration or externally
-observable meaning does not change the candidate's numeric values. This does
-not promote them to a stable release. ABI v0.2 has no compatibility obligation
-to this candidate and will define its own consumer-detectable revision,
-extension, and SONAME/SOVERSION policy. Native package, API, and ABI version
-numbers remain independent.
+ABI v0.2 uses separate declarations and values; the structures and workers
+are not interchangeable. Native package, API, and ABI version numbers
+remain independent.
 
 ## Linking and integration
 
