@@ -1,8 +1,12 @@
 #include <templarity/templarity_v0_2.h>
 
+#include "native_formatter.h"
+
 #include <cassert>
 #include <cstdint>
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <thread>
 
 extern "C" {
@@ -145,9 +149,96 @@ void completion_relation_tests(templarity_v0_2_renderer *owner) {
   }
 }
 
+void native_tests() {
+  using namespace std::string_view_literals;
+  std::ifstream file(TEMPLARITY_GEMMA4_TEST_TEMPLATE, std::ios::binary);
+  assert(file);
+  const std::string source(std::istreambuf_iterator<char>{file}, {});
+  assert(!source.empty());
+  auto *owner = make_renderer("/nonexistent/templarity-test-root");
+  auto input = make_request("gemma-native");
+  input.template_source = view(source.c_str());
+  input.context_json = view(R"({"bos_token":"<bos>","messages":[{"role":"user","content":" Hi! "}]})");
+  input.add_generation_prompt = TEMPLARITY_V0_2_NULLABLE_BOOL_TRUE;
+  input.fallback_policy = TEMPLARITY_V0_2_ALLOW_PYTHON;
+  const auto invoke = [&](const auto &request) {
+    Observation observation;
+    observation.status =
+        templarity_v0_2_renderer_render(owner, &request, &observation.result, &observation.failure);
+    return observation;
+  };
+  const auto success = [&](const Observation &observation) {
+    assert(observation.status == TEMPLARITY_V0_2_INVOKE_OK &&
+           observation.result && !observation.failure);
+    templarity_v0_2_result_info info{};
+    info.struct_size = sizeof(info);
+    info.abi_version = TEMPLARITY_V0_2_ABI_VERSION;
+    assert(templarity_v0_2_result_get_info(observation.result, &info) == TEMPLARITY_V0_2_INVOKE_OK);
+    const std::string_view bytes(reinterpret_cast<const char *>(info.rendered_utf8.data),
+                                 info.rendered_utf8.size);
+    assert(bytes == "<bos><|turn>user\nHi!<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"sv);
+    assert(info.backend == TEMPLARITY_V0_2_BACKEND_NATIVE && info.generation_spans.count == 0);
+    templarity_v0_2_result_release(observation.result);
+  };
+  const auto failure = [](const Observation &observation, templarity_v0_2_logical_category category,
+                          templarity_v0_2_logical_detail detail) {
+    assert(observation.status == TEMPLARITY_V0_2_INVOKE_LOGICAL_FAILURE &&
+           observation.failure && !observation.result);
+    templarity_v0_2_logical_failure_info info{};
+    info.struct_size = sizeof(info);
+    info.abi_version = TEMPLARITY_V0_2_ABI_VERSION;
+    assert(templarity_v0_2_logical_failure_get_info(observation.failure, &info) ==
+           TEMPLARITY_V0_2_INVOKE_OK);
+    assert(info.category == category && info.detail == detail);
+    templarity_v0_2_logical_failure_release(observation.failure);
+  };
+
+  success(invoke(input));
+  auto other = input;
+  other.operation_id = view("gemma-concurrent");
+  other.fallback_policy = TEMPLARITY_V0_2_NATIVE_ONLY;
+  templarity_v0_2_test_arm_worker_publication_barrier();
+  Observation cancelled;
+  std::thread native([&] { cancelled = invoke(input); });
+  templarity_v0_2_test_wait_for_worker_publication_barrier();
+  success(invoke(other));
+  assert(templarity_v0_2_renderer_cancel(owner, input.operation_id) == TEMPLARITY_V0_2_INVOKE_OK);
+  templarity_v0_2_test_release_worker_publication_barrier();
+  native.join();
+  failure(cancelled, TEMPLARITY_V0_2_CATEGORY_CANCELLED, TEMPLARITY_V0_2_DETAIL_HOST_CANCELLATION);
+
+  templarity_v0_2_test_arm_completion_clock_relation(2);
+  failure(invoke(input), TEMPLARITY_V0_2_CATEGORY_DEADLINE_EXPIRED, TEMPLARITY_V0_2_DETAIL_EXACT_BOUNDARY);
+  auto changed_source = source;
+  changed_source[0] = '[';
+  other.template_source = view(changed_source.c_str());
+  failure(invoke(other), TEMPLARITY_V0_2_CATEGORY_FALLBACK_DISABLED, TEMPLARITY_V0_2_DETAIL_DISABLED_BY_POLICY);
+  other.template_source = input.template_source;
+  other.context_json = view(R"({"messages":[{"role":"other","content":"unqualified"}]})");
+  failure(invoke(other), TEMPLARITY_V0_2_CATEGORY_FALLBACK_DISABLED, TEMPLARITY_V0_2_DETAIL_DISABLED_BY_POLICY);
+  auto rejected = input;
+  rejected.context_json = view(R"({"messages":[{"role":"assistant","tool_calls":[{"function":{"name":"test","arguments":"{}"}}]}]})");
+  failure(invoke(rejected), TEMPLARITY_V0_2_CATEGORY_TEMPLATE_CONTROLLED,
+          TEMPLARITY_V0_2_DETAIL_RAISED_BY_TEMPLATE);
+  assert(templarity_v0_2_test_worker_generation(owner) == 0);
+  assert(templarity_v0_2_renderer_release(owner) == TEMPLARITY_V0_2_INVOKE_OK);
+
+  templarity::native::RenderBuffer buffer;
+  buffer.append(std::string(templarity::native::kRenderedMaximum, 'x'));
+  try {
+    buffer.append("y");
+    assert(false);
+  } catch (const templarity::native::Error &error) {
+    assert(error.category == TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT &&
+           error.detail == TEMPLARITY_V0_2_DETAIL_RENDERED_UTF8);
+    assert(buffer.size() == templarity::native::kRenderedMaximum);
+  }
+}
+
 } // namespace
 
 int main() {
+  native_tests();
   auto *owner = make_renderer();
 
   completion_relation_tests(owner);

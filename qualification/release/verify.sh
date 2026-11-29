@@ -27,7 +27,7 @@ source_dir="$scratch/unpacked/templarity-$version"
 cp "$source_dir/tools/run_with_deadline.sh" "$scratch/deadline.sh"
 run() { bash "$scratch/deadline.sh" 10m "$@" >&2; }
 
-for relative in LICENSE_1_0.txt COPYRIGHT.txt LICENSES/Apache-2.0.txt THIRD_PARTY.md \
+for relative in LICENSE_1_0.txt COPYRIGHT.txt LICENSES/Apache-2.0.txt LICENSES/Gemma4-NOTICE.txt THIRD_PARTY.md \
     CMakeLists.txt include/templarity/templarity.h include/templarity/templarity_v0_2.h \
     tests/v0_2_tests.cpp worker/pyproject.toml worker_v0_2/templarity_worker/engine.py \
     fixtures/t1.2/fixture-manifest.json fixtures/t6/derived/THIRD_PARTY.md \
@@ -60,6 +60,9 @@ for linkage in static shared; do
   diff -r "$prefix" "$extracted"
   cmp "$source_dir/LICENSE_1_0.txt" "$extracted/share/licenses/Templarity/LICENSE_1_0.txt"
   cmp "$source_dir/COPYRIGHT.txt" "$extracted/share/licenses/Templarity/COPYRIGHT.txt"
+  for license in Apache-2.0.txt Gemma4-NOTICE.txt; do
+    cmp "$source_dir/LICENSES/$license" "$extracted/share/licenses/Templarity/$license"
+  done
   diff -u <(printf '%s\n' templarity.h templarity_v0_2.h) \
     <(find "$extracted/include/templarity" -maxdepth 1 -type f -printf '%f\n' | sort)
   [[ ! -e "$extracted/share/Templarity" && ! -d "$extracted/libexec" ]]
@@ -99,6 +102,7 @@ done
 # Leave the installed examples, CMake metadata and worker as the only inputs.
 # No consumer can resolve a path to an original source or producer build.
 mkdir "$scratch/unavailable"
+cp "$source_dir/fixtures/t6/gemma4/standard.jinja" "$scratch/qualified-gemma4.jinja"
 mv "$source_dir" "$scratch"/build-{static,shared,worker} \
   "$scratch"/install-{static,shared} "$scratch/unavailable/"
 for prefix in "$scratch"/relocated/templarity-* "$worker_prefix"; do
@@ -111,6 +115,8 @@ for prefix in "$scratch"/relocated/templarity-* "$worker_prefix"; do
   run cmake --build "$consumer" --parallel "$jobs"
   [[ $(env PATH=/nonexistent "$consumer/templarity-native-only") == \
     FallbackDisabled/DisabledByPolicy ]]
+  [[ $(env PATH=/nonexistent "$consumer/templarity-render" --native "$scratch/qualified-gemma4.jinja") == \
+    $'<bos><|turn>user\nHello Templarity!<turn|>\n<|turn>model\n<|channel>thought\n<channel|>' ]]
   [[ $("$consumer/templarity-render" "$managed_root") == 'Hello Templarity!' ]]
 done
 

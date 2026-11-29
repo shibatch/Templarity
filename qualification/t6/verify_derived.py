@@ -121,7 +121,7 @@ def render_reference(original, slug, case, *, continuation=False, track_generati
 
 
 def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
-               continuation=False, track_generation=True):
+               continuation=False, track_generation=True, policy=2, backend=2):
     operation, messages, generate, variables, error = case
     operation = operation.encode("ascii")
     context = json.dumps({"messages": messages, **variables}, ensure_ascii=False,
@@ -129,6 +129,7 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
     request, keep = api.make_request(
         operation=operation, source=source, context=context,
         generation=3 if generate else 2, track=2 if track_generation else 1, tokenizer=tokenizer,
+        policy=policy,
         continuation=4 if isinstance(continuation, str) else (3 if continuation else 0),
         continuation_field=continuation if isinstance(continuation, str) else "",
     )
@@ -140,7 +141,7 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
             info = abi.FailureInfo(struct_size=ctypes.sizeof(abi.FailureInfo), abi_version=2)
             require(api.lib.templarity_v0_2_logical_failure_get_info(failure, ctypes.byref(info)) == 0,
                     "logical failure getter")
-            category, detail, detail_code = {
+            category, detail, detail_code = error if isinstance(error, tuple) else {
                 "UndefinedError": ("UndefinedUse", "UndefinedOperation", abi.DETAILS["UndefinedOperation"]),
                 "TypeError": ("TemplateEvaluation", "InvalidOperation", abi.DETAILS["InvalidOperation"]),
                 "TemplateError": ("TemplateControlled", "RaisedByTemplate", abi.DETAILS["RaisedByTemplate"]),
@@ -162,7 +163,7 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
             offset = next((i for i in range(common) if observed[i] != expected_bytes[i]), common)
             raise RuntimeError(f"rendered bytes differ at {offset}: "
                                f"{observed[offset:offset + 32]!r} != {expected_bytes[offset:offset + 32]!r}")
-        require(info.backend == 2 and info.template_kind == abi.SINGLE and
+        require(info.backend == backend and info.template_kind == abi.SINGLE and
                 abi.raw(info.operation_id) == operation and
                 bytes(info.selected_source_sha256.bytes).hex() == identity and
                 bytes(info.rendered_sha256.bytes).hex() == digest(observed),

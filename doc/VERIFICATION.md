@@ -37,9 +37,10 @@ tools/run_with_deadline.sh 20m bash qualification/release/verify.sh \
 The check builds, installs, packages and tests from the extracted source
 without Git or the producer checkout. It verifies native-only static and
 shared archives, both public headers, the ELF exports and SONAME, installed
-license files, independently configured installed C/C++ sample projects, and
-real-worker CTest and rendering. External consumers run after the producer
-source and builds have been moved. A focused finite-number worker
+license files, independently configured installed C/C++ sample projects,
+native Gemma 4 rendering without an interpreter on PATH, and real-worker
+CTest and rendering. External consumers run after the producer source
+and builds have been moved. A focused finite-number worker
 qualification also runs before that move. The script does not download
 anything; its worker install uses the supplied wheels. Its output directory
 contains the archives and SHA-256 checksums; remove the scratch directory
@@ -59,7 +60,7 @@ They are not required to build or run Templarity.
 |---|---|
 | Mistral and Mixtral | [Three exact legacy Instruct text revisions](LEGACY_TEXT_QUALIFICATION.md) |
 | SmolLM3 and Qwen2.5 | [Two exact Apache-2.0 adaptations](DERIVED_TEMPLATE_QUALIFICATION.md), including continuation and whitespace |
-| Gemma 4 | [Five exact instruction revisions](GEMMA4_TEMPLATE_QUALIFICATION.md), including pre-expansion media markers and HF token IDs, not processor or media expansion parity |
+| Gemma 4 | [Five exact instruction revisions](GEMMA4_TEMPLATE_QUALIFICATION.md), native/worker parity, Vulformer CHAT render handoff and HF token IDs, not HTTP, processor or media expansion parity |
 | Linked Apache admission | [Offline v3 model-card link validation](LINKED_APACHE_ADMISSION.md), including NOTICE handling |
 | Private worker and bounded inputs | [Worker lifecycle](WORKER_LIFECYCLE_QUALIFICATION.md), [fallback matrix](FALLBACK_SUPPORT.md), [time-helper](STRFTIME_NOW_AMENDMENT.md) and [finite numbers](JSON_NUMBER_AMENDMENT.md) |
 | Reference oracles and admission | [Frozen reference profile](REFERENCE_PROFILE_QUALIFICATION.md) and [T1 tools](T1_REFERENCE_TOOLING.md) |

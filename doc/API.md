@@ -55,12 +55,15 @@ the supplied tokenization metadata. The library never tokenizes.
 
 ## Policy and errors
 
-- `ALLOW_PYTHON` requires a usable installed v0.2 worker for rendering.
-- `NATIVE_ONLY` does not start a worker. With no native formatter, a
-  well-formed request cannot render and returns
-  `FallbackDisabled/DisabledByPolicy`.
-- `COMPARE_WITH_PYTHON` is not implemented without a native formatter
-  and fails closed before worker startup.
+- `ALLOW_PYTHON` prefers an eligible native formatter; otherwise it
+  requires a usable installed v0.2 worker. A native error is not retried.
+- `NATIVE_ONLY` does not start a worker. An ineligible source or input
+  returns `FallbackDisabled/DisabledByPolicy`.
+- `COMPARE_WITH_PYTHON` compares one native and one Python observation
+  under the same deadline. If no native formatter is eligible it fails
+  before worker startup.
+
+See [native formatter identities and scope](NATIVE_FORMATTERS.md).
 
 Call-level `INVOKE_OK` publishes one result; `INVOKE_LOGICAL_FAILURE`
 publishes one logical failure with a stable numeric category/detail and

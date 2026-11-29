@@ -1,6 +1,7 @@
 #include <templarity/templarity_v0_2.h>
 
 #include "json.h"
+#include "native_formatter.h"
 #include "sha256.h"
 #include "utf8.h"
 
@@ -40,7 +41,7 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 constexpr std::string_view kProtocol = "templarity-private-pipe-v0.2.1";
-constexpr std::size_t kRenderedMaximum = 8U * 1024U * 1024U;
+using templarity::native::kRenderedMaximum;
 constexpr std::size_t kGenerationSpanMaximum = 8192U;
 constexpr std::size_t kJsonWorstEscapedByte = 6U;
 constexpr std::size_t kOperationIdMaximum = 256U;
@@ -105,9 +106,9 @@ void allocation_fault_checkpoint() {
   throw std::bad_alloc();
 }
 
-void worker_publication_checkpoint() {
+void backend_publication_checkpoint() {
   std::unique_lock<std::mutex> lock(worker_publication_barrier.mutex);
-  if (!worker_publication_barrier.armed)
+  if (!worker_publication_barrier.armed || worker_publication_barrier.reached)
     return;
   worker_publication_barrier.reached = true;
   worker_publication_barrier.condition.notify_all();
@@ -140,7 +141,7 @@ void close_join_checkpoint() {
 }
 #else
 void allocation_fault_checkpoint() {}
-void worker_publication_checkpoint() {}
+void backend_publication_checkpoint() {}
 void worker_exception_checkpoint(int) {}
 void close_join_checkpoint() {}
 
@@ -166,7 +167,7 @@ struct SelectedTemplate {
 struct RequestValue {
   std::string operation_id;
   SelectedTemplate selected;
-  std::string context_json;
+  std::string_view context_json;
   templarity_v0_2_nullable_boolean generation_prompt = TEMPLARITY_V0_2_NULLABLE_BOOL_ABSENT;
   templarity_v0_2_continuation_kind continuation = TEMPLARITY_V0_2_CONTINUATION_ABSENT;
   templarity_v0_2_optional_boolean track_generation = TEMPLARITY_V0_2_OPTIONAL_BOOL_ABSENT;
@@ -570,7 +571,7 @@ std::optional<FailureValue> copy_logical_request(const templarity_v0_2_render_re
   output.add_special_tokens = request.add_special_tokens;
   output.policy = request.fallback_policy;
   output.timeout_ms = request.operation_timeout_ms;
-  output.context_json.assign(bytes(request.context_json));
+  output.context_json = bytes(request.context_json);
 
   auto failure = validate_text(bytes(request.tokenizer_identity), true, 512,
                                TEMPLARITY_V0_2_DETAIL_TOKENIZER_IDENTITY, operation_id);
@@ -1293,15 +1294,14 @@ bool utf8_boundaries(std::string_view rendered,
   return true;
 }
 
-struct WorkerOutcome {
-  bool success = false;
+struct RenderOutcome {
   std::string rendered;
   std::vector<templarity_v0_2_generation_span> spans;
   std::optional<FailureValue> failure;
 };
 
 bool parse_worker_response(std::string_view payload, std::uint64_t request_id,
-                           std::string_view operation_id, WorkerOutcome &outcome) {
+                           std::string_view operation_id, RenderOutcome &outcome) {
   templarity::core::json::Value root;
   if (!templarity::core::json::parse(payload, {64, 100000, true, false}, root).ok())
     return false;
@@ -1356,8 +1356,34 @@ bool parse_worker_response(std::string_view payload, std::uint64_t request_id,
   }
   if (!utf8_boundaries(outcome.rendered, outcome.spans))
     return false;
-  outcome.success = true;
   return true;
+}
+
+std::optional<FailureValue> compare(const RenderOutcome &native, const RenderOutcome &python,
+                                    const std::optional<std::string> &operation_id) {
+  if (python.failure &&
+      python.failure->category == TEMPLARITY_V0_2_CATEGORY_FALLBACK_UNAVAILABLE)
+    return python.failure;
+  const auto mismatch = [&operation_id](templarity_v0_2_logical_detail detail) {
+    return logical(TEMPLARITY_V0_2_CATEGORY_COMPARISON_MISMATCH, detail, operation_id);
+  };
+  if (native.failure.has_value() != python.failure.has_value())
+    return mismatch(TEMPLARITY_V0_2_DETAIL_SUCCESS_ERROR_MISMATCH);
+  if (native.failure)
+    return native.failure->category == python.failure->category &&
+                   native.failure->detail == python.failure->detail
+               ? *native.failure
+               : mismatch(TEMPLARITY_V0_2_DETAIL_ERROR_MISMATCH);
+  // Selection and tokenization metadata come from the same request; hashes
+  // are derived from the exact bytes, not independently returned by either arm.
+  const bool spans_equal = std::equal(
+      native.spans.begin(), native.spans.end(), python.spans.begin(), python.spans.end(),
+      [](const auto &a, const auto &b) {
+        return a.start_byte == b.start_byte && a.end_byte == b.end_byte;
+      });
+  if (native.rendered != python.rendered || !spans_equal)
+    return mismatch(TEMPLARITY_V0_2_DETAIL_SUCCESS_MISMATCH);
+  return std::nullopt;
 }
 
 std::uint64_t total_remaining_ms(Clock::time_point deadline) noexcept {
@@ -1380,10 +1406,10 @@ std::optional<FailureValue> io_failure(IoResult status, std::string_view operati
                  TEMPLARITY_V0_2_DETAIL_QUALIFIED_FALLBACK_UNAVAILABLE, std::string(operation_id));
 }
 
-WorkerOutcome run_worker(templarity_v0_2_renderer &renderer, const RequestValue &request,
+RenderOutcome run_worker(templarity_v0_2_renderer &renderer, const RequestValue &request,
                          Clock::time_point deadline, const std::shared_ptr<Operation> &operation,
                          std::unique_lock<std::mutex> &serial) {
-  WorkerOutcome outcome;
+  RenderOutcome outcome;
 #if defined(_WIN32)
   (void)serial;
   outcome.failure =
@@ -1469,7 +1495,7 @@ WorkerOutcome run_worker(templarity_v0_2_renderer &renderer, const RequestValue 
                 TEMPLARITY_V0_2_DETAIL_QUALIFIED_FALLBACK_UNAVAILABLE, request.operation_id);
   } else {
     (void)observe_worker_exit(renderer);
-    worker_publication_checkpoint();
+    backend_publication_checkpoint();
   }
   return outcome;
 #endif
@@ -1925,18 +1951,43 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
       if (auto failure = validate_projected_context(context, valid_id))
         return publish_failure(std::move(*failure), std::move(reserved_failure), registration,
                                out_failure, operation_deadline);
-      if (request->fallback_policy == TEMPLARITY_V0_2_NATIVE_ONLY)
+      const auto &source = copied.selected.source;
+      const templarity::native::Input native_input{
+          context.root, copied.generation_prompt == TEMPLARITY_V0_2_NULLABLE_BOOL_TRUE,
+          copied.continuation == TEMPLARITY_V0_2_CONTINUATION_TRUE ||
+              copied.continuation == TEMPLARITY_V0_2_CONTINUATION_FIELD,
+          copied.continuation_field, copied.track_generation == TEMPLARITY_V0_2_OPTIONAL_BOOL_TRUE};
+      const templarity::native::Stop stop{operation->cancelled, *operation_deadline};
+      std::optional<templarity_v0_2_sha256> source_digest;
+      std::optional<templarity::native::Gemma4> native;
+      if (copied.selected.kind == TEMPLARITY_V0_2_TEMPLATE_SINGLE &&
+          templarity::native::gemma4_candidate_size(source.size())) {
+        source_digest = digest(source);
+        native = templarity::native::gemma4_identity(source.size(), *source_digest);
+        if (native) {
+          try {
+            if (!templarity::native::gemma4_eligible(native_input, stop))
+              native.reset();
+          } catch (const templarity::native::Error &error) {
+            return publish_failure(logical(error.category, error.detail, valid_id),
+                                   std::move(reserved_failure), registration, out_failure,
+                                   operation_deadline);
+          }
+        }
+      }
+      const bool compare_backends = copied.policy == TEMPLARITY_V0_2_COMPARE_WITH_PYTHON;
+      if (!native && copied.policy == TEMPLARITY_V0_2_NATIVE_ONLY)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_FALLBACK_DISABLED,
                                        TEMPLARITY_V0_2_DETAIL_DISABLED_BY_POLICY, valid_id),
                                std::move(reserved_failure), registration, out_failure,
                                operation_deadline);
-      if (request->fallback_policy == TEMPLARITY_V0_2_COMPARE_WITH_PYTHON)
+      if (!native && compare_backends)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_NATIVE_INELIGIBLE,
                                        TEMPLARITY_V0_2_DETAIL_EXACT_TEMPLATE_NOT_ELIGIBLE,
                                        valid_id),
                                std::move(reserved_failure), registration, out_failure,
                                operation_deadline);
-      if (!renderer->root_present)
+      if ((!native || compare_backends) && !renderer->root_present)
         return publish_failure(logical(TEMPLARITY_V0_2_CATEGORY_FALLBACK_UNAVAILABLE,
                                        TEMPLARITY_V0_2_DETAIL_QUALIFIED_FALLBACK_UNAVAILABLE,
                                        valid_id),
@@ -1944,10 +1995,26 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
                                operation_deadline);
 
       std::unique_lock<std::mutex> worker_serial;
-      WorkerOutcome worker =
-          run_worker(*renderer, copied, *operation_deadline, operation, worker_serial);
-      if (worker.failure)
-        return publish_failure(std::move(*worker.failure), std::move(reserved_failure),
+      RenderOutcome outcome;
+      auto backend = TEMPLARITY_V0_2_BACKEND_PYTHON_FALLBACK;
+      if (native) {
+        auto rendered = templarity::native::render_gemma4(*native, native_input, stop);
+        outcome.rendered = std::move(rendered.rendered);
+        outcome.spans = std::move(rendered.spans);
+        if (rendered.error)
+          outcome.failure = logical(rendered.error->category, rendered.error->detail, valid_id);
+        backend = TEMPLARITY_V0_2_BACKEND_NATIVE;
+        backend_publication_checkpoint();
+        if (compare_backends) {
+          auto python = run_worker(*renderer, copied, *operation_deadline, operation, worker_serial);
+          outcome.failure = compare(outcome, python, valid_id);
+          backend = TEMPLARITY_V0_2_BACKEND_COMPARED_NATIVE_AND_PYTHON;
+        }
+      } else {
+        outcome = run_worker(*renderer, copied, *operation_deadline, operation, worker_serial);
+      }
+      if (outcome.failure)
+        return publish_failure(std::move(*outcome.failure), std::move(reserved_failure),
                                registration, out_failure, operation_deadline);
       auto result =
           std::unique_ptr<templarity_v0_2_result>(new (std::nothrow) templarity_v0_2_result{});
@@ -1958,11 +2025,12 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
       }
       try {
         result->operation_id = copied.operation_id;
-        result->rendered_utf8 = std::move(worker.rendered);
+        result->rendered_utf8 = std::move(outcome.rendered);
+        result->backend = backend;
         result->template_kind = copied.selected.kind;
         result->selected_name = copied.selected.name;
-        result->selected_digest = digest(copied.selected.source);
-        result->spans = std::move(worker.spans);
+        result->selected_digest = source_digest ? *source_digest : digest(source);
+        result->spans = std::move(outcome.spans);
         result->tokenizer_identity = copied.tokenizer_identity;
         result->add_special_tokens = copied.add_special_tokens;
         result->rendered_digest = digest(result->rendered_utf8);

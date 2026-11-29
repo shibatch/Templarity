@@ -10,7 +10,9 @@ except where otherwise noted. It does not relicense upstream material.
   [Gemma 4](fixtures/t6/gemma4/THIRD_PARTY.md) templates. Consult the
   per-source evidence and records for exact publisher attribution and
   applicable notices. These are development and verification files, not
-  an installed template registry.
+  an installed template registry. The [Gemma 4 native renderer](src/gemma4.cpp)
+  is also an Apache-2.0 adaptation. Native packages install the Apache license
+  and [Gemma 4 notices](LICENSES/Gemma4-NOTICE.txt) but not the template sources.
 - The optional worker installs Jinja2 and MarkupSafe, both BSD-3-Clause.
   Their exact [locked wheels](contracts/json-number-v1/release-lock.json)
   carry their license files, which remain inside the installed environment.

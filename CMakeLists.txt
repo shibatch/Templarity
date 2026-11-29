@@ -105,6 +105,7 @@ set_target_properties(templarity_core_objects PROPERTIES
 
 add_library(templarity ${TEMPLARITY_LIBRARY_TYPE}
   src/abi.cpp
+  src/gemma4.cpp
   src/v0_2.cpp
   $<TARGET_OBJECTS:templarity_core_objects>
 )
@@ -205,7 +206,7 @@ if(TEMPLARITY_ENABLE_INSTALL)
     DESTINATION "${TEMPLARITY_INSTALL_CMAKEDIR}"
   )
   if(NOT TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
-    install(FILES LICENSE_1_0.txt COPYRIGHT.txt
+    install(FILES LICENSE_1_0.txt COPYRIGHT.txt LICENSES/Apache-2.0.txt LICENSES/Gemma4-NOTICE.txt
       DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/Templarity"
     )
   endif()
@@ -351,6 +352,7 @@ if(TEMPLARITY_BUILD_TESTS)
 
   add_executable(templarity_v0_2_fault_tests
     tests/v0_2_fault_tests.cpp
+    src/gemma4.cpp
     src/v0_2.cpp
     $<TARGET_OBJECTS:templarity_core_objects>
   )
@@ -360,6 +362,8 @@ if(TEMPLARITY_BUILD_TESTS)
     ${CMAKE_CURRENT_SOURCE_DIR}/src
   )
   target_compile_definitions(templarity_v0_2_fault_tests PRIVATE TEMPLARITY_V0_2_TESTING)
+  target_compile_definitions(templarity_v0_2_fault_tests PRIVATE
+    TEMPLARITY_GEMMA4_TEST_TEMPLATE="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/t6/gemma4/standard.jinja")
   if(TEMPLARITY_V0_2_TEST_MANAGED_ROOT)
     target_compile_definitions(templarity_v0_2_fault_tests PRIVATE
       TEMPLARITY_V0_2_TEST_MANAGED_ROOT="${TEMPLARITY_V0_2_TEST_MANAGED_ROOT}")

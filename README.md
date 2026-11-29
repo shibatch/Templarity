@@ -5,16 +5,19 @@ context. It returns UTF-8, optional generation byte spans, and tokenization
 metadata. The caller chooses the template, prepares messages and tool data,
 and performs tokenization, media processing, and inference.
 
-Use [C ABI v0.2](doc/API.md) in new applications. It runs Jinja in an optional
-local worker provisioned by Templarity, with no runtime network access.
-The library itself neither links Python nor requires it to build. Without a
-worker, the API is usable but rendering fails closed: this release does not
-include a native formatter. The [legacy v0.1 API](doc/C_API.md) is also shipped.
+Use [C ABI v0.2](doc/API.md) in new applications.
+[Qualified Gemma 4 templates](doc/NATIVE_FORMATTERS.md) render natively,
+without Python. Other templates use an optional local Jinja worker when
+permitted; rendering has no runtime network access. The library itself
+neither links Python nor requires it to build. The [legacy v0.1 API](doc/C_API.md)
+is also shipped.
 
 ## Install and render
 
-On Linux x86_64, build with CMake and a C++17 toolchain. For the first render,
-make a supported CPython (3.11–3.14, standard GIL-enabled ABI) available:
+On Linux x86_64, build with CMake and a C++17 toolchain. For the
+[native example](doc/INSTALL.md#render-without-python), Python is not
+needed. To run the generic Jinja example instead, make a supported CPython
+(3.11–3.14, standard GIL-enabled ABI) available:
 
 ```sh
 prefix="$HOME/.local/templarity"

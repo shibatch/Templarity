@@ -16,8 +16,9 @@ framing, timing, shutdown, and restart. Installation is separate: rendering,
 probing, and recovery have no network or provisioning authority. A process
 boundary is not advertised as an OS sandbox against arbitrary Python code.
 
-The library has no native formatter or accepted native registry entries.
-The legacy v0.1 ProjectDefault registry is entry-free. Its source identity,
+The v0.2 [native formatter table](NATIVE_FORMATTERS.md) is closed and
+separate from the legacy v0.1 ProjectDefault registry, which is entry-free.
+For legacy requests the source identity,
 normalizer and processor identities, required capabilities, and profile
 remain independent facts; identity does not grant support to a template or
 authorize fallback for another combination. Development registry candidates

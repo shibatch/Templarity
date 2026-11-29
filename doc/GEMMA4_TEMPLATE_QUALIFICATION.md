@@ -17,13 +17,14 @@ files and all external tokenizer and configuration inputs.
 | [E2B `3e22461`](https://huggingface.co/google/gemma-4-E2B-it/blob/3e22461f65e89153144f8adb70e3b8c2cc9845a7/chat_template.jinja) | edge | Gemma4Processor |
 | [E4B `ee0ef60`](https://huggingface.co/google/gemma-4-E4B-it/blob/ee0ef6023621cff504d758262d4e04895a5af4a2/chat_template.jinja) | edge | Gemma4Processor |
 
-Each row independently passed 23 exact UTF-8 cases, two structured
-logical-error cases, and 40 complete Vulformer HF token sequences
-(including 17 individual control-token atomicity checks). These are
-115 output, 10 error, and 200 token sequence checks in all. Both the
-original and modified templates went through the actual ABI v0.2 managed
-worker. The pinned Transformers Jinja helper supplied the independent
-render reference, and Tokenizers 0.22.2 supplied the token ID reference.
+Each row is independently checked for 28 exact UTF-8 cases, five structured
+logical-error cases, and 45 complete Vulformer HF token sequences
+(including 17 individual control-token atomicity checks). The original and
+modified templates both run with no managed root (`NATIVE_ONLY`) and
+against the real worker (`COMPARE_WITH_PYTHON`). An out-of-domain role
+also verifies pre-render fallback to Python. The pinned Transformers Jinja
+helper supplies the independent render reference, and Tokenizers 0.22.2
+supplies the token ID reference.
 The production Vulformer tokenizer probe used the exact CPU Release
 library at `086524a9a4b7d81c04443c1e3da4b03cc5db15cd`.
 
@@ -31,7 +32,10 @@ The inventory includes text and structured text, system/developer roles,
 thinking selection and historical reasoning, tool declarations, nested
 arguments, pending calls, legacy and role-based results, and image/video/
 audio marker occurrences. Both string and array tool arguments are
-rejected as template-controlled errors. The standard group appends an
+rejected as template-controlled errors. Boundary cases include Unicode
+whitespace, continuation of text and structured content, generation tracking
+conflicts, multiple tool calls, and the exact and one-over loop budgets.
+The standard group appends an
 empty thought channel to the default non-thinking generation prompt;
 the edge group does not. Sharing a template or tokenizer hash does not
 substitute for testing an exact revision.
@@ -44,8 +48,9 @@ parsing. An exploratory offline `AutoProcessor` load could not instantiate
 Gemma4UnifiedProcessor in the pinned renderer reference venv because
 Pillow was absent. The Unified and standard processor configurations
 are recorded separately for the next processor/host qualification.
-No production dependency was added. The adaptations are development
-fixtures, not a native registry or runtime replacement.
+No Python or other production dependency was added for native execution.
+The two adaptations remain development fixtures and have their own exact
+runtime dispatch identities. See [the native input domain](NATIVE_FORMATTERS.md).
 
 ## Repeat offline
 
@@ -75,3 +80,27 @@ tools/run_with_deadline.sh 220 "$REFERENCE_PYTHON" -I \
 Use the renderer development reference venv. Its helper and relevant
 distribution identities are checked. Run with networking disabled;
 the verifier has no acquisition step.
+
+## Vulformer host boundary
+
+The optional [host probe](../qualification/t6/vulformer_gemma4_probe.cpp)
+uses Vulformer's actual `TemplarityChatHost` at
+`086524a9a4b7d81c04443c1e3da4b03cc5db15cd`. It checks startup readiness,
+a first message, a subsequent turn, thinking, and a tool-result history with
+a nonexistent managed worker. This does not exercise an HTTP service or
+model inference. Compile the host source against the installed Templarity
+headers and library, using the same external checkout and CPU build as the
+tokenizer probe:
+
+```sh
+tools/run_with_deadline.sh 120 c++ -std=c++20 \
+  -I"$TEMPLARITY_PREFIX/include" -I"$VULFORMER/include" \
+  -I"$VULFORMER/src/libvulformer" -I"$VULFORMER/external/nlohmann-json/include" \
+  -I"$HOST_BUILD/gen_include" qualification/t6/vulformer_gemma4_probe.cpp \
+  "$VULFORMER/src/libvulformer/templarity_chat_host.cpp" \
+  -L"$TEMPLARITY_PREFIX/lib" -L"$HOST_BUILD" \
+  -Wl,-rpath,"$TEMPLARITY_PREFIX/lib:$HOST_BUILD" \
+  -ltemplarity -lvulformer -pthread -o "$HOST_CHAT_PROBE"
+tools/run_with_deadline.sh 15 env PATH=/nonexistent \
+  "$HOST_CHAT_PROBE" "$INPUTS/12b/chat_template.jinja"
+```

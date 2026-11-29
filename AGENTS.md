@@ -12,9 +12,9 @@ documentation, comments, commits, and pull requests.
   [native packages](doc/NATIVE_PACKAGING.md) define consumer deployment.
 - v0.2 is the current ABI; v0.1 remains shipped. The library does not tokenize,
   open media, expand media soft tokens, or run inference. It is independent of
-  Vulformer source and types. Its native registry is entry-free; native
-  formatter or comparison claims require authenticated authority and
-  execution-backed evidence.
+  Vulformer source and types. The legacy v0.1 registry is entry-free.
+  The v0.2 [native formatters](doc/NATIVE_FORMATTERS.md) require exact source
+  authority and execution-backed evidence for every supported input domain.
 - Preserve the frozen historical contracts, schemas, fixtures, profiles, and
   qualification tools, including the T0–T4 manifests. Historical tools that
   authenticate old tree bytes run at the revisions in

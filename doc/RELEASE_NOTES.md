@@ -15,6 +15,8 @@ First release of the standalone bounded Jinja chat-template renderer.
   claims are scoped to the documented cases and do not imply model
   dispatch, general media/processor support, or inference compatibility.
 
-There is no native formatter, native/Python comparison backend, or
-qualified Windows package. See [installation](INSTALL.md),
+The [Gemma 4 native formatter](NATIVE_FORMATTERS.md) supports exact
+standard and edge templates without Python and can compare eligible
+renders with the optional worker. Other template families still use
+the worker. There is no qualified Windows package. See [installation](INSTALL.md),
 [C API](API.md), and [verification](VERIFICATION.md).
