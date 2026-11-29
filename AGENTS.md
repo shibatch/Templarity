@@ -253,8 +253,10 @@ retaining model-specific source or generating fixtures. The initial allowlist
 is Apache-2.0 and requires proof that the exact file at the immutable revision
 is covered, plus attribution and `NOTICE` handling. Evidence may be an exact
 in-tree license file or exact immutable publisher-authored `README.md`
-model-card metadata under the v2 authority, complete-tree, root-license, and
-human-review requirements in Section 7.4. An unauthenticated, mutable,
+model-card metadata under the Section 7.4 authority, complete-tree,
+root-license, and human-review requirements. A model-card `license_link`
+uses the separate offline v3 route with a reviewed Apache-2.0 snapshot;
+the frozen v2 route is unchanged. An unauthenticated, mutable,
 mirrored, copied, or unreviewed license label never establishes coverage. Do
 not add native code,
 registry entries, raw identities, copied or reconstructed fixed strings, or

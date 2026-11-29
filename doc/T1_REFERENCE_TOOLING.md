@@ -69,7 +69,7 @@ helpers and runner source that produced it.
 
 ## Exact-file source admission
 
-The current closed record shape is
+The frozen T1.1 closed record shape is
 [`templarity.template-source-admission.v2.schema.json`](../schemas/templarity.template-source-admission.v2.schema.json),
 the mechanical policy is
 [`admission-policy-v2.json`](../contracts/t1.1/admission-policy-v2.json), and the
@@ -129,7 +129,10 @@ official parser. It performs no Hub lookup and retains the original README,
 not reserialized YAML, as authority. Metadata must contain the exact string
 `license: apache-2.0`; missing, non-string, `other`, custom, ambiguous,
 conflicting `license_name`, or any `license_link` fails closed. Absence of
-`license_link` is valid for this standard SPDX license.
+`license_link` is valid for this standard SPDX license. This is the v2
+rule; new linked Apache-2.0 admissions use the separate
+[v3 validator](LINKED_APACHE_ADMISSION.md) and authenticated offline text
+evidence.
 
 The model-card route is forbidden if the complete tree contains `LICENSE`,
 `LICENSE.txt`, `LICENSE.md`, `COPYING`, `COPYING.txt`, or `COPYING.md`. The

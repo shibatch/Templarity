@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.templarity.dev/templarity.template-source-admission.v3.schema.json",
+  "title": "Templarity linked Apache-2.0 template-source admission v3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "semantic_version", "official_repository", "repository_authority", "repository_tree", "source", "license", "license_review", "copyright_and_attribution", "notice", "access", "evidence_recording", "admission_decision", "reference_profile_identity", "admission_contract_identity", "redistribution_obligations_identity", "serialization", "provenance_record_identity"],
+  "properties": {
+    "schema": {"const": "templarity.template-source-admission.v3"},
+    "semantic_version": {"const": 3},
+    "official_repository": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/repository"},
+    "repository_authority": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/repository_authority"},
+    "repository_tree": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/repository_tree"},
+    "source": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/source"},
+    "license": {"$ref": "#/$defs/linked_license"},
+    "license_review": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/license_review"},
+    "copyright_and_attribution": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/attribution"},
+    "notice": {"oneOf": [
+      {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/notice_present"},
+      {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/notice_absent"}
+    ]},
+    "access": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/access"},
+    "evidence_recording": {"const": {"recorded_by": "templarity-admission-tool-v3", "mechanical_scope": "local exact-byte, path, parser, access, linked-license, allowlist, authority-record, human-decision, and record-consistency checks only"}},
+    "admission_decision": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/admission_decision"},
+    "reference_profile_identity": {"const": "hf-transformers-b3a36037-cpython314-jinja316-v1"},
+    "admission_contract_identity": {"$ref": "#/$defs/sha256"},
+    "redistribution_obligations_identity": {"$ref": "#/$defs/sha256"},
+    "serialization": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/serialization"},
+    "provenance_record_identity": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "text": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/text"},
+    "path": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/relative_path"},
+    "sha256": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/sha256"},
+    "url": {"type": "string", "maxLength": 4096, "pattern": "^https://[^/?#]+/[^?#]+$"},
+    "git_identity": {"$ref": "templarity.template-source-admission.v2.schema.json#/$defs/git_identity"},
+    "linked_license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence_kind", "spdx_identifier", "model_card_path", "model_card_bytes", "model_card_sha256", "repository_url", "revision", "tree_identity", "declared_license", "coverage_basis", "linked_text"],
+      "properties": {
+        "evidence_kind": {"const": "immutable_official_model_card_linked_apache_text"},
+        "spdx_identifier": {"const": "Apache-2.0"},
+        "model_card_path": {"const": "README.md"},
+        "model_card_bytes": {"type": "integer", "minimum": 1, "maximum": 1048576},
+        "model_card_sha256": {"$ref": "#/$defs/sha256"},
+        "repository_url": {"$ref": "#/$defs/url"},
+        "revision": {"$ref": "#/$defs/git_identity"},
+        "tree_identity": {"$ref": "#/$defs/git_identity"},
+        "declared_license": {"const": "apache-2.0"},
+        "coverage_basis": {"$ref": "#/$defs/text"},
+        "linked_text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["declared_url", "resolved_url", "snapshot_url", "snapshot_path", "snapshot_bytes", "snapshot_sha256"],
+          "properties": {
+            "declared_url": {"$ref": "#/$defs/url"},
+            "resolved_url": {"$ref": "#/$defs/url"},
+            "snapshot_url": {"$ref": "#/$defs/url"},
+            "snapshot_path": {"$ref": "#/$defs/path"},
+            "snapshot_bytes": {"type": "integer", "minimum": 1, "maximum": 65536},
+            "snapshot_sha256": {"$ref": "#/$defs/sha256"}
+          }
+        }
+      }
+    }
+  }
+}

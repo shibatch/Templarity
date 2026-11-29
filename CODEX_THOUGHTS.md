@@ -4415,3 +4415,29 @@ publisher's Apache license and require a separate decision because the
 v2 parser rejects `license_link` on the model-card route. The packet is
 intake evidence, not approval; no new model source was retained,
 adapted or qualified.
+
+## 2026-11-29: Accept authenticated Apache-2.0 license links
+
+The owner requested that Apache-2.0 license links no longer be rejected
+solely because a publisher supplied a link. The frozen v2 admission
+tool is covered by its own evidence manifest, so I kept it and its
+records unchanged. The linked-only v3 path reuses the frozen parser,
+source and tree checks and retains explicit review, attribution, and
+NOTICE requirements. It accepts only a declared URL and bounded local
+snapshot that match the reviewed policy and performs no network fetch.
+The contract pins the exact Apache Software Foundation and Google Gemma 4
+license snapshot bytes. A reviewed link is not approval of a model source.
+
+I checked the actual Google redirect and its linked Markdown text view.
+Its sections 1–9 match the canonical Apache-2.0 terms after whitespace
+normalization. In the reference venv with networking disabled,
+`qualification/linked-apache-v3/verify.py --google-license-snapshot ... --gemma-model-card ...`
+passed two synthetic linked routes, the new CLI, ten rejections, the
+offline guard, the original v2 acceptance/rejection behavior and the
+published Gemma card's selected link. I corrected a test assumption
+that the historical synthetic input fixture was already canonical.
+Draft 2020-12 schema validation passed offline with the frozen v2 schema
+registered locally. A native Debug configure and build used
+`TEMPLARITY_FALLBACK_POLICY=OFF`; `ctest --test-dir "$build"
+-j "$(nproc)" --no-tests=error --output-on-failure` passed 7/7 through
+the deadline wrapper. No Gemma source or model assets were retained.

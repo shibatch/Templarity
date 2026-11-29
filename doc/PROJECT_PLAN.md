@@ -524,6 +524,13 @@ root candidates `LICENSE`, `LICENSE.txt`, `LICENSE.md`, `COPYING`,
 `COPYING.txt`, or `COPYING.md`. Such a file must be authenticated through the
 in-tree route, or the candidate must be rejected when evidence conflicts.
 
+The [linked Apache-2.0 v3 route](LINKED_APACHE_ADMISSION.md) also accepts
+`license_link` on an immutable official model card when the declared URL
+and its exact offline text evidence match a reviewed Apache-2.0 policy
+entry. A link alone does not establish coverage. Unreviewed links,
+changed evidence, conflicting metadata, and incomplete human review fail
+closed. Historical T1.1 v2 still uses its original model-card rule.
+
 Before model-specific implementation or fixture capture, the retained
 eligibility record must identify:
 
