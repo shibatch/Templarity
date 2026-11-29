@@ -2099,13 +2099,14 @@ admission matrix as support grows. For this planning snapshot, use the
 This snapshot is a development input. The renderer still selects and
 qualifies behavior by authenticated template, context and tokenizer facts.
 
-The opening queue uses representative official releases. Its rows are
-candidates for Section 7.4 review and execution-backed qualification. They
-carry no admission, native dispatch, or support status.
+The opening queue uses representative official releases. Except for the
+linked legacy text qualification, the listed routes are candidates for
+Section 7.4 review and execution-backed qualification. A candidate listing
+grants no admission, native dispatch, or support status.
 
 | Vulformer model families | First CHAT qualification candidates |
 |---|---|
-| Mistral and Mixtral | Reuse the admitted T1.2 legacy text corpus for the v0.2 migration. Review the Mistral v0.3, Mixtral tools and Nemo candidates from Section 19 before their tool paths. |
+| Mistral and Mixtral | The three admitted T1.2 revisions pass the [ABI v0.2 legacy text and host tokenizer qualification](LEGACY_TEXT_QUALIFICATION.md). Review the Mistral v0.3, Mixtral tools and Nemo candidates from Section 19 before their tool paths. |
 | SmolLM3 and dense Qwen2/Qwen2.5 | Text CHAT first. Use [SmolLM3-3B](https://huggingface.co/HuggingFaceTB/SmolLM3-3B/blob/a07cc9a04f16550a088caea529712d1d335b0ac1/README.md) and [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/README.md) as initial intake references. |
 | Qwen3 dense and MoE | Start with the text and thinking variants in Section 19. Evaluate tool CHAT separately, including [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct/blob/b2cff646eb4bb1d68355c01b18ae02e7cf42d120/README.md). |
 | Qwen3Next and Qwen3.5 dense text | Start with [Qwen3-Next-80B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/blob/9c7f2fbe84465e40164a94cc16cd30b6999b0cc7/README.md) and the text route of [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/README.md). Qualify the exact context projection and host tokenization of each route. |

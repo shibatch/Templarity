@@ -4323,3 +4323,31 @@ CPU Debug product build with GCC 15.2 passed its offline installed
 layout and real-render checks. The existing `-gz=zstd` flags do not build
 with Jammy GCC 12 in Debug, so those are distinct profiles. No inference,
 model downloads, Windows tests, or full Vulformer regression were run.
+
+## 2026-11-29: T6 legacy text and tokenizer handoff
+
+For the first T6 coverage tranche, I revalidated the T1.2 exact admissions
+and reused the retained oracle bytes without copying new template source.
+I projected the T0.2 cases to the ABI v0.2 wrapper and ran
+`qualification/t6/verify_legacy_text.py` in the existing reference
+development venv with the installed current ABI library and managed worker.
+The 81 cases passed: 51 byte-identical results and 30 logical errors with
+the expected categories and details.
+
+For the tokenizer check, I retrieved only public tokenizer JSON and the
+small generation configurations for the pinned revisions into `~/tmp/`.
+I verified their identities, built Vulformer's production tokenizer probe
+against the CPU Release shared library, and reran the harness with
+`--tokenizer-inputs $inputs --host-tokenizer-probe $probe` under the
+deadline wrapper and with networking disabled. All 57 final token
+sequences matched Hugging Face Tokenizers 0.22.2, including BOS/EOS
+atomicity. No tokenizer assets or model weights were added, and no
+inference was run.
+
+The worker-only Python environment lacks the intended development
+admission dependencies. Reusing the reference venv for the harness
+resolved that setup issue without adding production dependencies. The
+unchanged T1.2 reference recapture fails its frozen interpreter build
+identity check on this host. Its original reference artifacts and
+runner were not changed. The current shared Debug CTest suite passed
+7/7 again with the installed managed worker.

@@ -54,6 +54,8 @@ regression gate remain separate.
 See [Phase T5](doc/PROJECT_PLAN.md#phase-t5-vulformer-integration).
 Phase T6 plans CHAT coverage for eligible open-source releases supported by
 Vulformer, with qualification by exact template, host tokenizer and feature.
+The three admitted Mistral/Mixtral revisions pass the
+[legacy text ABI v0.2 and host tokenizer checks](doc/LEGACY_TEXT_QUALIFICATION.md).
 See the [model coverage roadmap](doc/PROJECT_PLAN.md#phase-t6-open-source-model-coverage-and-extended-capabilities).
 The current Python fallback additionally supports the narrowly qualified
 `strftime_now(format)` Jinja global through a successor contract; the frozen
