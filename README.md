@@ -58,6 +58,8 @@ The three admitted Mistral/Mixtral revisions pass the
 [legacy text ABI v0.2 and host tokenizer checks](doc/LEGACY_TEXT_QUALIFICATION.md).
 Two approved SmolLM3 and Qwen2.5 revisions pass scoped
 [Apache-2.0 adaptation checks](doc/DERIVED_TEMPLATE_QUALIFICATION.md).
+The five official Gemma 4 instruction revisions have
+[scoped template and HF tokenizer qualification](doc/GEMMA4_TEMPLATE_QUALIFICATION.md).
 See the [model coverage roadmap](doc/PROJECT_PLAN.md#phase-t6-open-source-model-coverage-and-extended-capabilities).
 The current Python fallback additionally supports the narrowly qualified
 `strftime_now(format)` Jinja global through a successor contract; the frozen

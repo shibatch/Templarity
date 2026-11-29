@@ -4441,3 +4441,34 @@ registered locally. A native Debug configure and build used
 `TEMPLARITY_FALLBACK_POLICY=OFF`; `ctest --test-dir "$build"
 -j "$(nproc)" --no-tests=error --output-on-failure` passed 7/7 through
 the deadline wrapper. No Gemma source or model assets were retained.
+
+## 2026-11-29: Admit and qualify five exact Gemma 4 instruction templates
+
+The owner approved admission and compatibility qualification and named
+Gemma 4 the priority model. I authenticated the exact public, ungated
+commits, trees, and non-weight evidence for 12B, 31B, 26B-A4B, E2B, and E4B.
+The shared tokenizer JSON matches the SHA-256 in each tree's Git LFS
+pointer. I used the pinned Google Apache-2.0 snapshot and ran
+`tools/t1_1/admit_linked_source.py --record ... --evidence-root ...` on each
+v3 record offline before retaining the two attributed Apache-2.0 rewrites.
+All five retained records also passed offline Draft 2020-12 validation
+with the v2 schema references registered locally.
+The official source and tokenizer files were used only as external inputs.
+
+I built a shared Debug Templarity tree and installed its REQUIRED worker
+offline using CPython 3.14 and the locked wheelhouse. CTest passed 7/7.
+I built the Vulformer CPU Release library and HF tokenizer probe at
+`086524a9a4b7d81c04443c1e3da4b03cc5db15cd` in a separate worktree.
+Offline `qualification/t6/verify_gemma4.py` compared both originals and
+adaptations to the pinned Transformers helper, and actual worker output
+to the production host tokenizer. Each revision passed 23 byte
+comparisons, two structured errors, and 40 complete token sequences.
+The two template variants keep distinct generation prompts. The
+existing SmolLM3/Qwen2.5 qualification was rerun because the shared ABI
+comparison harness gained the exact template-controlled error mapping.
+
+The media cases only qualify Jinja marker occurrences and pre-expansion
+HF token IDs. An offline `AutoProcessor` load could not instantiate the
+Unified processor in the renderer reference venv without Pillow. I did
+not change that frozen environment, qualify real media processing, add
+a runtime dependency, fetch weights, or run inference.

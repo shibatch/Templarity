@@ -1,8 +1,9 @@
 # T6 candidate source review
 
 This is a review packet, not an admission record or compatibility claim. It
-covers the remaining exact template sources named in the opening T6 queue and
-the corresponding Section 19 groups. Later discoveries have their own intake.
+records the initial source review for the exact template sources named in
+the opening T6 queue and the corresponding Section 19 groups. Later
+discoveries have their own intake.
 No source template, weights, or tokenizer assets from this review are retained.
 
 For each row, the official revision API reported a public, ungated repository
@@ -55,8 +56,9 @@ adapt is its `chat_template` string. A separately published
   [Google's Gemma 4 Apache-2.0 text](https://ai.google.dev/gemma/docs/gemma_4_license).
   Historical v2 rejects `license_link` on the model-card route. The
   [linked Apache-2.0 v3 route](LINKED_APACHE_ADMISSION.md) now accepts the
-  reviewed Google snapshot. Exact-file coverage and attribution decisions
-  for these five revisions are still required before admission.
+  reviewed Google snapshot. The owner subsequently approved these five
+  exact template sources. Their completed admission and scoped tests are
+  recorded in [Gemma 4 template qualification](GEMMA4_TEMPLATE_QUALIFICATION.md).
 
 After an exact-source decision, validate its admission before retaining an
 adaptation or capturing an oracle. Compare the exact external original with

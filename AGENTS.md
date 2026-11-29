@@ -65,6 +65,10 @@ T6 also qualifies the two approved SmolLM3 and Qwen2.5 Apache-2.0
 adaptations against their external originals. See
 `doc/DERIVED_TEMPLATE_QUALIFICATION.md`. These are qualification fixtures;
 the product does not install or dispatch them.
+Gemma 4 is the owner's T6 priority. Its five exact instruction revisions
+pass source admission, template comparison, and pre-expansion HF token
+checks. The Unified and standard processor paths remain separately scoped;
+see `doc/GEMMA4_TEMPLATE_QUALIFICATION.md`.
 After T4.5.8, a narrow successor adds the `strftime_now(format)` Jinja global
 to the qualified Python fallback. The frozen T4.5.2/T4.5.3 artifacts and
 historical qualifications remain unchanged; the effective contract,

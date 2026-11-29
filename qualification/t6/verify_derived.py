@@ -101,7 +101,7 @@ def cases(slug):
 
 def render_reference(original, slug, case):
     from transformers.utils import chat_template_utils as hf
-    from jinja2 import UndefinedError
+    from jinja2 import TemplateError
 
     _, messages, generate, variables, error = case
     try:
@@ -109,7 +109,7 @@ def render_reference(original, slug, case):
             conversations=[messages], chat_template=original, add_generation_prompt=generate,
             return_assistant_tokens_mask=(slug == "smollm3"), **variables,
         )
-    except (TypeError, UndefinedError) as exc:
+    except (TypeError, TemplateError) as exc:
         require(type(exc).__name__ == error, f"unexpected reference failure: {exc}")
         return None, None
     require(error is None, "reference accepted a planned negative")
@@ -139,6 +139,7 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans):
             category, detail = {
                 "UndefinedError": ("UndefinedUse", "UndefinedOperation"),
                 "TypeError": ("TemplateEvaluation", "InvalidOperation"),
+                "TemplateError": ("TemplateControlled", "RaisedByTemplate"),
             }[error]
             require((info.category, info.detail) == (abi.CATEGORIES[category], abi.DETAILS[detail]),
                     f"wrong logical error: {info.category:#x}/{info.detail:#x}, want {category}/{detail}")
