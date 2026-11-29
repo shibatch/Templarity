@@ -1959,14 +1959,14 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
           copied.continuation_field, copied.track_generation == TEMPLARITY_V0_2_OPTIONAL_BOOL_TRUE};
       const templarity::native::Stop stop{operation->cancelled, *operation_deadline};
       std::optional<templarity_v0_2_sha256> source_digest;
-      std::optional<templarity::native::Gemma4> native;
+      std::optional<templarity::native::Formatter> native;
       if (copied.selected.kind == TEMPLARITY_V0_2_TEMPLATE_SINGLE &&
-          templarity::native::gemma4_candidate_size(source.size())) {
+          templarity::native::candidate_size(source.size())) {
         source_digest = digest(source);
-        native = templarity::native::gemma4_identity(source.size(), *source_digest);
+        native = templarity::native::identify(source.size(), *source_digest);
         if (native) {
           try {
-            if (!templarity::native::gemma4_eligible(native_input, stop))
+            if (!templarity::native::eligible(*native, native_input, stop))
               native.reset();
           } catch (const templarity::native::Error &error) {
             return publish_failure(logical(error.category, error.detail, valid_id),
@@ -1998,7 +1998,7 @@ templarity_v0_2_invocation_status TEMPLARITY_V0_2_CALL templarity_v0_2_renderer_
       RenderOutcome outcome;
       auto backend = TEMPLARITY_V0_2_BACKEND_PYTHON_FALLBACK;
       if (native) {
-        auto rendered = templarity::native::render_gemma4(*native, native_input, stop);
+        auto rendered = templarity::native::render(*native, native_input, stop);
         outcome.rendered = std::move(rendered.rendered);
         outcome.spans = std::move(rendered.spans);
         if (rendered.error)

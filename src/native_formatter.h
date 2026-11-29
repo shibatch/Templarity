@@ -64,13 +64,28 @@ struct Input {
 };
 
 enum class Gemma4 { kStandard, kEdge };
+enum class Formatter {
+  kGemma4Standard,
+  kGemma4Edge,
+  kSmolLM3,
+  kQwen25,
+  kMistralLegacy,
+  kQwen3Hybrid,
+  kQwen3Instruct
+};
+
+bool candidate_size(std::size_t bytes) noexcept;
+std::optional<Formatter> identify(std::size_t bytes, const templarity_v0_2_sha256 &digest) noexcept;
+bool eligible(Formatter formatter, const Input &input, const Stop &stop);
+Output render(Formatter formatter, const Input &input, const Stop &stop);
 
 // Size is only a fast negative check. The exact selected-source digest authorizes dispatch.
-bool gemma4_candidate_size(std::size_t bytes) noexcept;
-std::optional<Gemma4> gemma4_identity(std::size_t bytes,
-                                      const templarity_v0_2_sha256 &digest) noexcept;
 bool gemma4_eligible(const Input &input, const Stop &stop);
 Output render_gemma4(Gemma4 variant, const Input &input, const Stop &stop);
+bool chatml_eligible(Formatter formatter, const Input &input, const Stop &stop);
+Output render_chatml(Formatter formatter, const Input &input, const Stop &stop);
+bool mistral_eligible(const Input &input, const Stop &stop);
+Output render_mistral(const Input &input, const Stop &stop);
 
 } // namespace templarity::native
 

@@ -241,6 +241,7 @@ def verify(reference_inputs, host_probe, library, managed_root):
         render_pairs = []
         failures = 0
         api = abi.Api(library, managed_root)
+        native = abi.Api(library, None)
         try:
             for case, options in checks:
                 if case[-1] == "ConflictWithGenerationTracking":
@@ -255,8 +256,10 @@ def verify(reference_inputs, host_probe, library, managed_root):
                 for label, source, identity in (("official", original, original_identity),
                                                 ("adaptation", rewrite, rewrite_identity)):
                     try:
-                        observed.append(render_abi(abi, api, source, identity, case, tok_identity, expect, spans,
-                                                   **options))
+                        observed.append(render_abi(abi, native, source, identity, case, tok_identity,
+                                                   expect, spans, policy=abi.NATIVE_ONLY, backend=1, **options))
+                        render_abi(abi, api, source, identity, case, tok_identity,
+                                   expect, spans, policy=abi.COMPARE, backend=3, **options)
                     except RuntimeError as exc:
                         raise RuntimeError(f"{slug}/{case[0]}/{label}: {exc}") from exc
                 if case[-1] is None:
@@ -264,6 +267,7 @@ def verify(reference_inputs, host_probe, library, managed_root):
                 else:
                     failures += 1
         finally:
+            native.release()
             api.release()
 
         texts = [text for _, _, text in render_pairs] + ["<|im_start|>", "<|im_end|>"]

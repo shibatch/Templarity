@@ -6,8 +6,9 @@ metadata. The caller chooses the template, prepares messages and tool data,
 and performs tokenization, media processing, and inference.
 
 Use [C ABI v0.2](doc/API.md) in new applications.
-[Qualified Gemma 4 templates](doc/NATIVE_FORMATTERS.md) render natively,
-without Python. Other templates use an optional local Jinja worker when
+[Qualified Gemma 4, SmolLM3, Qwen2.5, Mistral/Mixtral, and Qwen3
+templates](doc/NATIVE_FORMATTERS.md) render natively without Python. Other
+templates use an optional local Jinja worker when
 permitted; rendering has no runtime network access. The library itself
 neither links Python nor requires it to build. The [legacy v0.1 API](doc/C_API.md)
 is also shipped.

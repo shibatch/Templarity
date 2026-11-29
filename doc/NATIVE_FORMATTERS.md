@@ -1,7 +1,7 @@
 # Native chat-template formatters
 
-ABI v0.2 can render the [qualified Gemma 4 sources](GEMMA4_TEMPLATE_QUALIFICATION.md)
-without a Python environment. This is compiled, model-template-specific
+ABI v0.2 can render qualified templates for Gemma 4, SmolLM3, Qwen2.5,
+legacy Mistral/Mixtral, and Qwen3 without a Python environment. This is compiled, model-template-specific
 formatting over validated JSON, not a Jinja interpreter. The ABI, public
 structures, and the legacy v0.1 registry are unchanged.
 
@@ -11,7 +11,7 @@ The dispatcher takes the exact bytes of the single template supplied by the
 host. The byte count is a fast rejection check; SHA-256 establishes identity.
 Neither a model name, a guessed family, a tokenizer label, a shared prompt
 prefix, nor filename is a selector. Bundles still use the generic Jinja
-worker. The four accepted identities are distinct:
+worker. The accepted identities are exact:
 
 | Source | UTF-8 bytes | SHA-256 |
 |---|---:|---|
@@ -19,6 +19,13 @@ worker. The four accepted identities are distinct:
 | Google Gemma 4 edge, E2B / E4B | 18569 | `0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5` |
 | Templarity standard adaptation | 18024 | `cb42c167ccc2039c46fd8b2c1cafe906ab84ed2acefbcd7df2e95b74af70dcdc` |
 | Templarity edge adaptation | 17910 | `472791ebcfde2384b8550de09ee5a6286fceb90b30b42bb4fdebf65c1f4fe3a6` |
+| SmolLM3-3B official | 5598 | `3e0e275a527f249670056e0078e474eadbdd007c134b4fdfae5a7b3089702814` |
+| Templarity SmolLM3 adaptation | 4752 | `607b396c2882291eeae085ad80dff1e9b9cbbb9c15b82e89ee2d40198dfe5873` |
+| Qwen2.5-7B-Instruct official | 2507 | `cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f` |
+| Templarity Qwen2.5 adaptation | 2612 | `29d0919b085f8819921c21c1e79d5de334509b2c834084abf2148b0f9eaa085e` |
+| Legacy Mistral v0.1/v0.2 and Mixtral v0.1 | 1058 | `796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596` |
+| Qwen3 hybrid, 0.6B and 14B | 4168 | `a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8` |
+| Qwen3-30B-A3B-Instruct-2507 | 2630 | `64f85b198065d0fba2a81f37e10ed68161ce2c19a754c7100e67e0ca2ee9c326` |
 
 The exact origin commits, immutable admission evidence, and variant-specific
 tokenizer checks remain independent of runtime selection. The formatter does
@@ -72,9 +79,33 @@ bytes or spans escape on error.
   this native domain and are routed before rendering. Templarity does not
   load media, expand soft tokens, execute tools, tokenize, or run models.
 
+## Text formatter scope
+
+The formatters consume arrays of JSON message objects. No format infers a
+template from a model or deployment filename. They share bounded loop
+accounting, local cancellation/deadline observation, and Boolean or named
+`content` continuation. Unqualified shapes are selected for fallback before
+rendering, not after a native error.
+
+- [SmolLM3](DERIVED_TEMPLATE_QUALIFICATION.md) handles the thinking-mode
+  directives, custom or overridden system preamble, local date in the
+  worker's C-locale English format, XML and Python tool descriptions, and
+  generation byte spans for completed assistant turns. Only the template's
+  existing text or signature formatting is performed; tools are not executed.
+- [Qwen2.5](DERIVED_TEMPLATE_QUALIFICATION.md) handles the default or provided
+  system turn, tool declarations, ordered JSON arguments, and grouped tool
+  replies. Qwen2.5 and SmolLM3 preserve Python's container string conversion
+  within an explicitly bounded ASCII/Latin-1 domain for *nested*
+  strings/keys where the templates request Python repr. Normal text and
+  Qwen JSON values retain unrestricted UTF-8.
+- [Legacy Mistral/Mixtral](LEGACY_TEXT_QUALIFICATION.md) handles the optional
+  initial system message, alternating turns, BOS/EOS, and exact logical
+  errors for content and role violations. These inputs do not define tools,
+  thinking, generation spans, or media behavior.
+- [Qwen3](QWEN3_TEMPLATE_QUALIFICATION.md) distinguishes hybrid instructions
+  from Instruct-2507. It handles tool definitions, raw string or structured
+  JSON arguments, grouped replies, and the hybrid reasoning placement and
+  Boolean-false generation suffix. These templates have no generation blocks.
+
 Use the [installed native example](INSTALL.md#render-without-python) or
-the [qualification commands](GEMMA4_TEMPLATE_QUALIFICATION.md#repeat-offline).
-SmolLM3, Qwen2.5, Mistral/Mixtral and Qwen3 remain on the generic worker.
-Qwen3 coverage requires exact official revisions and template evidence
-for the host's intended variants; do not infer coverage from its model
-family name or from a deployment's GGUF filename.
+the [per-model qualification commands](VERIFICATION.md#exact-template-and-feature-qualification).

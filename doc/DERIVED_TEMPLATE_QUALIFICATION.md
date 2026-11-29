@@ -14,16 +14,18 @@ The adaptations reorganize the Jinja structure but preserve the actual
 model input where qualified. This includes special tokens, default prompt
 wording, spaces, and newlines. The upstream template remains the reference;
 the adaptation is not an authenticated substitute for its source identity.
-These are development fixtures. The Templarity library and worker do not
-install, select, or fetch them. Vulformer continues to supply its host-selected
-template. There is no native formatter or new registry entry.
+These are development fixtures. Templarity does not install or fetch them;
+Vulformer continues to supply its host-selected template. The original and
+adapted exact source identities each dispatch natively within the documented
+[native input scope](NATIVE_FORMATTERS.md#text-formatter-scope).
 
 | Approved source | Exact UTF-8 results and generation-span matches | Logical errors | Complete host token sequences |
 |---|---:|---:|---:|
 | SmolLM3-3B `a07cc9a04f16550a088caea529712d1d335b0ac1`, `chat_template.jinja` | 21 | 3 | 23 |
 | Qwen2.5-7B-Instruct `a09a35458c702b33eeacc393d103063234e8bc28`, `tokenizer_config.json` → `chat_template` | 16 | 6 | 18 |
 
-Both the official and modified sources run through the managed ABI v0.2.
+Both official and modified sources run with `NATIVE_ONLY` and no managed
+root, and with the actual worker through `COMPARE_WITH_PYTHON`.
 Render cases use the exact official source in the pinned Transformers Jinja
 helper as the reference for rendered bytes and generation spans; the ABI
 checks also compare result identities. Error cases check the qualified

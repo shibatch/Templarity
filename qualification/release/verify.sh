@@ -27,13 +27,15 @@ source_dir="$scratch/unpacked/templarity-$version"
 cp "$source_dir/tools/run_with_deadline.sh" "$scratch/deadline.sh"
 run() { bash "$scratch/deadline.sh" 10m "$@" >&2; }
 
-for relative in LICENSE_1_0.txt COPYRIGHT.txt LICENSES/Apache-2.0.txt LICENSES/Gemma4-NOTICE.txt THIRD_PARTY.md \
+for relative in LICENSE_1_0.txt COPYRIGHT.txt LICENSES/Apache-2.0.txt LICENSES/Gemma4-NOTICE.txt \
+    LICENSES/ChatML-NOTICE.txt THIRD_PARTY.md \
     CMakeLists.txt include/templarity/templarity.h include/templarity/templarity_v0_2.h \
     tests/v0_2_tests.cpp worker/pyproject.toml worker_v0_2/templarity_worker/engine.py \
     fixtures/t1.2/fixture-manifest.json fixtures/t6/derived/THIRD_PARTY.md \
     fixtures/t6/gemma4/THIRD_PARTY.md contracts/json-number-v1/release-lock.json \
     schemas/templarity.template-source-admission.v3.schema.json \
-    tools/t1_1/admit_source.py qualification/t6/verify_gemma4.py; do
+    fixtures/t6/qwen3/manifest.json tools/t1_1/admit_source.py \
+    qualification/t6/verify_gemma4.py qualification/t6/verify_qwen3.py; do
   [[ -s "$source_dir/$relative" ]] || { echo "Missing source member: $relative" >&2; exit 1; }
 done
 [[ -z "$(find "$source_dir" \( -name '*.whl' -o -name '*.safetensors' -o -name '*.gguf' \) -print -quit)" ]]
@@ -60,7 +62,7 @@ for linkage in static shared; do
   diff -r "$prefix" "$extracted"
   cmp "$source_dir/LICENSE_1_0.txt" "$extracted/share/licenses/Templarity/LICENSE_1_0.txt"
   cmp "$source_dir/COPYRIGHT.txt" "$extracted/share/licenses/Templarity/COPYRIGHT.txt"
-  for license in Apache-2.0.txt Gemma4-NOTICE.txt; do
+  for license in Apache-2.0.txt Gemma4-NOTICE.txt ChatML-NOTICE.txt; do
     cmp "$source_dir/LICENSES/$license" "$extracted/share/licenses/Templarity/$license"
   done
   diff -u <(printf '%s\n' templarity.h templarity_v0_2.h) \
@@ -103,6 +105,11 @@ done
 # No consumer can resolve a path to an original source or producer build.
 mkdir "$scratch/unavailable"
 cp "$source_dir/fixtures/t6/gemma4/standard.jinja" "$scratch/qualified-gemma4.jinja"
+cp "$source_dir/fixtures/t6/derived/qwen25/chat_template.jinja" "$scratch/qualified-qwen25.jinja"
+"$managed_root/bin/python" -I -B -c \
+  'import json, sys; sys.stdout.buffer.write(json.load(open(sys.argv[1], encoding="utf-8"))["chat_template"].encode())' \
+  "$source_dir/fixtures/t1.2/sources/mistral-7b-instruct-v0.1/tokenizer_config.json" \
+  > "$scratch/qualified-mistral.jinja"
 mv "$source_dir" "$scratch"/build-{static,shared,worker} \
   "$scratch"/install-{static,shared} "$scratch/unavailable/"
 for prefix in "$scratch"/relocated/templarity-* "$worker_prefix"; do
@@ -117,6 +124,10 @@ for prefix in "$scratch"/relocated/templarity-* "$worker_prefix"; do
     FallbackDisabled/DisabledByPolicy ]]
   [[ $(env PATH=/nonexistent "$consumer/templarity-render" --native "$scratch/qualified-gemma4.jinja") == \
     $'<bos><|turn>user\nHello Templarity!<turn|>\n<|turn>model\n<|channel>thought\n<channel|>' ]]
+  [[ $(env PATH=/nonexistent "$consumer/templarity-render" --native "$scratch/qualified-qwen25.jinja") == \
+    $'<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nHello Templarity!<|im_end|>\n<|im_start|>assistant' ]]
+  [[ $(env PATH=/nonexistent "$consumer/templarity-render" --native "$scratch/qualified-mistral.jinja") == \
+    '<bos> [INST] Hello Templarity! [/INST]' ]]
   [[ $("$consumer/templarity-render" "$managed_root") == 'Hello Templarity!' ]]
 done
 

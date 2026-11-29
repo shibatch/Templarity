@@ -2,11 +2,9 @@
 // Native adaptation of the admitted Google Gemma 4 templates.
 // Copyright and source revisions are recorded in fixtures/t6/gemma4/THIRD_PARTY.md.
 
-#include "native_formatter.h"
+#include "native_text.h"
 
 #include <algorithm>
-#include <array>
-#include <charconv>
 #include <stdexcept>
 
 namespace templarity::native {
@@ -17,30 +15,7 @@ using Member = std::pair<std::string, Value>;
 using Values = std::vector<Value>;
 using namespace std::literals;
 
-struct Identity {
-  std::size_t size;
-  std::string_view sha256;
-  Gemma4 variant;
-};
-constexpr Identity identities[]{
-    {18683, "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4", Gemma4::kStandard},
-    {18569, "0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5", Gemma4::kEdge},
-    {18024, "cb42c167ccc2039c46fd8b2c1cafe906ab84ed2acefbcd7df2e95b74af70dcdc", Gemma4::kStandard},
-    {17910, "472791ebcfde2384b8550de09ee5a6286fceb90b30b42bb4fdebf65c1f4fe3a6", Gemma4::kEdge},
-};
-
-bool is(const Value *value, Type type) { return value && value->type == type; }
 bool absent(const Value *value) { return !value || is(value, Type::kNull); }
-const Value *get(const Value *object, std::string_view key) {
-  return is(object, Type::kObject) ? object->find(key) : nullptr;
-}
-std::string_view string(const Value *value) {
-  return is(value, Type::kString) ? std::string_view(value->string) : std::string_view{};
-}
-const Values &array(const Value *value) {
-  static const Values empty;
-  return is(value, Type::kArray) ? value->array : empty;
-}
 bool truth(const Value *value) {
   if (absent(value))
     return false;
@@ -242,116 +217,20 @@ bool message_domain(const Value &message, bool first, const Stop &stop) {
   return true;
 }
 
-// Python str.strip() whitespace on already validated UTF-8 bytes.
-std::size_t whitespace(std::string_view text) {
-  if (text.empty())
-    return 0;
-  const auto b = static_cast<unsigned char>(text.front());
-  if (b < 0x80)
-    return b == ' ' || (b >= 9 && b <= 13) || (b >= 28 && b <= 31);
-  const auto unit = [&text](std::size_t i) { return static_cast<unsigned char>(text[i]) & 63U; };
-  if (b < 0xe0U) {
-    const unsigned cp = ((b & 31U) << 6U) | unit(1);
-    return cp == 0x85U || cp == 0xa0U ? 2U : 0U;
-  }
-  if (b < 0xf0U) {
-    const unsigned cp = ((b & 15U) << 12U) | (unit(1) << 6U) | unit(2);
-    return cp == 0x1680U || (cp >= 0x2000U && cp <= 0x200aU) || cp == 0x2028U || cp == 0x2029U ||
-                   cp == 0x202fU || cp == 0x205fU || cp == 0x3000U
-               ? 3U
-               : 0U;
-  }
-  return 0;
-}
-std::string_view rtrim(std::string_view text) {
-  while (!text.empty()) {
-    auto start = text.size() - 1;
-    while ((static_cast<unsigned char>(text[start]) & 0xc0U) == 0x80U)
-      --start;
-    if (whitespace(text.substr(start)) == 0)
-      break;
-    text = text.substr(0, start);
-  }
-  return text;
-}
-std::string_view trim(std::string_view text) {
-  while (const auto n = whitespace(text))
-    text.remove_prefix(n);
-  return rtrim(text);
-}
-
-// Use the shortest scientific representation, then apply Python's fixed/exp cutoff.
-std::string float_text(double value) {
-  std::array<char, 64> data{};
-  const auto written =
-      std::to_chars(data.data(), data.data() + data.size(), value, std::chars_format::scientific);
-  if (written.ec != std::errc{})
-    throw std::logic_error("finite Gemma argument formatting");
-  const std::string_view scientific(data.data(),
-                                    static_cast<std::size_t>(written.ptr - data.data()));
-  const auto e = scientific.find('e');
-  if (e == std::string_view::npos)
-    throw std::logic_error("finite Gemma argument exponent");
-  auto exponent = scientific.substr(e + 1);
-  if (exponent.front() == '+')
-    exponent.remove_prefix(1);
-  int power = 0;
-  const auto converted = std::from_chars(exponent.data(), exponent.data() + exponent.size(), power);
-  if (converted.ec != std::errc{})
-    throw std::logic_error("finite Gemma argument exponent");
-  if (power < -4 || power >= 16)
-    return std::string(scientific);
-  auto mantissa = scientific.substr(0, e);
-  std::string result;
-  if (mantissa.front() == '-') {
-    result = "-";
-    mantissa.remove_prefix(1);
-  }
-  std::string digits(mantissa);
-  if (digits.size() > 1)
-    digits.erase(1, 1);
-  const int point = 1 + power;
-  if (point <= 0) {
-    result += "0.";
-    result.append(static_cast<std::size_t>(-point), '0');
-    result += digits;
-  } else if (static_cast<std::size_t>(point) >= digits.size()) {
-    result += digits;
-    result.append(static_cast<std::size_t>(point) - digits.size(), '0');
-    result += ".0";
-  } else {
-    digits.insert(static_cast<std::size_t>(point), 1, '.');
-    result += digits;
-  }
-  return result;
-}
-
 class Render {
 public:
   Render(Gemma4 variant, const Input &input, const Stop &stop)
       : variant_(variant), input_(input), stop_(stop),
-        messages_(array(get(&input.context, "messages"))) {}
+        messages_(array(get(&input.context, "messages"))), continuation_(input, messages_, stop),
+        budget_(stop) {}
   std::string run();
 
 private:
   enum class TurnEnd { kOrdinary, kPendingCall, kToolResponse };
-  static constexpr std::string_view marker = "CONTINUE_FINAL_MESSAGE_TAG ";
   static constexpr std::string_view quote = "<|\"|>";
 
-  void iterations(std::size_t n = 1) {
-    stop_.check();
-    if (n > fuel_)
-      throw Error{TEMPLARITY_V0_2_CATEGORY_RESOURCE_LIMIT, TEMPLARITY_V0_2_DETAIL_LOOP_ITERATIONS};
-    fuel_ -= n;
-  }
-  static void continuation_error(templarity_v0_2_logical_detail detail) {
-    throw Error{TEMPLARITY_V0_2_CATEGORY_CONTINUATION_FAILURE, detail};
-  }
-  void continuation();
-  void finalize();
-  std::string_view text(const Value *value) const {
-    return value && value == continued_ ? with_marker_ : string(value);
-  }
+  void iterations(std::size_t n = 1) { budget_.count(n); }
+  std::string_view text(const Value *value) const { return continuation_.text(value); }
   void put(std::string_view value) { output_.append(value); }
   void quoted(std::string_view value) {
     put(quote);
@@ -376,53 +255,10 @@ private:
   const Input &input_;
   const Stop &stop_;
   const Values &messages_;
-  const Value *continued_ = nullptr;
-  std::string with_marker_;
+  Continuation continuation_;
+  LoopBudget budget_;
   RenderBuffer output_;
-  std::size_t fuel_ = 100000;
 };
-
-void Render::continuation() {
-  if (!input_.continuation)
-    return;
-  if (input_.generation_prompt)
-    continuation_error(TEMPLARITY_V0_2_DETAIL_CONFLICT_WITH_GENERATION_PROMPT);
-  if (input_.track_generation)
-    continuation_error(TEMPLARITY_V0_2_DETAIL_CONFLICT_WITH_GENERATION_TRACKING);
-  if (messages_.empty())
-    continuation_error(TEMPLARITY_V0_2_DETAIL_FINAL_MESSAGE_MISSING);
-  const auto *selected = get(&messages_.back(), "content");
-  if (is(selected, Type::kArray)) {
-    for (auto it = selected->array.rbegin(); it != selected->array.rend(); ++it) {
-      stop_.check();
-      if (is(get(&*it, "text"), Type::kString)) {
-        continued_ = get(&*it, "text");
-        break;
-      }
-    }
-    if (!continued_)
-      continuation_error(TEMPLARITY_V0_2_DETAIL_STRUCTURED_TEXT_MISSING);
-  } else if (is(selected, Type::kString)) {
-    continued_ = selected;
-  } else {
-    continuation_error(TEMPLARITY_V0_2_DETAIL_SELECTED_FIELD_MISSING);
-  }
-  with_marker_ = continued_->string;
-  with_marker_.append(marker);
-}
-
-void Render::finalize() {
-  if (!continued_)
-    return;
-  const std::string_view rendered = output_.text();
-  const auto position = rendered.rfind(marker.substr(0, marker.size() - 1));
-  if (position == std::string_view::npos ||
-      rendered.find(trim(continued_->string)) == rendered.npos)
-    continuation_error(TEMPLARITY_V0_2_DETAIL_FINAL_VALUE_NOT_RENDERED);
-  output_.truncate(rendered.substr(position, marker.size()) == marker
-                       ? position
-                       : rtrim(rendered.substr(0, position)).size());
-}
 
 void Render::argument(const Value *value, bool quote_keys) {
   if (absent(value)) {
@@ -757,7 +593,6 @@ void Render::following_responses(std::size_t index, const Values &calls, std::si
 
 std::string Render::run() {
   stop_.check();
-  continuation();
   const bool thinking = truth(get(&input_.context, "enable_thinking"));
   const bool preserve = truth(get(&input_.context, "preserve_thinking"));
   const auto &tools = array(get(&input_.context, "tools"));
@@ -868,38 +703,11 @@ std::string Render::run() {
       put("<|channel>thought\n");
     }
   }
-  finalize();
+  continuation_.finish(output_);
   stop_.check();
   return std::move(output_).finish();
 }
 } // namespace
-
-bool gemma4_candidate_size(std::size_t bytes) noexcept {
-  for (const auto &identity : identities)
-    if (identity.size == bytes)
-      return true;
-  return false;
-}
-
-std::optional<Gemma4> gemma4_identity(std::size_t bytes,
-                                      const templarity_v0_2_sha256 &digest) noexcept {
-  constexpr char hex[] = "0123456789abcdef";
-  for (const auto &identity : identities) {
-    if (identity.size != bytes)
-      continue;
-    bool matches = true;
-    for (std::size_t i = 0; i < 32; ++i) {
-      if (identity.sha256[2 * i] != hex[digest.bytes[i] >> 4U] ||
-          identity.sha256[2 * i + 1] != hex[digest.bytes[i] & 15U]) {
-        matches = false;
-        break;
-      }
-    }
-    if (matches)
-      return identity.variant;
-  }
-  return std::nullopt;
-}
 
 bool gemma4_eligible(const Input &input, const Stop &stop) {
   const auto *messages = get(&input.context, "messages");
@@ -928,6 +736,7 @@ bool gemma4_eligible(const Input &input, const Stop &stop) {
 
 Output render_gemma4(Gemma4 variant, const Input &input, const Stop &stop) {
   try {
+    stop.check();
     // These exact templates contain no generation blocks.
     return {Render(variant, input, stop).run(), {}, std::nullopt};
   } catch (const Error &error) {

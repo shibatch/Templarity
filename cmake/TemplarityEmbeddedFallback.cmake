@@ -80,6 +80,7 @@ function(templarity_register_embedded_fallback_install)
     DESTINATION "${_maintenance_dir}")
   install(FILES "${_source}/LICENSE_1_0.txt" "${_source}/COPYRIGHT.txt"
     "${_source}/LICENSES/Apache-2.0.txt" "${_source}/LICENSES/Gemma4-NOTICE.txt"
+    "${_source}/LICENSES/ChatML-NOTICE.txt"
     DESTINATION "${_license}")
   if(NOT TEF_SUPPORT_ONLY)
     install(SCRIPT "${_binary}/TemplarityInstallProvision.cmake")

@@ -1,10 +1,11 @@
 # T6 legacy Mistral/Mixtral text qualification
 
-The T1.2 text corpus passes through the current production ABI v0.2
-managed Python fallback. The comparison reuses the exact three source
-admissions, requests, and Transformers reference captures from
-[T1.2](T1_REFERENCE_TOOLING.md). It does not add a registry entry, a native
-formatter, a new template source, or an admission decision.
+The T1.2 text corpus passes through production ABI v0.2 with
+`NATIVE_ONLY` and no worker root and with `COMPARE_WITH_PYTHON` and a
+real managed worker. The three exact sources share one native identity
+and are qualified separately. This reuses the admissions, requests,
+and Transformers reference captures from [T1.2](T1_REFERENCE_TOOLING.md);
+it adds no new template bytes or admission decision.
 
 | Official release and revision | Exact UTF-8 results | ABI logical errors | Host token sequences |
 |---|---:|---:|---:|

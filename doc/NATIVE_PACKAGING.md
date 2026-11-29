@@ -7,7 +7,7 @@ same-major CMake selection, and ELF SONAME `libtemplarity.so.1`.
 | Artifact | Contents |
 |---|---|
 | `templarity-1.0.0-source.tar.gz` | Complete tracked source tree: both APIs and workers, tests, samples, contracts, fixtures, qualification tools and documentation, including applicable third-party license and notice records |
-| `templarity-1.0.0-linux-x86_64-static.tar.gz` | Static native library, both headers, relocatable CMake config/target, sample sources, project license/copyright, and Apache-2.0/Gemma 4 attribution |
+| `templarity-1.0.0-linux-x86_64-static.tar.gz` | Static native library, both headers, relocatable CMake config/target, sample sources, project license/copyright, and Apache-2.0 formatter attribution |
 | `templarity-1.0.0-linux-x86_64-shared.tar.gz` | Same installed interface with the ELF shared library and its symlinks |
 | `SHA256SUMS` | SHA-256 for the three archives |
 

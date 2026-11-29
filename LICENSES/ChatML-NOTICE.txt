@@ -1,0 +1,30 @@
+Templarity includes C++ adaptations of the following admitted instruction
+templates under the Apache License, Version 2.0. These adaptations are not
+relicensed under the Boost Software License.
+
+SmolLM3: Hugging Face and the SmolLM team, HuggingFaceTB/SmolLM3-3B,
+a07cc9a04f16550a088caea529712d1d335b0ac1, chat_template.jinja.
+https://huggingface.co/HuggingFaceTB/SmolLM3-3B/blob/a07cc9a04f16550a088caea529712d1d335b0ac1/chat_template.jinja
+
+Qwen2.5: Copyright 2024 Alibaba Cloud, Qwen/Qwen2.5-7B-Instruct,
+a09a35458c702b33eeacc393d103063234e8bc28, tokenizer_config.json (chat_template).
+https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/tokenizer_config.json
+
+Qwen3 hybrid: Copyright 2024 Alibaba Cloud, tokenizer_config.json (chat_template).
+https://huggingface.co/Qwen/Qwen3-0.6B/blob/c1899de289a04d12100db370d81485cdf75e47ca/tokenizer_config.json
+https://huggingface.co/Qwen/Qwen3-14B/blob/40c069824f4251a91eefaf281ebe4c544efd3e18/tokenizer_config.json
+
+Qwen3 Instruct-2507: Copyright 2025 Alibaba Cloud, tokenizer_config.json (chat_template).
+https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507/blob/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe/tokenizer_config.json
+
+Legacy instruction templates: Mistral AI, tokenizer_config.json (chat_template).
+https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1/blob/ec5deb64f2c6e6fa90c1abf74a91d5c93a9669ca/tokenizer_config.json
+https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.2/blob/63a8b081895390a26e140280378bc85ec8bce07a/tokenizer_config.json
+https://huggingface.co/mistralai/Mixtral-8x7B-Instruct-v0.1/blob/eba92302a2861cdc0098cc54bc9f17cb2c47eb61/tokenizer_config.json
+
+Templarity implements the model-specific format directly over bounded JSON and
+shares output limits, continuations, and applicable delimiter and value
+formatting. The original native-byte selectors and exact admissions are
+documented in the source distribution. The admitted repository-tree records
+for these files found no applicable upstream NOTICE. Native packages include
+the Apache license and this attribution, not the raw templates.

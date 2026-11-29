@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
 
 ABSENT, NULL, FALSE, TRUE, FIELD = range(5)
-PYTHON_FALLBACK = 2
+NATIVE = 1
+COMPARED = 3
 ERRORS = {
     "jinja2.exceptions.UndefinedError": ("UndefinedUse", "UndefinedOperation"),
     "builtins.TypeError": ("TemplateEvaluation", "InvalidOperation"),
@@ -126,6 +127,7 @@ def verify(library: Path, managed_root: Path, tokenizer_inputs: Path | None,
         oracle.validate_oracle(record, slug, data)
         source_hash = bytes.fromhex(record["source"]["decoded_template_identity"].removeprefix("sha256:"))
         api = abi.Api(library, managed_root)
+        native = abi.Api(library, None)
         successes = failures = 0
         rendered = []
         try:
@@ -133,36 +135,43 @@ def verify(library: Path, managed_root: Path, tokenizer_inputs: Path | None,
                 try:
                     operation = f"t6-{case['id']}".encode()
                     projected = project(case["request"])
-                    request, keep = api.make_request(operation=operation, **projected)
+                    request, keep = native.make_request(operation=operation, policy=abi.NATIVE_ONLY,
+                                                        **projected)
                     outcome = case["outcome"]
                     if outcome["kind"] == "error":
                         category, detail = ERRORS[outcome["error"]["exception_type"]]
+                        native.failure(request, category, detail, abi.VIEW_PRESENT)
+                        request.fallback_policy = abi.COMPARE
                         api.failure(request, category, detail, abi.VIEW_PRESENT)
                         failures += 1
                         continue
                     expected = outcome["result"]["rendered_utf8"].encode()
-                    result, info = api.success(request)
-                    try:
-                        observed = abi.raw(info.rendered_utf8)
-                        abi.require(observed == expected, "rendered bytes differ")
-                        abi.require(info.backend == PYTHON_FALLBACK, "unexpected backend")
-                        abi.require(abi.raw(info.operation_id) == operation and
-                                    info.template_kind == abi.SINGLE and
-                                    bytes(info.selected_source_sha256.bytes) == source_hash and
-                                    bytes(info.rendered_sha256.bytes) == hashlib.sha256(expected).digest(),
-                                    "result correlation differs")
-                        tokenization = outcome["result"]["tokenization_contract"]
-                        abi.require(abi.raw(info.tokenizer_identity) == projected["tokenizer"].encode() and
-                                    info.add_special_tokens == int(tokenization["add_special_tokens"]) and
-                                    info.generation_spans.count == 0,
-                                    "host handoff differs")
-                        rendered.append((case["id"], observed.decode()))
-                    finally:
-                        api.lib.templarity_v0_2_result_release(result)
+                    for arm, policy, backend in ((native, abi.NATIVE_ONLY, NATIVE),
+                                                 (api, abi.COMPARE, COMPARED)):
+                        request.fallback_policy = policy
+                        result, info = arm.success(request)
+                        try:
+                            observed = abi.raw(info.rendered_utf8)
+                            abi.require(observed == expected, "rendered bytes differ")
+                            abi.require(info.backend == backend, "unexpected backend")
+                            abi.require(abi.raw(info.operation_id) == operation and
+                                        info.template_kind == abi.SINGLE and
+                                        bytes(info.selected_source_sha256.bytes) == source_hash and
+                                        bytes(info.rendered_sha256.bytes) == hashlib.sha256(expected).digest(),
+                                        "result correlation differs")
+                            tokenization = outcome["result"]["tokenization_contract"]
+                            abi.require(abi.raw(info.tokenizer_identity) == projected["tokenizer"].encode() and
+                                        info.add_special_tokens == int(tokenization["add_special_tokens"]) and
+                                        info.generation_spans.count == 0,
+                                        "host handoff differs")
+                        finally:
+                            arm.lib.templarity_v0_2_result_release(result)
+                    rendered.append((case["id"], expected.decode()))
                     successes += 1
                 except Exception as error:
                     raise RuntimeError(f"{slug}/{case['id']}: {error}") from error
         finally:
+            native.release()
             api.release()
         host = ""
         if tokenizer_inputs is not None and host_probe is not None:

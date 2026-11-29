@@ -151,7 +151,7 @@ void completion_relation_tests(templarity_v0_2_renderer *owner) {
 
 void native_tests() {
   using namespace std::string_view_literals;
-  std::ifstream file(TEMPLARITY_GEMMA4_TEST_TEMPLATE, std::ios::binary);
+  std::ifstream file(TEMPLARITY_TEST_FIXTURES "/t6/gemma4/standard.jinja", std::ios::binary);
   assert(file);
   const std::string source(std::istreambuf_iterator<char>{file}, {});
   assert(!source.empty());
@@ -235,10 +235,64 @@ void native_tests() {
   }
 }
 
+void native_text_tests() {
+  constexpr auto user = R"({"messages":[{"role":"user","content":"Café"}]})";
+  constexpr auto smol = R"({"messages":[{"role":"system","content":"fixed /system_override"},
+    {"role":"user","content":"Café"},{"role":"assistant","content":"\nOkay"}]})";
+  struct Case {
+    const char *relative;
+    const char *context;
+    std::string_view expected;
+    std::string_view generation;
+  };
+  constexpr Case cases[]{
+      {"/t6/derived/qwen25/chat_template.jinja", user,
+       "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant."
+       "<|im_end|>\n<|im_start|>user\nCafé<|im_end|>\n<|im_start|>assistant\n", {}},
+      {"/t6/derived/smollm3/chat_template.jinja", smol,
+       "<|im_start|>system\nfixed<|im_end|>\n<|im_start|>user\nCafé<|im_end|>\n"
+       "<|im_start|>assistant\nOkay<|im_end|>\n<|im_start|>assistant\n",
+       "<|im_start|>assistant\nOkay<|im_end|>\n"},
+  };
+  auto *owner = make_renderer();
+  for (const auto &item : cases) {
+    std::ifstream file(std::string(TEMPLARITY_TEST_FIXTURES) + item.relative, std::ios::binary);
+    assert(file);
+    const std::string source(std::istreambuf_iterator<char>{file}, {});
+    auto request = make_request("text-native");
+    request.template_source = view(source.c_str());
+    request.context_json = view(item.context);
+    request.add_generation_prompt = TEMPLARITY_V0_2_NULLABLE_BOOL_TRUE;
+    request.track_generation = TEMPLARITY_V0_2_OPTIONAL_BOOL_TRUE;
+    templarity_v0_2_result *result = nullptr;
+    templarity_v0_2_logical_failure *failure = nullptr;
+    assert(templarity_v0_2_renderer_render(owner, &request, &result, &failure) ==
+           TEMPLARITY_V0_2_INVOKE_OK);
+    assert(result && !failure);
+    templarity_v0_2_result_info info{};
+    info.struct_size = sizeof(info);
+    info.abi_version = TEMPLARITY_V0_2_ABI_VERSION;
+    assert(templarity_v0_2_result_get_info(result, &info) == TEMPLARITY_V0_2_INVOKE_OK);
+    const std::string_view rendered(reinterpret_cast<const char *>(info.rendered_utf8.data),
+                                    info.rendered_utf8.size);
+    assert(info.backend == TEMPLARITY_V0_2_BACKEND_NATIVE && rendered == item.expected);
+    assert(info.generation_spans.count == (item.generation.empty() ? 0U : 1U));
+    if (!item.generation.empty()) {
+      const auto &span = info.generation_spans.data[0];
+      assert(span.start_byte == item.expected.find(item.generation));
+      assert(span.end_byte == span.start_byte + item.generation.size());
+    }
+    templarity_v0_2_result_release(result);
+  }
+  assert(templarity_v0_2_test_worker_generation(owner) == 0);
+  assert(templarity_v0_2_renderer_release(owner) == TEMPLARITY_V0_2_INVOKE_OK);
+}
+
 } // namespace
 
 int main() {
   native_tests();
+  native_text_tests();
   auto *owner = make_renderer();
 
   completion_relation_tests(owner);
