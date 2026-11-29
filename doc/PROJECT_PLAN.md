@@ -1979,6 +1979,8 @@ production behavior.
    prefix, uses the returned opaque root and prerequisite, and calls the public
    ABI v0.2 C API with numeric API and ABI identities 2; it does not select
    Python packages, run `pip`, or implement the worker protocol.
+   The T5 support-only registration lets the host select an interpreter at
+   its destination and then invoke the installed Templarity maintenance owner.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional

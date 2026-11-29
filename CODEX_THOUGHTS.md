@@ -4271,3 +4271,31 @@ Markdown links, final newlines, Section 19 digest, and
 `git diff --check origin/main...HEAD` passed. GitHub reported no checks for
 the branch. These are local Templarity test results. Phase T6 candidates and
 the planned Vulformer installer require their own qualification.
+
+## 2026-11-29: T5 parent-owned install selection
+
+The user requested sequential phase delivery, with each tested phase
+added to PR #29. Templarity now supports installing the embedded validator,
+maintenance module, and private support files without immediately invoking
+the child install script. The Vulformer installer still owns the destination
+CPython selection and calls the installed Templarity maintenance operation.
+The ordinary embedded registration, standalone installer, worker, ABI, and
+frozen qualifications are unchanged.
+
+On Linux x86_64 with GCC 15.2 and CPython 3.14.4, I ran the new
+`python3.14 -I qualification/t5/verify.py --interpreter /usr/bin/python3.14
+--wheelhouse $wheelhouse` in a networkless namespace. It ran its Debug Ninja
+configure, build, and downstream install with the deadline wrapper, and
+verified that an unavailable configure-time interpreter did not prevent
+installing support files. The destination install chose a locally available
+interpreter and rendered through the installed ABI twice.
+
+I separately configured and built the shared Debug library and configured
+its standalone installation with `TEMPLARITY_FALLBACK_POLICY=REQUIRED`, the
+same interpreter and wheelhouse, and `TEMPLARITY_V0_2_TEST_MANAGED_ROOT` set
+to the installed root. Normal offline install passed, followed by
+`ctest --test-dir $build -j "$(nproc)" --no-tests=error --output-on-failure`
+(7/7) and the installed interpreter running
+`qualification/json-number-v1/verify.py --library $prefix/lib/libtemplarity.so --managed-root $root`.
+The initial mixed-minor wheel staging was rejected as intended; separating
+the locked wheels by interpreter minor version resolved the test setup.

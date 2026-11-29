@@ -216,3 +216,24 @@ The cumulative finite JSON-number successor now installs
 It retains those dependency cells and the time helper while authenticating the
 worker's expanded decimal/exponent decoder. The explicit-rebuild and
 runtime-no-repair rules are unchanged.
+
+### T5 successor: parent-selected destination interpreter
+
+An embedding parent that owns destination-side interpreter selection calls
+`templarity_register_embedded_fallback_install(SUPPORT_ONLY)`. Registration
+still installs the same private assets, including the installed maintenance
+module and native validator, and still requires the validator prerequisite.
+It omits the automatic install-script invocation. The parent can include the
+installed maintenance module after installing those assets and call
+`templarity_installed_private_fallback_provision` with the interpreter it
+selected at the actual destination, its install policy, and separately
+authorized wheel inputs. This leaves interpreter selection outside Templarity
+but keeps release-lock validation, environment creation, and publication with
+Templarity. A plain registration call retains its original automatic policy.
+`SUPPORT_ONLY` is not a standalone registration mode.
+
+[`qualification/t5/verify.py`](../qualification/t5/verify.py) exercises the
+support-only install without selecting Python, then chooses a compatible
+interpreter and locked local wheelhouse at the destination and renders through
+ABI v0.2 twice. This checks the Templarity integration surface, not the host
+interpreter selector or acquisition implementation.
