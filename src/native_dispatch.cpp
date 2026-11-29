@@ -16,6 +16,8 @@ constexpr Entry entries[]{
      Formatter::kGemma4Standard},
     {17910, "472791ebcfde2384b8550de09ee5a6286fceb90b30b42bb4fdebf65c1f4fe3a6",
      Formatter::kGemma4Edge},
+    {18924, "845f1ee48e39fc942fe190da9df6a1c5db229e17a96ea08966ad1c9274e73d1b",
+     Formatter::kGemma4Unsloth},
     {5598, "3e0e275a527f249670056e0078e474eadbdd007c134b4fdfae5a7b3089702814",
      Formatter::kSmolLM3Original},
     {4752, "607b396c2882291eeae085ad80dff1e9b9cbbb9c15b82e89ee2d40198dfe5873",
@@ -62,6 +64,7 @@ bool eligible(Formatter formatter, const Input &input, const Stop &stop) {
   switch (formatter) {
   case Formatter::kGemma4Standard:
   case Formatter::kGemma4Edge:
+  case Formatter::kGemma4Unsloth:
     return gemma4_eligible(input, stop);
   case Formatter::kSmolLM3Original:
   case Formatter::kSmolLM3Adaptation:
@@ -81,6 +84,8 @@ Output render(Formatter formatter, const Input &input, const Stop &stop) {
     return render_gemma4(Gemma4::kStandard, input, stop);
   case Formatter::kGemma4Edge:
     return render_gemma4(Gemma4::kEdge, input, stop);
+  case Formatter::kGemma4Unsloth:
+    return render_gemma4(Gemma4::kUnsloth, input, stop);
   case Formatter::kSmolLM3Original:
   case Formatter::kSmolLM3Adaptation:
   case Formatter::kQwen25:

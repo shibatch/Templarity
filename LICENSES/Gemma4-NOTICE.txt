@@ -16,3 +16,12 @@ formatting. The official raw templates are not included in native packages.
 Exact admission records and publisher evidence identities are retained under
 fixtures/t6/gemma4 in the Templarity source distribution. No applicable
 upstream NOTICE was found in the admitted repository trees.
+
+Templarity also includes a modified C++ rendering adaptation of the
+template embedded in Unsloth's Gemma 4 31B GGUF conversion. It retains
+the Google attribution above and credits Unsloth for the conversion and
+its template changes. The exact Apache-2.0 source and coverage are
+recorded in fixtures/t6/gemma4/UNSLOTH.md. No upstream NOTICE was found
+for the admitted Unsloth template. No GGUF file is redistributed.
+
+https://huggingface.co/unsloth/gemma-4-31B-it-GGUF/blob/c1ac76e99d5513b141e8adde7288b85c3f9c32ec/gemma-4-31B-it-UD-Q4_K_XL.gguf

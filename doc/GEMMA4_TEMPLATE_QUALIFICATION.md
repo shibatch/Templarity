@@ -107,3 +107,39 @@ tools/run_with_deadline.sh 120 c++ -std=c++20 \
 tools/run_with_deadline.sh 15 env PATH=/nonexistent \
   "$HOST_CHAT_PROBE" "$INPUTS/12b/chat_template.jinja"
 ```
+
+## Unsloth Gemma 4 31B GGUF template
+
+The [exact Unsloth GGUF template member](../fixtures/t6/gemma4/UNSLOTH.md)
+has its own native identity. Compared with the admitted Google standard
+source, the embedded template changes tool argument rendering: mappings
+still use the existing format, but strings can pass through with one
+outer brace pair removed, without JSON parsing. Arguments of other types
+emit an empty body. Google sources still reject these non-null types.
+There is no change to Python fallback or worker provisioning.
+
+Qualification covers the standard Gemma 4 rendering inventory and
+Unsloth-specific string and other argument types, including Unicode
+whitespace, nested braces, non-JSON content, and original unbraced bytes.
+It checks exact UTF-8, generation spans, logical errors, and the selected
+backend under `NATIVE_ONLY` with no worker, `ALLOW_PYTHON`, and
+`COMPARE_WITH_PYTHON` with a real managed worker. A same-size modified
+template remains ineligible for native rendering and falls back under
+`ALLOW_PYTHON`. The existing Google-derived standard route still rejects
+the string argument accepted by the Unsloth variant.
+
+For an offline repeat, extract only `tokenizer.chat_template` from a
+local GGUF with the recorded template identity. Supply its exact UTF-8
+bytes without adding a newline or normalizing whitespace. Use the pinned
+reference venv and installed shared library and managed worker as above:
+
+```sh
+tools/run_with_deadline.sh 120 "$REFERENCE_PYTHON" -I \
+  qualification/t6/verify_gemma4_unsloth.py \
+  --template "$EXTRACTED_TEMPLATE" --library "$TEMPLARITY_LIBRARY" \
+  --managed-root "$MANAGED_ROOT"
+```
+
+This is a render-boundary qualification, not a claim about GGUF token IDs,
+automatic processor handling, host startup or model inference. Templarity
+does not read GGUF containers; the host still supplies the exact template.

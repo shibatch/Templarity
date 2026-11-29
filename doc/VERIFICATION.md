@@ -62,6 +62,7 @@ They are not required to build or run Templarity.
 | SmolLM3 and Qwen2.5 | [Two exact Apache-2.0 adaptations](DERIVED_TEMPLATE_QUALIFICATION.md), including continuation and whitespace |
 | Qwen3 | [Three exact official revisions](QWEN3_TEMPLATE_QUALIFICATION.md), hybrid and Instruct-2507, with native/worker/host parity |
 | Gemma 4 | [Five exact instruction revisions](GEMMA4_TEMPLATE_QUALIFICATION.md), native/worker parity, Vulformer CHAT render handoff and HF token IDs, not HTTP, processor or media expansion parity |
+| Unsloth Gemma 4 31B | [Exact GGUF template member](GEMMA4_TEMPLATE_QUALIFICATION.md#unsloth-gemma-4-31b-gguf-template), native/worker and reference render parity; no GGUF token-ID or host qualification |
 | Linked Apache admission | [Offline v3 model-card link validation](LINKED_APACHE_ADMISSION.md), including NOTICE handling |
 | Private worker and bounded inputs | [Worker lifecycle](WORKER_LIFECYCLE_QUALIFICATION.md), [fallback matrix](FALLBACK_SUPPORT.md), [time-helper](STRFTIME_NOW_AMENDMENT.md) and [finite numbers](JSON_NUMBER_AMENDMENT.md) |
 | Reference oracles and admission | [Frozen reference profile](REFERENCE_PROFILE_QUALIFICATION.md) and [T1 tools](T1_REFERENCE_TOOLING.md) |

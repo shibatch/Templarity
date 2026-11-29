@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Native adaptation of the admitted Google Gemma 4 templates.
-// Copyright and source revisions are recorded in fixtures/t6/gemma4/THIRD_PARTY.md.
+// Native adaptation of the admitted Google and Unsloth Gemma 4 templates.
+// Attribution and source revisions are recorded in fixtures/t6/gemma4.
 
 #include "native_text.h"
 
@@ -202,7 +202,7 @@ bool message_domain(const Value &message, bool first, const Stop &stop) {
     stop.check();
     const auto *fn = get(&call, "function");
     const auto *args = get(fn, "arguments");
-    // Non-mapping arguments deliberately reach the template-controlled error.
+    // Only mappings require a domain check; other arguments are variant-specific.
     if (!is(get(fn, "name"), Type::kString) || !optional(get(&call, "id"), Type::kString) ||
         (is(args, Type::kObject) && !data_domain(*args, stop)))
       return false;
@@ -557,7 +557,16 @@ void Render::calls(const Values &calls) {
     put("{");
     if (is(args, Type::kObject))
       named(*args, false);
-    else if (!is(args, Type::kNull))
+    else if (variant_ == Gemma4::kUnsloth) {
+      if (is(args, Type::kString)) {
+        const auto original = text(args);
+        const auto stripped = trim(original);
+        // Peel one outer brace pair without interpreting the serialized value.
+        put(stripped.size() >= 2 && stripped.front() == '{' && stripped.back() == '}'
+                ? stripped.substr(1, stripped.size() - 2)
+                : original);
+      }
+    } else if (!is(args, Type::kNull))
       throw Error{TEMPLARITY_V0_2_CATEGORY_TEMPLATE_CONTROLLED,
                   TEMPLARITY_V0_2_DETAIL_RAISED_BY_TEMPLATE};
     put("}<tool_call|>");
@@ -705,7 +714,7 @@ std::string Render::run() {
   if (input_.generation_prompt) {
     if (end == TurnEnd::kOrdinary) {
       put("<|turn>model\n");
-      if (variant_ == Gemma4::kStandard && !thinking)
+      if (variant_ != Gemma4::kEdge && !thinking)
         put("<|channel>thought\n<channel|>");
     } else if (end == TurnEnd::kToolResponse && thinking) {
       put("<|channel>thought\n");
