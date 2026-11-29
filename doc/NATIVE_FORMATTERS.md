@@ -96,6 +96,10 @@ rendering, not after a native error.
   worker's C-locale English format, XML and Python tool descriptions, and
   generation byte spans for completed assistant turns. Only the template's
   existing text or signature formatting is performed; tools are not executed.
+  Without a leading system turn, the official source uses a nonempty
+  context `custom_instructions` string verbatim; the adaptation ignores
+  that variable. An unshadowed `system_message` is outside the native
+  domain for the official source and requires the generic worker.
 - [Qwen2.5](DERIVED_TEMPLATE_QUALIFICATION.md) handles the default or provided
   system turn, tool declarations, ordered JSON arguments, and grouped tool
   replies. Qwen2.5 and SmolLM3 preserve Python's container string conversion

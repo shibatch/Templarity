@@ -16,8 +16,10 @@ constexpr Entry entries[]{
      Formatter::kGemma4Standard},
     {17910, "472791ebcfde2384b8550de09ee5a6286fceb90b30b42bb4fdebf65c1f4fe3a6",
      Formatter::kGemma4Edge},
-    {5598, "3e0e275a527f249670056e0078e474eadbdd007c134b4fdfae5a7b3089702814", Formatter::kSmolLM3},
-    {4752, "607b396c2882291eeae085ad80dff1e9b9cbbb9c15b82e89ee2d40198dfe5873", Formatter::kSmolLM3},
+    {5598, "3e0e275a527f249670056e0078e474eadbdd007c134b4fdfae5a7b3089702814",
+     Formatter::kSmolLM3Original},
+    {4752, "607b396c2882291eeae085ad80dff1e9b9cbbb9c15b82e89ee2d40198dfe5873",
+     Formatter::kSmolLM3Adaptation},
     {2507, "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f", Formatter::kQwen25},
     {2612, "29d0919b085f8819921c21c1e79d5de334509b2c834084abf2148b0f9eaa085e", Formatter::kQwen25},
     {1058, "796853172235ab3aaa4810013ddfe2eab481bda3306dad4f700c00d436eed596",
@@ -61,7 +63,8 @@ bool eligible(Formatter formatter, const Input &input, const Stop &stop) {
   case Formatter::kGemma4Standard:
   case Formatter::kGemma4Edge:
     return gemma4_eligible(input, stop);
-  case Formatter::kSmolLM3:
+  case Formatter::kSmolLM3Original:
+  case Formatter::kSmolLM3Adaptation:
   case Formatter::kQwen25:
   case Formatter::kQwen3Hybrid:
   case Formatter::kQwen3Instruct:
@@ -78,7 +81,8 @@ Output render(Formatter formatter, const Input &input, const Stop &stop) {
     return render_gemma4(Gemma4::kStandard, input, stop);
   case Formatter::kGemma4Edge:
     return render_gemma4(Gemma4::kEdge, input, stop);
-  case Formatter::kSmolLM3:
+  case Formatter::kSmolLM3Original:
+  case Formatter::kSmolLM3Adaptation:
   case Formatter::kQwen25:
   case Formatter::kQwen3Hybrid:
   case Formatter::kQwen3Instruct:

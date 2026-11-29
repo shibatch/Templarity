@@ -67,7 +67,8 @@ enum class Gemma4 { kStandard, kEdge };
 enum class Formatter {
   kGemma4Standard,
   kGemma4Edge,
-  kSmolLM3,
+  kSmolLM3Original,
+  kSmolLM3Adaptation,
   kQwen25,
   kMistralLegacy,
   kQwen3Hybrid,

@@ -40,6 +40,12 @@ the `content` field. A separate ABI-only case per model verifies that
 continuation with generation tracking enabled returns
 `ContinuationFailure/ConflictWithGenerationTracking`.
 
+Six additional SmolLM3 cases per source check context instructions against
+each identity's own reference. They cover normal and whitespace-sensitive
+`custom_instructions`, null and invalid types, shadowing by a leading system
+turn, and pre-render fallback for an unshadowed official `system_message`.
+These cases are separate from the shared render and host-token inventory.
+
 The cases cover text CHAT, generation prompts, state and role differences,
 SmolLM3 thinking selection and date-bearing preambles, and selected tool
 schemas and transcript formatting. They do not establish tool execution

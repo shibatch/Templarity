@@ -244,11 +244,10 @@ std::string local_date() {
          " " + std::string(months[local.tm_mon]) + " " + std::to_string(local.tm_year + 1900);
 }
 
-void smol_system(RenderBuffer &output, const Value &root, const Value &first, bool &thinking,
-                 const Continuation &overlay, LoopBudget &loops, const Stop &stop) {
-  auto source = ""sv;
-  if (string(get(&first, "role")) == "system")
-    source = concatenate(get(&first, "content"), overlay);
+void smol_system(RenderBuffer &output, const Value &root, const Value &first, bool original,
+                 bool &thinking, const Continuation &overlay, LoopBudget &loops, const Stop &stop) {
+  const bool leading_system = string(get(&first, "role")) == "system";
+  const auto source = leading_system ? concatenate(get(&first, "content"), overlay) : ""sv;
   const auto *option = get(&root, "enable_thinking");
   thinking = !option || truth(option);
   if (source.find("/no_think") != source.npos)
@@ -270,9 +269,14 @@ void smol_system(RenderBuffer &output, const Value &root, const Value &first, bo
   output.append(local_date());
   output.append(thinking ? "\nReasoning Mode: /think\n\n" : "\nReasoning Mode: /no_think\n\n");
   output.append("## Custom Instructions\n\n");
-  output.append(instructions.empty()
+  // Only the original leaves this variable bound to the context when there
+  // is no leading system turn. It concatenates it without trimming.
+  const auto *custom = original && !leading_system ? get(&root, "custom_instructions") : nullptr;
+  const auto visible =
+      truth(custom) ? concatenate(custom, overlay) : std::string_view(instructions);
+  output.append(visible.empty()
                     ? (thinking ? smollm3::kThinkingInstructions : smollm3::kShortInstructions)
-                    : std::string_view(instructions));
+                    : visible);
   output.append("\n\n");
   const auto *tools = get(&root, "tools");
   const auto &xml = array(truth(tools) ? tools : get(&root, "xml_tools"));
@@ -298,11 +302,11 @@ void smol_system(RenderBuffer &output, const Value &root, const Value &first, bo
   output.append(turn_end);
 }
 
-Output render_smol(const Input &input, const Values &messages, const Continuation &overlay,
-                   LoopBudget &loops, const Stop &stop) {
+Output render_smol(bool original, const Input &input, const Values &messages,
+                   const Continuation &overlay, LoopBudget &loops, const Stop &stop) {
   RenderBuffer output;
   bool thinking = true;
-  smol_system(output, input.context, messages.front(), thinking, overlay, loops, stop);
+  smol_system(output, input.context, messages.front(), original, thinking, overlay, loops, stop);
   const auto start_assistant = [&] {
     output.append(assistant_start);
     if (!thinking)
@@ -554,10 +558,17 @@ bool chatml_eligible(Formatter formatter, const Input &input, const Stop &stop) 
     if (!is(&message, Type::kObject))
       return false;
   }
-  if (formatter == Formatter::kSmolLM3) {
-    if (!turns.empty() && string(get(&turns.front(), "role")) == "system" &&
-        !nullable(get(&turns.front(), "content"), Type::kString))
-      return false;
+  if (formatter == Formatter::kSmolLM3Original || formatter == Formatter::kSmolLM3Adaptation) {
+    if (!turns.empty()) {
+      const bool leading_system = string(get(&turns.front(), "role")) == "system";
+      if (leading_system && !nullable(get(&turns.front(), "content"), Type::kString))
+        return false;
+      // The original also consults an unshadowed system_message for its
+      // override branch. Leave that input to the generic backend.
+      if (formatter == Formatter::kSmolLM3Original && !leading_system &&
+          get(&input.context, "system_message"))
+        return false;
+    }
     const auto *xml = truth(tools) ? tools : get(&input.context, "xml_tools");
     const auto *python = get(&input.context, "python_tools");
     for (const auto *block : {xml, python}) {
@@ -607,8 +618,9 @@ Output render_chatml(Formatter formatter, const Input &input, const Stop &stop) 
     if (messages.empty())
       undefined();
     LoopBudget loops(stop);
-    if (formatter == Formatter::kSmolLM3)
-      return render_smol(input, messages, overlay, loops, stop);
+    if (formatter == Formatter::kSmolLM3Original || formatter == Formatter::kSmolLM3Adaptation)
+      return render_smol(formatter == Formatter::kSmolLM3Original, input, messages, overlay, loops,
+                         stop);
     if (formatter == Formatter::kQwen25)
       return render_qwen25(input, messages, overlay, loops, stop);
     return render_qwen3(formatter == Formatter::kQwen3Hybrid, input, messages, overlay, loops,
