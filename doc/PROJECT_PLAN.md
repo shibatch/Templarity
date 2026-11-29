@@ -557,6 +557,13 @@ That root project license does not relicense admitted third-party material.
 Existing Apache-2.0 source, evidence, template artifacts, attribution, and
 admission records remain governed by this section and their retained license.
 
+For new T6 qualification fixtures, an owner-approved Apache-2.0 adaptation
+may be retained instead of the original source. A rewrite does not replace
+exact-source admission or the need to retain applicable notices. Mark the
+adaptation as modified, record its identity separately, and use the exact
+original as an authenticated external comparison input. Qualification
+does not grant the adaptation the original's identity or runtime authority.
+
 For Phase T6, inclusion in the open-source model coverage roadmap requires
 an official, public, ungated model release with documented permissive
 redistribution terms for the exact revision and model artifacts in scope.
@@ -2099,15 +2106,15 @@ admission matrix as support grows. For this planning snapshot, use the
 This snapshot is a development input. The renderer still selects and
 qualifies behavior by authenticated template, context and tokenizer facts.
 
-The opening queue uses representative official releases. Except for the
-linked legacy text qualification, the listed routes are candidates for
-Section 7.4 review and execution-backed qualification. A candidate listing
-grants no admission, native dispatch, or support status.
+The opening queue uses representative official releases. Linked qualification
+reports cover only their stated revisions and tested routes. Other entries
+are candidates for Section 7.4 review and execution-backed qualification.
+A candidate listing grants no admission, native dispatch, or support status.
 
 | Vulformer model families | First CHAT qualification candidates |
 |---|---|
 | Mistral and Mixtral | The three admitted T1.2 revisions pass the [ABI v0.2 legacy text and host tokenizer qualification](LEGACY_TEXT_QUALIFICATION.md). Review the Mistral v0.3, Mixtral tools and Nemo candidates from Section 19 before their tool paths. |
-| SmolLM3 and dense Qwen2/Qwen2.5 | Text CHAT first. Use [SmolLM3-3B](https://huggingface.co/HuggingFaceTB/SmolLM3-3B/blob/a07cc9a04f16550a088caea529712d1d335b0ac1/README.md) and [Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct/blob/a09a35458c702b33eeacc393d103063234e8bc28/README.md) as initial intake references. |
+| SmolLM3 and dense Qwen2/Qwen2.5 | The exact SmolLM3-3B and Qwen2.5-7B-Instruct [Apache-2.0 adaptations](DERIVED_TEMPLATE_QUALIFICATION.md) pass the scoped ABI v0.2 and host tokenizer checks. Other revisions and full tool workflows remain unqualified. |
 | Qwen3 dense and MoE | Start with the text and thinking variants in Section 19. Evaluate tool CHAT separately, including [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct/blob/b2cff646eb4bb1d68355c01b18ae02e7cf42d120/README.md). |
 | Qwen3Next and Qwen3.5 dense text | Start with [Qwen3-Next-80B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/blob/9c7f2fbe84465e40164a94cc16cd30b6999b0cc7/README.md) and the text route of [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/README.md). Qualify the exact context projection and host tokenization of each route. |
 | Gemma 4 dense and MoE, and GPT-OSS | Start with the official template candidates in Section 19. Qualify Gemma 4 text ahead of media and tool branches. Qualify GPT-OSS through its HF Jinja template first. Treat a dedicated Harmony adapter and host response parsing as separate work. |

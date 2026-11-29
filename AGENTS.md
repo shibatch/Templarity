@@ -61,6 +61,10 @@ See `doc/PROJECT_PLAN.md`, Phase T5.
 The first T6 text migration passes ABI v0.2 render and error comparisons
 and Vulformer HF tokenizer parity for the three admitted T1.2 revisions.
 See `doc/LEGACY_TEXT_QUALIFICATION.md` for the exact scope and commands.
+T6 also qualifies the two approved SmolLM3 and Qwen2.5 Apache-2.0
+adaptations against their external originals. See
+`doc/DERIVED_TEMPLATE_QUALIFICATION.md`. These are qualification fixtures;
+the product does not install or dispatch them.
 After T4.5.8, a narrow successor adds the `strftime_now(format)` Jinja global
 to the qualified Python fallback. The frozen T4.5.2/T4.5.3 artifacts and
 historical qualifications remain unchanged; the effective contract,

@@ -1,0 +1,53 @@
+{#-
+  SPDX-License-Identifier: Apache-2.0
+  Copyright 2024 Alibaba Cloud
+  Modified by Templarity: centralize ordinary turns, resolve the system
+  preamble once, and group tool responses using adjacent-message checks.
+  Derived from the chat_template member of Qwen/Qwen2.5-7B-Instruct's
+  tokenizer_config.json at a09a35458c702b33eeacc393d103063234e8bc28.
+  See THIRD_PARTY.md.
+-#}
+{%- set turn_start = "<|im_start|>" -%}
+{%- set turn_end = "<|im_end|>\n" -%}
+{%- set default_system = "You are Qwen, created by Alibaba Cloud. You are a helpful assistant." -%}
+{%- set has_system = messages[0]["role"] == "system" -%}
+{%- set system_body = messages[0]["content"] if has_system else default_system -%}
+{%- macro plain_turn(role, body) -%}
+  {{- turn_start + role + "\n" + body + turn_end -}}
+{%- endmacro -%}
+{%- if tools -%}
+  {{- turn_start + "system\n" -}}{{- system_body -}}
+  {{- "\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>" -}}
+  {%- for signature in tools -%}
+    {{- "\n" -}}{{- signature | tojson -}}
+  {%- endfor -%}
+  {{- "\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>" + turn_end -}}
+{%- else -%}
+  {{- plain_turn("system", system_body) -}}
+{%- endif -%}
+
+{%- for entry in messages -%}
+  {%- if entry.role == "assistant" and entry.tool_calls -%}
+    {{- turn_start + "assistant" -}}
+    {%- if entry.content -%}{{- "\n" + entry.content -}}{%- endif -%}
+    {%- for call in entry.tool_calls -%}
+      {%- set function = call.function if call.function is defined else call -%}
+      {{- '\n<tool_call>\n{"name": "' -}}{{- function.name -}}
+      {{- '", "arguments": ' -}}{{- function.arguments | tojson -}}{{- "}\n</tool_call>" -}}
+    {%- endfor -%}
+    {{- turn_end -}}
+  {%- elif entry.role == "tool" -%}
+    {%- if not loop.previtem is defined or loop.previtem.role != "tool" -%}
+      {{- turn_start + "user" -}}
+    {%- endif -%}
+    {{- "\n<tool_response>\n" -}}{{- entry.content -}}{{- "\n</tool_response>" -}}
+    {%- if not loop.nextitem is defined or loop.nextitem.role != "tool" -%}
+      {{- turn_end -}}
+    {%- endif -%}
+  {%- elif entry.role in ["user", "assistant"] or (entry.role == "system" and not loop.first) -%}
+    {{- plain_turn(entry.role, entry.content) -}}
+  {%- endif -%}
+{%- endfor -%}
+{%- if add_generation_prompt -%}
+  {{- turn_start + "assistant\n" -}}
+{%- endif -%}

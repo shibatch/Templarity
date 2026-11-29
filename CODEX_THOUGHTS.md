@@ -4351,3 +4351,36 @@ unchanged T1.2 reference recapture fails its frozen interpreter build
 identity check on this host. Its original reference artifacts and
 runner were not changed. The current shared Debug CTest suite passed
 7/7 again with the installed managed worker.
+
+## 2026-11-29: Qualify the SmolLM3 and Qwen2.5 adaptations
+
+The owner approved keeping only attributed Apache-2.0 rewrites of the two
+reviewed sources. I authenticated the exact commits and full trees using
+blob-filtered Git fetches and checked each locally supplied file against
+its immutable Git blob. The original files and tokenizer inputs were
+staged under `~/tmp/`; no model weights or inference were used. Both
+source admissions passed `tools/t1_1/admit_source.py --record ... --evidence-root ...`
+with networking disabled before the templates were retained.
+
+The new fixtures reorganize the Jinja structure while preserving model
+input strings. Their provenance records, Apache-2.0 redistribution
+notices, and changed-file hashes are separate from the original identities.
+The first run detected an extra line ending in the rewritten SmolLM3 XML
+tool instructions; the exact comparison identified and resolved it.
+
+I configured a shared Debug Templarity build with `REQUIRED`, CPython 3.14
+and a locked local wheelhouse, built it, and installed it offline.
+`ctest --test-dir "$build" -j "$(nproc)" --no-tests=error --output-on-failure`
+passed 7/7 through the deadline wrapper. I built the CPU Release Vulformer
+library at `086524a9a4b7d81c04443c1e3da4b03cc5db15cd` with fallback policy
+`OFF`, and rebuilt its existing tokenizer probe against that library.
+The installed worker also passed the offline finite JSON-number
+qualification.
+
+I ran `qualification/t6/verify_derived.py` with the reference venv,
+installed ABI and managed root, external inputs and host probe, using
+`TZ=UTC LC_ALL=C` in a networkless namespace. It passed 35 rendered-byte
+and generation-span comparisons, seven logical-error cases and 39
+complete host token sequences, including control-token atomicity. Both
+original and adapted sources were evaluated through the actual ABI.
+No runtime code, frozen fixture, worker or package identity changed.
