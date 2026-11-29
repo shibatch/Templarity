@@ -63,10 +63,11 @@ struct Input {
   bool track_generation;
 };
 
-enum class Gemma4 { kStandard, kEdge };
+enum class Gemma4 { kStandard, kEdge, kUnsloth };
 enum class Formatter {
   kGemma4Standard,
   kGemma4Edge,
+  kGemma4Unsloth,
   kSmolLM3Original,
   kSmolLM3Adaptation,
   kQwen25,

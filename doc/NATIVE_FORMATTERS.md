@@ -17,6 +17,7 @@ worker. The accepted identities are exact:
 |---|---:|---|
 | Google Gemma 4 standard, 12B / 31B / 26B-A4B | 18683 | `ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4` |
 | Google Gemma 4 edge, E2B / E4B | 18569 | `0a2c8073c878ab1da004bee933a998606537bbb62016310352c7285c3f01c5b5` |
+| [Unsloth Gemma 4 31B GGUF template](GEMMA4_TEMPLATE_QUALIFICATION.md#unsloth-gemma-4-31b-gguf-template) | 18924 | `845f1ee48e39fc942fe190da9df6a1c5db229e17a96ea08966ad1c9274e73d1b` |
 | Templarity standard adaptation | 18024 | `cb42c167ccc2039c46fd8b2c1cafe906ab84ed2acefbcd7df2e95b74af70dcdc` |
 | Templarity edge adaptation | 17910 | `472791ebcfde2384b8550de09ee5a6286fceb90b30b42bb4fdebf65c1f4fe3a6` |
 | SmolLM3-3B official | 5598 | `3e0e275a527f249670056e0078e474eadbdd007c134b4fdfae5a7b3089702814` |
@@ -77,8 +78,16 @@ bytes or spans escape on error.
   Nested JSON, Unicode values, and finite numbers are supported. Mapping
   keys that the template sorts and schema types it uppercases are restricted
   to ASCII; this preserves the qualified case-insensitive order without a
-  Unicode case-mapping dependency. The known non-object call-argument
-  rejection occurs in native rendering, with the same logical error.
+  Unicode case-mapping dependency. Google sources and their Templarity
+  adaptations reject non-null, non-mapping call arguments with a
+  template-controlled error.
+- The exact Unsloth template uses the standard suffix and the same mapping
+  formatting. It accepts string arguments without parsing them: if the
+  trimmed string starts with `{` and ends with `}`, it inserts the
+  interior of that one brace pair; otherwise it inserts the original
+  string verbatim, including its whitespace. Other non-mapping types
+  contribute no argument bytes. This rule is selected only by the exact
+  template identity; it does not change worker provisioning.
 - Other roles, shapes, continuation fields and bundle modes are outside
   this native domain and are routed before rendering. Templarity does not
   load media, expand soft tokens, execute tools, tokenize, or run models.
