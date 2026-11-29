@@ -4234,3 +4234,40 @@ are preliminary intake references. Section 7.4 still owns admission.
 The documentation change retains the exact T0 and Section 19 evidence. I
 checked the candidate links, local Markdown links, final newlines, Section 19
 digest and `git diff --check`. No executable inputs changed.
+
+## 2026-11-29: PR #29 review-ready verification
+
+The user requested a test pass and a reviewable PR. I verified the
+documentation head `8d79a9308a9433b0494294ddf639e9c58426c95b` on Linux
+x86_64 with GCC 15.2 and CPython 3.14.4. The configure, build, install, and
+test commands used `tools/run_with_deadline.sh`. The temporary root
+`/home/codex/tmp/templarity-pr29-check.fAihxp` is denoted `$check_root` below.
+
+- Configured the native Debug tree with `cmake -S . -B $check_root/native
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_FALLBACK_POLICY=OFF`.
+  `cmake --build $check_root/native -j 16` and
+  `cmake --install $check_root/native --prefix $check_root/native-install`
+  passed. The installer reported `native_only` and created no managed root.
+- Configured the shared Debug tree with `cmake -S . -B $check_root/shared
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=ON
+  -DTEMPLARITY_FALLBACK_POLICY=REQUIRED
+  -DTEMPLARITY_FALLBACK_INTERPRETER=/usr/bin/python3.14
+  -DTEMPLARITY_FALLBACK_WHEELHOUSE=$check_root/wheels
+  -DTEMPLARITY_V0_2_TEST_MANAGED_ROOT=$check_root/install/share/Templarity/private-fallback-v0.2`.
+  `cmake --build $check_root/shared -j 16` passed. The wheelhouse matched the
+  release lock. `cmake --install $check_root/shared --prefix $check_root/install`
+  published a ready root with networking disabled. The initial namespace
+  invocation could not access `/dev/null`. Adding the namespace's own
+  device and proc mounts resolved it.
+- `ctest --test-dir $check_root/native -j "$(nproc)" --no-tests=error
+  --output-on-failure` and the corresponding shared run passed 7/7 each.
+  The shared run used the provisioned worker with networking disabled.
+- The managed interpreter ran `-I qualification/json-number-v1/verify.py
+  --library $check_root/install/lib/libtemplarity.so --managed-root
+  $check_root/install/share/Templarity/private-fallback-v0.2` successfully in the
+  same networkless configuration.
+
+Markdown links, final newlines, Section 19 digest, and
+`git diff --check origin/main...HEAD` passed. GitHub reported no checks for
+the branch. These are local Templarity test results. Phase T6 candidates and
+the planned Vulformer installer require their own qualification.
