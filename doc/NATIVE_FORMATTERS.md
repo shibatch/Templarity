@@ -70,6 +70,10 @@ bytes or spans escape on error.
   so tracked spans are empty.
 - Tools use function declarations and bounded JSON properties, object
   arguments, call IDs, separate results, and legacy embedded results.
+  For a separate `role: "tool"` reply, an object in `content` is treated
+  as a sequence by the source template: a nonempty object produces
+  `UndefinedUse/UndefinedOperation`, while an empty object renders an
+  empty text value. Objects in legacy embedded responses remain mappings.
   Nested JSON, Unicode values, and finite numbers are supported. Mapping
   keys that the template sorts and schema types it uppercases are restricted
   to ASCII; this preserves the qualified case-insensitive order without a
@@ -99,8 +103,10 @@ rendering, not after a native error.
   strings/keys where the templates request Python repr. Normal text and
   Qwen JSON values retain unrestricted UTF-8.
 - [Legacy Mistral/Mixtral](LEGACY_TEXT_QUALIFICATION.md) handles the optional
-  initial system message, alternating turns, BOS/EOS, and exact logical
-  errors for content and role violations. These inputs do not define tools,
+  initial system message or context `system_message`, alternating turns,
+  BOS/EOS, and exact logical errors for content and role violations. A
+  leading system turn shadows the context variable, even if its content is
+  missing. These inputs do not define tools,
   thinking, generation spans, or media behavior.
 - [Qwen3](QWEN3_TEMPLATE_QUALIFICATION.md) distinguishes hybrid instructions
   from Instruct-2507. It handles tool definitions, raw string or structured

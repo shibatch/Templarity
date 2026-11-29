@@ -166,7 +166,7 @@ bool tool_domain(const Value &tool, const Stop &stop) {
 
 bool content_domain(const Value *value, bool header, bool tool, const Stop &stop) {
   if (!is(value, Type::kArray))
-    return tool ? !value || data_domain(*value, stop) : optional(value, Type::kString);
+    return tool || optional(value, Type::kString);
   for (const auto &part : value->array) {
     stop.check();
     if (!is(&part, Type::kObject))
@@ -581,8 +581,16 @@ void Render::following_responses(std::size_t index, const Values &calls, std::si
         name = text(get(get(&call, "function"), "name"));
     }
     const auto *body = get(&message, "content");
-    if (is(body, Type::kArray))
-      structured_response(name, body->array);
+    const bool mapping = is(body, Type::kObject);
+    // Jinja's sequence test also accepts mappings. Iteration visits their
+    // string keys, so the first part.get() fails unless the mapping is empty.
+    if (mapping && !body->object.empty()) {
+      iterations();
+      throw Error{TEMPLARITY_V0_2_CATEGORY_UNDEFINED_USE,
+                  TEMPLARITY_V0_2_DETAIL_UNDEFINED_OPERATION};
+    }
+    if (is(body, Type::kArray) || mapping)
+      structured_response(name, array(body));
     else
       response(name, body);
     end = TurnEnd::kToolResponse;

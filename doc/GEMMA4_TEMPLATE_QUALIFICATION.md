@@ -17,8 +17,8 @@ files and all external tokenizer and configuration inputs.
 | [E2B `3e22461`](https://huggingface.co/google/gemma-4-E2B-it/blob/3e22461f65e89153144f8adb70e3b8c2cc9845a7/chat_template.jinja) | edge | Gemma4Processor |
 | [E4B `ee0ef60`](https://huggingface.co/google/gemma-4-E4B-it/blob/ee0ef6023621cff504d758262d4e04895a5af4a2/chat_template.jinja) | edge | Gemma4Processor |
 
-Each row is independently checked for 28 exact UTF-8 cases, five structured
-logical-error cases, and 45 complete Vulformer HF token sequences
+Each row is independently checked for 29 exact UTF-8 cases, six structured
+logical-error cases, and 46 complete Vulformer HF token sequences
 (including 17 individual control-token atomicity checks). The original and
 modified templates both run with no managed root (`NATIVE_ONLY`) and
 against the real worker (`COMPARE_WITH_PYTHON`). An out-of-domain role
@@ -35,6 +35,9 @@ audio marker occurrences. Both string and array tool arguments are
 rejected as template-controlled errors. Boundary cases include Unicode
 whitespace, continuation of text and structured content, generation tracking
 conflicts, multiple tool calls, and the exact and one-over loop budgets.
+A separate tool reply with a nonempty object must fail with
+`UndefinedUse/UndefinedOperation`; an empty object renders an empty
+value, unlike a legacy embedded response mapping.
 The standard group appends an
 empty thought channel to the default non-thinking generation prompt;
 the edge group does not. Sharing a template or tokenizer hash does not

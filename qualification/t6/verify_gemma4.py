@@ -129,6 +129,10 @@ def cases(bos):
         ], True, definitions, "TemplateError"),
         ("tool-response-thinking", [user, plain_call, answer], True,
          dict(definitions, enable_thinking=True), None),
+        ("tool-response-object", [user, plain_call, msg("tool", {"result": 1}, tool_call_id="lookup-1")],
+         True, definitions, "UndefinedError"),
+        ("tool-response-empty-object", [user, plain_call, msg("tool", {}, tool_call_id="lookup-1")],
+         True, definitions, None),
         ("tool-response-continuation", [
             user, plain_call, answer, msg("tool", "Second result", name="fallback"), assistant,
         ], True, definitions, None),
@@ -253,7 +257,7 @@ def verify(inputs, probe, library, managed_root):
         names = [name for name, _ in rendered] + list(MARKERS)
         for name, actual, expected in zip(names, json.loads(result.stdout), expected_ids, strict=True):
             require(actual == expected, f"{tag}/{name}: final Vulformer token IDs differ from reference")
-        require((len(rendered), failures, len(expected_ids)) == (28, 5, 45),
+        require((len(rendered), failures, len(expected_ids)) == (29, 6, 46),
                 f"{tag}: Gemma 4 qualification inventory differs")
         print(f"{tag}: {len(rendered)} byte comparisons, {failures} errors, {len(expected_ids)} host token sequences",
               flush=True)

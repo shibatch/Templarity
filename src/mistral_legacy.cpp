@@ -38,7 +38,10 @@ Output render_mistral(const Input &input, const Stop &stop) {
       throw Error{TEMPLARITY_V0_2_CATEGORY_UNDEFINED_USE,
                   TEMPLARITY_V0_2_DETAIL_UNDEFINED_OPERATION};
     const bool system = string(get(&messages.front(), "role")) == "system";
-    const Value *system_message = system ? get(&messages.front(), "content") : nullptr;
+    // A leading system turn assigns the variable, even when its content
+    // is missing. Otherwise the template uses a caller-provided variable.
+    const auto *system_message = system ? get(&messages.front(), "content")
+                                        : get(&input.context, "system_message");
     const auto *bos = get(&input.context, "bos_token");
     RenderBuffer output;
     output.append(is(bos, Type::kNull) ? std::string_view("None") : string(bos));
