@@ -1,10 +1,11 @@
 # T6 legacy Mistral/Mixtral text qualification
 
-The T1.2 text corpus passes through the current production ABI v0.2
-managed Python fallback. The comparison reuses the exact three source
-admissions, requests, and Transformers reference captures from
-[T1.2](T1_REFERENCE_TOOLING.md). It does not add a registry entry, a native
-formatter, a new template source, or an admission decision.
+The T1.2 text corpus passes through production ABI v0.2 with
+`NATIVE_ONLY` and no worker root and with `COMPARE_WITH_PYTHON` and a
+real managed worker. The three exact sources share one native identity
+and are qualified separately. This reuses the admissions, requests,
+and Transformers reference captures from [T1.2](T1_REFERENCE_TOOLING.md);
+it adds no new template bytes or admission decision.
 
 | Official release and revision | Exact UTF-8 results | ABI logical errors | Host token sequences |
 |---|---:|---:|---:|
@@ -18,6 +19,14 @@ output identities, and checks the host tokenization handoff. The reference
 to `UndefinedUse/UndefinedOperation`, `TemplateEvaluation/InvalidOperation`,
 and `TemplateControlled/RaisedByTemplate`. ABI v0.2 does not promise the
 reference exception class or message as a diagnostic.
+
+Five additional ABI v0.2 cases per revision exercise the top-level
+`system_message` context variable under `NATIVE_ONLY`, `ALLOW_PYTHON`
+and `COMPARE_WITH_PYTHON`. Without a leading system turn, a string
+(including an empty string) is included in the first instruction and
+explicit null produces `TemplateEvaluation/InvalidOperation`. A leading
+system turn shadows the context variable even when its content is missing.
+These cases do not change the retained T1.2 capture or host-token inventory.
 
 The host check passes the actual ABI result bytes to Vulformer's production
 `HFTokenizer::encode_chat_template(text, false)`. It compares the complete

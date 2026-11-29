@@ -7,7 +7,7 @@ same-major CMake selection, and ELF SONAME `libtemplarity.so.1`.
 | Artifact | Contents |
 |---|---|
 | `templarity-1.0.0-source.tar.gz` | Complete tracked source tree: both APIs and workers, tests, samples, contracts, fixtures, qualification tools and documentation, including applicable third-party license and notice records |
-| `templarity-1.0.0-linux-x86_64-static.tar.gz` | Static native library, both headers, relocatable CMake config/target, sample sources, and project license/copyright |
+| `templarity-1.0.0-linux-x86_64-static.tar.gz` | Static native library, both headers, relocatable CMake config/target, sample sources, project license/copyright, and Apache-2.0 formatter attribution |
 | `templarity-1.0.0-linux-x86_64-shared.tar.gz` | Same installed interface with the ELF shared library and its symlinks |
 | `SHA256SUMS` | SHA-256 for the three archives |
 
@@ -19,8 +19,9 @@ Consumers must use a compatible target toolchain and runtime; the
 fallback wheel support floor is not a binary package ABI guarantee.
 No Windows package or loader qualification is claimed.
 
-Use the [source install](INSTALL.md) for the first Jinja render with a
-managed worker. `DESTDIR` and CPack staging do not provision host
+Use the [native example](INSTALL.md#render-without-python) for the exact
+Gemma 4 templates or the [source install](INSTALL.md) to run general Jinja
+with a managed worker. `DESTDIR` and CPack staging do not provision host
 environments; `REQUIRED` is for a real install into its final prefix.
 
 ## Release verification and publication

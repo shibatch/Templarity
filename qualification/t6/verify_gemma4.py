@@ -38,6 +38,40 @@ OCCURRENCES = {
 }
 
 
+def native_boundaries(bos):
+    """Return additional cases with effective ABI options and known failures."""
+    user = msg("user", "\u3000Café ☕\u2009")
+    assistant = msg("assistant", "\u00a0Finish this 世界 \t\n")
+    tool_use = msg("assistant", "", tool_calls=[
+        {"id": "first", "function": {"name": "one", "arguments": {"b": -0.0, "A": 1e-7, "a": 1e15}}},
+        {"id": "second", "function": {"name": "two", "arguments": {"x": 5e-324, "Z": 1e16}}},
+    ])
+    variables = {"bos_token": bos}
+    continuation = {"continuation": "content", "track_generation": False}
+    yield ("continue-text", [user, assistant], False, variables, None), continuation
+    yield ("continue-structured-text", [
+        user, msg("assistant", [{"type": "text", "text": "Café \t\n"}, {"type": "image"}]),
+    ], False, variables, None), continuation
+    yield ("continue-conflict", [user, assistant], False, variables,
+           "ConflictWithGenerationTracking"), {"continuation": True}
+    yield ("continue-missing-field", [user, {"role": "assistant"}], False, variables,
+           ("ContinuationFailure", "SelectedFieldMissing", 0x1804)), continuation
+    yield ("multiple-tool-calls", [
+        user, tool_use, msg("tool", "résultat", tool_call_id="second"),
+        msg("tool", [], tool_call_id="first"), assistant,
+    ], True, variables, None), {}
+    yield ("unicode-whitespace-and-missing-content", [
+        user, {"role": "assistant"}, msg("user", None), assistant,
+    ], True, variables, None), {}
+    # 445 turns cost 99680 iterations. Splitting one assistant's thinking
+    # text into 320 sections reaches exactly the qualified loop limit.
+    messages = [msg("user", "") for _ in range(444)]
+    yield ("exact-loop-bound", messages + [msg("assistant", "<channel|>" * 319)],
+           True, variables, None), {}
+    yield ("one-over-loop-bound", messages + [msg("assistant", "<channel|>" * 320)],
+           True, variables, ("ResourceLimit", "LoopIterations", 0x1216)), {}
+
+
 def cases(bos):
     user = msg("user", " Bonjour, café 世界 👋 ")
     assistant = msg("assistant", "Previous answer. ")
@@ -95,6 +129,10 @@ def cases(bos):
         ], True, definitions, "TemplateError"),
         ("tool-response-thinking", [user, plain_call, answer], True,
          dict(definitions, enable_thinking=True), None),
+        ("tool-response-object", [user, plain_call, msg("tool", {"result": 1}, tool_call_id="lookup-1")],
+         True, definitions, "UndefinedError"),
+        ("tool-response-empty-object", [user, plain_call, msg("tool", {}, tool_call_id="lookup-1")],
+         True, definitions, None),
         ("tool-response-continuation", [
             user, plain_call, answer, msg("tool", "Second result", name="fallback"), assistant,
         ], True, definitions, None),
@@ -167,17 +205,26 @@ def verify(inputs, probe, library, managed_root):
         rendered = []
         failures = 0
         api = abi.Api(library, managed_root)
+        native_api = abi.Api(library, None)
         try:
-            for case in cases(config["bos_token"]):
+            checks = [(case, {}) for case in cases(config["bos_token"])]
+            checks.extend(native_boundaries(config["bos_token"]))
+            for case, options in checks:
                 name = case[0]
-                expected, spans = render_reference(original, "gemma4", case)
+                if isinstance(case[-1], tuple) or case[-1] == "ConflictWithGenerationTracking":
+                    expected, spans = None, None
+                else:
+                    expected, spans = render_reference(original, "gemma4", case, **options)
                 for arm, source, identity in (
                     ("official", original, origin["sha256"].removeprefix("sha256:")),
                     ("adapted", adaptation, adaptation_hash),
                 ):
                     try:
-                        observed = render_abi(abi, api, source, identity, case, "sha256:" + tokenizer_hash,
-                                              expected, spans)
+                        observed = render_abi(abi, native_api, source, identity, case,
+                                              "sha256:" + tokenizer_hash, expected, spans,
+                                              policy=abi.NATIVE_ONLY, backend=1, **options)
+                        render_abi(abi, api, source, identity, case, "sha256:" + tokenizer_hash,
+                                   expected, spans, policy=abi.COMPARE, backend=3, **options)
                     except RuntimeError as exc:
                         raise RuntimeError(f"{tag}/{name}/{arm}: {exc}") from exc
                 if case[-1] is not None:
@@ -191,7 +238,14 @@ def verify(inputs, probe, library, managed_root):
                     for marker, count in OCCURRENCES.get(name, {}).items():
                         require(observed.count(marker) == count, f"{tag}/{name}: {marker} occurrence count")
                     rendered.append((name, observed))
+            # The original template is known, but this role is outside the native input domain.
+            fallback = ("out-of-domain", [msg("observer", "not a native role")], True,
+                        {"bos_token": config["bos_token"]}, None)
+            expected, spans = render_reference(original, "gemma4", fallback)
+            render_abi(abi, api, original, origin["sha256"].removeprefix("sha256:"), fallback,
+                       "sha256:" + tokenizer_hash, expected, spans, policy=abi.ALLOW_PYTHON, backend=2)
         finally:
+            native_api.release()
             api.release()
 
         texts = [text for _, text in rendered] + list(MARKERS)
@@ -203,7 +257,7 @@ def verify(inputs, probe, library, managed_root):
         names = [name for name, _ in rendered] + list(MARKERS)
         for name, actual, expected in zip(names, json.loads(result.stdout), expected_ids, strict=True):
             require(actual == expected, f"{tag}/{name}: final Vulformer token IDs differ from reference")
-        require(len(rendered) == 23 and failures == 2 and len(expected_ids) == 40,
+        require((len(rendered), failures, len(expected_ids)) == (29, 6, 46),
                 f"{tag}: Gemma 4 qualification inventory differs")
         print(f"{tag}: {len(rendered)} byte comparisons, {failures} errors, {len(expected_ids)} host token sequences",
               flush=True)

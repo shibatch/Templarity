@@ -121,7 +121,7 @@ def render_reference(original, slug, case, *, continuation=False, track_generati
 
 
 def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
-               continuation=False, track_generation=True):
+               continuation=False, track_generation=True, policy=2, backend=2):
     operation, messages, generate, variables, error = case
     operation = operation.encode("ascii")
     context = json.dumps({"messages": messages, **variables}, ensure_ascii=False,
@@ -129,6 +129,7 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
     request, keep = api.make_request(
         operation=operation, source=source, context=context,
         generation=3 if generate else 2, track=2 if track_generation else 1, tokenizer=tokenizer,
+        policy=policy,
         continuation=4 if isinstance(continuation, str) else (3 if continuation else 0),
         continuation_field=continuation if isinstance(continuation, str) else "",
     )
@@ -140,7 +141,7 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
             info = abi.FailureInfo(struct_size=ctypes.sizeof(abi.FailureInfo), abi_version=2)
             require(api.lib.templarity_v0_2_logical_failure_get_info(failure, ctypes.byref(info)) == 0,
                     "logical failure getter")
-            category, detail, detail_code = {
+            category, detail, detail_code = error if isinstance(error, tuple) else {
                 "UndefinedError": ("UndefinedUse", "UndefinedOperation", abi.DETAILS["UndefinedOperation"]),
                 "TypeError": ("TemplateEvaluation", "InvalidOperation", abi.DETAILS["InvalidOperation"]),
                 "TemplateError": ("TemplateControlled", "RaisedByTemplate", abi.DETAILS["RaisedByTemplate"]),
@@ -162,7 +163,7 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
             offset = next((i for i in range(common) if observed[i] != expected_bytes[i]), common)
             raise RuntimeError(f"rendered bytes differ at {offset}: "
                                f"{observed[offset:offset + 32]!r} != {expected_bytes[offset:offset + 32]!r}")
-        require(info.backend == 2 and info.template_kind == abi.SINGLE and
+        require(info.backend == backend and info.template_kind == abi.SINGLE and
                 abi.raw(info.operation_id) == operation and
                 bytes(info.selected_source_sha256.bytes).hex() == identity and
                 bytes(info.rendered_sha256.bytes).hex() == digest(observed),
@@ -178,6 +179,47 @@ def render_abi(abi, api, source, identity, case, tokenizer, expected, spans, *,
             api.lib.templarity_v0_2_result_release(result)
         if status == abi.INVOKE_LOGICAL and failure:
             api.lib.templarity_v0_2_logical_failure_release(failure)
+
+
+def check_smol_context_instructions(abi, native, managed, sources, tokenizer):
+    """Compare each identity with its own template when the context semantics differ."""
+    user = msg("user", "Hi")
+    for label, source, identity in sources:
+        original = label == "official"
+        cases = [
+            ("context-custom-instructions", [user], {"custom_instructions": "Important instruction"}, None),
+            ("context-custom-verbatim", [user], {"custom_instructions": "  Important /no_think \t\n"}, None),
+            ("context-custom-null", [user], {"custom_instructions": None}, None),
+            ("context-custom-invalid-type", [user], {"custom_instructions": 1},
+             "TypeError" if original else None),
+            ("context-custom-shadowed", [msg("system", "Leading /no_think  "), user],
+             {"custom_instructions": "Ignored instruction"}, None),
+            ("context-system-override", [user],
+             {"system_message": "/system_override", "custom_instructions": "Override instruction"},
+             None),
+        ]
+        for name, messages, context, error in cases:
+            case = name, messages, True, context, error
+            expected, spans = render_reference(source, "smollm3", case)
+            if name in {"context-custom-instructions", "context-custom-verbatim"}:
+                literal = f"\n\n## Custom Instructions\n\n{context['custom_instructions']}\n\n"
+                require((literal in expected) == original,
+                        f"{label}/{name}: the reference does not distinguish the context rule")
+            try:
+                if original and name == "context-system-override":
+                    render_abi(abi, native, source, identity, (*case[:-1], ("FallbackDisabled",
+                               "DisabledByPolicy", abi.DETAILS["DisabledByPolicy"])),
+                               tokenizer, None, None, policy=abi.NATIVE_ONLY)
+                    render_abi(abi, managed, source, identity, case, tokenizer, expected, spans,
+                               policy=abi.ALLOW_PYTHON, backend=2)
+                else:
+                    for api, policy, backend in ((native, abi.NATIVE_ONLY, 1),
+                                                 (managed, abi.ALLOW_PYTHON, 1),
+                                                 (managed, abi.COMPARE, 3)):
+                        render_abi(abi, api, source, identity, case, tokenizer, expected, spans,
+                                   policy=policy, backend=backend)
+            except RuntimeError as exc:
+                raise RuntimeError(f"smollm3/{label}/{name}: {exc}") from exc
 
 
 def verify(reference_inputs, host_probe, library, managed_root):
@@ -240,6 +282,8 @@ def verify(reference_inputs, host_probe, library, managed_root):
         render_pairs = []
         failures = 0
         api = abi.Api(library, managed_root)
+        native = abi.Api(library, None)
+        sources = (("official", original, original_identity), ("adaptation", rewrite, rewrite_identity))
         try:
             for case, options in checks:
                 if case[-1] == "ConflictWithGenerationTracking":
@@ -251,18 +295,22 @@ def verify(reference_inputs, host_probe, library, managed_root):
                         require(expect.endswith(final_content) and not spans,
                                 f"{slug}: continuation must preserve trailing whitespace without spans")
                 observed = []
-                for label, source, identity in (("official", original, original_identity),
-                                                ("adaptation", rewrite, rewrite_identity)):
+                for label, source, identity in sources:
                     try:
-                        observed.append(render_abi(abi, api, source, identity, case, tok_identity, expect, spans,
-                                                   **options))
+                        observed.append(render_abi(abi, native, source, identity, case, tok_identity,
+                                                   expect, spans, policy=abi.NATIVE_ONLY, backend=1, **options))
+                        render_abi(abi, api, source, identity, case, tok_identity,
+                                   expect, spans, policy=abi.COMPARE, backend=3, **options)
                     except RuntimeError as exc:
                         raise RuntimeError(f"{slug}/{case[0]}/{label}: {exc}") from exc
                 if case[-1] is None:
                     render_pairs.append((case[0], *observed))
                 else:
                     failures += 1
+            if slug == "smollm3":
+                check_smol_context_instructions(abi, native, api, sources, tok_identity)
         finally:
+            native.release()
             api.release()
 
         texts = [text for _, _, text in render_pairs] + ["<|im_start|>", "<|im_end|>"]
@@ -279,7 +327,8 @@ def verify(reference_inputs, host_probe, library, managed_root):
         require({"rendered": len(render_pairs), "logical_errors": failures, "token_sequences": len(ids)}
                 == item["expected_qualification"], f"{slug}: qualification inventory differs")
         print(f"{slug}: {len(render_pairs)} matching renders/spans, {failures} matching logical errors, "
-              f"{len(ids)} matching token sequences", flush=True)
+              f"{len(ids)} matching token sequences"
+              + ("; 6 context regressions per source" if slug == "smollm3" else ""), flush=True)
     require(today == datetime.now(timezone.utc).date(), "UTC date changed during qualification; rerun")
 
 

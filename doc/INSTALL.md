@@ -70,10 +70,24 @@ cmake --build example-build
 ./example-build/templarity-native-only
 ```
 
-The C sample prints `Hello Templarity!`. The C++ sample deliberately
-omits the managed root and prints `FallbackDisabled/DisabledByPolicy`.
-If using a native-only binary archive, only the second sample can run
-without separately provisioning a compatible worker.
+The first invocation prints `Hello Templarity!`. The C++ sample
+deliberately supplies an unknown template without a managed root and
+prints `FallbackDisabled/DisabledByPolicy`.
+
+## Render without Python
+
+Install either linkage with `TEMPLARITY_FALLBACK_POLICY=OFF` and
+`TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL=OFF`, or extract a native
+binary archive. Build the examples from the prefix as above, then run:
+
+```sh
+./example-build/templarity-render --native /path/to/qualified-gemma4/chat_template.jinja
+```
+
+Supply unchanged bytes from an [exact supported template](NATIVE_FORMATTERS.md).
+The source tree's `fixtures/t6/gemma4/standard.jinja` adaptation also works.
+The sample prints Gemma turn markers and the sample text; it neither loads
+the model nor needs a managed root. Generic Jinja still requires the worker.
 
 ## Embed in a CMake build
 

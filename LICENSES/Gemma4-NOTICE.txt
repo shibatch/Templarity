@@ -1,0 +1,18 @@
+Templarity includes a modified C++ rendering adaptation of the canonical
+Google Gemma 4 chat templates, attributed to the Google Gemma Engineering Team.
+This adaptation is distributed under the Apache License, Version 2.0, not
+under the Boost Software License. The upstream templates were published
+with the following official model revisions and source path:
+
+https://huggingface.co/google/gemma-4-12B-it/blob/707f0a3b8a3c7ad586ed01e27eafbad8a27dd0f7/chat_template.jinja
+https://huggingface.co/google/gemma-4-31B-it/blob/842da3794eaa0b77d5f08bae87a17459d91ff475/chat_template.jinja
+https://huggingface.co/google/gemma-4-26B-A4B-it/blob/4d7ae4984b7db7de8f8457170b3f1a419ee76d52/chat_template.jinja
+https://huggingface.co/google/gemma-4-E2B-it/blob/3e22461f65e89153144f8adb70e3b8c2cc9845a7/chat_template.jinja
+https://huggingface.co/google/gemma-4-E4B-it/blob/ee0ef6023621cff504d758262d4e04895a5af4a2/chat_template.jinja
+
+Templarity implements the selected render branches directly over bounded JSON
+and consolidates turn lookahead, delimiter handling, and repeated field
+formatting. The official raw templates are not included in native packages.
+Exact admission records and publisher evidence identities are retained under
+fixtures/t6/gemma4 in the Templarity source distribution. No applicable
+upstream NOTICE was found in the admitted repository trees.
