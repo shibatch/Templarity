@@ -4148,3 +4148,52 @@ JSON syntax, final newlines, the unchanged frozen artifacts and Section 19,
 and `git diff --check` were checked. The repository has no Actions workflow
 and `gh run list --branch feature/finite-json-numbers --limit 5` returned no
 runs; these are local verification results, not a GitHub Actions pass.
+
+## 2026-11-29: T5 status and Ubuntu 22.04 installation
+
+The user asked to proceed with the remaining work in order and named Ubuntu
+22.04 LTS as a support target because AWS nodes still run it. Templarity PR
+#28 is merged at `a05e4efbb3ce098b9518dad7fd631b2e40cdba7d`. I updated local
+`main` and checked the matching Vulformer submodule pin at
+`13fb3a8a847561a46f00b9f377cf83bb624e63a7`, the retained host oracle test, and
+the merged ABI v0.2 integration evidence. Phase T5 now reflects the Linux
+implementation, the remaining host build policy decision, and the Ubuntu
+22.04 installation target.
+
+Vulformer commit `193920c446d754392e3c8bdd5bcb57b1fca45055` supplies the
+configure-time interpreter path for build staging. I verified its
+python-build-standalone 20261110 CPython 3.11.18 archive against Vulformer's
+locked SHA-256
+`ac0b758b6ae4ba1cb87f7091eb6bb17c9a383a9bcdb5c18493cdd4f34e35ae8c`.
+[Upstream release](https://github.com/astral-sh/python-build-standalone/releases/tag/20261110).
+The Ubuntu Base 22.04.5 amd64 image matched Canonical's published SHA-256
+`242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a`.
+Bubblewrap used that userspace with Jammy glibc 2.35, GCC 11.4, CMake 3.22,
+system CPython 3.10.12, and the local host kernel. Installing build
+prerequisites required running APT as the mapped root inside the disposable
+namespace. Network access was disabled for the subsequent component checks.
+
+With the repository mounted at `/src` and scratch at `/trial`, the
+deadline-wrapped `cmake -S . -B /trial/build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+-DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_FALLBACK_POLICY=REQUIRED
+-DTEMPLARITY_FALLBACK_INTERPRETER=/trial/cpython/python/bin/python3.11
+-DTEMPLARITY_FALLBACK_WHEELHOUSE=/trial/wheels
+-DTEMPLARITY_V0_2_TEST_MANAGED_ROOT=/trial/install/share/Templarity/private-fallback-v0.2`,
+`cmake --build /trial/build -j 8`, and `cmake --install /trial/build --prefix
+/trial/install` succeeded. The installed CPython ran
+`-I qualification/json-number-v1/verify.py --library /trial/install/lib/libtemplarity.so
+--managed-root /trial/install/share/Templarity/private-fallback-v0.2`
+successfully. `ctest --test-dir /trial/build -j "$(nproc)" --no-tests=error
+--output-on-failure` passed 7/7 with the real worker enabled.
+
+Moving the supplied interpreter out of its initial path reproduced launch
+failure in the installed environment. I then extracted CPython under
+`/trial/product/libexec/Templarity/cpython`, reconfigured the install to use
+that interpreter, and installed with `cmake --install /trial/build --prefix
+/trial/product`. A fresh offline namespace exposing only the read-only
+installed prefix ran
+`timeout 60 /trial/product/libexec/Templarity/templarity-provision-validate
+/trial/product/share/Templarity/private-fallback-v0.2` successfully. The
+Vulformer package and AWS kernel still need their own qualification. This
+change records component evidence and the provisioning path requirement in
+documentation.

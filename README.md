@@ -43,13 +43,15 @@ exact-commit integration trial produced one narrow CMake correction. T4.5.8
 now separates standalone install/export/package rules from application-private
 fallback support installed by an embedding parent. The generic
 `EXCLUDE_FROM_ALL` parent fixture passes 48 full and 33 positive-only cases.
-The host-specific integration trial remains the next work; no host source is
-included here.
+Vulformer has integrated ABI v0.2 on Linux with an exact submodule pin.
+Ubuntu 22.04 LTS x86_64 is an explicit installation support target.
+The remaining host build decision concerns configure-time CPython selection
+for the staged CHAT runtime. See [Phase T5](doc/PROJECT_PLAN.md#phase-t5-vulformer-integration).
 The current Python fallback additionally supports the narrowly qualified
 `strftime_now(format)` Jinja global through a successor contract; the frozen
 T4.5.2/T4.5.3 artifacts remain unchanged. See the
-[time-helper amendment](doc/STRFTIME_NOW_AMENDMENT.md). Vulformer must pin a
-Templarity commit containing this change before relying on that helper.
+[time-helper amendment](doc/STRFTIME_NOW_AMENDMENT.md). Vulformer's current
+Templarity pin includes this change.
 The cumulative finite JSON-number successor also accepts standard decimal and
 exponent spellings such as `1.0`, `-0.0`, and `1e-7` while retaining bounded
 finite binary64 conversion. See the
@@ -180,10 +182,9 @@ standard `libtemplarity.so` -> `libtemplarity.so.1` ->
 `libtemplarity.so.1.0.0` chain for a ten-member shared tree.
 
 The installed `find_package` path remains supported for independent
-consumers. The project-owner decision for future Vulformer integration is to
-pin an exact Templarity Git commit as a submodule and include it with CMake
-`add_subdirectory()`; installed-package discovery is not a Vulformer
-integration condition. The intended form is:
+consumers. Vulformer pins an exact Templarity Git commit as a submodule and
+includes it with CMake `add_subdirectory()`. Its source composition uses the
+following form:
 
 ```cmake
 add_subdirectory(external/templarity EXCLUDE_FROM_ALL)

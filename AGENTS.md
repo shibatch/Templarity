@@ -49,10 +49,12 @@ requirements. T4.5.7 and Phase T4.5 are complete; the private Linux worker
 lifecycle passes 98 full and 22 positive-only cases. T4.5.8 is complete: it
 separates standalone install/export/package rules from explicitly registered
 application-private fallback support, and its generic embedding-parent
-qualification passes 48 full and 33 positive-only cases. The current next
-task is the host-specific exact-commit Vulformer Git-submodule / CMake
-`add_subdirectory()` integration trial recorded in
-`doc/ABI_V0_2_DIRECTION.md`.
+qualification passes 48 full and 33 positive-only cases. Vulformer has
+implemented the Linux ABI v0.2 integration. The remaining T5 decision is
+whether its configure-time CPython discovery and acquisition for staged CHAT
+should be an explicit product-level exception to the Templarity integration
+contract. Ubuntu 22.04 LTS x86_64 is an explicit installation support target.
+See `doc/PROJECT_PLAN.md`, Phase T5.
 After T4.5.8, a narrow successor adds the `strftime_now(format)` Jinja global
 to the qualified Python fallback. The frozen T4.5.2/T4.5.3 artifacts and
 historical qualifications remain unchanged; the effective contract,
@@ -69,8 +71,8 @@ PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
 phase coordinated with Vulformer rather than remaining part of T4.2. The
 remaining T2 native-formatter work stays paused.
-For the future Vulformer integration, the project-owner decision is to pin an
-exact Templarity Git commit as a submodule and use CMake `add_subdirectory()`.
+Vulformer pins an exact Templarity Git commit as a submodule and uses CMake
+`add_subdirectory()`.
 Installed config-mode `find_package` remains an independent-consumer boundary,
 not a Vulformer integration condition.
 The repository contains the design

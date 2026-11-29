@@ -46,8 +46,9 @@ qualifies the corrected boundary with a generic embedding parent. The
 later narrow `strftime_now` successor adds the time helper only to qualified
 Python fallback while retaining the frozen T4.5.2/T4.5.3 bytes. A cumulative
 finite JSON-number successor accepts standard decimal and exponent spellings
-under the retained bounds and finite binary64 domain. The
-host-specific Vulformer integration trial remains next. The approved ABI v0.2 architecture is
+under the retained bounds and finite binary64 domain. Vulformer has integrated
+ABI v0.2 on Linux. The remaining T5 decision concerns who selects and supplies
+CPython for the host build that stages CHAT. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -1710,9 +1711,9 @@ Planning estimate: four focused implementation sessions.
 
 ### Phase T2: First verified native formatters
 
-**Paused after T2.1 while Phase T4 packaging qualification proceeds.** T2.2
-and the remaining native-formatter work resume after the independent packaging
-boundary is qualified.
+**Paused after T2.1.** The Phase T4 candidate packaging work is complete.
+Resuming T2.2 requires a project-owner decision on priority and the native
+dispatch contract applicable to ABI v0.2.
 T1.4 candidate publication remains review input and is not an accepted
 registry entry.
 
@@ -1851,8 +1852,8 @@ Planning estimate: three to four focused implementation sessions.
    `SOVERSION 1`, installed metadata exercises same-major compatibility, and the
    relocated static `add_subdirectory()` plus installed static/shared local
    boundaries are qualified. Preserve installed `find_package` consumption for
-   independent users; the decided future Vulformer integration instead pins an
-   exact Git submodule commit and uses `add_subdirectory()`. Independent clean
+   independent users. Vulformer pins an exact Git submodule commit and uses
+   `add_subdirectory()`. Independent clean
    Linux x86_64 artifact qualification was not performed and is not claimed.
    The candidate API documentation follow-up is complete through
    [`C_API.md`](C_API.md) and [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox);
@@ -1956,8 +1957,8 @@ production behavior.
    attribution, or provenance checks. Keep template, executable, interpreter,
    environment, endpoint, and network authority outside chatbot-user input.
 10. T4.5.8 exposes private support through a closed CMake registration/query
-   boundary independently of standalone installation. Future Vulformer
-   integration pins a Templarity submodule, supplies an application install
+   boundary independently of standalone installation. Vulformer pins a
+   Templarity submodule, supplies an application install
    prefix, uses the returned opaque root and prerequisite, and calls the public
    ABI v0.2 C API with numeric API and ABI identities 2; it does not select
    Python packages, run `pip`, or implement the worker protocol.
@@ -1969,13 +1970,51 @@ being absorbed into these estimates.
 
 ### Phase T5: Vulformer integration
 
-Current next phase. The generic exact-commit embedding exercise and its narrow
-T4.5.8 CMake correction are complete; the host-specific exact-commit
-integration trial is next. Further feedback may require another narrow
-Templarity correction, but no speculative public ABI is added before that
-trial. Formal stable-ABI, 1.0,
-SONAME/SOVERSION, installed-package compatibility, Windows fallback, and
-coordinated Windows/Vulformer packaging decisions remain future work.
+The Linux host integration is implemented in Vulformer. The generic embedding
+exercise is recorded in T4.5.8. Vulformer pins Templarity
+`a05e4efbb3ce098b9518dad7fd631b2e40cdba7d` with API and ABI identities 2 at
+[Vulformer main revision `13fb3a8a`](https://github.com/shibatch/vulformer/tree/13fb3a8a847561a46f00b9f377cf83bb624e63a7/external).
+The merged [ABI v0.2 integration](https://github.com/shibatch/vulformer/pull/329)
+records an alternate-layout configure, build, install, managed-root provision,
+and readiness run. The retained
+[host test](https://github.com/shibatch/vulformer/blob/13fb3a8a847561a46f00b9f377cf83bb624e63a7/src/tester/api1/test_templarity_chat_host.cpp)
+checks rendered UTF-8 and final token IDs against the pinned SmolLM2 oracle.
+The current pin includes the time-helper and finite-number successors.
+
+Ubuntu 22.04 LTS on Linux x86_64 is an explicit installation support target
+for the host integration because deployed AWS nodes still use it. The
+acceptance case starts with the distribution's
+Python 3.10 and does not require an OS upgrade or a replacement system Python.
+It covers offline installation with a compatible application-supplied CPython
+and the locked wheels, then readiness rendering from the installed prefix.
+For an application that supplies CPython, the packaged interpreter must stay
+available after removing the build checkout and restarting the service.
+[Ubuntu 22.04 default Python](https://packages.ubuntu.com/jammy/python3).
+
+The Templarity install and worker checks passed in Ubuntu Base 22.04.5
+userspace with glibc 2.35 and an application-supplied CPython 3.11.18.
+With CPython installed under the product prefix, the native readiness
+validator rendered successfully in a fresh networkless process with only the
+installed prefix mounted. This is evidence for the Templarity component.
+Vulformer package qualification on Ubuntu 22.04 remains open.
+
+The CHAT-enabled host build still needs a decision about configure-time CPython
+selection. Vulformer searches for compatible system CPython
+at configure time and, on supported Linux x86_64 builds with no compatible
+system candidate or explicit interpreter, acquires a pinned prebuilt
+interpreter. It calls Templarity's probe for compatibility and passes the
+validated path as the explicit interpreter input. The existing checkout-local
+location serves build-tree staging. The managed environment depends on its
+base interpreter after installation, so a distributable Vulformer install
+must supply a durable interpreter path or use a qualified interpreter already
+installed at the destination. Decide whether to document configure-time
+selection for staged CHAT as a product-level exception to Section 14 or align
+Vulformer's build with the existing discovery boundary.
+[Vulformer build change](https://github.com/shibatch/vulformer/commit/193920c446d754392e3c8bdd5bcb57b1fca45055).
+
+The following items describe the host integration contract and its remaining
+platform work. Formal stable-ABI, 1.0, SONAME/SOVERSION, and installed-package
+compatibility decisions remain future work.
 
 - pin one exact Templarity Git submodule commit and numeric API and ABI
   identities 2, and include it with CMake `add_subdirectory()`; do not make
@@ -2027,7 +2066,7 @@ coordinated Windows/Vulformer packaging decisions remain future work.
   ABI v0.1 candidate facts. They were not formally released as stable ABI v1,
   and ABI v0.2 need not preserve them.
 - The imported and source-tree alias target is `Templarity::templarity`.
-  Future Vulformer integration pins an exact Git submodule commit and numeric
+  Vulformer pins an exact Git submodule commit and numeric
   API and ABI identities 2, uses `add_subdirectory(... EXCLUDE_FROM_ALL)`, and
   defaults to static linkage. Templarity tests, standalone install/export,
   embedded fallback support, and packaging require explicit narrowly named
@@ -2139,10 +2178,10 @@ coordinated Windows/Vulformer packaging decisions remain future work.
   application-private process boundary and bounded protocol.
 - Registry signing and update policy.
 - Whether canonicalization remains publication-only or later enters runtime.
-- The exact host-adapter and runtime configuration around the decided
-  Vulformer Git-submodule and `add_subdirectory()` integration. T4.5.8 resolves
-  the generic optional CMake registration/query, install-prefix relocation,
-  and native validator prerequisite boundary.
+- Whether Vulformer may select and, when necessary, acquire the CPython
+  interpreter during configure for its staged CHAT build. The Ubuntu 22.04
+  x86_64 installation target and existing Linux integration are recorded in
+  Phase T5.
 - A future authenticated provider-mode request contract for library-owned
   formatters without template source, if Templarity ever supports them.
 

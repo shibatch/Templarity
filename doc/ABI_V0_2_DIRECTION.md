@@ -26,8 +26,10 @@ release artifact selection. T4.5.7 lifecycle qualification and Phase T4.5 are
 complete. The exact-commit integration trial exposed one narrow CMake install
 coupling; T4.5.8 now separates standalone installation from embedded private
 fallback support and qualifies that boundary with a generic parent fixture.
-The host-specific integration trial remains next. There is no
-requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
+The Linux host integration is implemented in Vulformer. Its recorded evidence
+and open configure-time CPython decision are in
+[`PROJECT_PLAN.md`, Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration).
+There is no requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
 
@@ -282,7 +284,7 @@ Vulformer continues to pin an exact Templarity Git submodule commit and use
 `add_subdirectory()`. It requests rendering through the public API and does
 not choose Python packages, invoke `pip`, implement worker discovery, or own
 the worker protocol. Windows qualification remains coordinated with the
-future Vulformer integration, while native-only Templarity remains usable on
+future Vulformer Windows integration, while native-only Templarity remains usable on
 other hosted C++17 platforms independently of that work.
 
 The generic embedded-parent boundary uses static `Templarity::templarity` from

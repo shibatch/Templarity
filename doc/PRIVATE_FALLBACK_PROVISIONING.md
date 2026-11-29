@@ -51,6 +51,12 @@ compares CPython patches nor uses a Linux kernel release as a selector, and it
 never installs or changes machine-wide Python. The broad behavioral policy is
 described in [`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
 
+An application that supplies its own CPython must install it at a durable
+path before provisioning the managed environment. That environment uses
+the selected base interpreter for its lifetime. A product installer that
+chooses its prefix at installation time must provision against the
+interpreter at its final installed path.
+
 The T4.5.6 release lock selects exactly Jinja2 3.1.6 and a CPython-minor-
 specific MarkupSafe 3.0.3 wheel by distribution, version, filename and tags,
 byte count, SHA-256, and authorized URL. Those choices are release provisioning
