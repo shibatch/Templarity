@@ -29,9 +29,10 @@ function(templarity_get_embedded_fallback_install_info)
 endfunction()
 
 function(templarity_register_embedded_fallback_install)
-  if(ARGN)
+  cmake_parse_arguments(TEF "SUPPORT_ONLY" "" "" ${ARGN})
+  if(TEF_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR
-      "templarity_register_embedded_fallback_install accepts no arguments")
+      "templarity_register_embedded_fallback_install accepts only SUPPORT_ONLY")
   endif()
   if(NOT TEMPLARITY_ENABLE_EMBEDDED_FALLBACK_INSTALL)
     message(FATAL_ERROR
@@ -41,6 +42,9 @@ function(templarity_register_embedded_fallback_install)
     TEMPLARITY_EMBEDDED_CONFIGURED_TOP_LEVEL)
   get_property(_configured_destination GLOBAL PROPERTY
     TEMPLARITY_EMBEDDED_CONFIGURED_FALLBACK_DESTINATION)
+  if(TEF_SUPPORT_ONLY AND _configured_top_level)
+    message(FATAL_ERROR "SUPPORT_ONLY requires an embedding parent")
+  endif()
   if(_configured_destination AND NOT _configured_top_level)
     message(FATAL_ERROR
       "Embedded parent integration uses the relocatable managed-root destination; the explicit absolute destination is standalone-only")
@@ -76,6 +80,8 @@ function(templarity_register_embedded_fallback_install)
     DESTINATION "${_maintenance_dir}")
   install(FILES "${_source}/LICENSE_1_0.txt" "${_source}/COPYRIGHT.txt"
     DESTINATION "${_license}")
-  install(SCRIPT "${_binary}/TemplarityInstallProvision.cmake")
+  if(NOT TEF_SUPPORT_ONLY)
+    install(SCRIPT "${_binary}/TemplarityInstallProvision.cmake")
+  endif()
   set_property(GLOBAL PROPERTY TEMPLARITY_EMBEDDED_INSTALL_REGISTERED TRUE)
 endfunction()

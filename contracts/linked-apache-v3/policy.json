@@ -1,0 +1,22 @@
+{
+  "schema": "templarity.linked-apache-admission-policy.v3",
+  "scope": "Offline qualification and source admission only; no runtime authority",
+  "predecessor_contract_identity": "sha256:2d8796d21fcff6d94aeacdef7b4cfefd0129e79dc23ac5d83e5302e532d4bbe0",
+  "record_schema_sha256": "sha256:4e5c4933b17f7041b9d5e90c9b0ae13579a7d9913ea2d20a300b83f068739f26",
+  "links": {
+    "https://www.apache.org/licenses/LICENSE-2.0.txt": {
+      "resolved_url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "snapshot_url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "snapshot_bytes": 11358,
+      "snapshot_sha256": "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "representation": "plain_ascii"
+    },
+    "https://ai.google.dev/gemma/docs/gemma_4_license": {
+      "resolved_url": "https://gemma.ai/resources/apache-2/",
+      "snapshot_url": "https://gemma.ai/resources/apache-2.md.txt",
+      "snapshot_bytes": 9757,
+      "snapshot_sha256": "sha256:82daf1cce6680f2c835b32c3b9dcf496a7559268a97379d202f54d4c2177e9a1",
+      "representation": "single_fenced_ascii_terms_block"
+    }
+  }
+}

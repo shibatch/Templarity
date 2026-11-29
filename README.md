@@ -43,13 +43,29 @@ exact-commit integration trial produced one narrow CMake correction. T4.5.8
 now separates standalone install/export/package rules from application-private
 fallback support installed by an embedding parent. The generic
 `EXCLUDE_FROM_ALL` parent fixture passes 48 full and 33 positive-only cases.
-The host-specific integration trial remains the next work; no host source is
-included here.
+Vulformer has integrated ABI v0.2 on Linux with an exact submodule pin.
+Ubuntu 22.04 LTS x86_64 is an explicit installation support target.
+The Vulformer installation policy reuses compatible CPython. On-demand
+acquisition of a pinned private interpreter requires an explicit, default-off
+CMake option. `TEMPLARITY_FALLBACK_POLICY=OFF` selects native-only installation.
+The destination-side installer passed local Ubuntu 22.04 x86_64
+qualification in a Vulformer candidate. Vulformer delivery and its full
+regression gate remain separate.
+See [Phase T5](doc/PROJECT_PLAN.md#phase-t5-vulformer-integration).
+Phase T6 plans CHAT coverage for eligible open-source releases supported by
+Vulformer, with qualification by exact template, host tokenizer and feature.
+The three admitted Mistral/Mixtral revisions pass the
+[legacy text ABI v0.2 and host tokenizer checks](doc/LEGACY_TEXT_QUALIFICATION.md).
+Two approved SmolLM3 and Qwen2.5 revisions pass scoped
+[Apache-2.0 adaptation checks](doc/DERIVED_TEMPLATE_QUALIFICATION.md).
+The five official Gemma 4 instruction revisions have
+[scoped template and HF tokenizer qualification](doc/GEMMA4_TEMPLATE_QUALIFICATION.md).
+See the [model coverage roadmap](doc/PROJECT_PLAN.md#phase-t6-open-source-model-coverage-and-extended-capabilities).
 The current Python fallback additionally supports the narrowly qualified
 `strftime_now(format)` Jinja global through a successor contract; the frozen
 T4.5.2/T4.5.3 artifacts remain unchanged. See the
-[time-helper amendment](doc/STRFTIME_NOW_AMENDMENT.md). Vulformer must pin a
-Templarity commit containing this change before relying on that helper.
+[time-helper amendment](doc/STRFTIME_NOW_AMENDMENT.md). Vulformer's current
+Templarity pin includes this change.
 The cumulative finite JSON-number successor also accepts standard decimal and
 exponent spellings such as `1.0`, `-0.0`, and `1e-7` while retaining bounded
 finite binary64 conversion. See the
@@ -180,10 +196,9 @@ standard `libtemplarity.so` -> `libtemplarity.so.1` ->
 `libtemplarity.so.1.0.0` chain for a ten-member shared tree.
 
 The installed `find_package` path remains supported for independent
-consumers. The project-owner decision for future Vulformer integration is to
-pin an exact Templarity Git commit as a submodule and include it with CMake
-`add_subdirectory()`; installed-package discovery is not a Vulformer
-integration condition. The intended form is:
+consumers. Vulformer pins an exact Templarity Git commit as a submodule and
+includes it with CMake `add_subdirectory()`. Its source composition uses the
+following form:
 
 ```cmake
 add_subdirectory(external/templarity EXCLUDE_FROM_ALL)

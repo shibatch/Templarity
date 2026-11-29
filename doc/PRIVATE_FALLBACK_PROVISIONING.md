@@ -51,6 +51,14 @@ compares CPython patches nor uses a Linux kernel release as a selector, and it
 never installs or changes machine-wide Python. The broad behavioral policy is
 described in [`FALLBACK_SUPPORT.md`](FALLBACK_SUPPORT.md).
 
+An application that supplies its own CPython must install it at a durable
+path before provisioning the managed environment. That environment uses
+the selected base interpreter for its lifetime. A product installer that
+chooses its prefix at installation time must provision against the
+interpreter at its final installed path. Vulformer's installer-level policy
+for selecting or acquiring that interpreter is recorded in
+[`PROJECT_PLAN.md`, Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration).
+
 The T4.5.6 release lock selects exactly Jinja2 3.1.6 and a CPython-minor-
 specific MarkupSafe 3.0.3 wheel by distribution, version, filename and tags,
 byte count, SHA-256, and authorized URL. Those choices are release provisioning
@@ -208,3 +216,24 @@ The cumulative finite JSON-number successor now installs
 It retains those dependency cells and the time helper while authenticating the
 worker's expanded decimal/exponent decoder. The explicit-rebuild and
 runtime-no-repair rules are unchanged.
+
+### T5 successor: parent-selected destination interpreter
+
+An embedding parent that owns destination-side interpreter selection calls
+`templarity_register_embedded_fallback_install(SUPPORT_ONLY)`. Registration
+still installs the same private assets, including the installed maintenance
+module and native validator, and still requires the validator prerequisite.
+It omits the automatic install-script invocation. The parent can include the
+installed maintenance module after installing those assets and call
+`templarity_installed_private_fallback_provision` with the interpreter it
+selected at the actual destination, its install policy, and separately
+authorized wheel inputs. This leaves interpreter selection outside Templarity
+but keeps release-lock validation, environment creation, and publication with
+Templarity. A plain registration call retains its original automatic policy.
+`SUPPORT_ONLY` is not a standalone registration mode.
+
+[`qualification/t5/verify.py`](../qualification/t5/verify.py) exercises the
+support-only install without selecting Python, then chooses a compatible
+interpreter and locked local wheelhouse at the destination and renders through
+ABI v0.2 twice. This checks the Templarity integration surface, not the host
+interpreter selector or acquisition implementation.

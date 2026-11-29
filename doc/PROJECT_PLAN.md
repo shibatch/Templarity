@@ -46,8 +46,9 @@ qualifies the corrected boundary with a generic embedding parent. The
 later narrow `strftime_now` successor adds the time helper only to qualified
 Python fallback while retaining the frozen T4.5.2/T4.5.3 bytes. A cumulative
 finite JSON-number successor accepts standard decimal and exponent spellings
-under the retained bounds and finite binary64 domain. The
-host-specific Vulformer integration trial remains next. The approved ABI v0.2 architecture is
+under the retained bounds and finite binary64 domain. Vulformer has integrated
+ABI v0.2 on Linux. T5 next applies the agreed on-demand CPython policy to
+Vulformer installation on Ubuntu 22.04. The approved ABI v0.2 architecture is
 normatively summarized for planning in
 [`ABI_V0_2_DIRECTION.md`](ABI_V0_2_DIRECTION.md). The T4.4 documentation
 follow-up adds the consumer-oriented [`C_API.md`](C_API.md) guide and external Doxygen
@@ -90,6 +91,9 @@ interpreter and the selected fallback policy permits it.
 
 The renderer produces formatted UTF-8 and an explicit host-tokenization
 contract. Tokenization and inference remain the host's responsibility.
+The model coverage roadmap follows eligible open-source CHAT models within
+Vulformer's implemented scope. Phase T6 defines how to add coverage as
+Vulformer gains new model and input capabilities.
 
 ## 2. Non-goals
 
@@ -520,6 +524,13 @@ root candidates `LICENSE`, `LICENSE.txt`, `LICENSE.md`, `COPYING`,
 `COPYING.txt`, or `COPYING.md`. Such a file must be authenticated through the
 in-tree route, or the candidate must be rejected when evidence conflicts.
 
+The [linked Apache-2.0 v3 route](LINKED_APACHE_ADMISSION.md) also accepts
+`license_link` on an immutable official model card when the declared URL
+and its exact offline text evidence match a reviewed Apache-2.0 policy
+entry. A link alone does not establish coverage. Unreviewed links,
+changed evidence, conflicting metadata, and incomplete human review fail
+closed. Historical T1.1 v2 still uses its original model-card rule.
+
 Before model-specific implementation or fixture capture, the retained
 eligibility record must identify:
 
@@ -552,6 +563,22 @@ and qualification tooling use the Boost Software License 1.0 (`BSL-1.0`).
 That root project license does not relicense admitted third-party material.
 Existing Apache-2.0 source, evidence, template artifacts, attribution, and
 admission records remain governed by this section and their retained license.
+
+For new T6 qualification fixtures, an owner-approved Apache-2.0 adaptation
+may be retained instead of the original source. A rewrite does not replace
+exact-source admission or the need to retain applicable notices. Mark the
+adaptation as modified, record its identity separately, and use the exact
+original as an authenticated external comparison input. Qualification
+does not grant the adaptation the original's identity or runtime authority.
+
+For Phase T6, inclusion in the open-source model coverage roadmap requires
+an official, public, ungated model release with documented permissive
+redistribution terms for the exact revision and model artifacts in scope.
+Review those terms and the exact template's coverage separately. A license
+for implementation code or publicly visible weights alone does not
+establish model and template eligibility. The Apache-2.0 template allowlist
+and exact-file review above apply to every candidate. Vulformer model
+admission supplies evidence of the host's technical scope.
 
 ## 8. Fallback policies
 
@@ -1342,13 +1369,14 @@ The current ABI v0.2 integration sequence is:
 Renderer, worker, template, and tokenization failures occur before inference
 admission. Once admitted, inference does not call the renderer or worker.
 
-Vulformer does not independently:
+Vulformer's installer and CHAT build staging may select or acquire the base
+CPython under the policy in Phase T5. Templarity owns interpreter qualification,
+dependency selection, and managed environment provisioning. The Vulformer
+runtime resolves the published managed root and calls the C ABI. Templarity
+owns the Jinja environment and worker lifecycle.
 
-- locate Python installations;
-- inspect Python package versions;
-- construct a Jinja environment;
-- start, handshake, monitor, or restart the fallback worker;
-- install or download renderer dependencies.
+Interpreter discovery and acquisition are installer or build-staging
+operations. Worker startup and recovery use the published managed root.
 
 ABI v0.2 has no separate fallback-requirements, probe, snapshot, or readiness-
 state API. The pre-publication render is the readiness observation for the
@@ -1710,9 +1738,9 @@ Planning estimate: four focused implementation sessions.
 
 ### Phase T2: First verified native formatters
 
-**Paused after T2.1 while Phase T4 packaging qualification proceeds.** T2.2
-and the remaining native-formatter work resume after the independent packaging
-boundary is qualified.
+**Paused after T2.1.** The Phase T4 candidate packaging work is complete.
+Resuming T2.2 requires a project-owner decision on priority and the native
+dispatch contract applicable to ABI v0.2.
 T1.4 candidate publication remains review input and is not an accepted
 registry entry.
 
@@ -1740,9 +1768,13 @@ surfaces do not share a clean implementation.
    portability hardening; use an eighth session if fixes materially change a
    formatter or registry entry.
 
-Every native entry remains subject to Section 7.4. Gemma 4 and the optional
-GPT-OSS/Harmony adapter are later qualified tracks, not hidden additions to the
-initial T2 estimate.
+The original native candidates and estimate remain useful historical planning
+inputs. Phase T6 admits further eligible Vulformer CHAT models and qualifies
+their rendering paths. Select additional native work after that evidence
+identifies a requirement for Python-free operation or a measured benefit.
+Every native entry remains subject to Section 7.4 and the ABI v0.2 dispatch
+decision. Gemma 4 native work and any dedicated GPT-OSS/Harmony adapter
+remain separately scoped tracks.
 
 ### Phase T3: Optional Python worker — complete
 
@@ -1851,8 +1883,8 @@ Planning estimate: three to four focused implementation sessions.
    `SOVERSION 1`, installed metadata exercises same-major compatibility, and the
    relocated static `add_subdirectory()` plus installed static/shared local
    boundaries are qualified. Preserve installed `find_package` consumption for
-   independent users; the decided future Vulformer integration instead pins an
-   exact Git submodule commit and uses `add_subdirectory()`. Independent clean
+   independent users. Vulformer pins an exact Git submodule commit and uses
+   `add_subdirectory()`. Independent clean
    Linux x86_64 artifact qualification was not performed and is not claimed.
    The candidate API documentation follow-up is complete through
    [`C_API.md`](C_API.md) and [`C_API_REFERENCE.dox`](C_API_REFERENCE.dox);
@@ -1956,11 +1988,13 @@ production behavior.
    attribution, or provenance checks. Keep template, executable, interpreter,
    environment, endpoint, and network authority outside chatbot-user input.
 10. T4.5.8 exposes private support through a closed CMake registration/query
-   boundary independently of standalone installation. Future Vulformer
-   integration pins a Templarity submodule, supplies an application install
+   boundary independently of standalone installation. Vulformer pins a
+   Templarity submodule, supplies an application install
    prefix, uses the returned opaque root and prerequisite, and calls the public
    ABI v0.2 C API with numeric API and ABI identities 2; it does not select
    Python packages, run `pip`, or implement the worker protocol.
+   The T5 support-only registration lets the host select an interpreter at
+   its destination and then invoke the installed Templarity maintenance owner.
 
 The current planning total for T1 through T4 is therefore approximately 18 to
 22 focused implementation sessions. Review-only follow-ups and each additional
@@ -1969,13 +2003,82 @@ being absorbed into these estimates.
 
 ### Phase T5: Vulformer integration
 
-Current next phase. The generic exact-commit embedding exercise and its narrow
-T4.5.8 CMake correction are complete; the host-specific exact-commit
-integration trial is next. Further feedback may require another narrow
-Templarity correction, but no speculative public ABI is added before that
-trial. Formal stable-ABI, 1.0,
-SONAME/SOVERSION, installed-package compatibility, Windows fallback, and
-coordinated Windows/Vulformer packaging decisions remain future work.
+The Linux host integration is implemented in Vulformer. The generic embedding
+exercise is recorded in T4.5.8. Vulformer pins Templarity
+`a05e4efbb3ce098b9518dad7fd631b2e40cdba7d` with API and ABI identities 2 at
+[Vulformer main revision `13fb3a8a`](https://github.com/shibatch/vulformer/tree/13fb3a8a847561a46f00b9f377cf83bb624e63a7/external).
+The merged [ABI v0.2 integration](https://github.com/shibatch/vulformer/pull/329)
+records an alternate-layout configure, build, install, managed-root provision,
+and readiness run. The retained
+[host test](https://github.com/shibatch/vulformer/blob/13fb3a8a847561a46f00b9f377cf83bb624e63a7/src/tester/api1/test_templarity_chat_host.cpp)
+checks rendered UTF-8 and final token IDs against the pinned SmolLM2 oracle.
+The current pin includes the time-helper and finite-number successors.
+
+Ubuntu 22.04 LTS on Linux x86_64 is an explicit installation support target
+for the host integration because deployed AWS nodes still use it. The
+acceptance case starts with the distribution's Python 3.10 and preserves it.
+The application install must work on that OS with a compatible interpreter
+either present before install or acquired on demand. When it acquires an
+interpreter, that interpreter must stay available after removing the build
+checkout and restarting the service.
+[Ubuntu 22.04 default Python](https://packages.ubuntu.com/jammy/python3).
+
+The project owner chose on-demand CPython acquisition to keep the ordinary
+Vulformer distribution small. The distribution omits the interpreter archive.
+For CHAT installation on supported Linux x86_64, the installer uses an
+explicit interpreter if provided and checks it through Templarity. Otherwise
+it first reuses a qualified interpreter available at the destination, including
+an already provisioned application-private interpreter. A separate Vulformer
+CMake option, disabled by default, authorizes CPython acquisition for the
+CHAT installer and build staging. Wheel acquisition has its own
+Templarity setting. With CPython acquisition enabled and no compatible
+interpreter available, the installer downloads the
+exact product-pinned upstream archive, verifies its SHA-256, and installs it
+at a durable application-private path under the actual destination prefix
+before invoking Templarity provisioning. A rejected explicit interpreter is
+reported as a configuration failure.
+
+The destination-install candidate is locally qualified at Vulformer commit
+`02c7110425e8da6bf0cf74acaded2e0f882e8bf6`, on the
+`codex/templarity-t5-destination` branch. It pins Templarity
+`a2201de5c399d6e21e1ac2936ab90097eca59f35`. Product configuration
+does not select CPython. The installer uses support-only registration and
+supplies the interpreter to the installed Templarity maintenance owner.
+Build-stage selection is separate and does not become a destination default.
+
+On Ubuntu Base 22.04.5 x86_64 with glibc 2.35 and GCC 12, the CPU Release
+product passed the Linux T5 installation checks:
+
+- A compatible CPython and the locked wheelhouse were reused offline.
+- With only system Python 3.10.12, enabled acquisition installed the
+  pinned private CPython 3.11.18 at the actual destination. The installed
+  validator rendered through ABI v0.2 in two fresh processes without
+  networking, a checkout, or a build tree. System Python was unchanged.
+- With acquisition disabled or unsuccessful, `AUTO` installed an operable
+  native product and `REQUIRED` failed. An incompatible explicit interpreter
+  failed rather than silently switching to another one.
+- With `TEMPLARITY_FALLBACK_POLICY=OFF`, the native product built, installed,
+  and its CLI executables started while the system Python executable and
+  networking were unavailable, even with acquisition enabled.
+
+This closes the local Linux installation qualification. Delivery of the
+Vulformer branch and Vulformer's full regression gate are separate; this
+result does not claim either, actual AWS-node execution, or Windows
+qualification.
+
+On Ubuntu 26.04.1, the installed CHAT startup regression also passed on
+Vulformer candidate `086524a9a4b7d81c04443c1e3da4b03cc5db15cd` (whose
+installer is the one qualified above). It checks alternate GNUInstallDirs
+paths, a non-default runtime configuration name, installed worker readiness,
+and clean server shutdown. The installed server also started and stopped in
+two fresh networkless processes with the checkout and alternate build tree
+hidden. The test reused a verified local compact fixture and sent no
+inference request. This is a focused host regression, not the full
+Vulformer test gate.
+
+The following items describe the host integration contract and its remaining
+platform work. Formal stable-ABI, 1.0, SONAME/SOVERSION, and installed-package
+compatibility decisions remain future work.
 
 - pin one exact Templarity Git submodule commit and numeric API and ABI
   identities 2, and include it with CMake `add_subdirectory()`; do not make
@@ -2010,13 +2113,67 @@ coordinated Windows/Vulformer packaging decisions remain future work.
   readiness-state API;
 - reuse the same path from future Web, compatibility, and language bindings.
 
-### Phase T6: Extended capabilities
+### Phase T6: Open-source model coverage and extended capabilities
 
-- qualify tools, reasoning, documents, and multimodal branches as separately
-  declared capabilities within the already-frozen v1 schema;
-- add additional compatibility profiles without changing old semantics;
-- consider runtime canonical matching only if exact raw registry expansion is
-  insufficient.
+After T5, qualify CHAT rendering for eligible open-source model releases
+within the actual capabilities of Vulformer's implemented model and
+tokenizer paths. Refresh the candidate set from Vulformer's production
+admission matrix as support grows. For this planning snapshot, use the
+[Vulformer model-admission matrix at `13fb3a8a`](https://github.com/shibatch/vulformer/blob/13fb3a8a847561a46f00b9f377cf83bb624e63a7/doc/MODEL_ADMISSION.md#2-current-support-matrix).
+This snapshot is a development input. The renderer still selects and
+qualifies behavior by authenticated template, context and tokenizer facts.
+
+The opening queue uses representative official releases. Linked qualification
+reports cover only their stated revisions and tested routes. Other entries
+are candidates for Section 7.4 review and execution-backed qualification.
+A candidate listing grants no admission, native dispatch, or support status.
+The [T6 source review](T6_SOURCE_INTAKE.md) identifies exact pending sources,
+separates their license evidence routes, and records decisions still needed.
+
+| Vulformer model families | First CHAT qualification candidates |
+|---|---|
+| Mistral and Mixtral | The three admitted T1.2 revisions pass the [ABI v0.2 legacy text and host tokenizer qualification](LEGACY_TEXT_QUALIFICATION.md). Review the Mistral v0.3, Mixtral tools and Nemo candidates from Section 19 before their tool paths. |
+| SmolLM3 and dense Qwen2/Qwen2.5 | The exact SmolLM3-3B and Qwen2.5-7B-Instruct [Apache-2.0 adaptations](DERIVED_TEMPLATE_QUALIFICATION.md) pass the scoped ABI v0.2 and host tokenizer checks. Other revisions and full tool workflows remain unqualified. |
+| Qwen3 dense and MoE | Start with the text and thinking variants in Section 19. Evaluate tool CHAT separately, including [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct/blob/b2cff646eb4bb1d68355c01b18ae02e7cf42d120/README.md). |
+| Qwen3Next and Qwen3.5 dense text | Start with [Qwen3-Next-80B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/blob/9c7f2fbe84465e40164a94cc16cd30b6999b0cc7/README.md) and the text route of [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/README.md). Qualify the exact context projection and host tokenization of each route. |
+| Gemma 4 dense and MoE | Gemma 4 is the priority for further T6 qualification. The five exact [Gemma 4 template admissions and adaptations](GEMMA4_TEMPLATE_QUALIFICATION.md) pass the scoped ABI v0.2, tool formatting, media marker, and pre-expansion HF tokenizer checks. Qualify the Unified and standard processor paths separately, then the applicable host media paths. |
+| GPT-OSS | Qualify the official HF Jinja template candidates in Section 19 first. Treat a dedicated Harmony adapter and host response parsing as separate work. |
+
+Use the same intake for additional Vulformer families, including Qwen2 MoE,
+DeepSeek V2/V3 and DiffusionGemma. Open a candidate only when a concrete
+official release meets Section 7.4, supplies an authenticated CHAT template,
+and has the applicable host CHAT and tokenizer path. A family name, a
+converted package, or an inference witness cannot establish that scope.
+Llama-compatible execution can cover eligible derivatives with their own
+admitted source. The Llama 3.x and Gemma 3 exclusions in Section 7.4 apply.
+Library-owned formatting without an authenticated template requires an
+explicit future provider contract.
+
+1. **Intake and reference evidence.** For each exact release, record
+   publisher, revision and template or bundle identities, license and notice
+   decisions, tokenizer identity, reference environment, selected CHAT
+   branches, and the applicable host path. An identical source may share
+   reference cases only after context, tokenizer and output/error equivalence
+   have been established.
+2. **Text and tools qualification.** Exercise the admitted template through
+   the production ABI v0.2 managed fallback and compare exact rendered
+   UTF-8 and structured errors with the pinned official oracle. Check host
+   tokenization separately under Section 15.6. Record the paths exercised
+   for text, thinking, tools and documents. A proved compatibility gap
+   becomes a scoped contract or worker task. Transformers stays a
+   development oracle.
+3. **Media and optional native qualification.** Add media paths when host
+   processor identity, normalization, placeholder annotations, and final
+   token IDs can each be qualified. Keep media loading and token expansion
+   with the host. Native candidates follow T2 and require their own exact
+   dispatch authority and parity evidence. Additional compatibility
+   profiles require independent qualification. Consider runtime canonical
+   matching only if exact raw registry expansion is insufficient.
+
+Record support per qualified revision, template, host route and feature.
+An oracle capture or a successful generic render is evidence at its own
+level. Official host CHAT coverage requires result and error parity plus
+the final host token-ID check for the claimed scope.
 
 ## 17. Decisions retained by this draft
 
@@ -2027,7 +2184,7 @@ coordinated Windows/Vulformer packaging decisions remain future work.
   ABI v0.1 candidate facts. They were not formally released as stable ABI v1,
   and ABI v0.2 need not preserve them.
 - The imported and source-tree alias target is `Templarity::templarity`.
-  Future Vulformer integration pins an exact Git submodule commit and numeric
+  Vulformer pins an exact Git submodule commit and numeric
   API and ABI identities 2, uses `add_subdirectory(... EXCLUDE_FROM_ALL)`, and
   defaults to static linkage. Templarity tests, standalone install/export,
   embedded fallback support, and packaging require explicit narrowly named
@@ -2057,8 +2214,9 @@ coordinated Windows/Vulformer packaging decisions remain future work.
 - One renderer API supports verified native execution and optional Python
   fallback.
 - Templarity owns fallback dependency selection, application-private
-  provisioning, availability, worker lifecycle, and restart. The host supplies
-  only the private installation root.
+  provisioning, availability, worker lifecycle, and restart. The host
+  runtime supplies the private installation root. The host installer can
+  supply a base interpreter under the Phase T5 policy.
 - `AUTO` is the default installation mode; `REQUIRED` and `OFF` are explicit.
   Installation or maintenance may create a venv and invoke `pip`; runtime never
   installs, downloads, upgrades, or repairs dependencies.
@@ -2096,6 +2254,9 @@ coordinated Windows/Vulformer packaging decisions remain future work.
 - The initial template-license allowlist is Apache-2.0. Llama 3.x and Gemma 3
   are explicitly excluded from official support, evidence acquisition,
   dedicated implementation, registry publication, and conformance claims.
+- Phase T6 draws open-source model candidates from Vulformer's implemented
+  scope. Eligibility and CHAT conformance are established for the exact
+  release and feature before publishing support.
 - The host authenticates sources and owns tokenization and inference.
 - Template selection follows the requested compatibility profile inside the
   renderer.
@@ -2132,17 +2293,14 @@ coordinated Windows/Vulformer packaging decisions remain future work.
   release-selection policy were resolved by T4.5.6.
 - Formal stable-ABI and future-version compatibility policy after ABI v0.2 is
   implemented and qualified.
-- Initial template families and per-formatter supported capability sets.
+- Exact eligible model revisions, per-release feature sets and any additional
+  native formatter priorities within the Phase T6 coverage roadmap.
 - Authenticated processor semantic manifests beyond the generic identity and
   media-annotation contract frozen by T0.2.
 - Worker sandbox and per-platform resource controls beyond the already decided
   application-private process boundary and bounded protocol.
 - Registry signing and update policy.
 - Whether canonicalization remains publication-only or later enters runtime.
-- The exact host-adapter and runtime configuration around the decided
-  Vulformer Git-submodule and `add_subdirectory()` integration. T4.5.8 resolves
-  the generic optional CMake registration/query, install-prefix relocation,
-  and native validator prerequisite boundary.
 - A future authenticated provider-mode request contract for library-owned
   formatters without template source, if Templarity ever supports them.
 

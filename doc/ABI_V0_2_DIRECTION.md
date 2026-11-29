@@ -26,8 +26,10 @@ release artifact selection. T4.5.7 lifecycle qualification and Phase T4.5 are
 complete. The exact-commit integration trial exposed one narrow CMake install
 coupling; T4.5.8 now separates standalone installation from embedded private
 fallback support and qualifies that boundary with a generic parent fixture.
-The host-specific integration trial remains next. There is no
-requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
+Vulformer implements the Linux host integration. The agreed on-demand CPython
+policy and local Ubuntu 22.04 destination-install qualification are recorded in
+[`PROJECT_PLAN.md`, Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration).
+There is no requirement to preserve ABI v0.1 symbols, structures, worker discovery modes,
 worker protocol, package names, `VERSION`, `SOVERSION`, or CMake package
 compatibility. Formal stable-ABI and 1.0 release decisions remain future work.
 
@@ -136,6 +138,11 @@ correlation facts needed by the caller. Host tokenization uses the host-owned
 exact tokenizer and does not ask Python fallback to load tokenizer assets or
 return token IDs.
 
+The open-source coverage roadmap uses this common ABI to qualify exact
+templates and host input paths across Vulformer's supported model families.
+The selection criteria, candidate order and evidence requirements are in
+[`PROJECT_PLAN.md`, Phase T6](PROJECT_PLAN.md#phase-t6-open-source-model-coverage-and-extended-capabilities).
+
 ## Production Python implementation
 
 The production fallback uses Jinja2, MarkupSafe, and a Templarity-owned
@@ -187,8 +194,9 @@ Templarity. Installation has three modes:
 - `REQUIRED`: fail installation unless fallback is created successfully; and
 - `OFF`: perform a native-only installation without attempting fallback.
 
-Templarity owns the dependency selection and provisioning implementation. The
-host installer supplies only an application-private destination. Environments
+Templarity owns dependency selection and managed environment provisioning. A
+host installer supplies an application-private destination and can name a
+base interpreter as an explicit input. Environments
 are not shared between unrelated applications and are never installed into a
 global or user site-packages directory. A typical layout is:
 
@@ -217,10 +225,10 @@ is not supplied. Runtime network access remains prohibited.
 
 The provisioner does not install or replace a machine-wide CPython runtime.
 `AUTO` uses an already installed compatible interpreter or omits fallback;
-`REQUIRED` reports failure when none is available. An installer may separately
-bundle a qualified interpreter only when that installer explicitly declares
-and qualifies such a product-level choice; it is not the default Templarity
-source-install behavior.
+`REQUIRED` reports failure when none is available. The Vulformer product
+installer can provide a qualified CPython as an explicit provisioning input
+under the on-demand acquisition policy in
+[`PROJECT_PLAN.md`, Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration).
 
 Templarity provides explicit install, rebuild, status, and remove operations.
 Rebuild creates a fresh environment rather than upgrading a live environment
@@ -282,7 +290,7 @@ Vulformer continues to pin an exact Templarity Git submodule commit and use
 `add_subdirectory()`. It requests rendering through the public API and does
 not choose Python packages, invoke `pip`, implement worker discovery, or own
 the worker protocol. Windows qualification remains coordinated with the
-future Vulformer integration, while native-only Templarity remains usable on
+future Vulformer Windows integration, while native-only Templarity remains usable on
 other hosted C++17 platforms independently of that work.
 
 The generic embedded-parent boundary uses static `Templarity::templarity` from

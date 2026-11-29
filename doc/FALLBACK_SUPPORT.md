@@ -36,6 +36,17 @@ CPython 3.10 and older, CPython 3.15 and later, and interpreter prereleases are
 unqualified. Windows fallback remains assigned to the future coordinated
 Windows/Vulformer integration phase.
 
+## Ubuntu 22.04 LTS installations
+
+Ubuntu 22.04 LTS x86_64 is an installation support target. Its default
+Python 3.10 remains installed. CHAT fallback uses a compatible interpreter
+already available at the destination, or one acquired as needed by the
+Vulformer installer when its CMake acquisition option is enabled. The option
+defaults to off. A provisioned environment requires its base interpreter
+at the recorded path for its installed lifetime. See
+[Phase T5](PROJECT_PLAN.md#phase-t5-vulformer-integration) for the component
+evidence and the host packaging work.
+
 ## Support versus release selection
 
 The broad behavioral matrix and the release's installation choice are

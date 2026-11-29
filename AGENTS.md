@@ -49,10 +49,26 @@ requirements. T4.5.7 and Phase T4.5 are complete; the private Linux worker
 lifecycle passes 98 full and 22 positive-only cases. T4.5.8 is complete: it
 separates standalone install/export/package rules from explicitly registered
 application-private fallback support, and its generic embedding-parent
-qualification passes 48 full and 33 positive-only cases. The current next
-task is the host-specific exact-commit Vulformer Git-submodule / CMake
-`add_subdirectory()` integration trial recorded in
-`doc/ABI_V0_2_DIRECTION.md`.
+qualification passes 48 full and 33 positive-only cases. Vulformer has
+implemented the Linux ABI v0.2 integration. Ubuntu 22.04 LTS x86_64 is an
+installation support target. Vulformer reuses a compatible CPython for CHAT.
+Acquiring a pinned interpreter when none is available requires a separate,
+default-off Vulformer CMake option. `TEMPLARITY_FALLBACK_POLICY=OFF` selects
+native-only product installation. The T5 destination-side Linux product
+installation passed local Ubuntu 22.04 qualification in a Vulformer
+candidate. Its delivery and full regression gate remain in Vulformer.
+See `doc/PROJECT_PLAN.md`, Phase T5.
+The first T6 text migration passes ABI v0.2 render and error comparisons
+and Vulformer HF tokenizer parity for the three admitted T1.2 revisions.
+See `doc/LEGACY_TEXT_QUALIFICATION.md` for the exact scope and commands.
+T6 also qualifies the two approved SmolLM3 and Qwen2.5 Apache-2.0
+adaptations against their external originals. See
+`doc/DERIVED_TEMPLATE_QUALIFICATION.md`. These are qualification fixtures;
+the product does not install or dispatch them.
+Gemma 4 is the owner's T6 priority. Its five exact instruction revisions
+pass source admission, template comparison, and pre-expansion HF token
+checks. The Unified and standard processor paths remain separately scoped;
+see `doc/GEMMA4_TEMPLATE_QUALIFICATION.md`.
 After T4.5.8, a narrow successor adds the `strftime_now(format)` Jinja global
 to the qualified Python fallback. The frozen T4.5.2/T4.5.3 artifacts and
 historical qualifications remain unchanged; the effective contract,
@@ -69,8 +85,8 @@ PE, and runtime qualification remain unperformed and unqualified; by
 project-owner decision, Windows support moves to a future Windows integration
 phase coordinated with Vulformer rather than remaining part of T4.2. The
 remaining T2 native-formatter work stays paused.
-For the future Vulformer integration, the project-owner decision is to pin an
-exact Templarity Git commit as a submodule and use CMake `add_subdirectory()`.
+Vulformer pins an exact Templarity Git commit as a submodule and uses CMake
+`add_subdirectory()`.
 Installed config-mode `find_package` remains an independent-consumer boundary,
 not a Vulformer integration condition.
 The repository contains the design
@@ -223,6 +239,12 @@ that depends on them.
 
 ## Evidence and conformance
 
+Phase T6 draws open-source CHAT candidates from Vulformer's implemented
+model and input scope. Use the exact official model release, applicable host
+path, and template admission and qualification rules in
+`doc/PROJECT_PLAN.md`, Sections 7.4 and 16. Family names and generic fallback
+success do not establish model support.
+
 Changes to compatibility claims or registry eligibility require reproducible
 official evidence. Prefer immutable upstream revisions and record source path,
 byte count, digest, license/provenance, and reference-environment identity as
@@ -235,8 +257,10 @@ retaining model-specific source or generating fixtures. The initial allowlist
 is Apache-2.0 and requires proof that the exact file at the immutable revision
 is covered, plus attribution and `NOTICE` handling. Evidence may be an exact
 in-tree license file or exact immutable publisher-authored `README.md`
-model-card metadata under the v2 authority, complete-tree, root-license, and
-human-review requirements in Section 7.4. An unauthenticated, mutable,
+model-card metadata under the Section 7.4 authority, complete-tree,
+root-license, and human-review requirements. A model-card `license_link`
+uses the separate offline v3 route with a reviewed Apache-2.0 snapshot;
+the frozen v2 route is unchanged. An unauthenticated, mutable,
 mirrored, copied, or unreviewed license label never establishes coverage. Do
 not add native code,
 registry entries, raw identities, copied or reconstructed fixed strings, or

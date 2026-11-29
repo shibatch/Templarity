@@ -4148,3 +4148,357 @@ JSON syntax, final newlines, the unchanged frozen artifacts and Section 19,
 and `git diff --check` were checked. The repository has no Actions workflow
 and `gh run list --branch feature/finite-json-numbers --limit 5` returned no
 runs; these are local verification results, not a GitHub Actions pass.
+
+## 2026-11-29: T5 status and Ubuntu 22.04 installation
+
+The user asked to proceed with the remaining work in order and named Ubuntu
+22.04 LTS as a support target because AWS nodes still run it. Templarity PR
+#28 is merged at `a05e4efbb3ce098b9518dad7fd631b2e40cdba7d`. I updated local
+`main` and checked the matching Vulformer submodule pin at
+`13fb3a8a847561a46f00b9f377cf83bb624e63a7`, the retained host oracle test, and
+the merged ABI v0.2 integration evidence. Phase T5 now reflects the Linux
+implementation, the remaining host build policy decision, and the Ubuntu
+22.04 installation target.
+
+Vulformer commit `193920c446d754392e3c8bdd5bcb57b1fca45055` supplies the
+configure-time interpreter path for build staging. I verified its
+python-build-standalone 20261110 CPython 3.11.18 archive against Vulformer's
+locked SHA-256
+`ac0b758b6ae4ba1cb87f7091eb6bb17c9a383a9bcdb5c18493cdd4f34e35ae8c`.
+[Upstream release](https://github.com/astral-sh/python-build-standalone/releases/tag/20261110).
+The Ubuntu Base 22.04.5 amd64 image matched Canonical's published SHA-256
+`242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a`.
+Bubblewrap used that userspace with Jammy glibc 2.35, GCC 11.4, CMake 3.22,
+system CPython 3.10.12, and the local host kernel. Installing build
+prerequisites required running APT as the mapped root inside the disposable
+namespace. Network access was disabled for the subsequent component checks.
+
+With the repository mounted at `/src` and scratch at `/trial`, the
+deadline-wrapped `cmake -S . -B /trial/build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+-DTEMPLARITY_BUILD_SHARED=ON -DTEMPLARITY_FALLBACK_POLICY=REQUIRED
+-DTEMPLARITY_FALLBACK_INTERPRETER=/trial/cpython/python/bin/python3.11
+-DTEMPLARITY_FALLBACK_WHEELHOUSE=/trial/wheels
+-DTEMPLARITY_V0_2_TEST_MANAGED_ROOT=/trial/install/share/Templarity/private-fallback-v0.2`,
+`cmake --build /trial/build -j 8`, and `cmake --install /trial/build --prefix
+/trial/install` succeeded. The installed CPython ran
+`-I qualification/json-number-v1/verify.py --library /trial/install/lib/libtemplarity.so
+--managed-root /trial/install/share/Templarity/private-fallback-v0.2`
+successfully. `ctest --test-dir /trial/build -j "$(nproc)" --no-tests=error
+--output-on-failure` passed 7/7 with the real worker enabled.
+
+Moving the supplied interpreter out of its initial path reproduced launch
+failure in the installed environment. I then extracted CPython under
+`/trial/product/libexec/Templarity/cpython`, reconfigured the install to use
+that interpreter, and installed with `cmake --install /trial/build --prefix
+/trial/product`. A fresh offline namespace exposing only the read-only
+installed prefix ran
+`timeout 60 /trial/product/libexec/Templarity/templarity-provision-validate
+/trial/product/share/Templarity/private-fallback-v0.2` successfully. The
+Vulformer package and AWS kernel still need their own qualification. This
+change records component evidence and the provisioning path requirement in
+documentation.
+
+## 2026-11-29: On-demand CPython policy
+
+The project owner chose to keep CPython out of the ordinary Vulformer
+distribution and acquire a pinned interpreter only when a qualified one
+is unavailable. The owner then specified CMake opt-in behavior and the
+Python-free product path. The policy calls for a separate default-off
+Vulformer acquisition option and retains the existing
+`TEMPLARITY_FALLBACK_POLICY=OFF` native-only path. I checked Vulformer main's existing configure-time
+selection and archive verification and documented it as a build-staging
+path. Phase T5 now owns destination-side selection, acquisition, interpreter
+lifetime, and Ubuntu 22.04 qualification for the actual distributed product.
+Section 14 assigns base interpreter selection to host installation or
+staging and keeps Templarity's qualification and environment provisioning
+ownership. The installer must install any acquired interpreter at a durable
+destination path before provisioning the fallback.
+
+This follow-up changes documentation. I checked the affected Markdown
+links and final newlines, the Section 19 digest, and `git diff --check`.
+The existing Ubuntu 22.04 Templarity results remain the component evidence.
+The Vulformer installer acquisition path is planned work.
+
+## 2026-11-29: Open-source model coverage roadmap
+
+The user asked to expand Templarity's roadmap to open-source models supported
+by Vulformer since the original tier audit. I checked Vulformer's production
+model admission matrix at `13fb3a8a847561a46f00b9f377cf83bb624e63a7` and
+the official public model-card metadata for the new intake references.
+Phase T6 now defines a recurring candidate review, an initial queue, and
+separate gates for exact license and provenance review, managed-worker
+rendered bytes and errors, host token IDs, and media evidence. Additional
+native work belongs to T2 and needs its own evidence. Candidate model cards
+are preliminary intake references. Section 7.4 still owns admission.
+
+The documentation change retains the exact T0 and Section 19 evidence. I
+checked the candidate links, local Markdown links, final newlines, Section 19
+digest and `git diff --check`. No executable inputs changed.
+
+## 2026-11-29: PR #29 review-ready verification
+
+The user requested a test pass and a reviewable PR. I verified the
+documentation head `8d79a9308a9433b0494294ddf639e9c58426c95b` on Linux
+x86_64 with GCC 15.2 and CPython 3.14.4. The configure, build, install, and
+test commands used `tools/run_with_deadline.sh`. The temporary root
+`/home/codex/tmp/templarity-pr29-check.fAihxp` is denoted `$check_root` below.
+
+- Configured the native Debug tree with `cmake -S . -B $check_root/native
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_FALLBACK_POLICY=OFF`.
+  `cmake --build $check_root/native -j 16` and
+  `cmake --install $check_root/native --prefix $check_root/native-install`
+  passed. The installer reported `native_only` and created no managed root.
+- Configured the shared Debug tree with `cmake -S . -B $check_root/shared
+  -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTEMPLARITY_BUILD_SHARED=ON
+  -DTEMPLARITY_FALLBACK_POLICY=REQUIRED
+  -DTEMPLARITY_FALLBACK_INTERPRETER=/usr/bin/python3.14
+  -DTEMPLARITY_FALLBACK_WHEELHOUSE=$check_root/wheels
+  -DTEMPLARITY_V0_2_TEST_MANAGED_ROOT=$check_root/install/share/Templarity/private-fallback-v0.2`.
+  `cmake --build $check_root/shared -j 16` passed. The wheelhouse matched the
+  release lock. `cmake --install $check_root/shared --prefix $check_root/install`
+  published a ready root with networking disabled. The initial namespace
+  invocation could not access `/dev/null`. Adding the namespace's own
+  device and proc mounts resolved it.
+- `ctest --test-dir $check_root/native -j "$(nproc)" --no-tests=error
+  --output-on-failure` and the corresponding shared run passed 7/7 each.
+  The shared run used the provisioned worker with networking disabled.
+- The managed interpreter ran `-I qualification/json-number-v1/verify.py
+  --library $check_root/install/lib/libtemplarity.so --managed-root
+  $check_root/install/share/Templarity/private-fallback-v0.2` successfully in the
+  same networkless configuration.
+
+Markdown links, final newlines, Section 19 digest, and
+`git diff --check origin/main...HEAD` passed. GitHub reported no checks for
+the branch. These are local Templarity test results. Phase T6 candidates and
+the planned Vulformer installer require their own qualification.
+
+## 2026-11-29: T5 parent-owned install selection
+
+The user requested sequential phase delivery, with each tested phase
+added to PR #29. Templarity now supports installing the embedded validator,
+maintenance module, and private support files without immediately invoking
+the child install script. The Vulformer installer still owns the destination
+CPython selection and calls the installed Templarity maintenance operation.
+The ordinary embedded registration, standalone installer, worker, ABI, and
+frozen qualifications are unchanged.
+
+On Linux x86_64 with GCC 15.2 and CPython 3.14.4, I ran the new
+`python3.14 -I qualification/t5/verify.py --interpreter /usr/bin/python3.14
+--wheelhouse $wheelhouse` in a networkless namespace. It ran its Debug Ninja
+configure, build, and downstream install with the deadline wrapper, and
+verified that an unavailable configure-time interpreter did not prevent
+installing support files. The destination install chose a locally available
+interpreter and rendered through the installed ABI twice.
+
+I separately configured and built the shared Debug library and configured
+its standalone installation with `TEMPLARITY_FALLBACK_POLICY=REQUIRED`, the
+same interpreter and wheelhouse, and `TEMPLARITY_V0_2_TEST_MANAGED_ROOT` set
+to the installed root. Normal offline install passed, followed by
+`ctest --test-dir $build -j "$(nproc)" --no-tests=error --output-on-failure`
+(7/7) and the installed interpreter running
+`qualification/json-number-v1/verify.py --library $prefix/lib/libtemplarity.so --managed-root $root`.
+The initial mixed-minor wheel staging was rejected as intended; separating
+the locked wheels by interpreter minor version resolved the test setup.
+
+The unchanged no-argument T4.5.8 parent also configured, built, installed
+with `REQUIRED`, and rendered offline through its installed consumer.
+I used the existing fixture's `--render-prefix $prefix` mode without
+regenerating the frozen qualification.
+
+The separate Vulformer worktree produced local candidate
+`02c7110425e8da6bf0cf74acaded2e0f882e8bf6`, pinned to the Templarity support
+change `a2201de5c399d6e21e1ac2936ab90097eca59f35`. On Ubuntu Base
+22.04.5 with GCC 12, Ninja, and Python 3.10.12, the clean Release build
+and install used the host deadline and build-lock wrappers. I tested
+`cmake --install $build --prefix $destination` for offline local reuse,
+cold pinned CPython 3.11.18 acquisition using a locked local wheelhouse,
+`AUTO` and `REQUIRED` without a compatible interpreter, and `OFF` with
+the system Python executable unavailable. For the cold install I mounted
+only Ubuntu and the installed prefix, disabled network access, and ran
+the installed Templarity validator twice in independent processes. It
+rendered and closed both times. The base prefix was inside the destination,
+not the checkout. The system Python was unchanged. The Git submodule
+and offline source archive paths matched the candidate pin. A separate
+CPU Debug product build with GCC 15.2 passed its offline installed
+layout and real-render checks. The existing `-gz=zstd` flags do not build
+with Jammy GCC 12 in Debug, so those are distinct profiles. No inference,
+model downloads, Windows tests, or full Vulformer regression were run.
+
+## 2026-11-29: T6 legacy text and tokenizer handoff
+
+For the first T6 coverage tranche, I revalidated the T1.2 exact admissions
+and reused the retained oracle bytes without copying new template source.
+I projected the T0.2 cases to the ABI v0.2 wrapper and ran
+`qualification/t6/verify_legacy_text.py` in the existing reference
+development venv with the installed current ABI library and managed worker.
+The 81 cases passed: 51 byte-identical results and 30 logical errors with
+the expected categories and details.
+
+For the tokenizer check, I retrieved only public tokenizer JSON and the
+small generation configurations for the pinned revisions into `~/tmp/`.
+I verified their identities, built Vulformer's production tokenizer probe
+against the CPU Release shared library, and reran the harness with
+`--tokenizer-inputs $inputs --host-tokenizer-probe $probe` under the
+deadline wrapper and with networking disabled. All 57 final token
+sequences matched Hugging Face Tokenizers 0.22.2, including BOS/EOS
+atomicity. No tokenizer assets or model weights were added, and no
+inference was run.
+
+The worker-only Python environment lacks the intended development
+admission dependencies. Reusing the reference venv for the harness
+resolved that setup issue without adding production dependencies. The
+unchanged T1.2 reference recapture fails its frozen interpreter build
+identity check on this host. Its original reference artifacts and
+runner were not changed. The current shared Debug CTest suite passed
+7/7 again with the installed managed worker.
+
+## 2026-11-29: Qualify the SmolLM3 and Qwen2.5 adaptations
+
+The owner approved keeping only attributed Apache-2.0 rewrites of the two
+reviewed sources. I authenticated the exact commits and full trees using
+blob-filtered Git fetches and checked each locally supplied file against
+its immutable Git blob. The original files and tokenizer inputs were
+staged under `~/tmp/`; no model weights or inference were used. Both
+source admissions passed `tools/t1_1/admit_source.py --record ... --evidence-root ...`
+with networking disabled before the templates were retained.
+
+The new fixtures reorganize the Jinja structure while preserving model
+input strings. Their provenance records, Apache-2.0 redistribution
+notices, and changed-file hashes are separate from the original identities.
+The first run detected an extra line ending in the rewritten SmolLM3 XML
+tool instructions; the exact comparison identified and resolved it.
+
+I configured a shared Debug Templarity build with `REQUIRED`, CPython 3.14
+and a locked local wheelhouse, built it, and installed it offline.
+`ctest --test-dir "$build" -j "$(nproc)" --no-tests=error --output-on-failure`
+passed 7/7 through the deadline wrapper. I built the CPU Release Vulformer
+library at `086524a9a4b7d81c04443c1e3da4b03cc5db15cd` with fallback policy
+`OFF`, and rebuilt its existing tokenizer probe against that library.
+The installed worker also passed the offline finite JSON-number
+qualification.
+
+I ran `qualification/t6/verify_derived.py` with the reference venv,
+installed ABI and managed root, external inputs and host probe, using
+`TZ=UTC LC_ALL=C` in a networkless namespace. It passed 35 rendered-byte
+and generation-span comparisons, seven logical-error cases and 39
+complete host token sequences, including control-token atomicity. Both
+original and adapted sources were evaluated through the actual ABI.
+No runtime code, frozen fixture, worker or package identity changed.
+
+## 2026-11-29: T5 installed CHAT startup and remaining T6 source review
+
+The owner asked to continue the remaining T5 and T6 work. I checked the
+Vulformer candidate `086524a9a4b7d81c04443c1e3da4b03cc5db15cd` in a separate
+worktree. I reconstructed its pinned source archives and CPython 3.14
+wheelhouse, checked their hashes, and reused the already available
+compact CHAT fixture after verifying the three model-fixture hashes and
+the repository's tokenizer configuration. Through the deadline wrapper
+in a networkless namespace, I ran
+`tools/test_templarity_install_configuration.py` with explicit C/C++
+compilers, CPython 3.14, the local wheelhouse and compact fixture on
+Ubuntu 26.04.1. Its default/alternate configuration cases, invalid
+layout rejection cases, actual installed server readiness and clean
+shutdown passed. The installed server repeated that readiness/shutdown
+sequence twice with the checkout and alternate build tree hidden.
+No weights were downloaded or inference requests submitted. The
+Vulformer full regression, which includes inference tests, did not run.
+
+I authenticated the exact upstream commit, Git tree, template path,
+file identity and license evidence for the 19 pending T6 sources in
+`doc/T6_SOURCE_INTAKE.md`. Filtered Git transfers contained commits
+and trees only; exact non-weight review files were retrieved separately.
+The eleven in-tree LICENSE files match the Apache-2.0 terms after
+whitespace normalization before the appendix. The three Mistral model
+cards carry an access note identical to the previously reviewed note,
+but are different revisions. The five Gemma 4 model cards link the
+publisher's Apache license and require a separate decision because the
+v2 parser rejects `license_link` on the model-card route. The packet is
+intake evidence, not approval; no new model source was retained,
+adapted or qualified.
+
+## 2026-11-29: Accept authenticated Apache-2.0 license links
+
+The owner requested that Apache-2.0 license links no longer be rejected
+solely because a publisher supplied a link. The frozen v2 admission
+tool is covered by its own evidence manifest, so I kept it and its
+records unchanged. The linked-only v3 path reuses the frozen parser,
+source and tree checks and retains explicit review, attribution, and
+NOTICE requirements. It accepts only a declared URL and bounded local
+snapshot that match the reviewed policy and performs no network fetch.
+The contract pins the exact Apache Software Foundation and Google Gemma 4
+license snapshot bytes. A reviewed link is not approval of a model source.
+
+I checked the actual Google redirect and its linked Markdown text view.
+Its sections 1–9 match the canonical Apache-2.0 terms after whitespace
+normalization. In the reference venv with networking disabled,
+`qualification/linked-apache-v3/verify.py --google-license-snapshot ... --gemma-model-card ...`
+passed two synthetic linked routes, the new CLI, ten rejections, the
+offline guard, the original v2 acceptance/rejection behavior and the
+published Gemma card's selected link. I corrected a test assumption
+that the historical synthetic input fixture was already canonical.
+Draft 2020-12 schema validation passed offline with the frozen v2 schema
+registered locally. A native Debug configure and build used
+`TEMPLARITY_FALLBACK_POLICY=OFF`; `ctest --test-dir "$build"
+-j "$(nproc)" --no-tests=error --output-on-failure` passed 7/7 through
+the deadline wrapper. No Gemma source or model assets were retained.
+
+## 2026-11-29: Admit and qualify five exact Gemma 4 instruction templates
+
+The owner approved admission and compatibility qualification and named
+Gemma 4 the priority model. I authenticated the exact public, ungated
+commits, trees, and non-weight evidence for 12B, 31B, 26B-A4B, E2B, and E4B.
+The shared tokenizer JSON matches the SHA-256 in each tree's Git LFS
+pointer. I used the pinned Google Apache-2.0 snapshot and ran
+`tools/t1_1/admit_linked_source.py --record ... --evidence-root ...` on each
+v3 record offline before retaining the two attributed Apache-2.0 rewrites.
+All five retained records also passed offline Draft 2020-12 validation
+with the v2 schema references registered locally.
+The official source and tokenizer files were used only as external inputs.
+
+I built a shared Debug Templarity tree and installed its REQUIRED worker
+offline using CPython 3.14 and the locked wheelhouse. CTest passed 7/7.
+I built the Vulformer CPU Release library and HF tokenizer probe at
+`086524a9a4b7d81c04443c1e3da4b03cc5db15cd` in a separate worktree.
+Offline `qualification/t6/verify_gemma4.py` compared both originals and
+adaptations to the pinned Transformers helper, and actual worker output
+to the production host tokenizer. Each revision passed 23 byte
+comparisons, two structured errors, and 40 complete token sequences.
+The two template variants keep distinct generation prompts. The
+existing SmolLM3/Qwen2.5 qualification was rerun because the shared ABI
+comparison harness gained the exact template-controlled error mapping.
+
+The media cases only qualify Jinja marker occurrences and pre-expansion
+HF token IDs. An offline `AutoProcessor` load could not instantiate the
+Unified processor in the renderer reference venv without Pillow. I did
+not change that frozen environment, qualify real media processing, add
+a runtime dependency, fetch weights, or run inference.
+
+## 2026-11-29: Add continuation and NOTICE regression cases
+
+The review suggested two optional qualification additions. I added a
+trailing-whitespace continuation and an ABI generation-tracking conflict
+case for each of SmolLM3 and Qwen2.5, and added a synthetic root NOTICE to
+the linked Apache v3 suite. The original templates and the adaptations
+all ran in the actual managed worker. The NOTICE-positive record passed
+the validator and the CLI. Production code and frozen contracts are
+unchanged.
+
+I configured and built a shared Debug Templarity tree with
+`TEMPLARITY_FALLBACK_POLICY=REQUIRED`, then ran `cmake --install` offline
+with the locked CPython 3.14 wheelhouse. The Vulformer tokenizer probe
+used the CPU Release build at `086524a9a4b7d81c04443c1e3da4b03cc5db15cd`.
+Through `tools/run_with_deadline.sh` and an offline network namespace:
+
+- `ctest --test-dir "$build" -j "$(nproc)" --no-tests=error --output-on-failure`
+  passed 7/7.
+- `TZ=UTC LC_ALL=C "$REFERENCE_PYTHON" -I qualification/t6/verify_derived.py --reference-inputs "$INPUTS" --host-tokenizer-probe "$HOST_PROBE" --library "$LIBRARY" --managed-root "$MANAGED_ROOT"`
+  passed 21 render/span, 3 error, and 23 tokenizer checks for SmolLM3 and
+  16 render/span, 6 error, and 18 tokenizer checks for Qwen2.5.
+- `"$REFERENCE_PYTHON" -I qualification/t6/verify_gemma4.py` with the same
+  library, root, and probe and all five pinned Gemma input directories
+  passed 115 render, 10 error, and 200 tokenizer checks.
+- `"$REFERENCE_PYTHON" -I qualification/linked-apache-v3/verify.py --google-license-snapshot "$SNAPSHOT" --gemma-model-card "$CARD"`
+  passed three positives, the CLI, the ten existing negatives, v2
+  compatibility, and the offline guard.
+
+The diff, local documentation links, and final newlines were checked.

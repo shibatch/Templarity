@@ -1,0 +1,14 @@
+include("${CMAKE_INSTALL_PREFIX}/@maintenance@")
+
+# The fixture supplies both inputs at install time to model destination selection.
+if(DEFINED ENV{T5_INTERPRETER})
+  templarity_installed_private_fallback_provision(
+    OPERATION install POLICY REQUIRED CONTEXT parent_install
+    DESTINATION "${TEMPLARITY_PRIVATE_MANAGED_ROOT}"
+    INTERPRETER "$ENV{T5_INTERPRETER}"
+    WHEELHOUSE "$ENV{T5_WHEELHOUSE}"
+    OUT_REPORT report OUT_MANAGED_ROOT root OUT_RESULT result)
+  if(NOT result EQUAL 0 OR NOT root STREQUAL "${CMAKE_INSTALL_PREFIX}/@managed@")
+    message(FATAL_ERROR "Destination provisioning failed: ${report}")
+  endif()
+endif()
